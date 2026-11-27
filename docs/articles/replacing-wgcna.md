@@ -71,7 +71,36 @@ modules along with module eigengenes and intramodular hub rankings.
 
 ![](replacing-wgcna_files/figure-html/plots-2.png)
 
-## 4. Hub genes, eigengene-trait associations & functional enrichment
+## 4. Per-block assortativity & mixing structure
+
+[`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md)
+decomposes global Newman categorical assortativity (\\(r\\)) and
+modularity (\\(Q\\)) across individual modules, testing each block
+against a degree-preserving configuration null model and classifying its
+structural role (`"assortative"`, `"neutral"`, `"disassortative"`, or
+`"isolated"`):
+
+\
+`ba`` ``<-`` `[`block_assortativity`](https://diogro.github.io/gensbm/reference/block_assortativity.md)`(``net``)`\
+`ba`\
+`#> <gensbm_block_assortativity: 5 blocks (Be = 4.99), N = 120, E = 178>`\
+`#>   Global Newman r = 0.540 | Modularity Q = 0.428 | Internal stubs = 63.5%`\
+`#>   Roles: 5 assortative, 0 neutral, 0 disassortative, 0 isolated`\
+`#>  module size edges_in edges_out stub_frac assort affinity     padj        role`\
+`#>      M5   24       31        10     0.861  0.826     4.26 8.26e-28 assortative`\
+`#>      M3   23       25        10     0.833  0.800     4.94 1.69e-26 assortative`\
+`#>      M1   23       22        12     0.786  0.746     4.99 2.01e-23 assortative`\
+`#>      M4   24       16        43     0.427  0.274     2.03 2.76e-04 assortative`\
+`#>      M2   26       19        55     0.409  0.199     1.56 6.94e-03 assortative`\
+\
+`if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
+`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba``, type ``=`` ``"profile"``)`\
+`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba``, type ``=`` ``"mixing"``)`\
+`}`
+
+![](replacing-wgcna_files/figure-html/assortativity-1.png)
+
+## 5. Hub genes, eigengene-trait associations & functional enrichment
 
 \
 `hubs`` ``<-`` `[`hub_genes`](https://diogro.github.io/gensbm/reference/hub_genes.md)`(``net``, top_n ``=`` ``3L``)`\
@@ -138,7 +167,7 @@ Each module recovers its expected biological pathway
 at high significance, while negative-control gene sets
 (`Housekeeping_Control`, `Random_Background`) remain non-significant.
 
-## 5. Tidy tables & Cytoscape export
+## 6. Tidy tables & Cytoscape export
 
 \
 `mod_tbl`` ``<-`` `[`as_data_frame`](https://diogro.github.io/gensbm/reference/as_data_frame.md)`(``net``, what ``=`` ``"modules"``)`\

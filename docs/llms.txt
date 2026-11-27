@@ -139,6 +139,9 @@ All entry points accept plain numeric matrices (`genes x samples`),
 - [`module_preservation()`](https://diogro.github.io/gensbm/reference/module_preservation.md)
   : Evaluate module preservation and predictive replication in an
   external cohort
+- [`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md)
+  : Compute per-block assortativity and mixing diagnostics for a graph
+  partition
 - [`as_data_frame()`](https://diogro.github.io/gensbm/reference/as_data_frame.md)
   : Convert a fitted gensbm network into a tidy data.frame
 - [`export_cytoscape()`](https://diogro.github.io/gensbm/reference/export_cytoscape.md)
@@ -154,6 +157,10 @@ All entry points accept plain numeric matrices (`genes x samples`),
 - [`plot_gene_network()`](https://diogro.github.io/gensbm/reference/plot_gene_network.md)
   : Plot a group-attracted co-expression gene network or module
   subnetwork
+- [`plot_block_assortativity()`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)
+  [`plot(`*`<gensbm_block_assortativity>`*`)`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)
+  : Plot per-block assortativity profiles, mixing matrices, or
+  observed-vs-null scatter
 - [`plot(`*`<gensbm_posterior>`*`)`](https://diogro.github.io/gensbm/reference/plot_module_marginals.md)
   [`plot_module_marginals()`](https://diogro.github.io/gensbm/reference/plot_module_marginals.md)
   : Plot posterior module membership uncertainty as pie-chart vertices

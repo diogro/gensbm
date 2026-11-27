@@ -15,13 +15,14 @@ plot_rewiring(
   ...
 )
 
-\method{plot}{gensbm_layered_network}(x, type = c("rewiring", "hierarchy", "blocks"), ...)
+\method{plot}{gensbm_layered_network}(x, type = c("rewiring", "hierarchy", "blocks", "assortativity"), ...)
 }
 \arguments{
 \item{network}{A \code{"gensbm_layered_network"} (or \code{"gensbm_layered_graph"} for
 \code{type} in \code{c("hubs", "edges")}, or \code{"modules"} when \code{blocks} is supplied).}
 
-\item{type}{Visualization view: \code{"rewiring"}, \code{"hierarchy"}, or \code{"blocks"}.}
+\item{type}{Visualization view: \code{"rewiring"}, \code{"hierarchy"}, \code{"blocks"}, or
+\code{"assortativity"}.}
 
 \item{layers}{Optional length-2 character or integer layer selector passed to
 \code{\link[=differential_hubs]{differential_hubs()}} and \code{\link[=differential_edges]{differential_edges()}}.}

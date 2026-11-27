@@ -71,7 +71,7 @@ gene attribute, and top hub genes can be labeled around the perimeter.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'gensbm_network'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hierarchy"</span>, <span class="st">"blocks"</span>, <span class="st">"network"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hierarchy"</span>, <span class="st">"blocks"</span>, <span class="st">"network"</span>, <span class="st">"assortativity"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">plot_expression_hierarchy</span><span class="op">(</span></span>
 <span>  <span class="va">network</span>,</span>
@@ -103,7 +103,8 @@ gene attribute, and top hub genes can be labeled around the perimeter.</p>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p>Visualization view: <code>"hierarchy"</code>, <code>"blocks"</code>, or <code>"network"</code>.</p></dd>
+<dd><p>Visualization view: <code>"hierarchy"</code>, <code>"blocks"</code>, <code>"network"</code>, or
+<code>"assortativity"</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

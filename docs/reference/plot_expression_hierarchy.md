@@ -12,7 +12,7 @@ attribute, and top hub genes can be labeled around the perimeter.
 
 ``` r
 # S3 method for class 'gensbm_network'
-plot(x, type = c("hierarchy", "blocks", "network"), ...)
+plot(x, type = c("hierarchy", "blocks", "network", "assortativity"), ...)
 
 plot_expression_hierarchy(
   network,
@@ -43,7 +43,8 @@ plot_expression_hierarchy(
 
 - type:
 
-  Visualization view: `"hierarchy"`, `"blocks"`, or `"network"`.
+  Visualization view: `"hierarchy"`, `"blocks"`, `"network"`, or
+  `"assortativity"`.
 
 - ...:
 

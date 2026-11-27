@@ -127,6 +127,58 @@ single-block homogeneous null:</p>
 <code><a href="../reference/compare_expression_models.html">compare_expression_models()</a></code> assigns highest posterior
 weight to <code>"null"</code> (<code>B = 1</code>) and sets
 <code>is_modular = FALSE</code>.</p>
+<div class="section level3">
+<h3 id="per-block-assortativity-across-inferred-and-reference-partitions">Per-block assortativity across inferred and reference
+partitions<a class="anchor" aria-label="anchor" href="#per-block-assortativity-across-inferred-and-reference-partitions"></a>
+</h3>
+<p>While <code><a href="../reference/compare_expression_models.html">compare_expression_models()</a></code> compares general SBMs
+against strictly assortative planted-partition models globally,
+<code><a href="../reference/block_assortativity.html">block_assortativity()</a></code> inspects individual blocks and can
+also evaluate any custom partition (such as known pathway assignments or
+alternative candidate SBM states) on the same graph:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ba_ctrl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_assortativity.html">block_assortativity</a></span><span class="op">(</span><span class="va">net_ctrl</span><span class="op">)</span></span>
+<span><span class="va">ba_ctrl</span></span>
+<span><span class="co">#&gt; &lt;gensbm_block_assortativity: 5 blocks (Be = 4.84), N = 120, E = 178&gt;</span></span>
+<span><span class="co">#&gt;   Global Newman r = 0.428 | Modularity Q = 0.337 | Internal stubs = 55.1%</span></span>
+<span><span class="co">#&gt;   Roles: 3 assortative, 2 neutral, 0 disassortative, 0 isolated</span></span>
+<span><span class="co">#&gt;  module size edges_in edges_out stub_frac assort affinity     padj        role</span></span>
+<span><span class="co">#&gt;      M4   29       39        15     0.839  0.782     3.21 5.98e-25 assortative</span></span>
+<span><span class="co">#&gt;      M1   25       32        14     0.821  0.770     3.74 1.36e-24 assortative</span></span>
+<span><span class="co">#&gt;      M5   26       11        42     0.344  0.200     1.91 1.12e-02 assortative</span></span>
+<span><span class="co">#&gt;      M2   13        4        31     0.205  0.107     1.87 1.73e-01     neutral</span></span>
+<span><span class="co">#&gt;      M3   27       12        58     0.293  0.081     1.27 2.63e-01     neutral</span></span>
+<span></span>
+<span><span class="co"># Evaluate a custom named partition on the same control graph</span></span>
+<span><span class="va">ref_labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span></span>
+<span>  <span class="va">example_expression</span><span class="op">$</span><span class="va">true_blocks</span>,</span>
+<span>  levels <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">5</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Ribosome"</span>, <span class="st">"OxPhos"</span>, <span class="st">"CellCycle"</span>, <span class="st">"Immune"</span>, <span class="st">"Stress"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">ba_ref</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_assortativity.html">block_assortativity</a></span><span class="op">(</span><span class="va">net_ctrl</span>, blocks <span class="op">=</span> <span class="va">ref_labels</span><span class="op">)</span></span>
+<span><span class="va">ba_ref</span></span>
+<span><span class="co">#&gt; &lt;gensbm_block_assortativity: 5 blocks (Be = 4.99), N = 120, E = 178&gt;</span></span>
+<span><span class="co">#&gt;   Global Newman r = 0.731 | Modularity Q = 0.579 | Internal stubs = 78.7%</span></span>
+<span><span class="co">#&gt;   Roles: 5 assortative, 0 neutral, 0 disassortative, 0 isolated</span></span>
+<span><span class="co">#&gt;     module size edges_in edges_out stub_frac assort affinity     padj</span></span>
+<span><span class="co">#&gt;     Stress   21       29        11     0.841  0.802     4.34 2.59e-26</span></span>
+<span><span class="co">#&gt;  CellCycle   25       30        12     0.833  0.791     4.12 6.69e-26</span></span>
+<span><span class="co">#&gt;   Ribosome   26       35        14     0.833  0.782     3.53 1.83e-25</span></span>
+<span><span class="co">#&gt;     OxPhos   25       34        16     0.810  0.751     3.43 1.03e-23</span></span>
+<span><span class="co">#&gt;     Immune   23       12        23     0.511  0.436     3.87 3.90e-09</span></span>
+<span><span class="co">#&gt;         role</span></span>
+<span><span class="co">#&gt;  assortative</span></span>
+<span><span class="co">#&gt;  assortative</span></span>
+<span><span class="co">#&gt;  assortative</span></span>
+<span><span class="co">#&gt;  assortative</span></span>
+<span><span class="co">#&gt;  assortative</span></span>
+<span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/plot_block_assortativity.html">plot_block_assortativity</a></span><span class="op">(</span><span class="va">ba_ref</span>, type <span class="op">=</span> <span class="st">"scatter"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/plot_block_assortativity.html">plot_block_assortativity</a></span><span class="op">(</span><span class="va">ba_ref</span>, type <span class="op">=</span> <span class="st">"mixing"</span>, mixing_metric <span class="op">=</span> <span class="st">"log2_affinity"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="model-selection-cv-uncertainty_files/figure-html/block-assort-1.png" class="r-plt" alt="" width="624"></p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="leakage-free-k-fold-cross-validation">2. Leakage-free K-fold cross-validation<a class="anchor" aria-label="anchor" href="#leakage-free-k-fold-cross-validation"></a>
@@ -136,7 +188,7 @@ and scaling strictly within each training fold, then evaluates held-out
 node-wise ridge <span class="math inline">\(R^2\)</span>, Gaussian
 pseudo-log-likelihood, and cross-fold partition stability (NMI,
 ARI):</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cv_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cv_expression_network.html">cv_expression_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">expr_ctrl</span>,</span>
 <span>  col_data <span class="op">=</span> <span class="va">cd_ctrl</span>,</span>
@@ -172,7 +224,7 @@ noise.</p>
 <div class="section level2">
 <h2 id="posterior-module-sampling-core-vs--bridge-genes">3. Posterior module sampling &amp; core vs. bridge genes<a class="anchor" aria-label="anchor" href="#posterior-module-sampling-core-vs--bridge-genes"></a>
 </h2>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">post</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sample_module_posterior.html">sample_module_posterior</a></span><span class="op">(</span><span class="va">net_ctrl</span>, nsamples <span class="op">=</span> <span class="fl">25L</span>, thin <span class="op">=</span> <span class="fl">2L</span>, burnin <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span></span>
 <span><span class="va">post</span></span>
 <span><span class="co">#&gt; &lt;gensbm_posterior: 25 samples, K = 1 mode, B = 5, core = 107, bridge = 13, mean certainty = 0.938&gt;</span></span>
@@ -203,7 +255,7 @@ equilibration (<code>"equilibrate"</code>), simulated annealing
 (<code>"anneal"</code>), fixed-temperature sweeps (<code>"mcmc"</code>),
 or multi-start <code>"restarts"</code> followed by a zero-temperature
 merge-split quench:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">net_polished</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/polish_network.html">polish_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">net_ctrl</span>,</span>
 <span>  method <span class="op">=</span> <span class="st">"anneal"</span>,</span>
@@ -239,7 +291,7 @@ merge-split quench:</p>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="model-selection-cv-uncertainty_files/figure-html/polish-1.png" class="r-plt" alt="" width="624"></p>
 <p>Polishing can also be enabled inline during initial fitting:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Equilibration + quench directly during network fitting</span></span>
 <span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">expr</span>, col_data <span class="op">=</span> <span class="va">meta</span>, design <span class="op">=</span> <span class="op">~</span> <span class="va">batch</span>,</span>
@@ -258,7 +310,7 @@ merge-split quench:</p>
 discovered in <code>control</code> samples replicate in
 <code>treated</code> samples across partition NMI, gene overlap, edge
 Jaccard, and out-of-sample predictive <span class="math inline">\(R^2\)</span>:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">expr_treat</span> <span class="op">&lt;-</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">expr</span><span class="op">[</span>, <span class="op">!</span><span class="va">idx_ctrl</span><span class="op">]</span></span>
 <span><span class="va">cd_treat</span> <span class="op">&lt;-</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span><span class="op">[</span><span class="op">!</span><span class="va">idx_ctrl</span>, <span class="op">]</span></span>
 <span></span>

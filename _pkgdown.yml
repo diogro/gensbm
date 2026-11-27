@@ -52,6 +52,7 @@ reference:
   - correlate_eigengenes
   - enrich_modules
   - module_preservation
+  - block_assortativity
   - as_data_frame
   - export_cytoscape
 - title: Visualization
@@ -59,6 +60,7 @@ reference:
   - plot_expression_hierarchy
   - plot_block_network
   - plot_gene_network
+  - plot_block_assortativity
   - plot_module_marginals
   - explore_network
   - plot_bipartite_modules

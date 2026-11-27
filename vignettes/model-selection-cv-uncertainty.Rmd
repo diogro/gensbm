@@ -52,6 +52,32 @@ When pure noise lacks community structure beyond noise, `compare_expression_mode
 assigns highest posterior weight to `"null"` (`B = 1`) and sets
 `is_modular = FALSE`.
 
+### Per-block assortativity across inferred and reference partitions
+
+While `compare_expression_models()` compares general SBMs against strictly
+assortative planted-partition models globally, `block_assortativity()` inspects
+individual blocks and can also evaluate any custom partition (such as known
+pathway assignments or alternative candidate SBM states) on the same graph:
+
+```{r block-assort, fig.height=5}
+ba_ctrl <- block_assortativity(net_ctrl)
+ba_ctrl
+
+# Evaluate a custom named partition on the same control graph
+ref_labels <- factor(
+  example_expression$true_blocks,
+  levels = 1:5,
+  labels = c("Ribosome", "OxPhos", "CellCycle", "Immune", "Stress")
+)
+ba_ref <- block_assortativity(net_ctrl, blocks = ref_labels)
+ba_ref
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_block_assortativity(ba_ref, type = "scatter")
+  plot_block_assortativity(ba_ref, type = "mixing", mixing_metric = "log2_affinity")
+}
+```
+
 ## 2. Leakage-free K-fold cross-validation
 
 `cv_expression_network()` repeats fixed-effect projection and scaling strictly

@@ -76,7 +76,24 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 }
 ```
 
-## 4. Hub genes, eigengene-trait associations & functional enrichment
+## 4. Per-block assortativity & mixing structure
+
+`block_assortativity()` decomposes global Newman categorical assortativity ($r$)
+and modularity ($Q$) across individual modules, testing each block against a
+degree-preserving configuration null model and classifying its structural role
+(`"assortative"`, `"neutral"`, `"disassortative"`, or `"isolated"`):
+
+```{r assortativity, fig.height=5}
+ba <- block_assortativity(net)
+ba
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_block_assortativity(ba, type = "profile")
+  plot_block_assortativity(ba, type = "mixing")
+}
+```
+
+## 5. Hub genes, eigengene-trait associations & functional enrichment
 
 ```{r downstream}
 hubs <- hub_genes(net, top_n = 3L)
@@ -103,7 +120,7 @@ Each module recovers its expected biological pathway (`Ribosome_Biogenesis`,
 `Heat_Shock_Response`) at high significance, while negative-control gene sets
 (`Housekeeping_Control`, `Random_Background`) remain non-significant.
 
-## 5. Tidy tables & Cytoscape export
+## 6. Tidy tables & Cytoscape export
 
 ```{r export}
 mod_tbl <- as_data_frame(net, what = "modules")

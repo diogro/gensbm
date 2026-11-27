@@ -12,6 +12,7 @@
 <url><loc>https://diogro.github.io/gensbm/news/index.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/aggregate_pseudobulk.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/as_data_frame.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/reference/block_assortativity.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/build_expression_cache.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/build_layered_expression_graph.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/compare_condition_networks.html</loc></url>
@@ -39,6 +40,7 @@
 <url><loc>https://diogro.github.io/gensbm/reference/module_preservation.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/module_rewiring.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/plot_bipartite_modules.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/reference/plot_block_assortativity.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/plot_block_network.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/plot_cv.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/plot_enrichment.html</loc></url>

@@ -47,6 +47,61 @@ When pure noise lacks community structure beyond noise,
 assigns highest posterior weight to `"null"` (`B = 1`) and sets
 `is_modular = FALSE`.
 
+### Per-block assortativity across inferred and reference partitions
+
+While
+[`compare_expression_models()`](https://diogro.github.io/gensbm/reference/compare_expression_models.md)
+compares general SBMs against strictly assortative planted-partition
+models globally,
+[`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md)
+inspects individual blocks and can also evaluate any custom partition
+(such as known pathway assignments or alternative candidate SBM states)
+on the same graph:
+
+\
+`ba_ctrl`` ``<-`` `[`block_assortativity`](https://diogro.github.io/gensbm/reference/block_assortativity.md)`(``net_ctrl``)`\
+`ba_ctrl`\
+`#> <gensbm_block_assortativity: 5 blocks (Be = 4.84), N = 120, E = 178>`\
+`#>   Global Newman r = 0.428 | Modularity Q = 0.337 | Internal stubs = 55.1%`\
+`#>   Roles: 3 assortative, 2 neutral, 0 disassortative, 0 isolated`\
+`#>  module size edges_in edges_out stub_frac assort affinity     padj        role`\
+`#>      M4   29       39        15     0.839  0.782     3.21 5.98e-25 assortative`\
+`#>      M1   25       32        14     0.821  0.770     3.74 1.36e-24 assortative`\
+`#>      M5   26       11        42     0.344  0.200     1.91 1.12e-02 assortative`\
+`#>      M2   13        4        31     0.205  0.107     1.87 1.73e-01     neutral`\
+`#>      M3   27       12        58     0.293  0.081     1.27 2.63e-01     neutral`\
+\
+`# Evaluate a custom named partition on the same control graph`\
+`ref_labels`` ``<-`` `[`factor`](https://rdrr.io/r/base/factor.html)`(`\
+`  ``example_expression``$``true_blocks``,`\
+`  levels ``=`` ``1``:``5``,`\
+`  labels ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"Ribosome"``, ``"OxPhos"``, ``"CellCycle"``, ``"Immune"``, ``"Stress"``)`\
+`)`\
+`ba_ref`` ``<-`` `[`block_assortativity`](https://diogro.github.io/gensbm/reference/block_assortativity.md)`(``net_ctrl``, blocks ``=`` ``ref_labels``)`\
+`ba_ref`\
+`#> <gensbm_block_assortativity: 5 blocks (Be = 4.99), N = 120, E = 178>`\
+`#>   Global Newman r = 0.731 | Modularity Q = 0.579 | Internal stubs = 78.7%`\
+`#>   Roles: 5 assortative, 0 neutral, 0 disassortative, 0 isolated`\
+`#>     module size edges_in edges_out stub_frac assort affinity     padj`\
+`#>     Stress   21       29        11     0.841  0.802     4.34 2.59e-26`\
+`#>  CellCycle   25       30        12     0.833  0.791     4.12 6.69e-26`\
+`#>   Ribosome   26       35        14     0.833  0.782     3.53 1.83e-25`\
+`#>     OxPhos   25       34        16     0.810  0.751     3.43 1.03e-23`\
+`#>     Immune   23       12        23     0.511  0.436     3.87 3.90e-09`\
+`#>         role`\
+`#>  assortative`\
+`#>  assortative`\
+`#>  assortative`\
+`#>  assortative`\
+`#>  assortative`\
+\
+`if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
+`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba_ref``, type ``=`` ``"scatter"``)`\
+`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba_ref``, type ``=`` ``"mixing"``, mixing_metric ``=`` ``"log2_affinity"``)`\
+`}`
+
+![](model-selection-cv-uncertainty_files/figure-html/block-assort-1.png)
+
 ## 2. Leakage-free K-fold cross-validation
 
 [`cv_expression_network()`](https://diogro.github.io/gensbm/reference/cv_expression_network.md)

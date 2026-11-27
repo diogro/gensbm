@@ -19,7 +19,7 @@ plot_rewiring(
 )
 
 # S3 method for class 'gensbm_layered_network'
-plot(x, type = c("rewiring", "hierarchy", "blocks"), ...)
+plot(x, type = c("rewiring", "hierarchy", "blocks", "assortativity"), ...)
 ```
 
 ## Arguments
@@ -31,7 +31,8 @@ plot(x, type = c("rewiring", "hierarchy", "blocks"), ...)
 
 - type:
 
-  Visualization view: `"rewiring"`, `"hierarchy"`, or `"blocks"`.
+  Visualization view: `"rewiring"`, `"hierarchy"`, `"blocks"`, or
+  `"assortativity"`.
 
 - layers:
 

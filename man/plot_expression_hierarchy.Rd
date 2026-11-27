@@ -5,7 +5,7 @@
 \alias{plot_expression_hierarchy}
 \title{Plot a radial edge-bundled co-expression SBM hierarchy}
 \usage{
-\method{plot}{gensbm_network}(x, type = c("hierarchy", "blocks", "network"), ...)
+\method{plot}{gensbm_network}(x, type = c("hierarchy", "blocks", "network", "assortativity"), ...)
 
 plot_expression_hierarchy(
   network,
@@ -30,7 +30,8 @@ plot_expression_hierarchy(
 \arguments{
 \item{x}{Object to plot.}
 
-\item{type}{Visualization view: \code{"hierarchy"}, \code{"blocks"}, or \code{"network"}.}
+\item{type}{Visualization view: \code{"hierarchy"}, \code{"blocks"}, \code{"network"}, or
+\code{"assortativity"}.}
 
 \item{...}{Additional arguments forwarded to \code{\link[rgraphtool:plot_hierarchy]{rgraphtool::plot_hierarchy()}}.}
 

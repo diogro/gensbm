@@ -451,30 +451,34 @@ plot_rewiring <- function(network,
 #' @rdname plot_expression_hierarchy
 #' @method plot gensbm_network
 #' @param x Object to plot.
-#' @param type Visualization view: `"hierarchy"`, `"blocks"`, or `"network"`.
+#' @param type Visualization view: `"hierarchy"`, `"blocks"`, `"network"`, or
+#'   `"assortativity"`.
 #' @export
-plot.gensbm_network <- function(x, type = c("hierarchy", "blocks", "network"), ...) {
+plot.gensbm_network <- function(x, type = c("hierarchy", "blocks", "network", "assortativity"), ...) {
   type <- match.arg(type)
   switch(
     type,
     hierarchy = plot_expression_hierarchy(x, ...),
     blocks = plot_block_network(x, ...),
-    network = plot_gene_network(x, ...)
+    network = plot_gene_network(x, ...),
+    assortativity = plot_block_assortativity(x, ...)
   )
 }
 
 #' @rdname plot_rewiring
 #' @method plot gensbm_layered_network
 #' @param x A `"gensbm_layered_network"` object.
-#' @param type Visualization view: `"rewiring"`, `"hierarchy"`, or `"blocks"`.
+#' @param type Visualization view: `"rewiring"`, `"hierarchy"`, `"blocks"`, or
+#'   `"assortativity"`.
 #' @export
-plot.gensbm_layered_network <- function(x, type = c("rewiring", "hierarchy", "blocks"), ...) {
+plot.gensbm_layered_network <- function(x, type = c("rewiring", "hierarchy", "blocks", "assortativity"), ...) {
   type <- match.arg(type)
   switch(
     type,
     rewiring = plot_rewiring(x, ...),
     hierarchy = plot_expression_hierarchy(x, ...),
-    blocks = plot_block_network(x, ...)
+    blocks = plot_block_network(x, ...),
+    assortativity = plot_block_assortativity(x, ...)
   )
 }
 
