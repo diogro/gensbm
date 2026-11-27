@@ -81,7 +81,49 @@ head(post$gene_certainty)
 plot(post, max_genes = 30L)
 ```
 
-## 4. Cross-cohort module preservation
+## 4. Polishing complex SBM partitions (`polish_network()`)
+
+On large or rugged co-expression landscapes, fast greedy minimization can
+settle into local minima. `polish_network()` refines any fitted SBM or
+planted-partition state using finite-temperature equilibration (`"equilibrate"`),
+simulated annealing (`"anneal"`), fixed-temperature sweeps (`"mcmc"`), or
+multi-start `"restarts"` followed by a zero-temperature merge-split quench:
+
+```{r polish}
+net_polished <- polish_network(
+  net_ctrl,
+  method = "anneal",
+  beta_range = c(1, 10),
+  niter = 10L,
+  wait = 15L,
+  nbreaks = 1L,
+  max_niter = 40L,
+  quench = TRUE,
+  history = TRUE
+)
+net_polished$polish[c("method", "dl_before", "dl_after", "dS", "B0_before", "B0_after")]
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_polish_history(net_polished)
+}
+```
+
+Polishing can also be enabled inline during initial fitting:
+
+```{r polish-inline, eval = FALSE}
+# Equilibration + quench directly during network fitting
+net <- fit_expression_network(
+  expr, col_data = meta, design = ~ batch,
+  polish = "equilibrate",
+  polish_args = list(wait = 100L, nbreaks = 2L, history = TRUE)
+)
+
+# Multi-start restarts or coupled dynamics refinement (for mdl_cov / shrink_cov)
+net_rst <- polish_network(net, method = "restarts", nruns = 5L)
+net_jnt <- polish_network(net, method = "anneal", joint = TRUE, expr = expr)
+```
+
+## 5. Cross-cohort module preservation
 
 `module_preservation()` evaluates how strongly modules discovered in `control`
 samples replicate in `treated` samples across partition NMI, gene overlap,

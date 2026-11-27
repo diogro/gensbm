@@ -42,6 +42,7 @@
 <li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
     <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
     <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
+    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Curated Public RNA-seq Datasets &amp; Local Caching</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -179,13 +180,72 @@ ARI):</p>
 <p><img src="model-selection-cv-uncertainty_files/figure-html/posterior-1.png" class="r-plt" alt="" width="624"></p>
 </div>
 <div class="section level2">
-<h2 id="cross-cohort-module-preservation">4. Cross-cohort module preservation<a class="anchor" aria-label="anchor" href="#cross-cohort-module-preservation"></a>
+<h2 id="polishing-complex-sbm-partitions-polish_network">4. Polishing complex SBM partitions
+(<code>polish_network()</code>)<a class="anchor" aria-label="anchor" href="#polishing-complex-sbm-partitions-polish_network"></a>
+</h2>
+<p>On large or rugged co-expression landscapes, fast greedy minimization
+can settle into local minima. <code><a href="../reference/polish_network.html">polish_network()</a></code> refines any
+fitted SBM or planted-partition state using finite-temperature
+equilibration (<code>"equilibrate"</code>), simulated annealing
+(<code>"anneal"</code>), fixed-temperature sweeps (<code>"mcmc"</code>),
+or multi-start <code>"restarts"</code> followed by a zero-temperature
+merge-split quench:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">net_polished</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/polish_network.html">polish_network</a></span><span class="op">(</span></span>
+<span>  <span class="va">net_ctrl</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"anneal"</span>,</span>
+<span>  beta_range <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">10</span><span class="op">)</span>,</span>
+<span>  niter <span class="op">=</span> <span class="fl">10L</span>,</span>
+<span>  wait <span class="op">=</span> <span class="fl">15L</span>,</span>
+<span>  nbreaks <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  max_niter <span class="op">=</span> <span class="fl">40L</span>,</span>
+<span>  quench <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  history <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">net_polished</span><span class="op">$</span><span class="va">polish</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"method"</span>, <span class="st">"dl_before"</span>, <span class="st">"dl_after"</span>, <span class="st">"dS"</span>, <span class="st">"B0_before"</span>, <span class="st">"B0_after"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; $method</span></span>
+<span><span class="co">#&gt; [1] "anneal"</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $dl_before</span></span>
+<span><span class="co">#&gt; [1] 452.5913</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $dl_after</span></span>
+<span><span class="co">#&gt; [1] 452.5913</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $dS</span></span>
+<span><span class="co">#&gt; [1] 0</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $B0_before</span></span>
+<span><span class="co">#&gt; [1] 2</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; $B0_after</span></span>
+<span><span class="co">#&gt; [1] 2</span></span>
+<span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/plot_polish_history.html">plot_polish_history</a></span><span class="op">(</span><span class="va">net_polished</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="model-selection-cv-uncertainty_files/figure-html/polish-1.png" class="r-plt" alt="" width="624"></p>
+<p>Polishing can also be enabled inline during initial fitting:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Equilibration + quench directly during network fitting</span></span>
+<span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span></span>
+<span>  <span class="va">expr</span>, col_data <span class="op">=</span> <span class="va">meta</span>, design <span class="op">=</span> <span class="op">~</span> <span class="va">batch</span>,</span>
+<span>  polish <span class="op">=</span> <span class="st">"equilibrate"</span>,</span>
+<span>  polish_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>wait <span class="op">=</span> <span class="fl">100L</span>, nbreaks <span class="op">=</span> <span class="fl">2L</span>, history <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Multi-start restarts or coupled dynamics refinement (for mdl_cov / shrink_cov)</span></span>
+<span><span class="va">net_rst</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/polish_network.html">polish_network</a></span><span class="op">(</span><span class="va">net</span>, method <span class="op">=</span> <span class="st">"restarts"</span>, nruns <span class="op">=</span> <span class="fl">5L</span><span class="op">)</span></span>
+<span><span class="va">net_jnt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/polish_network.html">polish_network</a></span><span class="op">(</span><span class="va">net</span>, method <span class="op">=</span> <span class="st">"anneal"</span>, joint <span class="op">=</span> <span class="cn">TRUE</span>, expr <span class="op">=</span> <span class="va">expr</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="cross-cohort-module-preservation">5. Cross-cohort module preservation<a class="anchor" aria-label="anchor" href="#cross-cohort-module-preservation"></a>
 </h2>
 <p><code><a href="../reference/module_preservation.html">module_preservation()</a></code> evaluates how strongly modules
 discovered in <code>control</code> samples replicate in
 <code>treated</code> samples across partition NMI, gene overlap, edge
 Jaccard, and out-of-sample predictive <span class="math inline">\(R^2\)</span>:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">expr_treat</span> <span class="op">&lt;-</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">expr</span><span class="op">[</span>, <span class="op">!</span><span class="va">idx_ctrl</span><span class="op">]</span></span>
 <span><span class="va">cd_treat</span> <span class="op">&lt;-</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span><span class="op">[</span><span class="op">!</span><span class="va">idx_ctrl</span>, <span class="op">]</span></span>
 <span></span>
@@ -194,13 +254,13 @@ Jaccard, and out-of-sample predictive <span class="math inline">\(R^2\)</span>:<
 <span>  density <span class="op">=</span> <span class="fl">0.15</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">pres</span></span>
-<span><span class="co">#&gt; &lt;gensbm_preservation: 60 shared genes | global NMI = 0.064, ARI = -0.022, edge Jaccard = 0.144, held-out R^2 = -1.631&gt;</span></span>
+<span><span class="co">#&gt; &lt;gensbm_preservation: 60 shared genes | global NMI = 0.038, ARI = 0.002, edge Jaccard = 0.144, held-out R^2 = -1.631&gt;</span></span>
 <span><span class="co">#&gt;  module size_common gene_jaccard hypergeom_padj edge_jaccard pred_r2_test</span></span>
-<span><span class="co">#&gt;      M1           3        0.086          0.191        1.000       -0.692</span></span>
-<span><span class="co">#&gt;      M2          57        0.439          0.191        0.139       -1.680</span></span>
+<span><span class="co">#&gt;      M1           3        0.083          0.325        1.000       -0.692</span></span>
+<span><span class="co">#&gt;      M2          57        0.386          0.325        0.139       -1.680</span></span>
 <span><span class="co">#&gt;  preservation_score     tier</span></span>
 <span><span class="co">#&gt;               0.407 moderate</span></span>
-<span><span class="co">#&gt;               0.144     weak</span></span></code></pre></div>
+<span><span class="co">#&gt;               0.134     weak</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

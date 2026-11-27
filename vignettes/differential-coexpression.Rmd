@@ -52,7 +52,9 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 lnet <- fit_layered_expression_network(
   lg,
   blocks = "auto",
-  layers_mode = "auto"
+  layers_mode = "auto",
+  polish = "equilibrate",
+  polish_args = list(wait = 10L, nbreaks = 1L, max_niter = 30L)
 )
 lnet
 

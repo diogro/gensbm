@@ -99,7 +99,68 @@ ARI):
 
 ![](model-selection-cv-uncertainty_files/figure-html/posterior-1.png)
 
-## 4. Cross-cohort module preservation
+## 4. Polishing complex SBM partitions (`polish_network()`)
+
+On large or rugged co-expression landscapes, fast greedy minimization
+can settle into local minima.
+[`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md)
+refines any fitted SBM or planted-partition state using
+finite-temperature equilibration (`"equilibrate"`), simulated annealing
+(`"anneal"`), fixed-temperature sweeps (`"mcmc"`), or multi-start
+`"restarts"` followed by a zero-temperature merge-split quench:
+
+\
+`net_polished`` ``<-`` `[`polish_network`](https://diogro.github.io/gensbm/reference/polish_network.md)`(`\
+`  ``net_ctrl``,`\
+`  method ``=`` ``"anneal"``,`\
+`  beta_range ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``10``)``,`\
+`  niter ``=`` ``10L``,`\
+`  wait ``=`` ``15L``,`\
+`  nbreaks ``=`` ``1L``,`\
+`  max_niter ``=`` ``40L``,`\
+`  quench ``=`` ``TRUE``,`\
+`  history ``=`` ``TRUE`\
+`)`\
+`net_polished``$``polish``[`[`c`](https://rdrr.io/r/base/c.html)`(``"method"``, ``"dl_before"``, ``"dl_after"``, ``"dS"``, ``"B0_before"``, ``"B0_after"``)``]`\
+`#> $method`\
+`#> [1] "anneal"`\
+`#> `\
+`#> $dl_before`\
+`#> [1] 452.5913`\
+`#> `\
+`#> $dl_after`\
+`#> [1] 452.5913`\
+`#> `\
+`#> $dS`\
+`#> [1] 0`\
+`#> `\
+`#> $B0_before`\
+`#> [1] 2`\
+`#> `\
+`#> $B0_after`\
+`#> [1] 2`\
+\
+`if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
+`  `[`plot_polish_history`](https://diogro.github.io/gensbm/reference/plot_polish_history.md)`(``net_polished``)`\
+`}`
+
+![](model-selection-cv-uncertainty_files/figure-html/polish-1.png)
+
+Polishing can also be enabled inline during initial fitting:
+
+\
+`# Equilibration + quench directly during network fitting`\
+`net`` ``<-`` `[`fit_expression_network`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)`(`\
+`  ``expr``, col_data ``=`` ``meta``, design ``=`` ``~`` ``batch``,`\
+`  polish ``=`` ``"equilibrate"``,`\
+`  polish_args ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``wait ``=`` ``100L``, nbreaks ``=`` ``2L``, history ``=`` ``TRUE``)`\
+`)`\
+\
+`# Multi-start restarts or coupled dynamics refinement (for mdl_cov / shrink_cov)`\
+`net_rst`` ``<-`` `[`polish_network`](https://diogro.github.io/gensbm/reference/polish_network.md)`(``net``, method ``=`` ``"restarts"``, nruns ``=`` ``5L``)`\
+`net_jnt`` ``<-`` `[`polish_network`](https://diogro.github.io/gensbm/reference/polish_network.md)`(``net``, method ``=`` ``"anneal"``, joint ``=`` ``TRUE``, expr ``=`` ``expr``)`
+
+## 5. Cross-cohort module preservation
 
 [`module_preservation()`](https://diogro.github.io/gensbm/reference/module_preservation.md)
 evaluates how strongly modules discovered in `control` samples replicate
@@ -115,10 +176,10 @@ and out-of-sample predictive \\(R^2\\):
 `  density ``=`` ``0.15`\
 `)`\
 `pres`\
-`#> <gensbm_preservation: 60 shared genes | global NMI = 0.064, ARI = -0.022, edge Jaccard = 0.144, held-out R^2 = -1.631>`\
+`#> <gensbm_preservation: 60 shared genes | global NMI = 0.038, ARI = 0.002, edge Jaccard = 0.144, held-out R^2 = -1.631>`\
 `#>  module size_common gene_jaccard hypergeom_padj edge_jaccard pred_r2_test`\
-`#>      M1           3        0.086          0.191        1.000       -0.692`\
-`#>      M2          57        0.439          0.191        0.139       -1.680`\
+`#>      M1           3        0.083          0.325        1.000       -0.692`\
+`#>      M2          57        0.386          0.325        0.139       -1.680`\
 `#>  preservation_score     tier`\
 `#>               0.407 moderate`\
-`#>               0.144     weak`
+`#>               0.134     weak`
