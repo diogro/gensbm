@@ -1,3 +1,32 @@
+# gensbm 0.5.0
+
+Milestone 4 release adding the `rgraphtool` + `ggplot2` visualization suite
+and unified S3 `plot()` methods:
+
+* Added `plot_expression_hierarchy()` wrapping `rgraphtool::plot_hierarchy()`
+  for radial edge-bundled co-expression hierarchies across nested, flat/PP,
+  `mdl_cov`/`shrink_cov`, and layered SBM fits, with signed partial-correlation
+  edge coloring, continuous/categorical vertex attributes, and hub labeling.
+* Added `plot_block_network()` rendering contracted $B \times B$ module
+  meso-graphs (`engine = "ggplot"` and `"base"`) via `rgraphtool::sfdp_layout()`
+  so large gene networks remain readable.
+* Added `plot_gene_network()` rendering focused modules or top hub subnetworks
+  with group-attracted SFDP layouts, intramodular connectivity (`k_in`) node
+  sizing, and hub highlighting (`ggplot_graph()` / `plot_graph()`).
+* Added `plot_module_marginals()` wrapping `rgraphtool::plot_marginals()` to
+  visualize per-gene posterior module uncertainty pie charts and bridge genes.
+* Added `explore_network()` wrapping `rgraphtool::interactive_bfs()` for
+  self-contained HTML5 Canvas neighborhood exploration and static snapshots.
+* Added `plot_bipartite_modules()` wrapping `rgraphtool::plot_bipartite()` for
+  gene-set / pathway bipartite block structure.
+* Added `ggplot2` statistical and differential co-expression panels:
+  `plot_module_traits()`, `plot_model_comparison()`, `plot_cv()`, and
+  `plot_rewiring()` (`"modules"`, `"hubs"`, `"edges"`, `"hierarchy"`).
+* Added unified S3 `plot()` methods for `gensbm_network`,
+  `gensbm_layered_network`, `gensbm_posterior`, `gensbm_cv`,
+  `gensbm_eigengene_traits`, `gensbm_model_comparison`, and
+  `gensbm_condition_comparison`.
+
 # gensbm 0.4.0
 
 Milestone 3 release adding leakage-free cross-validation and Bayesian posterior

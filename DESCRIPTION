@@ -1,8 +1,8 @@
 Package: gensbm
 Type: Package
 Title: Gene Expression Network Inference with Stochastic Block Models
-Version: 0.4.0
-Date: 2026-11-26
+Version: 0.5.0
+Date: 2026-11-27
 Authors@R: person(
     given = "Diogo",
     family = "Melo",
@@ -24,6 +24,8 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
 Imports:
+    graphics,
+    grDevices,
     rgraphtool (>= 0.5.0),
     stats,
     utils

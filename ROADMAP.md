@@ -135,31 +135,31 @@ Pair `rgraphtool`'s native C++/R graph renderers and interactive HTML5 Canvas
 explorers with clean `ggplot2` statistical panels via a unified `plot(net, ...)`
 S3 interface:
 
-- [ ] **Radial hierarchical edge-bundled SBM (`plot(net, type = "hierarchy")` / `plot_expression_hierarchy()`)**:
+- [x] **Radial hierarchical edge-bundled SBM (`plot(net, type = "hierarchy")` / `plot_expression_hierarchy()`)**:
   - Wrap `rgraphtool::plot_hierarchy()` (supporting both `pcor_shrink` nested
     states and `mdl_cov`/`shrink_cov` `bs` hierarchies).
   - Color edges by sign of partial correlation (positive vs. negative
     co-expression), color vertices by module, $\log_2\text{FC}$, or trait
     correlation via `rgraphtool::map_colors()`, and label top hub genes or
     enriched pathways around the perimeter.
-- [ ] **Contracted module meso-graph (`plot(net, type = "blocks")` / `plot_block_network()`)**:
+- [x] **Contracted module meso-graph (`plot(net, type = "blocks")` / `plot_block_network()`)**:
   - Render the coarse-grained $B \times B$ block graph using
     `rgraphtool::sfdp_layout()` + `ggplot_graph()` (node size $\propto$ module
     size, fill = trait correlation or assortativity, edge width $\propto e_{rs}$)
     so networks with $N = 10{,}000+$ genes remain readable.
-- [ ] **Group-attracted gene network (`plot(net, type = "network")` / `plot_gene_network()`)**:
+- [x] **Group-attracted gene network (`plot(net, type = "network")` / `plot_gene_network()`)**:
   - Render whole subnetworks or focused modules using
     `rgraphtool::sfdp_layout(groups = blocks)` + `ggplot_graph()` / `plot_graph()`,
     with `prop_to_size(k_in)` node sizing, `vertex_halo` on hubs/DE genes, and
     `save_graph_plot()` vector/raster export.
-- [ ] **Posterior certainty pie-chart network (`plot_module_marginals()`)**:
+- [x] **Posterior certainty pie-chart network (`plot_module_marginals()`)**:
   - Wrap `rgraphtool::plot_marginals()` to draw each gene as a pie chart of
     posterior module probabilities, highlighting core vs. bridge genes.
-- [ ] **Interactive HTML5 gene neighborhood explorer (`explore_network()`)**:
+- [x] **Interactive HTML5 gene neighborhood explorer (`explore_network()`)**:
   - Wrap `rgraphtool::interactive_bfs(..., mode = "html")` to emit a
     self-contained HTML5 Canvas explorer where users click or hover any gene to
     inspect its 1–3 hop co-expression neighborhood and module membership.
-- [ ] **Statistical & differential co-expression panels**:
+- [x] **Statistical & differential co-expression panels**:
   - `plot_module_traits(assoc)`: eigengene–trait correlation heatmap with BH
     significance stars and module sizes.
   - `plot_model_comparison(cmp)`: posterior model weights and $\log\text{BF}$

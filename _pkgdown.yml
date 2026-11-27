@@ -46,3 +46,15 @@ reference:
   - module_eigengenes
   - hub_genes
   - correlate_eigengenes
+- title: Visualization
+  contents:
+  - plot_expression_hierarchy
+  - plot_block_network
+  - plot_gene_network
+  - plot_module_marginals
+  - explore_network
+  - plot_bipartite_modules
+  - plot_module_traits
+  - plot_model_comparison
+  - plot_cv
+  - plot_rewiring

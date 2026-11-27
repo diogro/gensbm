@@ -1,0 +1,194 @@
+.plot_test_fixture <- function(seed = 42L) {
+  set.seed(seed)
+  N <- 18L
+  M <- 48L
+  Om <- diag(1, N)
+  for (i in 1:8) Om[i, i + 1L] <- Om[i + 1L, i] <- -0.45
+  for (i in 10:17) Om[i, i + 1L] <- Om[i + 1L, i] <- -0.45
+  diag(Om) <- rowSums(abs(Om)) + 0.35
+  expr <- t(matrix(rnorm(M * N), M, N) %*% chol(solve(Om)))
+  rownames(expr) <- paste0("Gene", seq_len(N))
+  colnames(expr) <- paste0("S", seq_len(M))
+  expr
+}
+
+.layered_plot_fixture <- function(seed = 11L) {
+  set.seed(seed)
+  N <- 16L
+  M <- 40L
+  Om1 <- diag(1, N)
+  for (i in 1:7) Om1[i, i + 1L] <- Om1[i + 1L, i] <- -0.45
+  for (i in 9:15) Om1[i, i + 1L] <- Om1[i + 1L, i] <- -0.45
+  diag(Om1) <- rowSums(abs(Om1)) + 0.35
+
+  Om2 <- Om1
+  Om2[9, 10] <- Om2[10, 9] <- 0.45
+  Om2[10, 11] <- Om2[11, 10] <- 0.45
+
+  e1 <- t(matrix(rnorm(M * N), M, N) %*% chol(solve(Om1)))
+  e2 <- t(matrix(rnorm(M * N), M, N) %*% chol(solve(Om2)))
+  rownames(e1) <- rownames(e2) <- paste0("G", seq_len(N))
+  list(ctrl = e1, treat = e2)
+}
+
+test_that("plot_expression_hierarchy renders across nested, flat, dynamics, and layered states", {
+  expr <- .plot_test_fixture()
+  net_nested <- fit_expression_network(expr, method = "pcor_shrink", blocks = "general",
+                                       nested = TRUE, density = 0.25)
+  net_flat <- fit_expression_network(expr, method = "pcor_shrink", blocks = "modular",
+                                     density = 0.25)
+
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+
+  lay1 <- plot_expression_hierarchy(net_nested, label_top = 4L)
+  expect_true(is.list(lay1))
+  expect_equal(nrow(lay1$vertices), nrow(expr))
+
+  lay2 <- plot(net_flat, type = "hierarchy", vertex_attr = seq_len(nrow(expr)))
+  expect_equal(nrow(lay2$vertices), nrow(expr))
+
+  # Dynamics state hierarchy (bs)
+  set.seed(7)
+  Om_d <- diag(1, 16)
+  for (i in 1:7) Om_d[i, i + 1L] <- Om_d[i + 1L, i] <- -0.45
+  for (i in 9:15) Om_d[i, i + 1L] <- Om_d[i + 1L, i] <- -0.45
+  diag(Om_d) <- rowSums(abs(Om_d)) + 0.35
+  expr_d <- t(matrix(rnorm(90 * 16), 90, 16) %*% chol(solve(Om_d)))
+  rownames(expr_d) <- paste0("D", seq_len(16))
+  net_dyn <- fit_expression_network(expr_d, method = "shrink_cov", xl1 = 0.1)
+  lay_dyn <- plot_expression_hierarchy(net_dyn)
+  expect_equal(nrow(lay_dyn$vertices), 16L)
+
+  # Layered state hierarchy + file export
+  cohorts <- .layered_plot_fixture()
+  lnet <- fit_layered_expression_network(cohorts, method = "pcor_shrink", density = 0.25)
+  tmp_pdf <- tempfile(fileext = ".pdf")
+  on.exit(unlink(tmp_pdf), add = TRUE)
+  plot(lnet, type = "hierarchy", output = tmp_pdf)
+  expect_true(file.exists(tmp_pdf))
+  expect_gt(file.info(tmp_pdf)$size, 0)
+})
+
+test_that("plot_block_network and plot_gene_network work for ggplot and base engines", {
+  skip_if_not_installed("ggplot2")
+  expr <- .plot_test_fixture()
+  net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.25)
+
+  p_blk <- plot(net, type = "blocks", engine = "ggplot")
+  expect_s3_class(p_blk, "ggplot")
+  expect_no_error(ggplot2::ggplot_build(p_blk))
+
+  # Custom named numeric node_color (e.g. ME1..MEB)
+  B <- length(unique(net$blocks))
+  nc <- stats::setNames(seq(-0.6, 0.6, length.out = B), paste0("ME", sort(unique(net$blocks))))
+  p_blk_col <- plot_block_network(net, node_color = nc, engine = "ggplot")
+  expect_s3_class(p_blk_col, "ggplot")
+  expect_no_error(ggplot2::ggplot_build(p_blk_col))
+
+  p_gene <- plot(net, type = "network", top_genes = 12L, highlight_hubs = 3L,
+                 vertex_attr = stats::setNames(seq_len(nrow(expr)), rownames(expr)),
+                 engine = "ggplot")
+  expect_s3_class(p_gene, "ggplot")
+  expect_no_error(ggplot2::ggplot_build(p_gene))
+
+  # Module filter
+  m1 <- net$blocks[1L]
+  p_mod <- plot_gene_network(net, module = m1, engine = "ggplot")
+  expect_s3_class(p_mod, "ggplot")
+  expect_no_error(ggplot2::ggplot_build(p_mod))
+
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  res_blk <- plot_block_network(net, engine = "base")
+  expect_equal(nrow(res_blk$nodes), B)
+
+  res_gene <- plot_gene_network(net, engine = "base")
+  expect_equal(length(res_gene$genes), nrow(expr))
+})
+
+test_that("plot_module_marginals, explore_network, and plot_bipartite_modules work cleanly", {
+  expr <- .plot_test_fixture()
+  net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.25)
+  post <- sample_module_posterior(net, nsamples = 12L, thin = 2L, burnin = 5L)
+
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+
+  marg_res <- plot(post, max_genes = 14L)
+  expect_true(is.matrix(marg_res$probabilities))
+  expect_lte(nrow(marg_res$probabilities), 14L)
+
+  marg_sub <- plot_module_marginals(post, genes = rownames(expr)[1:8])
+  expect_equal(nrow(marg_sub$probabilities), 8L)
+
+  # Interactive BFS HTML5 explorer + static snapshot
+  out_html <- tempfile(fileext = ".html")
+  on.exit(unlink(out_html), add = TRUE)
+  ex_html <- explore_network(net, gene = "Gene1", max_dist = 2L, mode = "html",
+                             output = out_html)
+  expect_s3_class(ex_html, "rgraphtool_interactive_bfs")
+  expect_true(file.exists(out_html))
+  html_txt <- paste(readLines(out_html, warn = FALSE), collapse = "\n")
+  expect_true(grepl("<canvas", html_txt, fixed = TRUE))
+
+  ex_snap <- explore_network(net, mode = "snapshot", max_dist = 2L)
+  expect_s3_class(ex_snap, "rgraphtool_interactive_bfs")
+
+  # Bipartite gene x pathway integration
+  gs <- list(
+    PathA = rownames(expr)[1:9],
+    PathB = rownames(expr)[10:18]
+  )
+  bp1 <- plot_bipartite_modules(net, gs, type = "matrix", fit_sbm = FALSE)
+  expect_s3_class(bp1$state, "rgraphtool_bipartite_block_state")
+  bp2 <- plot_bipartite_modules(net, gs, type = "meso", fit_sbm = TRUE)
+  expect_s3_class(bp2$state, "rgraphtool_bipartite_block_state")
+})
+
+test_that("ggplot2 diagnostic and rewiring plots build without errors", {
+  skip_if_not_installed("ggplot2")
+  expr <- .plot_test_fixture()
+  net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.25)
+
+  traits <- data.frame(
+    pheno = net$eigengenes$eigengenes[, 1L] + rnorm(ncol(expr), sd = 0.25),
+    batch = factor(rep(c("A", "B"), length.out = ncol(expr)))
+  )
+  assoc <- correlate_eigengenes(net, traits)
+  p_tr <- plot(assoc)
+  expect_s3_class(p_tr, "ggplot")
+  expect_no_error(ggplot2::ggplot_build(p_tr))
+
+  cmp <- compare_expression_models(net)
+  p_cmp1 <- plot(cmp, metric = "posterior_weight")
+  p_cmp2 <- plot_model_comparison(cmp, metric = "log_bf_vs_null")
+  expect_s3_class(p_cmp1, "ggplot")
+  expect_no_error(ggplot2::ggplot_build(p_cmp1))
+  expect_no_error(ggplot2::ggplot_build(p_cmp2))
+
+  cv_res <- cv_expression_network(expr[, 1:36], k = 3L, method = "pcor_shrink",
+                                  density = c(0.12, 0.25))
+  p_cv1 <- plot(cv_res, show_stability = TRUE)
+  p_cv2 <- plot_cv(cv_res, show_stability = FALSE)
+  expect_no_error(ggplot2::ggplot_build(p_cv1))
+  expect_no_error(ggplot2::ggplot_build(p_cv2))
+
+  cohorts <- .layered_plot_fixture()
+  lnet <- fit_layered_expression_network(cohorts, method = "pcor_shrink", density = 0.25)
+  ccmp <- compare_condition_networks(lnet, blocks = "general")
+  p_ccmp <- plot(ccmp)
+  expect_no_error(ggplot2::ggplot_build(p_ccmp))
+
+  p_mod <- plot(lnet, type = "rewiring")
+  p_hub <- plot_rewiring(lnet, type = "hubs")
+  p_edg <- plot_rewiring(lnet, type = "edges")
+  expect_no_error(ggplot2::ggplot_build(p_mod))
+  expect_no_error(ggplot2::ggplot_build(p_hub))
+  expect_no_error(ggplot2::ggplot_build(p_edg))
+
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  lay_rw <- plot_rewiring(lnet, type = "hierarchy", label_top = 4L)
+  expect_equal(nrow(lay_rw$vertices), 16L)
+})
