@@ -1,0 +1,34 @@
+url: https://diogro.github.io/gensbm/
+
+# Shared site layout (same in stanimal, indri, grnland, evomod2, rgraphtool):
+# build with `Rscript pkgdown/build_site.R`; the look is in pkgdown/extra.scss
+# and only the accent colour below is per package. The home page is the README.
+template:
+  bootstrap: 5
+  light-switch: true
+  math-rendering: mathjax
+  bslib:
+    primary: "#2e7d6f"
+
+home:
+  title: "gensbm: gene expression networks with stochastic block models"
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github, lightswitch]
+
+reference:
+- title: Preprocessing & filtering
+  contents:
+  - project_fixed_effects
+  - filter_expression_genes
+- title: Network inference
+  contents:
+  - fit_expression_network
+  - select_network_method
+- title: Modules & diagnostics
+  contents:
+  - module_eigengenes
+  - hub_genes
+  - correlate_eigengenes

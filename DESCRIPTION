@@ -1,0 +1,40 @@
+Package: gensbm
+Type: Package
+Title: Gene Expression Network Inference with Stochastic Block Models
+Version: 0.1.0
+Date: 2026-11-26
+Authors@R: person(
+    given = "Diogo",
+    family = "Melo",
+    role = c("aut", "cre"),
+    email = "diogro@gmail.com",
+    comment = c(ORCID = "0000-0002-7603-0092"))
+Description: Regime-aware gene co-expression network reconstruction, module
+    discovery, and differential co-expression inference built on 'rgraphtool'
+    stochastic block models (SBMs) and Gaussian Markov random field (GMRF)
+    minimum description length (MDL) reconstruction. Provides exact QR
+    fixed-effect covariate projection, design-aware gene filtering, adapters
+    for Bioconductor containers ('SummarizedExperiment', 'DGEList'), shrinkage
+    partial-correlation and sufficient-statistic Gram-matrix inference,
+    sign-aligned module eigengenes, hub-gene rankings, and trait association
+    testing.
+URL: https://github.com/diogro/gensbm, https://diogro.github.io/gensbm/
+BugReports: https://github.com/diogro/gensbm/issues
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports:
+    rgraphtool (>= 0.5.0),
+    stats,
+    utils
+Suggests:
+    testthat (>= 3.0.0),
+    SummarizedExperiment,
+    corpcor,
+    ggplot2,
+    knitr,
+    rmarkdown
+Remotes: diogro/rgraphtool
+Roxygen: list(markdown = TRUE)
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.1
