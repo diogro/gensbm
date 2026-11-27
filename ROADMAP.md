@@ -76,7 +76,7 @@ exact Bayesian / MDL model selection and explicit null calibration:
 Use `rgraphtool`'s combined `LayeredWeightedBlockState` and layered PP engines
 to infer shared gene modules and test statistically for condition/tissue rewiring:
 
-- [ ] **Multilayer graph construction & joint fitting (`build_layered_expression_graph()`, `fit_layered_expression_network()`)**:
+- [x] **Multilayer graph construction & joint fitting (`build_layered_expression_graph()`, `fit_layered_expression_network()`)**:
   - Accept either a single expression object (`matrix` / `SummarizedExperiment` /
     `DGEList`) + a `condition` factor (projecting out nuisance covariates
     cleanly within each condition) or a named list of expression cohorts /
@@ -89,20 +89,20 @@ to infer shared gene modules and test statistically for condition/tissue rewirin
     `minimize_layered_blockmodel_dl()`), assortative layered weighted PP
     (`blocks = "modular"`, `minimize_pp_blockmodel_dl(..., layers = ..., weights = ...)`),
     or automatically compare both (`blocks = "auto"`).
-- [ ] **Global Bayesian rewiring test (`compare_condition_networks()`)**:
-  - Wrap `rgraphtool::compare_layered_models()` across `collapsed`,
+- [x] **Global Bayesian rewiring test (`compare_condition_networks()`)**:
+  - Wrap `rgraphtool::compare_layered_models()` across
     `edge_covariates`, `independent_layers`, `pp_edge_covariates`, and
     `pp_independent_layers` (both fast MAP and full Bayesian
     `method = "posterior"` evidence).
   - Quantify global support ($\log\text{BF}$, posterior weights) for conserved
     co-expression vs. condition-specific rewiring.
-- [ ] **Localized rewiring attribution**:
+- [x] **Localized rewiring attribution**:
   - `module_rewiring()`: per-module cross-condition edge Jaccard, shared-edge
-    weight correlation, density shift, and assortativity change.
+    weight correlation, density shift, and internal edge fraction.
   - `differential_hubs()`: per-gene $\Delta k_{\text{in}}$, $\Delta k_{\text{total}}$,
-    and gained/lost hub status across conditions.
-  - `differential_edges()`: classify edges as conserved, condition-specific, or
-    sign-flipped, with Fisher-$z$ differential correlation $p$-values and BH
+    and degree shifts across conditions.
+  - `differential_edges()`: classify edges as conserved, gained, lost, rewired,
+    or sign-flipped, with Fisher-$z$ differential correlation $p$-values and BH
     FDR (`padj`).
 
 ---

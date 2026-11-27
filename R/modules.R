@@ -18,7 +18,8 @@
 
 .resolve_block_vector <- function(blocks, level = 0L) {
   level <- as.integer(level)
-  if (inherits(blocks, "gensbm_network")) {
+  if (inherits(blocks, "gensbm_network") ||
+      inherits(blocks, "gensbm_layered_network")) {
     if (level == 0L) {
       return(as.integer(blocks$blocks))
     }
@@ -28,7 +29,7 @@
     if (level == 1L && !is.null(blocks$blocks_l1)) {
       return(as.integer(blocks$blocks_l1))
     }
-    stop("Requested hierarchy level is unavailable in gensbm_network", call. = FALSE)
+    stop("Requested hierarchy level is unavailable", call. = FALSE)
   }
   if (inherits(blocks, "rgraphtool_dynamics_reconstruction")) {
     return(.project_bs_level(blocks$state$bs, level = level))

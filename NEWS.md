@@ -1,3 +1,23 @@
+# gensbm 0.3.0
+
+Milestone 2 release adding differential co-expression inference and rewiring
+attribution via multilayer stochastic block models:
+
+* Added `build_layered_expression_graph()` harmonizing shared genes, projecting
+  per-condition nuisance covariates, and constructing aligned multilayer
+  weighted graphs from `SummarizedExperiment`, `DGEList`, or matrix inputs
+  (either a named list or a single object split by `condition`).
+* Added `compare_condition_networks()` wrapping
+  `rgraphtool::compare_layered_models()` to quantify global Bayesian evidence
+  (`log_bf_rewired_vs_conserved`, `posterior_rewired`, `is_rewired`) for
+  conserved vs. condition-specific co-expression across general and assortative
+  layered models.
+* Added `fit_layered_expression_network()` fitting joint conserved or rewired
+  layered SBMs and computing per-layer module eigengenes.
+* Added localized rewiring diagnostics: `module_rewiring()`,
+  `differential_hubs()`, and `differential_edges()` (two-sample Fisher-$z$
+  differential partial-correlation testing with BH FDR).
+
 # gensbm 0.2.0
 
 Milestone 1 release adding two-stage automatic model selection and
