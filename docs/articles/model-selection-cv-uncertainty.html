@@ -171,13 +171,23 @@ alternative candidate SBM states) on the same graph:</p>
 <span><span class="co">#&gt;  assortative</span></span>
 <span><span class="co">#&gt;  assortative</span></span>
 <span><span class="co">#&gt;  assortative</span></span>
-<span><span class="co">#&gt;  assortative</span></span>
-<span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="../reference/plot_block_assortativity.html">plot_block_assortativity</a></span><span class="op">(</span><span class="va">ba_ref</span>, type <span class="op">=</span> <span class="st">"scatter"</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="../reference/plot_block_assortativity.html">plot_block_assortativity</a></span><span class="op">(</span><span class="va">ba_ref</span>, type <span class="op">=</span> <span class="st">"mixing"</span>, mixing_metric <span class="op">=</span> <span class="st">"log2_affinity"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  assortative</span></span></code></pre></div>
+<p>Comparing observed internal connectivity against the
+configuration-model null shows every module clearly above the
+diagonal:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/plot_block_assortativity.html">plot_block_assortativity</a></span><span class="op">(</span><span class="va">ba_ref</span>, type <span class="op">=</span> <span class="st">"scatter"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p><img src="model-selection-cv-uncertainty_files/figure-html/block-assort-1.png" class="r-plt" alt="" width="624"><img src="model-selection-cv-uncertainty_files/figure-html/block-assort-2.png" class="r-plt" alt="" width="624"></p>
+<p><img src="model-selection-cv-uncertainty_files/figure-html/block-assort-scatter-1.png" class="r-plt" alt="" width="624"></p>
+<p>The block-to-block <span class="math inline">\(\log_2\)</span>
+affinity matrix highlights strong self-block enrichment along the
+diagonal and selective cross-module depletion:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/plot_block_assortativity.html">plot_block_assortativity</a></span><span class="op">(</span><span class="va">ba_ref</span>, type <span class="op">=</span> <span class="st">"mixing"</span>, mixing_metric <span class="op">=</span> <span class="st">"log2_affinity"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="model-selection-cv-uncertainty_files/figure-html/block-assort-mixing-1.png" class="r-plt" alt="" width="624"></p>
 </div>
 </div>
 <div class="section level2">
@@ -188,7 +198,7 @@ and scaling strictly within each training fold, then evaluates held-out
 node-wise ridge <span class="math inline">\(R^2\)</span>, Gaussian
 pseudo-log-likelihood, and cross-fold partition stability (NMI,
 ARI):</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cv_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cv_expression_network.html">cv_expression_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">expr_ctrl</span>,</span>
 <span>  col_data <span class="op">=</span> <span class="va">cd_ctrl</span>,</span>
@@ -224,7 +234,7 @@ noise.</p>
 <div class="section level2">
 <h2 id="posterior-module-sampling-core-vs--bridge-genes">3. Posterior module sampling &amp; core vs. bridge genes<a class="anchor" aria-label="anchor" href="#posterior-module-sampling-core-vs--bridge-genes"></a>
 </h2>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">post</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sample_module_posterior.html">sample_module_posterior</a></span><span class="op">(</span><span class="va">net_ctrl</span>, nsamples <span class="op">=</span> <span class="fl">25L</span>, thin <span class="op">=</span> <span class="fl">2L</span>, burnin <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span></span>
 <span><span class="va">post</span></span>
 <span><span class="co">#&gt; &lt;gensbm_posterior: 25 samples, K = 1 mode, B = 5, core = 107, bridge = 13, mean certainty = 0.938&gt;</span></span>
@@ -255,7 +265,7 @@ equilibration (<code>"equilibrate"</code>), simulated annealing
 (<code>"anneal"</code>), fixed-temperature sweeps (<code>"mcmc"</code>),
 or multi-start <code>"restarts"</code> followed by a zero-temperature
 merge-split quench:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">net_polished</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/polish_network.html">polish_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">net_ctrl</span>,</span>
 <span>  method <span class="op">=</span> <span class="st">"anneal"</span>,</span>
@@ -291,7 +301,7 @@ merge-split quench:</p>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="model-selection-cv-uncertainty_files/figure-html/polish-1.png" class="r-plt" alt="" width="624"></p>
 <p>Polishing can also be enabled inline during initial fitting:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Equilibration + quench directly during network fitting</span></span>
 <span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">expr</span>, col_data <span class="op">=</span> <span class="va">meta</span>, design <span class="op">=</span> <span class="op">~</span> <span class="va">batch</span>,</span>
@@ -310,7 +320,7 @@ merge-split quench:</p>
 discovered in <code>control</code> samples replicate in
 <code>treated</code> samples across partition NMI, gene overlap, edge
 Jaccard, and out-of-sample predictive <span class="math inline">\(R^2\)</span>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">expr_treat</span> <span class="op">&lt;-</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">expr</span><span class="op">[</span>, <span class="op">!</span><span class="va">idx_ctrl</span><span class="op">]</span></span>
 <span><span class="va">cd_treat</span> <span class="op">&lt;-</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span><span class="op">[</span><span class="op">!</span><span class="va">idx_ctrl</span>, <span class="op">]</span></span>
 <span></span>

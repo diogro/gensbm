@@ -91,14 +91,21 @@ structural role (`"assortative"`, `"neutral"`, `"disassortative"`, or
 `#>      M3   23       25        10     0.833  0.800     4.94 1.69e-26 assortative`\
 `#>      M1   23       22        12     0.786  0.746     4.99 2.01e-23 assortative`\
 `#>      M4   24       16        43     0.427  0.274     2.03 2.76e-04 assortative`\
-`#>      M2   26       19        55     0.409  0.199     1.56 6.94e-03 assortative`\
+`#>      M2   26       19        55     0.409  0.199     1.56 6.94e-03 assortative`
+
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
-`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba``, type ``=`` ``"profile"``)``)`\
-`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba``, type ``=`` ``"mixing"``)``)`\
+`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba``, type ``=`` ``"profile"``)`\
 `}`
 
-![](replacing-wgcna_files/figure-html/assortativity-1.png)![](replacing-wgcna_files/figure-html/assortativity-2.png)
+![](replacing-wgcna_files/figure-html/assortativity-profile-1.png)
+
+\
+`if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
+`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba``, type ``=`` ``"mixing"``)`\
+`}`
+
+![](replacing-wgcna_files/figure-html/assortativity-mixing-1.png)
 
 ## 5. Hub genes, eigengene-trait associations & functional enrichment
 

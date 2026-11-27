@@ -93,14 +93,28 @@ on the same graph:
 `#>  assortative`\
 `#>  assortative`\
 `#>  assortative`\
-`#>  assortative`\
+`#>  assortative`
+
+Comparing observed internal connectivity against the configuration-model
+null shows every module clearly above the diagonal:
+
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
-`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba_ref``, type ``=`` ``"scatter"``)``)`\
-`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba_ref``, type ``=`` ``"mixing"``, mixing_metric ``=`` ``"log2_affinity"``)``)`\
+`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba_ref``, type ``=`` ``"scatter"``)`\
 `}`
 
-![](model-selection-cv-uncertainty_files/figure-html/block-assort-1.png)![](model-selection-cv-uncertainty_files/figure-html/block-assort-2.png)
+![](model-selection-cv-uncertainty_files/figure-html/block-assort-scatter-1.png)
+
+The block-to-block \\(\log_2\\) affinity matrix highlights strong
+self-block enrichment along the diagonal and selective cross-module
+depletion:
+
+\
+`if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
+`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba_ref``, type ``=`` ``"mixing"``, mixing_metric ``=`` ``"log2_affinity"``)`\
+`}`
+
+![](model-selection-cv-uncertainty_files/figure-html/block-assort-mixing-1.png)
 
 ## 2. Leakage-free K-fold cross-validation
 

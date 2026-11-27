@@ -59,7 +59,7 @@ assortative planted-partition models globally, `block_assortativity()` inspects
 individual blocks and can also evaluate any custom partition (such as known
 pathway assignments or alternative candidate SBM states) on the same graph:
 
-```{r block-assort, fig.height=5}
+```{r block-assort}
 ba_ctrl <- block_assortativity(net_ctrl)
 ba_ctrl
 
@@ -71,10 +71,23 @@ ref_labels <- factor(
 )
 ba_ref <- block_assortativity(net_ctrl, blocks = ref_labels)
 ba_ref
+```
 
+Comparing observed internal connectivity against the configuration-model null
+shows every module clearly above the diagonal:
+
+```{r block-assort-scatter, fig.height=4.8}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  print(plot_block_assortativity(ba_ref, type = "scatter"))
-  print(plot_block_assortativity(ba_ref, type = "mixing", mixing_metric = "log2_affinity"))
+  plot_block_assortativity(ba_ref, type = "scatter")
+}
+```
+
+The block-to-block $\log_2$ affinity matrix highlights strong self-block
+enrichment along the diagonal and selective cross-module depletion:
+
+```{r block-assort-mixing, fig.height=4.8}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_block_assortativity(ba_ref, type = "mixing", mixing_metric = "log2_affinity")
 }
 ```
 

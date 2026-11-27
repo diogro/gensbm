@@ -83,13 +83,20 @@ and modularity ($Q$) across individual modules, testing each block against a
 degree-preserving configuration null model and classifying its structural role
 (`"assortative"`, `"neutral"`, `"disassortative"`, or `"isolated"`):
 
-```{r assortativity, fig.height=5}
+```{r assortativity}
 ba <- block_assortativity(net)
 ba
+```
 
+```{r assortativity-profile, fig.height=4.6}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  print(plot_block_assortativity(ba, type = "profile"))
-  print(plot_block_assortativity(ba, type = "mixing"))
+  plot_block_assortativity(ba, type = "profile")
+}
+```
+
+```{r assortativity-mixing, fig.height=4.8}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_block_assortativity(ba, type = "mixing")
 }
 ```
 

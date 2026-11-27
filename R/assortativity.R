@@ -792,7 +792,7 @@ plot_block_assortativity <- function(x,
   q_txt <- if (is.na(g$modularity)) "NA" else sprintf("%.2f", g$modularity)
   f_txt <- if (is.na(g$fraction_in)) "NA" else sprintf("%.1f%%", 100 * g$fraction_in)
   sub_txt <- sprintf(
-    "Global Newman r = %s | Modularity Q = %s | Internal stubs = %s (B = %d)%s",
+    "Newman r = %s | Q = %s | Internal = %s (B = %d)%s",
     r_txt, q_txt, f_txt, g$n_blocks,
     if (!is.null(x$layer)) sprintf(" [%s]", x$layer) else ""
   )
@@ -846,7 +846,7 @@ plot_block_assortativity <- function(x,
 
     xlab_txt <- switch(
       metric,
-      assortativity = "Per-block Newman assortativity (r_r)",
+      assortativity = "Per-block Newman assortativity (r)",
       stub_fraction = "Internal stub fraction (1 - conductance)",
       edge_fraction = "Internal edge/weight fraction",
       log2_affinity = "log2 internal affinity ratio (obs / null)",
@@ -865,7 +865,12 @@ plot_block_assortativity <- function(x,
       )
     }
 
-    mod_label <- disp_val <- seg_origin <- role <- size <- val_label <- NULL
+    val_span <- diff(range(c(df$disp_val, df$seg_origin), na.rm = TRUE))
+    dx <- if (is.finite(val_span) && val_span > 0) 0.045 * val_span else 0.04
+    df$lbl_x <- df$disp_val + ifelse(df$disp_val >= df$seg_origin, dx, -dx)
+    df$lbl_hj <- ifelse(df$disp_val >= df$seg_origin, 0, 1)
+
+    mod_label <- disp_val <- seg_origin <- role <- size <- val_label <- lbl_x <- NULL
     p <- ggplot2::ggplot(df, ggplot2::aes(y = mod_label)) +
       ggplot2::geom_vline(
         xintercept = if (is_frac) 0.5 else 0,
@@ -897,28 +902,32 @@ plot_block_assortativity <- function(x,
         ggplot2::aes(x = disp_val, size = size, fill = role),
         shape = 21, colour = "#0F172A", stroke = 0.6, alpha = 0.95
       ) +
-      ggplot2::scale_colour_manual(values = role_pal, drop = FALSE, name = "Role") +
-      ggplot2::scale_fill_manual(values = role_pal, drop = FALSE, name = "Role") +
-      ggplot2::scale_size_continuous(range = c(3, 8), name = "Block size") +
+      ggplot2::scale_colour_manual(values = role_pal, drop = TRUE, name = "Role") +
+      ggplot2::scale_fill_manual(values = role_pal, drop = TRUE, name = "Role") +
+      ggplot2::scale_size_continuous(range = c(3, 7), name = "Block size") +
       ggplot2::labs(title = title, subtitle = sub_txt, x = xlab_txt, y = NULL) +
       ggplot2::theme_minimal(base_size = 11) +
-      ggplot2::theme(panel.grid.major.y = ggplot2::element_blank())
+      ggplot2::theme(
+        panel.grid.major.y = ggplot2::element_blank(),
+        plot.title.position = "plot",
+        plot.subtitle = ggplot2::element_text(size = 9.5, colour = "#475569")
+      )
 
     if (isTRUE(show_values)) {
-      hj <- ifelse(df$disp_val >= df$seg_origin, -0.25, 1.25)
       p <- p + ggplot2::geom_text(
-        ggplot2::aes(x = disp_val, label = val_label),
-        hjust = hj, size = 3.0, colour = "#0F172A", show.legend = FALSE
+        ggplot2::aes(x = lbl_x, label = val_label),
+        hjust = df$lbl_hj, size = 3.0, colour = "#0F172A", show.legend = FALSE
       )
     }
 
     if (is_frac) {
       p <- p + ggplot2::scale_x_continuous(
-        limits = c(0, 1), expand = ggplot2::expansion(mult = c(0.05, 0.14))
+        limits = c(0, 1.12), breaks = seq(0, 1, by = 0.25),
+        expand = ggplot2::expansion(mult = c(0.05, 0.08))
       )
     } else {
       p <- p + ggplot2::scale_x_continuous(
-        expand = ggplot2::expansion(mult = c(0.14, 0.18))
+        expand = ggplot2::expansion(mult = c(0.14, 0.24))
       )
     }
     return(p)
@@ -989,7 +998,7 @@ plot_block_assortativity <- function(x,
       p <- p + ggplot2::scale_fill_gradient2(
         low = "#2563EB", mid = "#F8FAFC", high = "#DC2626",
         midpoint = 0, limits = c(-cap, cap), na.value = "#E2E8F0",
-        name = expression(log[2](omega))
+        name = "log2\naffinity"
       )
     } else if (mixing_metric == "prop") {
       p <- p + ggplot2::scale_fill_gradient(
@@ -1016,7 +1025,9 @@ plot_block_assortativity <- function(x,
         ggplot2::theme_minimal(base_size = 11) +
         ggplot2::theme(
           panel.grid = ggplot2::element_blank(),
-          axis.text.x = ggplot2::element_text(angle = 35, hjust = 1)
+          axis.text.x = ggplot2::element_text(angle = 35, hjust = 1),
+          plot.title.position = "plot",
+          plot.subtitle = ggplot2::element_text(size = 9.5, colour = "#475569")
         )
     )
   }
@@ -1027,13 +1038,39 @@ plot_block_assortativity <- function(x,
     stop("All blocks have zero degree; cannot render observed vs. null scatter",
          call. = FALSE)
   }
+  df_sc <- df_sc[order(df_sc$stub_fraction, -df_sc$stub_share, decreasing = TRUE), , drop = FALSE]
   df_sc$role <- factor(df_sc$role, levels = names(role_pal))
   if (is.null(title)) {
     title <- "Observed vs. Null-Expected Internal Connectivity"
   }
   max_x <- max(c(0.25, df_sc$stub_share), na.rm = TRUE)
+  x_lim <- min(1, max_x * 1.25)
 
-  stub_share <- stub_fraction <- role <- size <- module <- NULL
+  n_sc <- nrow(df_sc)
+  xn <- df_sc$stub_share / max(x_lim, 1e-9)
+  yn <- df_sc$stub_fraction
+  lbl_x <- df_sc$stub_share
+  lbl_y <- df_sc$stub_fraction + 0.055
+  lbl_hj <- rep(0.5, n_sc)
+  if (n_sc >= 2L) {
+    for (i in seq_len(n_sc)) {
+      d <- sqrt((xn - xn[i])^2 + (yn - yn[i])^2)
+      nbrs <- which(d < 0.22)
+      if (length(nbrs) > 1L) {
+        pos_in_nbrs <- match(i, nbrs)
+        above <- (pos_in_nbrs %% 2L) == 1L
+        on_left <- df_sc$stub_share[i] <= mean(df_sc$stub_share[nbrs])
+        lbl_y[i] <- df_sc$stub_fraction[i] + if (above) 0.052 else -0.055
+        lbl_x[i] <- df_sc$stub_share[i] + if (on_left) -0.012 * x_lim else 0.012 * x_lim
+        lbl_hj[i] <- if (on_left) 1 else 0
+      }
+    }
+  }
+  df_sc$lbl_x <- lbl_x
+  df_sc$lbl_y <- pmin(pmax(lbl_y, 0.02), 1.03)
+  df_sc$lbl_hj <- lbl_hj
+
+  stub_share <- stub_fraction <- role <- size <- module <- lbl_x <- lbl_y <- NULL
   p <- ggplot2::ggplot(
     df_sc,
     ggplot2::aes(x = stub_share, y = stub_fraction, size = size, fill = role)
@@ -1043,33 +1080,38 @@ plot_block_assortativity <- function(x,
       colour = "#475569", linewidth = 0.7
     ) +
     ggplot2::geom_point(shape = 21, colour = "#0F172A", stroke = 0.6, alpha = 0.9) +
-    ggplot2::scale_fill_manual(values = role_pal, drop = FALSE, name = "Role") +
-    ggplot2::scale_size_continuous(range = c(3, 8.5), name = "Block size") +
+    ggplot2::scale_fill_manual(values = role_pal, drop = TRUE, name = "Role") +
+    ggplot2::scale_size_continuous(range = c(3, 7), name = "Block size") +
     ggplot2::annotate(
-      "text", x = max_x * 0.12, y = 0.96,
+      "text", x = x_lim * 0.06, y = 0.96,
       label = "Assortative\n(obs > null)",
       hjust = 0, vjust = 1, size = 3.1, colour = "#2E7D6F", fontface = "italic"
     ) +
     ggplot2::annotate(
-      "text", x = max_x * 0.92, y = 0.04,
+      "text", x = x_lim * 0.92, y = 0.04,
       label = "Disassortative\n(obs < null)",
       hjust = 1, vjust = 0, size = 3.1, colour = "#DC2626", fontface = "italic"
     ) +
     ggplot2::scale_y_continuous(limits = c(0, 1.06), breaks = seq(0, 1, by = 0.25)) +
-    ggplot2::scale_x_continuous(limits = c(0, min(1, max_x * 1.15))) +
+    ggplot2::scale_x_continuous(limits = c(0, x_lim)) +
     ggplot2::labs(
       title = title,
       subtitle = sub_txt,
       x = "Expected internal stub share under configuration null",
       y = "Observed internal stub fraction"
     ) +
-    ggplot2::theme_minimal(base_size = 11)
+    ggplot2::theme_minimal(base_size = 11) +
+    ggplot2::theme(
+      plot.title.position = "plot",
+      plot.subtitle = ggplot2::element_text(size = 9.5, colour = "#475569")
+    )
 
   if (isTRUE(show_values)) {
     p <- p + ggplot2::geom_text(
-      ggplot2::aes(label = module),
-      size = 3.0, vjust = -1.05, check_overlap = TRUE, show.legend = FALSE,
-      colour = "#0F172A"
+      data = df_sc,
+      mapping = ggplot2::aes(x = lbl_x, y = lbl_y, label = module),
+      hjust = df_sc$lbl_hj, vjust = 0.5, size = 3.0,
+      show.legend = FALSE, inherit.aes = FALSE, colour = "#0F172A"
     )
   }
   p
