@@ -671,6 +671,10 @@ print.gensbm_condition_comparison <- function(x, ...) {
 #' @param nthreads Optional number of OpenMP/C++ threads.
 #' @param min_module_size Minimum module size for per-layer
 #'   [module_eigengenes()] calculation (default `2L`).
+#' @param polish Optional post-fit SBM refinement via [polish_network()]:
+#'   `"none"` (default), `"equilibrate"`, `"anneal"`, `"mcmc"`, or `"restarts"`.
+#' @param polish_args Optional named list of arguments forwarded to
+#'   [polish_network()].
 #' @param ... Additional arguments forwarded to [build_layered_expression_graph()]
 #'   or [compare_condition_networks()].
 #' @return An S3 object of class `"gensbm_layered_network"`.
@@ -703,6 +707,8 @@ fit_layered_expression_network <- function(expr, condition = NULL, col_data = NU
                                            density = 0.02, top_n = NULL,
                                            transform = c("zscore", "nonparanormal", "none"),
                                            nthreads = NULL, min_module_size = 2L,
+                                           polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
+                                           polish_args = list(),
                                            ...) {
   method <- match.arg(method)
   blocks <- match.arg(blocks)
@@ -710,6 +716,7 @@ fit_layered_expression_network <- function(expr, condition = NULL, col_data = NU
   comparison_method <- match.arg(comparison_method)
   degree_prior <- match.arg(degree_prior)
   transform <- match.arg(transform)
+  polish <- match.arg(polish)
 
   if (inherits(expr, "gensbm_layered_graph")) {
     lg <- expr
@@ -799,7 +806,7 @@ fit_layered_expression_network <- function(expr, condition = NULL, col_data = NU
     )
   }
 
-  structure(
+  out <- structure(
     list(
       block_structure = blocks,
       model = used_model,
@@ -823,6 +830,14 @@ fit_layered_expression_network <- function(expr, condition = NULL, col_data = NU
     ),
     class = "gensbm_layered_network"
   )
+  if (polish != "none") {
+    out <- do.call(
+      polish_network,
+      c(list(network = out, method = polish, min_module_size = min_module_size,
+             nthreads = nthreads), polish_args)
+    )
+  }
+  out
 }
 
 #' @noRd
@@ -835,10 +850,15 @@ print.gensbm_layered_network <- function(x, ...) {
     ""
   }
   rw_txt <- if (isTRUE(x$is_rewired)) "rewired" else "conserved"
+  pol_txt <- if (!is.null(x$polish)) {
+    sprintf(" [polished: %s, dS = %.2f]", x$polish$method, x$polish$dS)
+  } else {
+    ""
+  }
   cat(sprintf(
-    "<gensbm_layered_network (%s, %s): %d genes, %d layers [%s], B0 = %d%s, DL = %.2f>\n",
+    "<gensbm_layered_network (%s, %s): %d genes, %d layers [%s], B0 = %d%s, DL = %.2f%s>\n",
     x$model, rw_txt, x$n_genes, x$n_layers, paste(x$layer_names, collapse = ", "),
-    b0, b1_txt, x$entropy
+    b0, b1_txt, x$entropy, pol_txt
   ))
   invisible(x)
 }

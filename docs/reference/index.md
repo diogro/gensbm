@@ -24,6 +24,9 @@
   : Fit a regime-aware gene co-expression network and SBM hierarchy
 - [`select_network_method()`](https://diogro.github.io/gensbm/reference/select_network_method.md)
   : Select the recommended co-expression network inference regime
+- [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md)
+  : Polish SBM block partitions with MCMC equilibration, simulated
+  annealing, or restarts
 - [`compare_expression_models()`](https://diogro.github.io/gensbm/reference/compare_expression_models.md)
   : Compare stochastic block model classes and the B = 1 null model
 - [`compare_expression_weights()`](https://diogro.github.io/gensbm/reference/compare_expression_weights.md)
@@ -107,6 +110,27 @@
 - [`plot_enrichment()`](https://diogro.github.io/gensbm/reference/plot_enrichment.md)
   [`plot(`*`<gensbm_enrichment>`*`)`](https://diogro.github.io/gensbm/reference/plot_enrichment.md)
   : Plot gene-set enrichment results across modules
+- [`plot_polish_history()`](https://diogro.github.io/gensbm/reference/plot_polish_history.md)
+  : Plot SBM polishing trajectory (description length and inverse
+  temperature)
+
+## Public dataset cache
+
+- [`expression_dataset_catalog()`](https://diogro.github.io/gensbm/reference/expression_dataset_catalog.md)
+  : List curated public RNA-seq studies supported by gensbm
+- [`download_expression_dataset()`](https://diogro.github.io/gensbm/reference/download_expression_dataset.md)
+  : Download and raw-cache a public RNA-seq study from recount3 or
+  Expression Atlas
+- [`residualize_expression_dataset()`](https://diogro.github.io/gensbm/reference/residualize_expression_dataset.md)
+  : Filter, normalize, remove outliers, and QR-residualize an RNA-seq
+  cohort
+- [`build_expression_cache()`](https://diogro.github.io/gensbm/reference/build_expression_cache.md)
+  : Download, residualize, remove outliers, and cache public expression
+  cohorts
+- [`list_cached_expression()`](https://diogro.github.io/gensbm/reference/list_cached_expression.md)
+  : List cached processed expression datasets
+- [`load_cached_expression()`](https://diogro.github.io/gensbm/reference/load_cached_expression.md)
+  : Load a cached preprocessed expression dataset
 
 ## Datasets
 

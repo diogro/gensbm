@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -172,6 +172,11 @@
 <li><label><input type="checkbox" checked><strong>Single-cell &amp; pseudobulk support (<code><a href="reference/aggregate_pseudobulk.html">aggregate_pseudobulk()</a></code>)</strong>: donor <span class="math inline">\(\times\)</span> cell-type aggregation for <code>SingleCellExperiment</code> and sparse count matrices with minimum-cell filters, feeding cleanly into <code><a href="reference/project_fixed_effects.html">project_fixed_effects()</a></code> and <code><a href="reference/fit_expression_network.html">fit_expression_network()</a></code> (including <code>nonparanormal</code> copula and future <code>rgraphtool</code> count-native models).</label></li>
 <li><label><input type="checkbox" checked><strong>Tidy &amp; Cytoscape interoperability (<code><a href="reference/as_data_frame.html">as_data_frame()</a></code>, <code><a href="reference/export_cytoscape.html">export_cytoscape()</a></code>)</strong>: tidy gene-level summary tables and GraphML / TSV node+edge exports.</label></li>
 <li><label><input type="checkbox" checked><strong>Bundled dataset &amp; vignettes</strong>: lightweight offline <code>example_expression</code> dataset plus vignettes: 1. <em>Replacing WGCNA with <code>gensbm</code></em> 2. <em>Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</em> 3. <em>Differential Co-Expression Across Conditions with Layered SBMs</em></label></li>
+</ul><hr></div>
+<div class="section level2">
+<h2 id="milestone-6-v070--public-dataset-cache--sbm-polishing">Milestone 6 (<code>v0.7.0</code>) — Public Dataset Cache &amp; SBM Polishing<a class="anchor" aria-label="anchor" href="#milestone-6-v070--public-dataset-cache--sbm-polishing"></a></h2>
+<ul class="task-list"><li><label><input type="checkbox" checked><strong>Public RNA-seq dataset download, curation &amp; cache pipeline (<code>R/datasets-cache.R</code>)</strong>: <code><a href="reference/expression_dataset_catalog.html">expression_dataset_catalog()</a></code> (58 curated GTEx v8, TCGA, SRA, and Expression Atlas cohorts), <code><a href="reference/download_expression_dataset.html">download_expression_dataset()</a></code>, <code><a href="reference/residualize_expression_dataset.html">residualize_expression_dataset()</a></code>, <code><a href="reference/build_expression_cache.html">build_expression_cache()</a></code>, <code><a href="reference/list_cached_expression.html">list_cached_expression()</a></code>, and <code><a href="reference/load_cached_expression.html">load_cached_expression()</a></code> with control filtering, replicate collapsing, CPM/MT screening, study-specific covariate curation, VST normalization, rPCA/MAD outlier removal, and exact QR projection.</label></li>
+<li><label><input type="checkbox" checked><strong>SBM partition polishing &amp; simulated annealing (<code>R/polish.R</code>)</strong>: <code><a href="reference/polish_network.html">polish_network()</a></code> supporting <code>"equilibrate"</code>, <code>"anneal"</code>, <code>"mcmc"</code>, and multi-start <code>"restarts"</code> (with greedy quench and optional coupled <code>joint = TRUE</code> dynamics refinement), <code><a href="reference/plot_polish_history.html">plot_polish_history()</a></code>, and integrated <code>polish</code> arguments in <code><a href="reference/fit_expression_network.html">fit_expression_network()</a></code> and <code><a href="reference/fit_layered_expression_network.html">fit_layered_expression_network()</a></code>.</label></li>
 </ul></div>
 </div>
 

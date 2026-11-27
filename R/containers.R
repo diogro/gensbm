@@ -1,7 +1,18 @@
 # Internal container extraction, design matrix, and row transformation helpers.
 
 .extract_expr_input <- function(expr, col_data = NULL, assay = NULL) {
-  if (inherits(expr, "SummarizedExperiment")) {
+  if (inherits(expr, "gensbm_dataset") ||
+      inherits(expr, "expvar_expression_dataset")) {
+    a_sel <- if (is.null(assay)) "projected" else as.character(assay)[1L]
+    if (!(a_sel %in% c("projected", "vst", "residuals", "counts"))) {
+      stop("assay for gensbm_dataset must be one of 'projected', 'vst', 'residuals', or 'counts'",
+           call. = FALSE)
+    }
+    mat <- as.matrix(expr[[a_sel]])
+    if (a_sel != "projected" && is.null(col_data) && !is.null(expr$metadata)) {
+      col_data <- as.data.frame(expr$metadata)
+    }
+  } else if (inherits(expr, "SummarizedExperiment")) {
     if (!requireNamespace("SummarizedExperiment", quietly = TRUE)) {
       stop("Package 'SummarizedExperiment' is required for SummarizedExperiment inputs",
            call. = FALSE)

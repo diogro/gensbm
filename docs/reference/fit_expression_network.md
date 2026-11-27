@@ -30,7 +30,9 @@ fit_expression_network(
   niter = 25L,
   nsamples = 0L,
   nthreads = NULL,
-  min_module_size = 2L
+  min_module_size = 2L,
+  polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
+  polish_args = list()
 )
 ```
 
@@ -140,6 +142,18 @@ fit_expression_network(
   Minimum module size passed to
   [`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md)
   (default `2L`).
+
+- polish:
+
+  Optional post-fit SBM refinement via
+  [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md):
+  `"none"` (default), `"equilibrate"`, `"anneal"`, `"mcmc"`, or
+  `"restarts"`.
+
+- polish_args:
+
+  Optional named list of arguments forwarded to
+  [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md).
 
 ## Value
 

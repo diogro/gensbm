@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -116,6 +116,13 @@
 
         </dt>
         <dd>Select the recommended co-expression network inference regime</dd>
+
+        <dt>
+
+          <code><a href="polish_network.html">polish_network()</a></code>
+
+        </dt>
+        <dd>Polish SBM block partitions with MCMC equilibration, simulated annealing, or restarts</dd>
 
         <dt>
 
@@ -348,6 +355,64 @@
 
         </dt>
         <dd>Plot gene-set enrichment results across modules</dd>
+
+        <dt>
+
+          <code><a href="plot_polish_history.html">plot_polish_history()</a></code>
+
+        </dt>
+        <dd>Plot SBM polishing trajectory (description length and inverse temperature)</dd>
+      </dl></div><div class="section level2">
+      <h2 id="public-dataset-cache">Public dataset cache<a class="anchor" aria-label="anchor" href="#public-dataset-cache"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="expression_dataset_catalog.html">expression_dataset_catalog()</a></code>
+
+        </dt>
+        <dd>List curated public RNA-seq studies supported by gensbm</dd>
+
+        <dt>
+
+          <code><a href="download_expression_dataset.html">download_expression_dataset()</a></code>
+
+        </dt>
+        <dd>Download and raw-cache a public RNA-seq study from recount3 or Expression Atlas</dd>
+
+        <dt>
+
+          <code><a href="residualize_expression_dataset.html">residualize_expression_dataset()</a></code>
+
+        </dt>
+        <dd>Filter, normalize, remove outliers, and QR-residualize an RNA-seq cohort</dd>
+
+        <dt>
+
+          <code><a href="build_expression_cache.html">build_expression_cache()</a></code>
+
+        </dt>
+        <dd>Download, residualize, remove outliers, and cache public expression cohorts</dd>
+
+        <dt>
+
+          <code><a href="list_cached_expression.html">list_cached_expression()</a></code>
+
+        </dt>
+        <dd>List cached processed expression datasets</dd>
+
+        <dt>
+
+          <code><a href="load_cached_expression.html">load_cached_expression()</a></code>
+
+        </dt>
+        <dd>Load a cached preprocessed expression dataset</dd>
       </dl></div><div class="section level2">
       <h2 id="datasets">Datasets<a class="anchor" aria-label="anchor" href="#datasets"></a></h2>
 

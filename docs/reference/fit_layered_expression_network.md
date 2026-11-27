@@ -29,6 +29,8 @@ fit_layered_expression_network(
   transform = c("zscore", "nonparanormal", "none"),
   nthreads = NULL,
   min_module_size = 2L,
+  polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
+  polish_args = list(),
   ...
 )
 ```
@@ -83,6 +85,18 @@ fit_layered_expression_network(
   Minimum module size for per-layer
   [`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md)
   calculation (default `2L`).
+
+- polish:
+
+  Optional post-fit SBM refinement via
+  [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md):
+  `"none"` (default), `"equilibrate"`, `"anneal"`, `"mcmc"`, or
+  `"restarts"`.
+
+- polish_args:
+
+  Optional named list of arguments forwarded to
+  [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md).
 
 - ...:
 

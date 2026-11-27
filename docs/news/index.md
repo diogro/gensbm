@@ -1,5 +1,40 @@
 # Changelog
 
+## gensbm 0.7.0
+
+Milestone 6 release adding public expression dataset downloading/caching
+and MCMC/annealing/multi-start SBM polishing:
+
+- Added curated public RNA-seq dataset pipeline
+  ([`expression_dataset_catalog()`](https://diogro.github.io/gensbm/reference/expression_dataset_catalog.md),
+  [`download_expression_dataset()`](https://diogro.github.io/gensbm/reference/download_expression_dataset.md),
+  [`residualize_expression_dataset()`](https://diogro.github.io/gensbm/reference/residualize_expression_dataset.md),
+  [`build_expression_cache()`](https://diogro.github.io/gensbm/reference/build_expression_cache.md),
+  [`list_cached_expression()`](https://diogro.github.io/gensbm/reference/list_cached_expression.md),
+  and
+  [`load_cached_expression()`](https://diogro.github.io/gensbm/reference/load_cached_expression.md))
+  supporting `recount3` (GTEx v8, TCGA, SRA) and `ExpressionAtlas`, with
+  control-sample filtering, technical replicate summing, CPM/MT
+  screening, curated covariate selection, DESeq2 VST, rPCA/MAD outlier
+  removal, exact QR projection, and Ensembl-to-symbol annotation.
+- Added
+  [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md)
+  and
+  [`plot_polish_history()`](https://diogro.github.io/gensbm/reference/plot_polish_history.md)
+  wrapping
+  [`rgraphtool::mcmc_equilibrate()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html),
+  [`rgraphtool::mcmc_anneal()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html),
+  [`rgraphtool::mcmc_sweep()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html),
+  and multi-start restarts (plus optional greedy quench and joint
+  dynamics refinement) across single-condition and layered SBM fits, and
+  integrated `polish` directly into
+  [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
+  and
+  [`fit_layered_expression_network()`](https://diogro.github.io/gensbm/reference/fit_layered_expression_network.md).
+- Extended `.extract_expr_input()` to accept `"gensbm_dataset"` cached
+  objects directly across network fitting, preprocessing, and
+  cross-validation.
+
 ## gensbm 0.6.0
 
 Milestone 5 release completing downstream biological enrichment,

@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,6 +50,13 @@
       <small>Source: <a href="https://github.com/diogro/gensbm/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.7.0" id="gensbm-070">gensbm 0.7.0<a class="anchor" aria-label="anchor" href="#gensbm-070"></a></h2>
+<p>Milestone 6 release adding public expression dataset downloading/caching and MCMC/annealing/multi-start SBM polishing:</p>
+<ul><li>Added curated public RNA-seq dataset pipeline (<code><a href="../reference/expression_dataset_catalog.html">expression_dataset_catalog()</a></code>, <code><a href="../reference/download_expression_dataset.html">download_expression_dataset()</a></code>, <code><a href="../reference/residualize_expression_dataset.html">residualize_expression_dataset()</a></code>, <code><a href="../reference/build_expression_cache.html">build_expression_cache()</a></code>, <code><a href="../reference/list_cached_expression.html">list_cached_expression()</a></code>, and <code><a href="../reference/load_cached_expression.html">load_cached_expression()</a></code>) supporting <code>recount3</code> (GTEx v8, TCGA, SRA) and <code>ExpressionAtlas</code>, with control-sample filtering, technical replicate summing, CPM/MT screening, curated covariate selection, DESeq2 VST, rPCA/MAD outlier removal, exact QR projection, and Ensembl-to-symbol annotation.</li>
+<li>Added <code><a href="../reference/polish_network.html">polish_network()</a></code> and <code><a href="../reference/plot_polish_history.html">plot_polish_history()</a></code> wrapping <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_equilibrate()</a></code>, <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_anneal()</a></code>, <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_sweep()</a></code>, and multi-start restarts (plus optional greedy quench and joint dynamics refinement) across single-condition and layered SBM fits, and integrated <code>polish</code> directly into <code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code> and <code><a href="../reference/fit_layered_expression_network.html">fit_layered_expression_network()</a></code>.</li>
+<li>Extended <code>.extract_expr_input()</code> to accept <code>"gensbm_dataset"</code> cached objects directly across network fitting, preprocessing, and cross-validation.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.0" id="gensbm-060">gensbm 0.6.0<a class="anchor" aria-label="anchor" href="#gensbm-060"></a></h2>
 <p>Milestone 5 release completing downstream biological enrichment, cross-cohort module preservation, preprocessing QC, single-cell pseudobulk aggregation, Cytoscape interoperability, example data, and vignettes:</p>

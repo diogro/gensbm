@@ -1,3 +1,24 @@
+# gensbm 0.7.0
+
+Milestone 6 release adding public expression dataset downloading/caching and
+MCMC/annealing/multi-start SBM polishing:
+
+* Added curated public RNA-seq dataset pipeline (`expression_dataset_catalog()`,
+  `download_expression_dataset()`, `residualize_expression_dataset()`,
+  `build_expression_cache()`, `list_cached_expression()`, and
+  `load_cached_expression()`) supporting `recount3` (GTEx v8, TCGA, SRA) and
+  `ExpressionAtlas`, with control-sample filtering, technical replicate summing,
+  CPM/MT screening, curated covariate selection, DESeq2 VST, rPCA/MAD outlier
+  removal, exact QR projection, and Ensembl-to-symbol annotation.
+* Added `polish_network()` and `plot_polish_history()` wrapping
+  `rgraphtool::mcmc_equilibrate()`, `rgraphtool::mcmc_anneal()`,
+  `rgraphtool::mcmc_sweep()`, and multi-start restarts (plus optional greedy
+  quench and joint dynamics refinement) across single-condition and layered SBM
+  fits, and integrated `polish` directly into `fit_expression_network()` and
+  `fit_layered_expression_network()`.
+* Extended `.extract_expr_input()` to accept `"gensbm_dataset"` cached objects
+  directly across network fitting, preprocessing, and cross-validation.
+
 # gensbm 0.6.0
 
 Milestone 5 release completing downstream biological enrichment, cross-cohort

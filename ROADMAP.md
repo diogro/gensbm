@@ -200,3 +200,22 @@ S3 interface:
       1. *Replacing WGCNA with `gensbm`*
       2. *Automatic Model Selection, Cross-Validation & Posterior Uncertainty*
       3. *Differential Co-Expression Across Conditions with Layered SBMs*
+
+---
+
+## Milestone 6 (`v0.7.0`) — Public Dataset Cache & SBM Polishing
+
+- [x] **Public RNA-seq dataset download, curation & cache pipeline (`R/datasets-cache.R`)**:
+      `expression_dataset_catalog()` (58 curated GTEx v8, TCGA, SRA, and
+      Expression Atlas cohorts), `download_expression_dataset()`,
+      `residualize_expression_dataset()`, `build_expression_cache()`,
+      `list_cached_expression()`, and `load_cached_expression()` with
+      control filtering, replicate collapsing, CPM/MT screening, study-specific
+      covariate curation, VST normalization, rPCA/MAD outlier removal, and
+      exact QR projection.
+- [x] **SBM partition polishing & simulated annealing (`R/polish.R`)**:
+      `polish_network()` supporting `"equilibrate"`, `"anneal"`, `"mcmc"`, and
+      multi-start `"restarts"` (with greedy quench and optional coupled
+      `joint = TRUE` dynamics refinement), `plot_polish_history()`, and
+      integrated `polish` arguments in `fit_expression_network()` and
+      `fit_layered_expression_network()`.

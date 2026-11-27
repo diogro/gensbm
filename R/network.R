@@ -120,6 +120,10 @@ select_network_method <- function(n_genes, df_resid) {
 #'   current `rgraphtool` setting unchanged).
 #' @param min_module_size Minimum module size passed to [module_eigengenes()]
 #'   (default `2L`).
+#' @param polish Optional post-fit SBM refinement via [polish_network()]:
+#'   `"none"` (default), `"equilibrate"`, `"anneal"`, `"mcmc"`, or `"restarts"`.
+#' @param polish_args Optional named list of arguments forwarded to
+#'   [polish_network()].
 #' @return An S3 object of class `"gensbm_network"` containing `method`,
 #'   `block_structure`, `model`, `df_resid`, `n_genes`, `genes`, `edges`,
 #'   `blocks`, `blocks_l1`, `graph`, `state`, `entropy`, `is_modular`,
@@ -151,11 +155,14 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
                                    xdelta = 1e-3, xl1 = NULL,
                                    refresh_every = 3L, merge_split = TRUE,
                                    niter = 25L, nsamples = 0L,
-                                   nthreads = NULL, min_module_size = 2L) {
+                                   nthreads = NULL, min_module_size = 2L,
+                                   polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
+                                   polish_args = list()) {
   method <- match.arg(method)
   blocks <- match.arg(blocks)
   degree_prior <- match.arg(degree_prior)
   transform <- match.arg(transform)
+  polish <- match.arg(polish)
 
   inp <- .extract_expr_input(expr, col_data = col_data, assay = assay)
   mat <- inp$expr
@@ -355,7 +362,7 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
 
   me <- module_eigengenes(mat, block_vec, min_size = min_module_size)
 
-  structure(
+  out <- structure(
     list(
       method = method,
       block_structure = blocks,
@@ -378,6 +385,15 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
     ),
     class = "gensbm_network"
   )
+  if (polish != "none") {
+    out <- do.call(
+      polish_network,
+      c(list(network = out, method = polish, expr = mat,
+             min_module_size = min_module_size, nthreads = nthreads),
+        polish_args)
+    )
+  }
+  out
 }
 
 #' @noRd
@@ -395,10 +411,15 @@ print.gensbm_network <- function(x, ...) {
   } else {
     ""
   }
+  pol_txt <- if (!is.null(x$polish)) {
+    sprintf(" [polished: %s, dS = %.2f]", x$polish$method, x$polish$dS)
+  } else {
+    ""
+  }
   cat(sprintf(
-    "<gensbm_network (%s, %s): %d genes, %d edges, B0 = %d%s, df_resid = %d, DL = %.2f%s%s>\n",
+    "<gensbm_network (%s, %s): %d genes, %d edges, B0 = %d%s, df_resid = %d, DL = %.2f%s%s%s>\n",
     x$method, x$model, x$n_genes, nrow(x$edges), b0, b1_txt,
-    x$df_resid, x$entropy, null_txt, fb_txt
+    x$df_resid, x$entropy, null_txt, fb_txt, pol_txt
   ))
   invisible(x)
 }

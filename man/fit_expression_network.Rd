@@ -24,7 +24,9 @@ fit_expression_network(
   niter = 25L,
   nsamples = 0L,
   nthreads = NULL,
-  min_module_size = 2L
+  min_module_size = 2L,
+  polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
+  polish_args = list()
 )
 }
 \arguments{
@@ -90,6 +92,12 @@ current \code{rgraphtool} setting unchanged).}
 
 \item{min_module_size}{Minimum module size passed to \code{\link[=module_eigengenes]{module_eigengenes()}}
 (default \code{2L}).}
+
+\item{polish}{Optional post-fit SBM refinement via \code{\link[=polish_network]{polish_network()}}:
+\code{"none"} (default), \code{"equilibrate"}, \code{"anneal"}, \code{"mcmc"}, or \code{"restarts"}.}
+
+\item{polish_args}{Optional named list of arguments forwarded to
+\code{\link[=polish_network]{polish_network()}}.}
 }
 \value{
 An S3 object of class \code{"gensbm_network"} containing \code{method},

@@ -257,3 +257,31 @@ Canvas explorers with clean `ggplot2` statistical panels via a unified
   `gensbm`* 2. *Automatic Model Selection, Cross-Validation & Posterior
   Uncertainty* 3. *Differential Co-Expression Across Conditions with
   Layered SBMs*
+
+------------------------------------------------------------------------
+
+## Milestone 6 (`v0.7.0`) — Public Dataset Cache & SBM Polishing
+
+- [x] **Public RNA-seq dataset download, curation & cache pipeline
+  (`R/datasets-cache.R`)**:
+  [`expression_dataset_catalog()`](https://diogro.github.io/gensbm/reference/expression_dataset_catalog.md)
+  (58 curated GTEx v8, TCGA, SRA, and Expression Atlas cohorts),
+  [`download_expression_dataset()`](https://diogro.github.io/gensbm/reference/download_expression_dataset.md),
+  [`residualize_expression_dataset()`](https://diogro.github.io/gensbm/reference/residualize_expression_dataset.md),
+  [`build_expression_cache()`](https://diogro.github.io/gensbm/reference/build_expression_cache.md),
+  [`list_cached_expression()`](https://diogro.github.io/gensbm/reference/list_cached_expression.md),
+  and
+  [`load_cached_expression()`](https://diogro.github.io/gensbm/reference/load_cached_expression.md)
+  with control filtering, replicate collapsing, CPM/MT screening,
+  study-specific covariate curation, VST normalization, rPCA/MAD outlier
+  removal, and exact QR projection.
+- [x] **SBM partition polishing & simulated annealing (`R/polish.R`)**:
+  [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md)
+  supporting `"equilibrate"`, `"anneal"`, `"mcmc"`, and multi-start
+  `"restarts"` (with greedy quench and optional coupled `joint = TRUE`
+  dynamics refinement),
+  [`plot_polish_history()`](https://diogro.github.io/gensbm/reference/plot_polish_history.md),
+  and integrated `polish` arguments in
+  [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
+  and
+  [`fit_layered_expression_network()`](https://diogro.github.io/gensbm/reference/fit_layered_expression_network.md).

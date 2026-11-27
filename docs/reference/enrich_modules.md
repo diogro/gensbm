@@ -85,23 +85,23 @@ net <- fit_expression_network(
 )
 enr <- enrich_modules(net, example_expression$gene_sets)
 enr
-#> <gensbm_enrichment: 18 tested pairs across 3 modules & 6 gene sets (universe = 60, 1 with padj <= 0.05)>
+#> <gensbm_enrichment: 17 tested pairs across 3 modules & 6 gene sets (universe = 60, 2 with padj <= 0.05)>
 #>  module           term overlap module_size set_size fold_enrichment  pvalue
-#>      M1     Pathway_M1      11          18       18            2.04 0.00104
-#>      M1   Pathway_Core       7          18       12            1.94 0.02330
-#>      M3     Pathway_M3      10          19       18            1.75 0.01160
-#>      M3 Pathway_Noise2       6          19       10            1.89 0.04440
-#>      M2     Pathway_M2      10          23       18            1.45 0.06680
-#>      M1 Pathway_Noise1       3          18       10            1.00 0.63500
-#>      M1 Pathway_Noise2       3          18       10            1.00 0.63500
-#>      M1     Pathway_M2       3          18       18            0.56 0.96700
+#>      M2   Pathway_Core       8          16       12            2.50 0.00136
+#>      M2     Pathway_M1      10          16       18            2.08 0.00173
+#>      M3     Pathway_M3      12          26       18            1.54 0.01770
+#>      M3 Pathway_Noise2       6          26       10            1.38 0.20700
+#>      M1     Pathway_M2       8          18       18            1.48 0.09970
+#>      M3 Pathway_Noise1       5          26       10            1.15 0.45000
+#>      M3     Pathway_M2       8          26       18            1.03 0.56600
+#>      M1   Pathway_Core       4          18       12            1.11 0.51600
 #>     padj
-#>  0.00625
-#>  0.06980
-#>  0.06990
-#>  0.13300
-#>  0.40100
-#>  0.95200
-#>  0.95200
-#>  0.96700
+#>  0.00519
+#>  0.00519
+#>  0.08850
+#>  0.51700
+#>  0.59800
+#>  0.70700
+#>  0.70700
+#>  0.98000
 ```

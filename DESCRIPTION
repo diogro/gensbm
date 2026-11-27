@@ -1,7 +1,7 @@
 Package: gensbm
 Type: Package
 Title: Gene Expression Network Inference with Stochastic Block Models
-Version: 0.6.0
+Version: 0.7.0
 Date: 2026-11-27
 Authors@R: person(
     given = "Diogo",
@@ -34,8 +34,15 @@ Imports:
 Suggests:
     testthat (>= 3.0.0),
     SummarizedExperiment,
+    S4Vectors,
     Matrix,
     DESeq2,
+    edgeR,
+    recount3,
+    ExpressionAtlas,
+    rrcov,
+    AnnotationDbi,
+    org.Hs.eg.db,
     corpcor,
     ggplot2,
     knitr,

@@ -23,6 +23,8 @@ fit_layered_expression_network(
   transform = c("zscore", "nonparanormal", "none"),
   nthreads = NULL,
   min_module_size = 2L,
+  polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
+  polish_args = list(),
   ...
 )
 }
@@ -55,6 +57,12 @@ or \code{layers_mode} is \code{"auto"}.}
 
 \item{min_module_size}{Minimum module size for per-layer
 \code{\link[=module_eigengenes]{module_eigengenes()}} calculation (default \code{2L}).}
+
+\item{polish}{Optional post-fit SBM refinement via \code{\link[=polish_network]{polish_network()}}:
+\code{"none"} (default), \code{"equilibrate"}, \code{"anneal"}, \code{"mcmc"}, or \code{"restarts"}.}
+
+\item{polish_args}{Optional named list of arguments forwarded to
+\code{\link[=polish_network]{polish_network()}}.}
 
 \item{...}{Additional arguments forwarded to \code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}}
 or \code{\link[=compare_condition_networks]{compare_condition_networks()}}.}
