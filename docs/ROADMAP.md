@@ -306,8 +306,8 @@ Move beyond gene-by-gene univariate DE by conditioning expression
 changes on the inferred co-expression network and sharing statistical
 strength across SBM modules:
 
-- [ ] **Direct vs. propagated differential expression
-  (`direct_vs_propagated_de()`,
+- [x] **Direct vs. propagated differential expression
+  ([`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md),
   `differential_expression(..., method = "gmrf_direct")`)**:
   - Use the inferred GMRF precision matrix \\(\Theta\\) / Markov blanket
     neighborhoods to decompose marginal mean shifts \\(\Delta\mu\\)
@@ -315,7 +315,7 @@ strength across SBM modules:
     (\\(\Delta\eta = \Theta \Delta\mu\\), conditioning each gene on its
     graph neighbors) vs. **network-propagated secondary shifts**,
     distinguishing upstream drivers from downstream responders.
-- [ ] **Block-hierarchical empirical Bayes DE
+- [x] **Block-hierarchical empirical Bayes DE
   (`differential_expression(..., method = "block_eb")`)**:
   - Borrow strength within inferred SBM blocks and across co-expressed
     neighborhoods via hierarchical block-level priors (\\(\beta_i \sim
@@ -324,8 +324,8 @@ strength across SBM modules:
     \\(t\\)-statistics, shrunk \\(\log_2\text{FC}\\), and posterior
     inclusion probabilities while respecting full covariate designs
     (`~ condition + batch`).
-- [ ] **Multivariate & hierarchical block-level DE
-  (`block_differential_expression()`)**:
+- [x] **Multivariate & hierarchical block-level DE
+  ([`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md))**:
   - Covariance-aware multivariate block tests (shrinkage-regularized
     Hotelling \\(T^2\\) / GLS per block, avoiding naive independence
     assumptions) paired with eigengene / multi-PC linear models to
@@ -335,13 +335,15 @@ strength across SBM modules:
     (`level = 0, 1, ...`) with hierarchy-aware / stage-wise selective
     FDR control (block screening followed by within-block gene
     attribution).
-- [ ] **External DE interoperability & visualization
-  (`summarize_de_by_block()`, `plot_network_de()`)**:
+- [x] **External DE interoperability & visualization
+  ([`summarize_de_by_block()`](https://diogro.github.io/gensbm/reference/summarize_de_by_block.md),
+  [`plot_network_de()`](https://diogro.github.io/gensbm/reference/plot_network_de.md))**:
   - Optional zero-dependency adapters for pre-computed `DESeq2`,
     `edgeR`, and `limma` result tables (`log2FoldChange`, `stat`,
     `pvalue`, `padj`).
-  - `plot_network_de()` supporting `"direct_vs_marginal"` driver plots,
-    block-stratified volcano/ridge panels, and direct node overlays on
+  - [`plot_network_de()`](https://diogro.github.io/gensbm/reference/plot_network_de.md)
+    supporting `"direct_vs_marginal"` driver plots, block-stratified
+    volcano/ridge panels, and direct node overlays on
     [`plot_expression_hierarchy()`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md)
     and
     [`plot_block_network()`](https://diogro.github.io/gensbm/reference/plot_block_network.md).
@@ -357,7 +359,8 @@ using the **CILP** (*Correlation by Individual Level Product*) framework
 8:e40538](https://doi.org/10.7554/eLife.40538)), accelerated and
 structured by `gensbm`’s SBM blocks and GMRF graph:
 
-- [ ] **Individual-level co-expression products (`cilp_products()`)**:
+- [x] **Individual-level co-expression products
+  ([`cilp_products()`](https://diogro.github.io/gensbm/reference/cilp_products.md))**:
   - Implement **CILP** (Lea et al. 2019): compute per-sample pairwise
     products \\(p\_{ij,k} = z\_{ik} z\_{jk}\\) on nuisance-projected,
     standardized / rank-inverse-normal (`rank_int` / `nonparanormal`)
@@ -366,7 +369,8 @@ structured by `gensbm`’s SBM blocks and GMRF graph:
   - Include strata-aware centering/scaling guardrails so marginal mean
     or variance differences between conditions are not confounded with
     correlation shifts.
-- [ ] **Block-structured CILP regression (`fit_cilp()`)**:
+- [x] **Block-structured CILP regression
+  ([`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md))**:
   - Model individual-level products under arbitrary sample-level designs
     (`~ condition + age + batch`, continuous environmental stressors,
     dosage / pseudotime, or genotype `corQTL` scans) using fast
@@ -385,7 +389,8 @@ structured by `gensbm`’s SBM blocks and GMRF graph:
     - **Edge- & within-block pair testing with hierarchical FDR**: use
       SBM blocks and GMRF edges to prune the \\(\binom{N}{2}\\) search
       space and apply two-stage block-then-pair FDR control.
-- [ ] **Regulatory decoherence attribution (`block_decoherence()`)**:
+- [x] **Regulatory decoherence attribution
+  ([`block_decoherence()`](https://diogro.github.io/gensbm/reference/block_decoherence.md))**:
   - Quantify global and per-block **regulatory decoherence** (systematic
     weakening of coordinated co-expression, negative \\(\beta\\)) vs.
     **hyper-coherence** (gain of coordination, positive \\(\beta\\)),
@@ -396,7 +401,8 @@ structured by `gensbm`’s SBM blocks and GMRF graph:
     ([`hub_genes()`](https://diogro.github.io/gensbm/reference/hub_genes.md)),
     and posterior bridge genes
     ([`sample_module_posterior()`](https://diogro.github.io/gensbm/reference/sample_module_posterior.md)).
-- [ ] **CILP visualization suite (`plot_cilp()`)**:
+- [x] **CILP visualization suite
+  ([`plot_cilp()`](https://diogro.github.io/gensbm/reference/plot_cilp.md))**:
   - Per-block decoherence lollipop/forest profile (`type = "blocks"`),
     \\(B \times B\\) block-pair shifted-coexpression heatmap
     (`type = "matrix"`), individual-level module coherence trajectories

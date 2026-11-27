@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,6 +27,8 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
     <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
     <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
+    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
+    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Block-Structured CILP Detection of Shifted Co-Expression</a></li>
     <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Curated Public RNA-seq Datasets &amp; Local Caching</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -189,6 +191,87 @@
 
         </dt>
         <dd>Test for differential partial correlations per edge between two conditions</dd>
+      </dl></div><div class="section level2">
+      <h2 id="network-informed-differential-expression">Network-informed differential expression<a class="anchor" aria-label="anchor" href="#network-informed-differential-expression"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="differential_expression.html">differential_expression()</a></code>
+
+        </dt>
+        <dd>Network- and block-informed gene-level differential expression</dd>
+
+        <dt>
+
+          <code><a href="direct_vs_propagated_de.html">direct_vs_propagated_de()</a></code>
+
+        </dt>
+        <dd>Decompose marginal differential expression into direct vs. network-propagated shifts</dd>
+
+        <dt>
+
+          <code><a href="block_differential_expression.html">block_differential_expression()</a></code>
+
+        </dt>
+        <dd>Covariance-aware multivariate and eigengene differential expression per SBM block</dd>
+
+        <dt>
+
+          <code><a href="summarize_de_by_block.html">summarize_de_by_block()</a></code>
+
+        </dt>
+        <dd>Summarize external DESeq2, edgeR, limma, or gensbm DE results by SBM block</dd>
+
+        <dt>
+
+          <code><a href="plot_network_de.html">plot_network_de()</a></code> <code><a href="plot_network_de.html">plot(<i>&lt;gensbm_de&gt;</i>)</a></code> <code><a href="plot_network_de.html">plot(<i>&lt;gensbm_direct_de&gt;</i>)</a></code> <code><a href="plot_network_de.html">plot(<i>&lt;gensbm_block_de&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Visualize network- and block-informed differential expression</dd>
+      </dl></div><div class="section level2">
+      <h2 id="cilp-shifted-co-expression">CILP shifted co-expression<a class="anchor" aria-label="anchor" href="#cilp-shifted-co-expression"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="cilp_products.html">cilp_products()</a></code>
+
+        </dt>
+        <dd>Compute individual-level co-expression products (CILP) structured by SBM blocks</dd>
+
+        <dt>
+
+          <code><a href="fit_cilp.html">fit_cilp()</a></code>
+
+        </dt>
+        <dd>Fit block-structured CILP regression for shifted co-expression</dd>
+
+        <dt>
+
+          <code><a href="block_decoherence.html">block_decoherence()</a></code>
+
+        </dt>
+        <dd>Attribute regulatory decoherence across SBM modules and edge structure</dd>
+
+        <dt>
+
+          <code><a href="plot_cilp.html">plot_cilp()</a></code> <code><a href="plot_cilp.html">plot(<i>&lt;gensbm_cilp&gt;</i>)</a></code> <code><a href="plot_cilp.html">plot(<i>&lt;gensbm_decoherence&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Visualize block-structured CILP shifted co-expression and regulatory decoherence</dd>
       </dl></div><div class="section level2">
       <h2 id="cross-validation-uncertainty">Cross-validation &amp; uncertainty<a class="anchor" aria-label="anchor" href="#cross-validation-uncertainty"></a></h2>
 
@@ -444,6 +527,13 @@
 
         </dt>
         <dd>Synthetic multi-condition RNA-seq benchmark dataset with batch effects</dd>
+
+        <dt>
+
+          <code><a href="tcga_brca_example.html">tcga_brca_example</a></code>
+
+        </dt>
+        <dd>Curated paired TCGA-BRCA Tumor vs. Normal RNA-seq benchmark dataset</dd>
       </dl></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

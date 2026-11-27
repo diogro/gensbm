@@ -86,23 +86,23 @@ net <- fit_expression_network(
 )
 enr <- enrich_modules(net, example_expression$gene_sets)
 enr
-#> <gensbm_enrichment: 23 tested pairs across 5 modules & 8 gene sets (universe = 120, 5 with padj <= 0.05)>
+#> <gensbm_enrichment: 17 tested pairs across 4 modules & 8 gene sets (universe = 120, 5 with padj <= 0.05)>
 #>  module                      term overlap module_size set_size fold_enrichment
-#>      M1 Oxidative_Phosphorylation      20          24       20            5.00
-#>      M5       Ribosome_Biogenesis      19          23       20            4.96
-#>      M2    Cell_Cycle_Checkpoints      20          28       20            4.29
-#>      M3       Heat_Shock_Response      10          21       16            3.57
-#>      M4      Interferon_Signaling       9          24       18            2.50
-#>      M4       Heat_Shock_Response       6          24       16            1.88
-#>      M3         Master_Regulators       4          21       10            2.29
-#>      M3      Interferon_Signaling       5          21       18            1.59
+#>      M3 Oxidative_Phosphorylation      20          25       20            4.80
+#>      M2    Cell_Cycle_Checkpoints      20          25       20            4.80
+#>      M4       Ribosome_Biogenesis      19          23       20            4.96
+#>      M1      Interferon_Signaling      18          47       18            2.55
+#>      M1       Heat_Shock_Response      16          47       16            2.55
+#>      M1         Master_Regulators       6          47       10            1.53
+#>      M4      Housekeeping_Control       3          23       12            1.30
+#>      M4         Random_Background       3          23       12            1.30
 #>    pvalue     padj
-#>  3.61e-19 1.44e-18
+#>  1.80e-18 7.21e-18
+#>  1.80e-18 9.02e-18
 #>  2.92e-17 8.76e-17
-#>  1.05e-16 5.27e-16
-#>  1.36e-05 8.15e-05
-#>  1.83e-03 9.15e-03
-#>  6.71e-02 1.68e-01
-#>  7.22e-02 2.17e-01
-#>  1.79e-01 3.58e-01
+#>  4.20e-09 2.10e-08
+#>  4.84e-08 1.21e-07
+#>  1.42e-01 2.37e-01
+#>  4.14e-01 4.14e-01
+#>  4.14e-01 4.14e-01
 ```

@@ -150,6 +150,20 @@ module (negative `mean_z_cor`, `"sign_flipped"` edges with low `padj`).
 
 ![](differential-coexpression_files/figure-html/rewiring-plots-3.png)
 
+\
+\
+`# Focus only on condition-specific edge changes (overlayed) or split by status`\
+[`plot_rewiring`](https://diogro.github.io/gensbm/reference/plot_rewiring.md)`(``lnet``, type ``=`` ``"hierarchy"``,`\
+`              edge_status ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"gained"``, ``"lost"``, ``"rewired"``, ``"sign_flipped"``)``,`\
+`              label_top ``=`` ``8L``)`
+
+![](differential-coexpression_files/figure-html/rewiring-plots-4.png)
+
+\
+[`plot_rewiring`](https://diogro.github.io/gensbm/reference/plot_rewiring.md)`(``lnet``, type ``=`` ``"hierarchy"``, separate ``=`` ``TRUE``, ncol ``=`` ``3L``, label_top ``=`` ``8L``)`
+
+![](differential-coexpression_files/figure-html/rewiring-plots-5.png)
+
 ## 4. Cell-type pseudobulk to multilayer co-expression
 
 For single-cell data,

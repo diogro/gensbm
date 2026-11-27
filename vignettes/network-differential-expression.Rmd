@@ -1,0 +1,225 @@
+---
+title: "Network- & Block-Informed Differential Expression"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Network- & Block-Informed Differential Expression}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6.5,
+  fig.height = 4.8
+)
+```
+
+Conventional differential expression (DE) tests each gene independently, masking
+which genes were **directly perturbed** versus which shifted via **secondary
+propagation** along co-expression edges, and missing discordant module-level
+reorganization. `gensbm` uses the inferred Gaussian Markov random field (GMRF)
+precision structure and SBM blocks to:
+
+1. Separate direct canonical perturbations from network-propagated shifts
+   (`direct_vs_propagated_de()`).
+2. Share variance and effect-size information hierarchically across SBM blocks
+   (`differential_expression(..., method = "block_eb")`).
+3. Test whole modules with covariance-aware exact rotation Hotelling $T^2$ and
+   eigengene models (`block_differential_expression()`).
+4. Map external `DESeq2`, `edgeR`, or `limma` results onto SBM blocks
+   (`summarize_de_by_block()`).
+
+## 1. Ground-truth GMRF propagation benchmark
+
+To illustrate how `direct_vs_propagated_de()` distinguishes upstream **drivers**
+from secondary **propagated** responders, we simulate a 4-block GMRF where
+only two hub genes (`G6` in Block 1 and `G18` in Block 2) receive direct
+canonical shifts ($\Delta\eta$), Block 3 receives discordant ($\pm$) direct
+shifts that cancel in block means, and Block 4 is an unperturbed null module:
+
+```{r sim-de}
+library(gensbm)
+set.seed(101L)
+
+B <- 4L; p_b <- 12L; N <- B * p_b; M <- 140L
+Om <- matrix(0, N, N)
+for (b in seq_len(B)) {
+  off <- (b - 1L) * p_b
+  for (j in 1:(p_b - 1L)) {
+    u <- off + j; v <- off + j + 1L
+    Om[u, v] <- Om[v, u] <- -0.46
+    if (j <= p_b - 2L) Om[u, v + 1L] <- Om[v + 1L, u] <- -0.15
+  }
+}
+diag(Om) <- rowSums(abs(Om)) + 0.15
+Sig <- solve(Om)
+
+cond <- factor(rep(c("control", "treated"), each = M / 2L),
+               levels = c("control", "treated"))
+batch <- factor(rep(c("B1", "B2"), length.out = M))
+cd_sim <- data.frame(condition = cond, batch = batch)
+
+delta_eta <- numeric(N)
+delta_eta[6L] <- 1.65
+delta_eta[18L] <- -1.55
+delta_eta[25:36] <- ifelse(seq_len(12L) %% 2L == 1L, 1.5, -1.5)
+delta_mu <- as.numeric(Sig %*% delta_eta)
+
+Z <- t(matrix(rnorm(M * N), M, N) %*% chol(Sig))
+expr_sim <- Z + outer(delta_mu, as.numeric(cond == "treated")) +
+  outer(rnorm(N, sd = 0.5), as.numeric(batch == "B2"))
+rownames(expr_sim) <- paste0("G", seq_len(N))
+colnames(expr_sim) <- paste0("S", seq_len(M))
+
+net_sim <- fit_expression_network(
+  expr_sim, col_data = cd_sim, design = ~ condition + batch,
+  method = "pcor_shrink", density = 0.07
+)
+
+dde_sim <- direct_vs_propagated_de(
+  expr_sim, net_sim,
+  design = ~ condition + batch, col_data = cd_sim,
+  contrast = c("condition", "treated", "control")
+)
+dde_sim
+
+dde_sim$genes[c(4:8, 17:19), c("gene", "marginal_effect", "direct_effect", "marginal_padj", "direct_padj", "de_class")]
+```
+
+Notice that `G6` and `G18` retain strong, highly significant direct effects once
+conditioned on their Markov blanket neighbors, whereas neighboring responders
+(`G5`, `G7`, `G17`, `G19`) drop to non-significance (`"propagated"`):
+
+```{r sim-direct-plot, fig.height=4.8}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_network_de(dde_sim, type = "direct_vs_marginal")
+}
+```
+
+## 2. Coherent vs. discordant block-level testing
+
+`block_differential_expression()` pairs a module-eigengene linear model with an
+exact rotation-invariant multivariate Hotelling $T^2$ test (`mv_padj`),
+separating **coherent** directional shifts from **discordant** reorganization:
+
+```{r sim-block-de}
+bde_sim <- block_differential_expression(
+  expr_sim, net_sim,
+  design = ~ condition + batch, col_data = cd_sim,
+  contrast = "conditiontreated", n_rot = 499L
+)
+bde_sim
+```
+
+```{r sim-block-de-plot, fig.height=4.2}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_network_de(bde_sim, type = "blocks")
+}
+```
+
+## 3. Real data trial: TCGA-BRCA paired Tumor vs. Normal
+
+Next we apply the full workflow to `tcga_brca_example`, a curated paired
+TCGA-BRCA dataset (`150` breast-cancer hallmark and high-variance genes across
+`100` matched `"Solid Tissue Normal"` and `100` `"Primary Tumor"` samples). To
+build a full TCGA cohort locally from `recount3`, one simply calls:
+
+```{r tcga-online, eval = FALSE}
+raw_brca <- download_expression_dataset("BRCA", target = "all")
+```
+
+Here we work directly from the bundled offline `tcga_brca_example` cohort,
+fitting the co-expression SBM after projecting out `sample_type`, `age`, and
+`tissue_site`:
+
+```{r brca-net}
+data(tcga_brca_example)
+
+net_brca <- fit_expression_network(
+  tcga_brca_example$expr,
+  col_data = tcga_brca_example$col_data,
+  design = ~ sample_type + age + tissue_site,
+  method = "pcor_shrink",
+  density = 0.03
+)
+net_brca
+
+enrich_modules(net_brca, tcga_brca_example$gene_sets)
+```
+
+The inferred five modules cleanly map onto breast-cancer biology: basal/myoepithelial
+(`M3`), mitotic cell-cycle proliferation (`M5`, `M4`), luminal ER signaling (`M4`/`M2`),
+and adipose/stroma/immune remodeling (`M1`).
+
+### Direct drivers vs. propagated Tumor-Normal shifts
+
+```{r brca-direct}
+dde_brca <- direct_vs_propagated_de(
+  tcga_brca_example$expr, net_brca,
+  design = ~ sample_type + age + tissue_site,
+  col_data = tcga_brca_example$col_data,
+  contrast = c("sample_type", "tumor", "normal")
+)
+dde_brca
+dde_brca$block_summary
+```
+
+```{r brca-direct-plot, fig.height=4.8}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_network_de(dde_brca, type = "direct_vs_marginal", top_n = 14L)
+}
+```
+
+Roughly half of marginally DE tumor genes are flagged as **direct** perturbations
+(including mitotic regulators `TPX2`/`BIRC5`, extracellular matrix genes
+`DCN`/`FN1`/`CTHRC1`, and normal-adipose markers `CIDEC`/`LPL`/`CFD`), while
+nearly half lose significance once conditioned on co-expressed neighbors.
+
+### Hierarchical empirical Bayes DE & module-level Hotelling $T^2$
+
+```{r brca-eb-block}
+de_eb <- differential_expression(
+  tcga_brca_example$expr, net_brca,
+  design = ~ sample_type + age + tissue_site,
+  col_data = tcga_brca_example$col_data,
+  contrast = "sample_typetumor",
+  method = "block_eb"
+)
+de_eb
+
+bde_brca <- block_differential_expression(
+  tcga_brca_example$expr, net_brca,
+  design = ~ sample_type + age + tissue_site,
+  col_data = tcga_brca_example$col_data,
+  contrast = "sample_typetumor",
+  n_rot = 499L
+)
+bde_brca
+
+summarize_de_by_block(de_eb$genes, net_brca)
+```
+
+```{r brca-block-plot, fig.height=4.3}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_network_de(bde_brca, type = "blocks")
+}
+```
+
+```{r brca-volcano, fig.height=4.6}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_network_de(dde_brca, type = "volcano", top_n = 14L)
+}
+```
+
+### Overlaying direct driver effects on the SBM hierarchy
+
+```{r brca-hier, fig.height=5.5}
+plot_network_de(dde_brca, type = "hierarchy", label_top = 12L)
+```
+
+Mitotic cell-cycle modules (`M5`, `M4`) exhibit **coherent** up-regulation in
+tumors and the normal basal/myoepithelial compartment (`M3`) shows **coherent**
+down-regulation, whereas mixed compartments (`M1`, combining lost adipose markers
+with gained ECM genes) are flagged as **discordant** by the multivariate test.

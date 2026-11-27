@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,8 @@
 <li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
     <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
     <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
+    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
+    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Block-Structured CILP Detection of Shifted Co-Expression</a></li>
     <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Curated Public RNA-seq Datasets &amp; Local Caching</a></li>
   </ul>
 </li>
@@ -231,6 +233,16 @@ heat-shock module (negative <code>mean_z_cor</code>,
 <code class="sourceCode R"><span></span>
 <span><span class="fu"><a href="../reference/plot_rewiring.html">plot_rewiring</a></span><span class="op">(</span><span class="va">lnet</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">8L</span><span class="op">)</span></span></code></pre></div>
 <p><img src="differential-coexpression_files/figure-html/rewiring-plots-3.png" class="r-plt" alt="" width="624"></p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span></span>
+<span><span class="co"># Focus only on condition-specific edge changes (overlayed) or split by status</span></span>
+<span><span class="fu"><a href="../reference/plot_rewiring.html">plot_rewiring</a></span><span class="op">(</span><span class="va">lnet</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>,</span>
+<span>              edge_status <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gained"</span>, <span class="st">"lost"</span>, <span class="st">"rewired"</span>, <span class="st">"sign_flipped"</span><span class="op">)</span>,</span>
+<span>              label_top <span class="op">=</span> <span class="fl">8L</span><span class="op">)</span></span></code></pre></div>
+<p><img src="differential-coexpression_files/figure-html/rewiring-plots-4.png" class="r-plt" alt="" width="624"></p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_rewiring.html">plot_rewiring</a></span><span class="op">(</span><span class="va">lnet</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, separate <span class="op">=</span> <span class="cn">TRUE</span>, ncol <span class="op">=</span> <span class="fl">3L</span>, label_top <span class="op">=</span> <span class="fl">8L</span><span class="op">)</span></span></code></pre></div>
+<p><img src="differential-coexpression_files/figure-html/rewiring-plots-5.png" class="r-plt" alt="" width="624"></p>
 </div>
 <div class="section level2">
 <h2 id="cell-type-pseudobulk-to-multilayer-co-expression">4. Cell-type pseudobulk to multilayer co-expression<a class="anchor" aria-label="anchor" href="#cell-type-pseudobulk-to-multilayer-co-expression"></a>
@@ -239,7 +251,7 @@ heat-shock module (negative <code>mean_z_cor</code>,
 sparse or dense counts by donor and cell type and returns
 <code>by_cell_type</code>, which passes directly into
 <code><a href="../reference/build_layered_expression_graph.html">build_layered_expression_graph()</a></code>:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123L</span><span class="op">)</span></span>
 <span><span class="va">sc_counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">30L</span> <span class="op">*</span> <span class="fl">180L</span>, lambda <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">30L</span>, ncol <span class="op">=</span> <span class="fl">180L</span>,</span>
 <span>                    dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"G"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">30</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Cell"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">180</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>

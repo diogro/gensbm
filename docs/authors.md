@@ -11,13 +11,13 @@ Source:
 [`DESCRIPTION`](https://github.com/diogro/gensbm/blob/HEAD/DESCRIPTION)
 
 Melo D (2026). *gensbm: Gene Expression Network Inference with
-Stochastic Block Models*. R package version 0.7.0,
+Stochastic Block Models*. R package version 0.9.0,
 <https://github.com/diogro/gensbm>.
 
 @Manual{,\
   title = {gensbm: Gene Expression Network Inference with Stochastic Block Models},\
   author = {Diogo Melo},\
   year = {2026},\
-  note = {R package version 0.7.0},\
+  note = {R package version 0.9.0},\
   url = {https://github.com/diogro/gensbm},\
 }

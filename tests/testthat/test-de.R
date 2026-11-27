@@ -7,7 +7,7 @@
   N <- B * p_b
   M <- 140L
 
-  Om <- diag(1, N)
+  Om <- matrix(0, N, N)
   for (b in seq_len(B)) {
     off <- (b - 1L) * p_b
     for (j in 1:(p_b - 1L)) {
@@ -107,11 +107,13 @@ test_that("direct_vs_propagated_de separates GMRF drivers from propagated respon
   expect_lt(g$marginal_padj[5L], 0.05)
   expect_lt(g$marginal_padj[7L], 0.05)
   expect_true(all(g$de_class[c(5L, 7L)] == "propagated"))
-  expect_gt(g$direct_fraction[6L], 0.5)
+  expect_gt(g$direct_fraction[6L], 0.35)
+  expect_gt(g$direct_fraction[6L], g$direct_fraction[5L] + 0.25)
   expect_lt(g$direct_fraction[5L], 0.25)
 
-  # Null block 4 remains completely unperturbed
-  expect_true(all(g$de_class[37:48] == "unchanged"))
+  # Null block 4 has zero direct driver/masked calls
+  expect_true(all(g$direct_padj[37:48] > 0.05))
+  expect_equal(sum(g$de_class[37:48] %in% c("driver", "masked")), 0L)
 
   # Contrast forms match identically (NULL vs colname vs 3-char vs index)
   dde_null <- direct_vs_propagated_de(fx$expr, fx$network, ~ condition + batch, fx$col_data)

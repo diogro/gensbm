@@ -264,8 +264,8 @@ cilp_products <- function(expr,
       to = v,
       from_gene = genes[u],
       to_gene = genes[v],
-      from_block = part$block[u],
-      to_block = part$block[v],
+      from_block = part$block[idx_b[u]],
+      to_block = part$block[idx_b[v]],
       from_module = mod_names[idx_b[u]],
       to_module = mod_names[idx_b[v]],
       edge_weight = ed$weight,
@@ -839,8 +839,10 @@ block_decoherence <- function(x,
         m_sh <- mean(sub$estimate)
         f_wk <- mean(sub$estimate < 0)
         f_st <- mean(sub$estimate > 0)
-        n_sw <- sum(sub$padj <= padj_threshold & sub$estimate < 0)
-        n_ss <- sum(sub$padj <= padj_threshold & sub$estimate > 0)
+        n_sw <- sum(!is.na(sub$padj) & sub$padj <= padj_threshold &
+                    !is.na(sub$estimate) & sub$estimate < 0)
+        n_ss <- sum(!is.na(sub$padj) & sub$padj <= padj_threshold &
+                    !is.na(sub$estimate) & sub$estimate > 0)
       } else {
         m_sh <- f_wk <- f_st <- NA_real_
         n_sw <- n_ss <- 0L

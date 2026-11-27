@@ -41,6 +41,19 @@ reference:
   - module_rewiring
   - differential_hubs
   - differential_edges
+- title: Network-informed differential expression
+  contents:
+  - differential_expression
+  - direct_vs_propagated_de
+  - block_differential_expression
+  - summarize_de_by_block
+  - plot_network_de
+- title: CILP shifted co-expression
+  contents:
+  - cilp_products
+  - fit_cilp
+  - block_decoherence
+  - plot_cilp
 - title: Cross-validation & uncertainty
   contents:
   - cv_expression_network
@@ -81,6 +94,7 @@ reference:
 - title: Datasets
   contents:
   - example_expression
+  - tcga_brca_example
 
 articles:
 - title: Vignettes
@@ -89,4 +103,6 @@ articles:
   - replacing-wgcna
   - model-selection-cv-uncertainty
   - differential-coexpression
+  - network-differential-expression
+  - cilp-shifted-coexpression
   - public-datasets-cache

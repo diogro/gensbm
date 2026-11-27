@@ -1,5 +1,54 @@
 # Changelog
 
+## gensbm 0.9.0
+
+Milestones 7 & 8 plus per-block assortativity and a curated paired
+TCGA-BRCA benchmark dataset:
+
+- Added
+  [`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md)
+  and
+  [`plot_block_assortativity()`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)
+  (`"profile"`, `"mixing"`, `"scatter"`) decomposing global Newman
+  assortativity and modularity across individual blocks, wired into
+  [`plot.gensbm_network()`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md)
+  and
+  [`plot.gensbm_layered_network()`](https://diogro.github.io/gensbm/reference/plot_rewiring.md).
+- **Milestone 7 (Network- & block-informed differential expression,
+  `R/de.R`)**:
+  - [`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md)
+    separates Markov-blanket direct drivers from network-propagated
+    secondary responders and network-masked signals.
+  - [`differential_expression()`](https://diogro.github.io/gensbm/reference/differential_expression.md)
+    supports hierarchical block empirical Bayes (`"block_eb"`), GMRF
+    direct perturbations (`"gmrf_direct"`), and `"marginal"` models
+    under arbitrary covariate designs.
+  - [`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md)
+    tests whole SBM modules via eigengene LM and exact
+    rotation-invariant shrinkage Hotelling \\(T^2\\) (`"coherent"` vs.
+    `"discordant"`) with Benjamini-Bogomolov hierarchical gene FDR.
+  - [`summarize_de_by_block()`](https://diogro.github.io/gensbm/reference/summarize_de_by_block.md)
+    adapts external `DESeq2`, `edgeR`, and `limma` tables onto SBM
+    modules, and
+    [`plot_network_de()`](https://diogro.github.io/gensbm/reference/plot_network_de.md)
+    renders `"direct_vs_marginal"`, `"volcano"`, `"blocks"`, and
+    `"hierarchy"` views.
+- **Milestone 8 (Block-structured CILP shifted co-expression,
+  `R/cilp.R`)**:
+  - [`cilp_products()`](https://diogro.github.io/gensbm/reference/cilp_products.md),
+    [`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md),
+    [`block_decoherence()`](https://diogro.github.io/gensbm/reference/block_decoherence.md),
+    and
+    [`plot_cilp()`](https://diogro.github.io/gensbm/reference/plot_cilp.md)
+    implement Lea et al. (2019, *eLife* 8:e40538) CILP with strata-aware
+    rank-INT guardrails, vectorized `HC3` robust inference, SBM
+    block/block-pair/edge scopes, hierarchical FDR, and regulatory
+    decoherence diagnostics.
+- Added `tcga_brca_example` (`150` genes × `200` paired Tumor/Normal
+  TCGA-BRCA samples) and two new vignettes (*Network- & Block-Informed
+  Differential Expression* and *Block-Structured CILP Detection of
+  Shifted Co-Expression*).
+
 ## gensbm 0.7.0
 
 Milestone 6 release adding public expression dataset downloading/caching

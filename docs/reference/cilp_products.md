@@ -1,0 +1,139 @@
+# Compute individual-level co-expression products (CILP) structured by SBM blocks
+
+Implements the *Correlation by Individual Level Product* (CILP; Lea et
+al., 2019, *eLife* 8:e40538) transformation across four SBM-informed
+scopes:
+
+- `"blocks"`: per-sample intra-module coherence \\(\bar{p}\_{rr,k}\\)
+
+- `"block_pairs"`: per-sample intra- and inter-module coupling
+  \\(\bar{p}\_{rs,k}\\)
+
+- `"edges"`: individual-level products \\(z\_{ik} z\_{jk}\\) for every
+  edge in `network`
+
+- `"within_blocks"`: all unordered gene pairs residing in the same SBM
+  block
+
+## Usage
+
+``` r
+cilp_products(
+  expr,
+  network = NULL,
+  blocks = NULL,
+  scope = c("blocks", "block_pairs", "edges", "within_blocks"),
+  pair_source = c("edges", "all"),
+  level = 0L,
+  col_data = NULL,
+  nuisance = NULL,
+  strata = NULL,
+  transform = c("rank_int", "zscore", "nonparanormal"),
+  sign_align = FALSE,
+  min_block_size = 2L,
+  assay = NULL
+)
+```
+
+## Arguments
+
+- expr:
+
+  Numeric `N x M` matrix, `SummarizedExperiment`, or `DGEList`.
+
+- network:
+
+  Optional `"gensbm_network"` or `"gensbm_layered_network"` object
+  providing SBM blocks and/or edges.
+
+- blocks:
+
+  Optional integer/factor/character block vector (length `N`) when
+  `network = NULL` or overriding `network` modules.
+
+- scope:
+
+  Output granularity: `"blocks"` (default), `"block_pairs"`, `"edges"`,
+  or `"within_blocks"`.
+
+- pair_source:
+
+  For `"blocks"` and `"block_pairs"`, average over `"edges"` from
+  `network` (falling back to all pairs when a block pair has no edges)
+  or `"all"` gene pairs via the fast \\(O(NM)\\) block sum identity.
+
+- level:
+
+  SBM hierarchy level (`0L` = finest).
+
+- col_data:
+
+  Optional sample metadata `data.frame` used when `nuisance` is a
+  formula or `strata` is a column name.
+
+- nuisance:
+
+  Optional nuisance design formula or matrix regressed out of marginal
+  gene expression prior to standardization/rank-INT.
+
+- strata:
+
+  Optional stratification factor or column name in `col_data`. When
+  provided, standardization / rank-INT is applied **within each
+  stratum**, eliminating spurious CILP hits caused by shifts in marginal
+  mean or variance between conditions.
+
+- transform:
+
+  Marginal transformation: `"rank_int"` (Blom inverse-normal, default),
+  `"zscore"`, or `"nonparanormal"`.
+
+- sign_align:
+
+  Logical; if `TRUE`, flips gene signs toward each block's first
+  singular vector (or edge sign when `pair_source = "edges"`) before
+  averaging block products (default `FALSE`).
+
+- min_block_size:
+
+  Minimum number of genes per block (default `2L`).
+
+- assay:
+
+  Optional assay selector for `SummarizedExperiment` inputs.
+
+## Value
+
+An S3 object of class `"gensbm_cilp_products"` containing `products`
+(`P x M` matrix), `meta` (`data.frame` describing each row), `Z`
+(`N x M` standardized matrix), `scope`, `pair_source`, `transform`,
+`blocks`, and `strata_used`.
+
+## References
+
+Lea, A., Subramaniam, M., Ko, A., Lehtimäki, T., Raitoharju, E.,
+Kähönen, M., Seppälä, I., Mononen, N., Raitakari, O. T., Ala-Korpela,
+M., Pajukanta, P., & Ayroles, J. F. (2019). Genetic and environmental
+perturbations lead to regulatory decoherence. *eLife*, 8:e40538.
+[doi:10.7554/eLife.40538](https://doi.org/10.7554/eLife.40538)
+
+## Examples
+
+``` r
+data(tcga_brca_example)
+net <- fit_expression_network(
+  tcga_brca_example$expr,
+  col_data = tcga_brca_example$col_data,
+  design = ~ sample_type + age + tissue_site,
+  method = "pcor_shrink",
+  density = 0.03
+)
+prod_blk <- cilp_products(
+  tcga_brca_example$expr, net,
+  col_data = tcga_brca_example$col_data,
+  strata = "sample_type",
+  scope = "blocks"
+)
+prod_blk
+#> <gensbm_cilp_products (scope = blocks, pair_source = edges, transform = rank_int, stratified): 5 features x 200 samples>
+```

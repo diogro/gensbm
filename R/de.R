@@ -369,7 +369,7 @@ direct_vs_propagated_de <- function(expr,
       y_adj <- mat[i, ] - as.numeric(Y_nb %*% b_nb)
       coef_x <- qr.coef(lm_info$qr_x, y_adj)
       coef_x[is.na(coef_x)] <- 0
-      res_i <- as.numeric(crossprod(Q_resid, y_adj)) - as.numeric(Z_nb %*% rep(0, k_use))
+      res_i <- as.numeric(crossprod(Q_resid, y_adj))
       s2_i <- sum(res_i^2) / max(1L, lm_info$df_resid - k_use)
       direct_eff[i] <- sum(coef_x * c_vec)
       direct_se[i] <- sqrt(pmax(s2_i * lm_info$v_c, 0))
@@ -786,8 +786,10 @@ block_differential_expression <- function(expr,
   mod_df <- do.call(rbind, mod_rows)
   mod_df$me_padj <- stats::p.adjust(mod_df$me_pvalue, method = padj_method)
   mod_df$mv_padj <- stats::p.adjust(mod_df$mv_pvalue, method = padj_method)
+  is_coh <- mod_df$mv_padj <= 0.05 & !is.na(mod_df$me_padj) &
+    (mod_df$me_padj <= 0.05) & (mod_df$concordance >= 0.5)
   mod_df$pattern <- ifelse(
-    mod_df$mv_padj <= 0.05 & !is.na(mod_df$me_padj) & mod_df$me_padj <= 0.05, "coherent",
+    is_coh, "coherent",
     ifelse(mod_df$mv_padj <= 0.05, "discordant",
            ifelse(!is.na(mod_df$me_padj) & mod_df$me_padj <= 0.05,
                   "weak_directional", "unchanged"))

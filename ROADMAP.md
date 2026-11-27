@@ -236,21 +236,21 @@ Move beyond gene-by-gene univariate DE by conditioning expression changes on the
 inferred co-expression network and sharing statistical strength across SBM
 modules:
 
-- [ ] **Direct vs. propagated differential expression (`direct_vs_propagated_de()`, `differential_expression(..., method = "gmrf_direct")`)**:
+- [x] **Direct vs. propagated differential expression (`direct_vs_propagated_de()`, `differential_expression(..., method = "gmrf_direct")`)**:
   - Use the inferred GMRF precision matrix $\Theta$ / Markov blanket neighborhoods
     to decompose marginal mean shifts $\Delta\mu$ across conditions into
     **direct/canonical perturbations** ($\Delta\eta = \Theta \Delta\mu$,
     conditioning each gene on its graph neighbors) vs. **network-propagated
     secondary shifts**, distinguishing upstream drivers from downstream
     responders.
-- [ ] **Block-hierarchical empirical Bayes DE (`differential_expression(..., method = "block_eb")`)**:
+- [x] **Block-hierarchical empirical Bayes DE (`differential_expression(..., method = "block_eb")`)**:
   - Borrow strength within inferred SBM blocks and across co-expressed
     neighborhoods via hierarchical block-level priors
     ($\beta_i \sim \mathcal{N}(\mu_{b_i}, \tau_{b_i}^2)$) and graph-Laplacian /
     precision-guided variance moderation, yielding moderated $t$-statistics,
     shrunk $\log_2\text{FC}$, and posterior inclusion probabilities while
     respecting full covariate designs (`~ condition + batch`).
-- [ ] **Multivariate & hierarchical block-level DE (`block_differential_expression()`)**:
+- [x] **Multivariate & hierarchical block-level DE (`block_differential_expression()`)**:
   - Covariance-aware multivariate block tests (shrinkage-regularized Hotelling
     $T^2$ / GLS per block, avoiding naive independence assumptions) paired with
     eigengene / multi-PC linear models to separate **coherent directional module
@@ -258,7 +258,7 @@ modules:
   - Multi-resolution testing across nested SBM hierarchy levels (`level = 0, 1, ...`)
     with hierarchy-aware / stage-wise selective FDR control (block screening
     followed by within-block gene attribution).
-- [ ] **External DE interoperability & visualization (`summarize_de_by_block()`, `plot_network_de()`)**:
+- [x] **External DE interoperability & visualization (`summarize_de_by_block()`, `plot_network_de()`)**:
   - Optional zero-dependency adapters for pre-computed `DESeq2`, `edgeR`, and
     `limma` result tables (`log2FoldChange`, `stat`, `pvalue`, `padj`).
   - `plot_network_de()` supporting `"direct_vs_marginal"` driver plots,
@@ -275,7 +275,7 @@ conditions, environmental gradients, or genetic variation using the **CILP**
 8:e40538](https://doi.org/10.7554/eLife.40538)), accelerated and structured by
 `gensbm`'s SBM blocks and GMRF graph:
 
-- [ ] **Individual-level co-expression products (`cilp_products()`)**:
+- [x] **Individual-level co-expression products (`cilp_products()`)**:
   - Implement **CILP** (Lea et al. 2019): compute per-sample pairwise products
     $p_{ij,k} = z_{ik} z_{jk}$ on nuisance-projected, standardized /
     rank-inverse-normal (`rank_int` / `nonparanormal`) expression matrices, along
@@ -283,7 +283,7 @@ conditions, environmental gradients, or genetic variation using the **CILP**
   - Include strata-aware centering/scaling guardrails so marginal mean or
     variance differences between conditions are not confounded with correlation
     shifts.
-- [ ] **Block-structured CILP regression (`fit_cilp()`)**:
+- [x] **Block-structured CILP regression (`fit_cilp()`)**:
   - Model individual-level products under arbitrary sample-level designs
     (`~ condition + age + batch`, continuous environmental stressors, dosage /
     pseudotime, or genotype `corQTL` scans) using fast vectorized QR/OLS with
@@ -299,14 +299,14 @@ conditions, environmental gradients, or genetic variation using the **CILP**
     - **Edge- & within-block pair testing with hierarchical FDR**: use SBM blocks
       and GMRF edges to prune the $\binom{N}{2}$ search space and apply
       two-stage block-then-pair FDR control.
-- [ ] **Regulatory decoherence attribution (`block_decoherence()`)**:
+- [x] **Regulatory decoherence attribution (`block_decoherence()`)**:
   - Quantify global and per-block **regulatory decoherence** (systematic
     weakening of coordinated co-expression, negative $\beta$) vs.
     **hyper-coherence** (gain of coordination, positive $\beta$), summarize
     edge-direction concordance per block, and cross-reference decoherence with
     `block_assortativity()`, hub centrality (`hub_genes()`), and posterior
     bridge genes (`sample_module_posterior()`).
-- [ ] **CILP visualization suite (`plot_cilp()`)**:
+- [x] **CILP visualization suite (`plot_cilp()`)**:
   - Per-block decoherence lollipop/forest profile (`type = "blocks"`),
     $B \times B$ block-pair shifted-coexpression heatmap (`type = "matrix"`),
     individual-level module coherence trajectories against continuous predictors

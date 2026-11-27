@@ -2,9 +2,11 @@
 <url><loc>https://diogro.github.io/gensbm/404.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/LICENSE-text.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/ROADMAP.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/articles/cilp-shifted-coexpression.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/articles/differential-coexpression.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/articles/index.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/articles/model-selection-cv-uncertainty.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/articles/network-differential-expression.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/articles/public-datasets-cache.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/articles/replacing-wgcna.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/authors.html</loc></url>
@@ -13,8 +15,11 @@
 <url><loc>https://diogro.github.io/gensbm/reference/aggregate_pseudobulk.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/as_data_frame.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/block_assortativity.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/reference/block_decoherence.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/reference/block_differential_expression.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/build_expression_cache.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/build_layered_expression_graph.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/reference/cilp_products.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/compare_condition_networks.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/compare_expression_models.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/compare_expression_weights.html</loc></url>
@@ -22,7 +27,9 @@
 <url><loc>https://diogro.github.io/gensbm/reference/cv_expression_network.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/detect_sample_outliers.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/differential_edges.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/reference/differential_expression.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/differential_hubs.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/download_expression_dataset.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/enrich_modules.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/example_expression.html</loc></url>
@@ -30,6 +37,7 @@
 <url><loc>https://diogro.github.io/gensbm/reference/export_cytoscape.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/expression_dataset_catalog.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/filter_expression_genes.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/reference/fit_cilp.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/fit_expression_network.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/fit_layered_expression_network.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/hub_genes.html</loc></url>
@@ -42,6 +50,7 @@
 <url><loc>https://diogro.github.io/gensbm/reference/plot_bipartite_modules.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/plot_block_assortativity.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/plot_block_network.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/reference/plot_cilp.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/plot_cv.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/plot_enrichment.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.html</loc></url>
@@ -49,6 +58,7 @@
 <url><loc>https://diogro.github.io/gensbm/reference/plot_model_comparison.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/plot_module_marginals.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/plot_module_traits.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/reference/plot_network_de.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/plot_polish_history.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/plot_rewiring.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/polish_network.html</loc></url>
@@ -57,5 +67,7 @@
 <url><loc>https://diogro.github.io/gensbm/reference/residualize_expression_dataset.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/sample_module_posterior.html</loc></url>
 <url><loc>https://diogro.github.io/gensbm/reference/select_network_method.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/reference/summarize_de_by_block.html</loc></url>
+<url><loc>https://diogro.github.io/gensbm/reference/tcga_brca_example.html</loc></url>
 </urlset>
 

@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,6 +27,8 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
     <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
     <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
+    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
+    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Block-Structured CILP Detection of Shifted Co-Expression</a></li>
     <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Curated Public RNA-seq Datasets &amp; Local Caching</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -51,6 +53,28 @@
       <small>Source: <a href="https://github.com/diogro/gensbm/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.9.0" id="gensbm-090">gensbm 0.9.0<a class="anchor" aria-label="anchor" href="#gensbm-090"></a></h2>
+<p>Milestones 7 &amp; 8 plus per-block assortativity and a curated paired TCGA-BRCA benchmark dataset:</p>
+<ul><li>Added <code><a href="../reference/block_assortativity.html">block_assortativity()</a></code> and <code><a href="../reference/plot_block_assortativity.html">plot_block_assortativity()</a></code> (<code>"profile"</code>, <code>"mixing"</code>, <code>"scatter"</code>) decomposing global Newman assortativity and modularity across individual blocks, wired into <code><a href="../reference/plot_expression_hierarchy.html">plot.gensbm_network()</a></code> and <code><a href="../reference/plot_rewiring.html">plot.gensbm_layered_network()</a></code>.</li>
+<li>
+<strong>Milestone 7 (Network- &amp; block-informed differential expression, <code>R/de.R</code>)</strong>:
+<ul><li>
+<code><a href="../reference/direct_vs_propagated_de.html">direct_vs_propagated_de()</a></code> separates Markov-blanket direct drivers from network-propagated secondary responders and network-masked signals.</li>
+<li>
+<code><a href="../reference/differential_expression.html">differential_expression()</a></code> supports hierarchical block empirical Bayes (<code>"block_eb"</code>), GMRF direct perturbations (<code>"gmrf_direct"</code>), and <code>"marginal"</code> models under arbitrary covariate designs.</li>
+<li>
+<code><a href="../reference/block_differential_expression.html">block_differential_expression()</a></code> tests whole SBM modules via eigengene LM and exact rotation-invariant shrinkage Hotelling <span class="math inline">\(T^2\)</span> (<code>"coherent"</code> vs. <code>"discordant"</code>) with Benjamini-Bogomolov hierarchical gene FDR.</li>
+<li>
+<code><a href="../reference/summarize_de_by_block.html">summarize_de_by_block()</a></code> adapts external <code>DESeq2</code>, <code>edgeR</code>, and <code>limma</code> tables onto SBM modules, and <code><a href="../reference/plot_network_de.html">plot_network_de()</a></code> renders <code>"direct_vs_marginal"</code>, <code>"volcano"</code>, <code>"blocks"</code>, and <code>"hierarchy"</code> views.</li>
+</ul></li>
+<li>
+<strong>Milestone 8 (Block-structured CILP shifted co-expression, <code>R/cilp.R</code>)</strong>:
+<ul><li>
+<code><a href="../reference/cilp_products.html">cilp_products()</a></code>, <code><a href="../reference/fit_cilp.html">fit_cilp()</a></code>, <code><a href="../reference/block_decoherence.html">block_decoherence()</a></code>, and <code><a href="../reference/plot_cilp.html">plot_cilp()</a></code> implement Lea et al. (2019, <em>eLife</em> 8:e40538) CILP with strata-aware rank-INT guardrails, vectorized <code>HC3</code> robust inference, SBM block/block-pair/edge scopes, hierarchical FDR, and regulatory decoherence diagnostics.</li>
+</ul></li>
+<li>Added <code>tcga_brca_example</code> (<code>150</code> genes × <code>200</code> paired Tumor/Normal TCGA-BRCA samples) and two new vignettes (<em>Network- &amp; Block-Informed Differential Expression</em> and <em>Block-Structured CILP Detection of Shifted Co-Expression</em>).</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7.0" id="gensbm-070">gensbm 0.7.0<a class="anchor" aria-label="anchor" href="#gensbm-070"></a></h2>
 <p>Milestone 6 release adding public expression dataset downloading/caching and MCMC/annealing/multi-start SBM polishing:</p>

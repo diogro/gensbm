@@ -50,6 +50,41 @@
   : Test for differential partial correlations per edge between two
   conditions
 
+## Network-informed differential expression
+
+- [`differential_expression()`](https://diogro.github.io/gensbm/reference/differential_expression.md)
+  : Network- and block-informed gene-level differential expression
+- [`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md)
+  : Decompose marginal differential expression into direct vs.
+  network-propagated shifts
+- [`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md)
+  : Covariance-aware multivariate and eigengene differential expression
+  per SBM block
+- [`summarize_de_by_block()`](https://diogro.github.io/gensbm/reference/summarize_de_by_block.md)
+  : Summarize external DESeq2, edgeR, limma, or gensbm DE results by SBM
+  block
+- [`plot_network_de()`](https://diogro.github.io/gensbm/reference/plot_network_de.md)
+  [`plot(`*`<gensbm_de>`*`)`](https://diogro.github.io/gensbm/reference/plot_network_de.md)
+  [`plot(`*`<gensbm_direct_de>`*`)`](https://diogro.github.io/gensbm/reference/plot_network_de.md)
+  [`plot(`*`<gensbm_block_de>`*`)`](https://diogro.github.io/gensbm/reference/plot_network_de.md)
+  : Visualize network- and block-informed differential expression
+
+## CILP shifted co-expression
+
+- [`cilp_products()`](https://diogro.github.io/gensbm/reference/cilp_products.md)
+  : Compute individual-level co-expression products (CILP) structured by
+  SBM blocks
+- [`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md)
+  : Fit block-structured CILP regression for shifted co-expression
+- [`block_decoherence()`](https://diogro.github.io/gensbm/reference/block_decoherence.md)
+  : Attribute regulatory decoherence across SBM modules and edge
+  structure
+- [`plot_cilp()`](https://diogro.github.io/gensbm/reference/plot_cilp.md)
+  [`plot(`*`<gensbm_cilp>`*`)`](https://diogro.github.io/gensbm/reference/plot_cilp.md)
+  [`plot(`*`<gensbm_decoherence>`*`)`](https://diogro.github.io/gensbm/reference/plot_cilp.md)
+  : Visualize block-structured CILP shifted co-expression and regulatory
+  decoherence
+
 ## Cross-validation & uncertainty
 
 - [`cv_expression_network()`](https://diogro.github.io/gensbm/reference/cv_expression_network.md)
@@ -144,3 +179,5 @@
 - [`example_expression`](https://diogro.github.io/gensbm/reference/example_expression.md)
   : Synthetic multi-condition RNA-seq benchmark dataset with batch
   effects
+- [`tcga_brca_example`](https://diogro.github.io/gensbm/reference/tcga_brca_example.md)
+  : Curated paired TCGA-BRCA Tumor vs. Normal RNA-seq benchmark dataset

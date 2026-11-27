@@ -1,0 +1,118 @@
+# Covariance-aware multivariate and eigengene differential expression per SBM block
+
+Tests every SBM module at hierarchy `level` for differential expression
+across conditions or continuous predictors using (1) a sign-aligned
+module eigengene linear model (sensitive to coherent directional shifts)
+and (2) an exact rotation-invariant multivariate Hotelling \\(T^2\\)
+test using shrinkage covariance under the reduced null subspace
+(sensitive to discordant or variance/rewiring shifts as well as coherent
+shifts), plus Benjamini-Bogomolov hierarchical gene-level FDR.
+
+## Usage
+
+``` r
+block_differential_expression(
+  expr,
+  network,
+  design,
+  col_data = NULL,
+  contrast = NULL,
+  level = 0L,
+  assay = NULL,
+  min_size = 2L,
+  n_rot = 999L,
+  seed = 42L,
+  padj_method = "BH"
+)
+```
+
+## Arguments
+
+- expr:
+
+  Numeric `N x M` expression matrix, `SummarizedExperiment`, or
+  `DGEList` matching `network$genes`.
+
+- network:
+
+  A `"gensbm_network"` or `"gensbm_layered_network"` object.
+
+- design:
+
+  Model formula (evaluated against `col_data`) or `M x p` design matrix
+  containing the target condition/predictor and covariates.
+
+- col_data:
+
+  Sample metadata `data.frame` when `design` is a formula.
+
+- contrast:
+
+  Contrast specification: `NULL` (default: first non-intercept term),
+  column name in the design matrix, length-3 vector
+  `c(variable, numerator, denominator)`, column index, or numeric
+  vector.
+
+- level:
+
+  SBM hierarchy level (`0L` = finest) for module attribution.
+
+- assay:
+
+  Optional assay selector for `SummarizedExperiment` inputs.
+
+- min_size:
+
+  Minimum block size tested (default `2L`).
+
+- n_rot:
+
+  Number of null-subspace orthogonal rotations for multivariate block
+  p-values (default `999L`).
+
+- seed:
+
+  Random seed controlling rotation vectors while preserving
+  `.Random.seed` (default `42L`).
+
+- padj_method:
+
+  Multiple-testing method passed to
+  [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) (default
+  `"BH"`).
+
+## Value
+
+An S3 object of class `"gensbm_block_de"` containing `modules`
+(block-level test table), `genes` (gene-level effects with hierarchical
+`hier_padj`), `contrast`, `df_resid`, `n_rot`, `network`, and `level`.
+
+## Examples
+
+``` r
+data(tcga_brca_example)
+net <- fit_expression_network(
+  tcga_brca_example$expr,
+  col_data = tcga_brca_example$col_data,
+  design = ~ sample_type + age + tissue_site,
+  method = "pcor_shrink",
+  density = 0.03
+)
+bde <- block_differential_expression(
+  tcga_brca_example$expr, net,
+  design = ~ sample_type + age + tissue_site,
+  col_data = tcga_brca_example$col_data,
+  contrast = "sample_typetumor",
+  n_rot = 499L
+)
+bde
+#> <gensbm_block_de: 6 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)>
+#>   Patterns (padj <= 0.05): 1 coherent, 5 discordant, 0 weak_directional, 0 unchanged
+#>  module size me_eff  me_padj mv_stat mv_padj frac_sig    pattern
+#>      M2   27 -1.810 2.17e-75  399.36   0.002     0.96 discordant
+#>      M6   22 -1.750 1.83e-64  382.18   0.002     1.00 discordant
+#>      M5   27  1.704 4.94e-59  301.05   0.002     0.89 discordant
+#>      M1   31 -1.676 6.52e-55  290.57   0.002     0.94 discordant
+#>      M3   18 -1.630 2.32e-48  249.21   0.002     0.72 discordant
+#>      M4   25  1.589 1.10e-45  236.71   0.002     1.00   coherent
+```
