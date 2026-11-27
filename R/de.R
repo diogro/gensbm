@@ -1,0 +1,1403 @@
+# Network- and block-informed differential expression (Milestone 7).
+
+.align_expr_network <- function(expr, network, col_data = NULL, assay = NULL) {
+  .assert_gensbm_network_obj(network)
+  inp <- .extract_expr_input(expr, col_data = col_data, assay = assay)
+  mat <- inp$expr
+  cd <- inp$col_data
+  genes <- network$genes
+
+  if (!is.null(rownames(mat)) && all(genes %in% rownames(mat))) {
+    mat <- mat[genes, , drop = FALSE]
+  } else if (nrow(mat) == length(genes)) {
+    rownames(mat) <- genes
+  } else {
+    stop(sprintf(
+      "expr rows (%d) could not be matched to network$genes (%d)",
+      nrow(mat), length(genes)
+    ), call. = FALSE)
+  }
+  list(expr = mat, col_data = cd, genes = genes)
+}
+
+.resolve_contrast_vector <- function(design, col_data = NULL, n_samples, contrast = NULL) {
+  is_formula <- inherits(design, "formula")
+  X <- .build_design_matrix(design, col_data, n_samples)
+  p <- ncol(X)
+  qr_x <- qr(X)
+  r <- qr_x$rank
+  if (r >= n_samples) {
+    stop(sprintf("Design rank (%d) must be strictly less than n_samples (%d)", r, n_samples),
+         call. = FALSE)
+  }
+
+  X_nms <- colnames(X)
+  if (is.null(X_nms)) {
+    X_nms <- paste0("V", seq_len(p))
+    colnames(X) <- X_nms
+  }
+
+  c_vec <- numeric(p)
+  c_name <- NULL
+
+  if (is.null(contrast)) {
+    idx <- if (p >= 2L && X_nms[1L] == "(Intercept)") 2L else 1L
+    c_vec[idx] <- 1
+    c_name <- X_nms[idx]
+  } else if (is.character(contrast) && length(contrast) == 1L) {
+    if (contrast %in% X_nms) {
+      c_vec[match(contrast, X_nms)] <- 1
+      c_name <- contrast
+    } else if (!is.null(col_data) && contrast %in% names(col_data)) {
+      hits <- which(startsWith(X_nms, contrast))
+      if (length(hits) == 1L) {
+        c_vec[hits] <- 1
+        c_name <- X_nms[hits]
+      } else {
+        stop(sprintf(
+          "Contrast '%s' maps to %d design columns; supply explicit contrast c(var, num, den) or column name",
+          contrast, length(hits)
+        ), call. = FALSE)
+      }
+    } else {
+      stop(sprintf("Contrast column '%s' not found in design matrix", contrast),
+           call. = FALSE)
+    }
+  } else if (is.character(contrast) && length(contrast) == 3L) {
+    var <- contrast[1L]
+    num <- contrast[2L]
+    den <- contrast[3L]
+    if (is.null(col_data) || !(var %in% names(col_data))) {
+      stop(sprintf("Contrast variable '%s' not found in col_data", var), call. = FALSE)
+    }
+    fac_col <- factor(col_data[[var]])
+    lvls <- levels(fac_col)
+    if (!(num %in% lvls) || !(den %in% lvls)) {
+      stop(sprintf("Levels '%s' and '%s' must both be present in col_data$%s", num, den, var),
+           call. = FALSE)
+    }
+    if (is_formula) {
+      df2 <- col_data[c(1L, 1L), , drop = FALSE]
+      df2[[var]] <- factor(c(num, den), levels = lvls)
+      X2 <- stats::model.matrix(design, data = df2)
+      c_vec <- as.numeric(X2[1L, ] - X2[2L, ])
+    } else {
+      cn_num <- paste0(var, num)
+      cn_den <- paste0(var, den)
+      if (cn_num %in% X_nms) c_vec[match(cn_num, X_nms)] <- 1
+      if (cn_den %in% X_nms) c_vec[match(cn_den, X_nms)] <- -1
+      if (all(c_vec == 0)) {
+        stop(sprintf("Could not resolve contrast (%s: %s vs %s) on numeric design",
+                     var, num, den), call. = FALSE)
+      }
+    }
+    c_name <- sprintf("%s_%s_vs_%s", var, num, den)
+  } else if (is.numeric(contrast) && length(contrast) == 1L) {
+    idx <- as.integer(contrast)
+    if (is.na(idx) || idx < 1L || idx > p) {
+      stop(sprintf("Numeric contrast index must be between 1 and %d", p), call. = FALSE)
+    }
+    c_vec[idx] <- 1
+    c_name <- X_nms[idx]
+  } else if (is.numeric(contrast) && length(contrast) == p) {
+    if (any(!is.finite(contrast)) || all(contrast == 0)) {
+      stop("Contrast vector must be finite and non-zero", call. = FALSE)
+    }
+    c_vec <- as.numeric(contrast)
+    c_name <- "custom_contrast"
+  } else {
+    stop("Invalid contrast specification", call. = FALSE)
+  }
+
+  piv <- qr_x$pivot[seq_len(r)]
+  if (r < p && any(abs(c_vec[-piv]) > 1e-10)) {
+    stop(sprintf("Contrast '%s' is not estimable under collinear design columns", c_name),
+         call. = FALSE)
+  }
+
+  Q_full <- qr.Q(qr_x, complete = TRUE)
+  Q_r <- Q_full[, seq_len(r), drop = FALSE]
+  Q_resid <- Q_full[, (r + 1L):n_samples, drop = FALSE]
+  R_sub <- qr.R(qr_x)[seq_len(r), seq_len(r), drop = FALSE]
+  z_c <- as.numeric(backsolve(t(R_sub), c_vec[piv], upper.tri = FALSE))
+  v_c <- sum(z_c^2)
+  if (!is.finite(v_c) || v_c <= 0) {
+    stop(sprintf("Contrast '%s' has zero variance multiplier (unidentifiable)", c_name),
+         call. = FALSE)
+  }
+  w_c <- as.numeric(Q_r %*% (z_c / sqrt(v_c)))
+  u_c <- as.numeric(Q_r %*% z_c)
+  df_resid <- n_samples - r
+
+  list(
+    X = X,
+    qr_x = qr_x,
+    rank = r,
+    piv = piv,
+    Q_r = Q_r,
+    Q_resid = Q_resid,
+    R_sub = R_sub,
+    c_vec = c_vec,
+    z_c = z_c,
+    v_c = v_c,
+    w_c = w_c,
+    u_c = u_c,
+    df_resid = as.integer(df_resid),
+    name = c_name
+  )
+}
+
+.ols_contrast_all <- function(mat, lm_info) {
+  beta <- t(qr.coef(lm_info$qr_x, t(mat)))
+  if (!is.matrix(beta)) {
+    beta <- matrix(beta, nrow = nrow(mat), ncol = ncol(lm_info$X))
+  }
+  beta[is.na(beta)] <- 0
+  effect <- as.numeric(beta %*% lm_info$c_vec)
+  Z_resid <- mat %*% lm_info$Q_resid
+  resid_var <- rowSums(Z_resid^2) / lm_info$df_resid
+  se <- sqrt(pmax(resid_var * lm_info$v_c, 0))
+  t_stat <- ifelse(se > 1e-12, effect / se, 0)
+  pvalue <- 2 * stats::pt(-abs(t_stat), df = lm_info$df_resid)
+  list(
+    effect = effect,
+    resid_var = resid_var,
+    se = se,
+    t_stat = t_stat,
+    pvalue = pvalue
+  )
+}
+
+.eb_moderate_variance <- function(s2, df, blocks = NULL) {
+  n_g <- length(s2)
+  eps <- max(1e-10, stats::median(s2[s2 > 0], na.rm = TRUE) * 1e-6)
+  s2_c <- pmax(s2, eps)
+  z_g <- log(s2_c) - (digamma(df / 2) - log(df / 2))
+  e_z <- mean(z_g)
+  var_z <- stats::var(z_g)
+  excess <- if (is.finite(var_z)) var_z - trigamma(df / 2) else 0
+
+  if (!is.finite(excess) || excess <= 1e-8) {
+    d0 <- 1e4
+  } else {
+    f_obj <- function(d0_val) trigamma(d0_val / 2) - excess
+    lo <- f_obj(0.25)
+    hi <- f_obj(1e4)
+    if (is.finite(lo) && is.finite(hi) && lo * hi <= 0) {
+      d0 <- stats::uniroot(f_obj, interval = c(0.25, 1e4))$root
+    } else if (lo < 0) {
+      d0 <- 0.25
+    } else {
+      d0 <- 1e4
+    }
+  }
+  s0_global <- exp(e_z + (digamma(d0 / 2) - log(d0 / 2)))
+  s0_gene <- rep(s0_global, n_g)
+
+  if (!is.null(blocks)) {
+    u_blk <- sort(unique(blocks))
+    for (b in u_blk) {
+      idx <- which(blocks == b)
+      if (length(idx) >= 5L) {
+        zb <- mean(z_g[idx])
+        s0_b <- exp(zb + (digamma(d0 / 2) - log(d0 / 2)))
+        w_shrink <- length(idx) / (length(idx) + 5)
+        s0_gene[idx] <- exp(w_shrink * log(s0_b) + (1 - w_shrink) * log(s0_global))
+      }
+    }
+  }
+
+  s2_post <- (d0 * s0_gene + df * s2_c) / (d0 + df)
+  df_post <- d0 + df
+  list(
+    s2_post = s2_post,
+    s0_sq = s0_global,
+    s0_gene = s0_gene,
+    d0 = d0,
+    df_post = df_post
+  )
+}
+
+#' Decompose marginal differential expression into direct vs. network-propagated shifts
+#'
+#' Conditions each gene's differential expression test on its GMRF Markov
+#' blanket neighbors in `network` to separate **direct/canonical perturbations**
+#' (upstream drivers) from **secondary network-propagated shifts** and
+#' **network-masked signals**.
+#'
+#' @param expr Numeric `N x M` expression matrix, `SummarizedExperiment`, or
+#'   `DGEList` matching `network$genes`.
+#' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
+#' @param design Model formula (evaluated against `col_data`) or `M x p` design
+#'   matrix containing the target condition/predictor and covariates.
+#' @param col_data Sample metadata `data.frame` when `design` is a formula.
+#' @param contrast Contrast specification: `NULL` (default: first non-intercept
+#'   term), column name in the design matrix, length-3 vector
+#'   `c(variable, numerator, denominator)`, column index, or numeric vector.
+#' @param level SBM hierarchy level (`0L` = finest) for module attribution.
+#' @param assay Optional assay selector for `SummarizedExperiment` inputs.
+#' @param max_neighbors Maximum Markov blanket neighbors conditioned on per gene
+#'   (defaults to `max(1L, floor(df_resid / 3L))`, prioritized by `|weight|`).
+#' @param ridge Tiny ridge fallback applied only when a gene's Markov blanket is
+#'   near-collinear (default `1e-4`).
+#' @param padj_threshold BH FDR significance threshold used to classify genes
+#'   into `"driver"`, `"propagated"`, `"masked"`, or `"unchanged"`
+#'   (default `0.05`).
+#' @param padj_method Multiple-testing method passed to [stats::p.adjust()]
+#'   (default `"BH"`).
+#' @return An S3 object of class `c("gensbm_direct_de", "gensbm_de")` containing
+#'   `genes` (gene-level marginal, direct, and propagated statistics),
+#'   `block_summary` (counts by block), `contrast`, `df_resid`,
+#'   `padj_threshold`, `network`, and `level`.
+#' @export
+#' @examples
+#' data(tcga_brca_example)
+#' net <- fit_expression_network(
+#'   tcga_brca_example$expr,
+#'   col_data = tcga_brca_example$col_data,
+#'   design = ~ sample_type + age + tissue_site,
+#'   method = "pcor_shrink",
+#'   density = 0.03
+#' )
+#' dde <- direct_vs_propagated_de(
+#'   tcga_brca_example$expr, net,
+#'   design = ~ sample_type + age + tissue_site,
+#'   col_data = tcga_brca_example$col_data,
+#'   contrast = "sample_typetumor"
+#' )
+#' dde
+direct_vs_propagated_de <- function(expr,
+                                    network,
+                                    design,
+                                    col_data = NULL,
+                                    contrast = NULL,
+                                    level = 0L,
+                                    assay = NULL,
+                                    max_neighbors = NULL,
+                                    ridge = 1e-4,
+                                    padj_threshold = 0.05,
+                                    padj_method = "BH") {
+  al <- .align_expr_network(expr, network, col_data = col_data, assay = assay)
+  mat <- al$expr
+  cd <- al$col_data
+  genes <- al$genes
+  N <- nrow(mat)
+  M <- ncol(mat)
+
+  b_vec <- .resolve_block_vector(network, level = level)
+  lm_info <- .resolve_contrast_vector(design, col_data = cd, n_samples = M, contrast = contrast)
+  marg <- .ols_contrast_all(mat, lm_info)
+  marg_padj <- stats::p.adjust(marg$pvalue, method = padj_method)
+
+  if (lm_info$df_resid < 2L) {
+    stop("Need at least 2 residual degrees of freedom", call. = FALSE)
+  }
+  if (is.null(max_neighbors)) {
+    max_neighbors <- max(1L, floor(lm_info$df_resid / 3L))
+  } else {
+    max_neighbors <- max(1L, as.integer(max_neighbors))
+  }
+
+  ed <- .network_edges_summary(network)
+  nbr_list <- vector("list", N)
+  nbr_wt <- vector("list", N)
+  if (nrow(ed) > 0L) {
+    u <- ed$from
+    v <- ed$to
+    aw <- abs(ed$weight)
+    for (k in seq_len(nrow(ed))) {
+      nbr_list[[u[k]]] <- c(nbr_list[[u[k]]], v[k])
+      nbr_wt[[u[k]]] <- c(nbr_wt[[u[k]]], aw[k])
+      nbr_list[[v[k]]] <- c(nbr_list[[v[k]]], u[k])
+      nbr_wt[[v[k]]] <- c(nbr_wt[[v[k]]], aw[k])
+    }
+  }
+
+  direct_eff <- marg$effect
+  direct_se <- marg$se
+  direct_t <- marg$t_stat
+  direct_p <- marg$pvalue
+  n_nbrs_used <- integer(N)
+
+  X <- lm_info$X
+  p <- ncol(X)
+  c_vec <- lm_info$c_vec
+  Q_resid <- lm_info$Q_resid
+
+  for (i in seq_len(N)) {
+    nb <- nbr_list[[i]]
+    if (length(nb) == 0L) next
+    nw <- nbr_wt[[i]]
+    dedup <- !duplicated(nb)
+    nb <- nb[dedup]
+    nw <- nw[dedup]
+    ord <- order(nw, decreasing = TRUE)
+    k_use <- min(length(nb), max_neighbors, lm_info$df_resid - 2L)
+    if (k_use < 1L) next
+    used <- nb[ord[seq_len(k_use)]]
+    n_nbrs_used[i] <- k_use
+
+    Y_nb <- t(mat[used, , drop = FALSE])
+    X_aug <- cbind(X, Y_nb)
+    qr_aug <- qr(X_aug)
+    r_aug <- qr_aug$rank
+    df_i <- M - r_aug
+
+    if (df_i >= 2L && r_aug == (lm_info$rank + k_use)) {
+      y_i <- mat[i, ]
+      coef_i <- qr.coef(qr_aug, y_i)
+      coef_i[is.na(coef_i)] <- 0
+      res_i <- y_i - as.numeric(X_aug %*% coef_i)
+      s2_i <- sum(res_i^2) / df_i
+
+      piv_i <- qr_aug$pivot[seq_len(r_aug)]
+      c_aug <- c(c_vec, rep(0, k_use))
+      R_aug <- qr.R(qr_aug)[seq_len(r_aug), seq_len(r_aug), drop = FALSE]
+      zc_i <- backsolve(t(R_aug), c_aug[piv_i], upper.tri = FALSE)
+      vc_i <- sum(zc_i^2)
+
+      direct_eff[i] <- sum(coef_i[seq_len(p)] * c_vec)
+      direct_se[i] <- sqrt(pmax(s2_i * vc_i, 0))
+      direct_t[i] <- if (direct_se[i] > 1e-12) direct_eff[i] / direct_se[i] else 0
+      direct_p[i] <- 2 * stats::pt(-abs(direct_t[i]), df = df_i)
+    } else if (df_i >= 2L) {
+      # Ridge-stabilized orthogonal projection for collinear Markov blanket
+      y_res <- as.numeric(crossprod(Q_resid, mat[i, ]))
+      Z_nb <- crossprod(Q_resid, Y_nb)
+      XtX_n <- crossprod(Z_nb) + diag(ridge, k_use)
+      b_nb <- solve(XtX_n, crossprod(Z_nb, y_res))
+      y_adj <- mat[i, ] - as.numeric(Y_nb %*% b_nb)
+      coef_x <- qr.coef(lm_info$qr_x, y_adj)
+      coef_x[is.na(coef_x)] <- 0
+      res_i <- as.numeric(crossprod(Q_resid, y_adj)) - as.numeric(Z_nb %*% rep(0, k_use))
+      s2_i <- sum(res_i^2) / max(1L, lm_info$df_resid - k_use)
+      direct_eff[i] <- sum(coef_x * c_vec)
+      direct_se[i] <- sqrt(pmax(s2_i * lm_info$v_c, 0))
+      direct_t[i] <- if (direct_se[i] > 1e-12) direct_eff[i] / direct_se[i] else 0
+      direct_p[i] <- 2 * stats::pt(-abs(direct_t[i]), df = max(1L, lm_info$df_resid - k_use))
+    }
+  }
+
+  direct_padj <- stats::p.adjust(direct_p, method = padj_method)
+  prop_eff <- marg$effect - direct_eff
+  dir_frac <- abs(direct_eff) / pmax(abs(direct_eff) + abs(prop_eff), 1e-12)
+
+  sig_m <- !is.na(marg_padj) & (marg_padj <= padj_threshold)
+  sig_d <- !is.na(direct_padj) & (direct_padj <= padj_threshold)
+  de_class <- ifelse(
+    sig_m & sig_d, "driver",
+    ifelse(sig_m & !sig_d, "propagated",
+           ifelse(!sig_m & sig_d, "masked", "unchanged"))
+  )
+
+  gene_df <- data.frame(
+    gene = genes,
+    block = as.integer(b_vec),
+    module = paste0("M", b_vec),
+    n_neighbors = n_nbrs_used,
+    marginal_effect = marg$effect,
+    marginal_se = marg$se,
+    marginal_t = marg$t_stat,
+    marginal_pvalue = marg$pvalue,
+    marginal_padj = marg_padj,
+    direct_effect = direct_eff,
+    direct_se = direct_se,
+    direct_t = direct_t,
+    direct_pvalue = direct_p,
+    direct_padj = direct_padj,
+    propagated_effect = prop_eff,
+    direct_fraction = dir_frac,
+    de_class = de_class,
+    effect = direct_eff,
+    t_stat = direct_t,
+    pvalue = direct_p,
+    padj = direct_padj,
+    stringsAsFactors = FALSE
+  )
+
+  u_blk <- sort(unique(b_vec))
+  blk_rows <- lapply(u_blk, function(b) {
+    sub <- gene_df[gene_df$block == b, , drop = FALSE]
+    data.frame(
+      block = as.integer(b),
+      module = paste0("M", b),
+      size = nrow(sub),
+      n_drivers = sum(sub$de_class == "driver"),
+      n_propagated = sum(sub$de_class == "propagated"),
+      n_masked = sum(sub$de_class == "masked"),
+      mean_marginal_effect = mean(sub$marginal_effect),
+      mean_direct_effect = mean(sub$direct_effect),
+      mean_direct_fraction = mean(sub$direct_fraction),
+      stringsAsFactors = FALSE
+    )
+  })
+  blk_df <- do.call(rbind, blk_rows)
+  rownames(blk_df) <- NULL
+
+  structure(
+    list(
+      genes = gene_df,
+      block_summary = blk_df,
+      method = "gmrf_direct",
+      contrast = lm_info$name,
+      df_resid = lm_info$df_resid,
+      padj_threshold = padj_threshold,
+      padj_method = padj_method,
+      network = network,
+      level = as.integer(level)
+    ),
+    class = c("gensbm_direct_de", "gensbm_de")
+  )
+}
+
+#' Network- and block-informed gene-level differential expression
+#'
+#' Tests gene-level differential expression under `design` while exploiting
+#' `network` and its SBM blocks via:
+#' - `"block_eb"` (default): hierarchical empirical Bayes shrinkage across
+#'   SBM blocks combined with Smyth-style empirical Bayes variance moderation;
+#' - `"gmrf_direct"`: delegates to [direct_vs_propagated_de()] to separate direct
+#'   drivers from propagated shifts;
+#' - `"marginal"`: standard exact vectorized OLS annotated by SBM block.
+#'
+#' @inheritParams direct_vs_propagated_de
+#' @param method Inference mode: `"block_eb"` (default), `"gmrf_direct"`, or
+#'   `"marginal"`.
+#' @return An S3 object of class `"gensbm_de"` (or `c("gensbm_direct_de",
+#'   "gensbm_de")` when `method = "gmrf_direct"`).
+#' @export
+#' @examples
+#' data(tcga_brca_example)
+#' net <- fit_expression_network(
+#'   tcga_brca_example$expr,
+#'   col_data = tcga_brca_example$col_data,
+#'   design = ~ sample_type + age + tissue_site,
+#'   method = "pcor_shrink",
+#'   density = 0.03
+#' )
+#' de_eb <- differential_expression(
+#'   tcga_brca_example$expr, net,
+#'   design = ~ sample_type + age + tissue_site,
+#'   col_data = tcga_brca_example$col_data,
+#'   contrast = "sample_typetumor",
+#'   method = "block_eb"
+#' )
+#' de_eb
+differential_expression <- function(expr,
+                                    network,
+                                    design,
+                                    col_data = NULL,
+                                    contrast = NULL,
+                                    method = c("block_eb", "gmrf_direct", "marginal"),
+                                    level = 0L,
+                                    assay = NULL,
+                                    max_neighbors = NULL,
+                                    ridge = 1e-4,
+                                    padj_method = "BH") {
+  method <- match.arg(method)
+  if (method == "gmrf_direct") {
+    return(direct_vs_propagated_de(
+      expr = expr, network = network, design = design, col_data = col_data,
+      contrast = contrast, level = level, assay = assay,
+      max_neighbors = max_neighbors, ridge = ridge, padj_method = padj_method
+    ))
+  }
+
+  al <- .align_expr_network(expr, network, col_data = col_data, assay = assay)
+  mat <- al$expr
+  cd <- al$col_data
+  genes <- al$genes
+  M <- ncol(mat)
+
+  b_vec <- .resolve_block_vector(network, level = level)
+  lm_info <- .resolve_contrast_vector(design, col_data = cd, n_samples = M, contrast = contrast)
+  marg <- .ols_contrast_all(mat, lm_info)
+
+  if (method == "marginal") {
+    padj <- stats::p.adjust(marg$pvalue, method = padj_method)
+    gene_df <- data.frame(
+      gene = genes,
+      block = as.integer(b_vec),
+      module = paste0("M", b_vec),
+      effect = marg$effect,
+      se = marg$se,
+      t_stat = marg$t_stat,
+      pvalue = marg$pvalue,
+      padj = padj,
+      resid_var = marg$resid_var,
+      stringsAsFactors = FALSE
+    )
+    return(structure(
+      list(
+        genes = gene_df,
+        blocks = NULL,
+        method = "marginal",
+        contrast = lm_info$name,
+        df_resid = lm_info$df_resid,
+        df_post = lm_info$df_resid,
+        d0 = 0,
+        padj_method = padj_method,
+        network = network,
+        level = as.integer(level)
+      ),
+      class = "gensbm_de"
+    ))
+  }
+
+  # method == "block_eb"
+  eb_v <- .eb_moderate_variance(marg$resid_var, lm_info$df_resid, blocks = b_vec)
+  se_mod <- sqrt(pmax(eb_v$s2_post * lm_info$v_c, 0))
+  t_mod <- ifelse(se_mod > 1e-12, marg$effect / se_mod, 0)
+  p_mod <- 2 * stats::pt(-abs(t_mod), df = eb_v$df_post)
+  padj_mod <- stats::p.adjust(p_mod, method = padj_method)
+
+  # Global tau^2 fallback via DerSimonian-Laird
+  v_i <- pmax(se_mod^2, 1e-10)
+  w_g <- 1 / v_i
+  mu_g <- sum(w_g * marg$effect) / sum(w_g)
+  q_g <- sum(w_g * (marg$effect - mu_g)^2)
+  c_g <- sum(w_g) - sum(w_g^2) / sum(w_g)
+  tau2_g <- if (c_g > 0) max(0, (q_g - (length(genes) - 1L)) / c_g) else 0
+
+  u_blk <- sort(unique(b_vec))
+  prior_mu <- numeric(length(genes))
+  prior_sd <- numeric(length(genes))
+  shrink_w <- numeric(length(genes))
+  blk_rows <- vector("list", length(u_blk))
+
+  for (k in seq_along(u_blk)) {
+    b <- u_blk[k]
+    idx <- which(b_vec == b)
+    wb <- w_g[idx]
+    yb <- marg$effect[idx]
+    mu_b <- sum(wb * yb) / sum(wb)
+    if (length(idx) >= 3L) {
+      qb <- sum(wb * (yb - mu_b)^2)
+      cb <- sum(wb) - sum(wb^2) / sum(wb)
+      tau2_b <- if (cb > 0) max(0, (qb - (length(idx) - 1L)) / cb) else tau2_g
+      # Mild stabilization toward global tau2 for small blocks
+      tau2_b <- (length(idx) * tau2_b + 3 * tau2_g) / (length(idx) + 3)
+    } else {
+      tau2_b <- tau2_g
+    }
+    prior_mu[idx] <- mu_b
+    prior_sd[idx] <- sqrt(tau2_b)
+    B_i <- v_i[idx] / pmax(v_i[idx] + tau2_b, 1e-12)
+    shrink_w[idx] <- B_i
+
+    blk_rows[[k]] <- data.frame(
+      block = as.integer(b),
+      module = paste0("M", b),
+      size = length(idx),
+      block_prior_mean = mu_b,
+      block_prior_sd = sqrt(tau2_b),
+      mean_shrinkage = mean(B_i),
+      n_sig = sum(padj_mod[idx] <= 0.05),
+      stringsAsFactors = FALSE
+    )
+  }
+
+  eff_eb <- (1 - shrink_w) * marg$effect + shrink_w * prior_mu
+  se_eb <- sqrt(pmax((1 - shrink_w) * v_i, 1e-12))
+  lfsr <- stats::pnorm(-abs(eff_eb) / se_eb)
+
+  gene_df <- data.frame(
+    gene = genes,
+    block = as.integer(b_vec),
+    module = paste0("M", b_vec),
+    effect_marginal = marg$effect,
+    effect_eb = eff_eb,
+    effect = eff_eb,
+    se_marginal = marg$se,
+    se_mod = se_mod,
+    se_eb = se_eb,
+    t_stat = t_mod,
+    pvalue = p_mod,
+    padj = padj_mod,
+    eb_lfsr = lfsr,
+    block_prior_mean = prior_mu,
+    block_prior_sd = prior_sd,
+    shrinkage_weight = shrink_w,
+    stringsAsFactors = FALSE
+  )
+
+  blk_df <- do.call(rbind, blk_rows)
+  rownames(blk_df) <- NULL
+
+  structure(
+    list(
+      genes = gene_df,
+      blocks = blk_df,
+      method = "block_eb",
+      contrast = lm_info$name,
+      df_resid = lm_info$df_resid,
+      df_post = eb_v$df_post,
+      d0 = eb_v$d0,
+      padj_method = padj_method,
+      network = network,
+      level = as.integer(level)
+    ),
+    class = "gensbm_de"
+  )
+}
+
+#' Covariance-aware multivariate and eigengene differential expression per SBM block
+#'
+#' Tests every SBM module at hierarchy `level` for differential expression across
+#' conditions or continuous predictors using (1) a sign-aligned module eigengene
+#' linear model (sensitive to coherent directional shifts) and (2) an exact
+#' rotation-invariant multivariate Hotelling \eqn{T^2} test using shrinkage
+#' covariance under the reduced null subspace (sensitive to discordant or
+#' variance/rewiring shifts as well as coherent shifts), plus Benjamini-Bogomolov
+#' hierarchical gene-level FDR.
+#'
+#' @inheritParams direct_vs_propagated_de
+#' @param min_size Minimum block size tested (default `2L`).
+#' @param n_rot Number of null-subspace orthogonal rotations for multivariate
+#'   block p-values (default `999L`).
+#' @param seed Random seed controlling rotation vectors while preserving
+#'   `.Random.seed` (default `42L`).
+#' @return An S3 object of class `"gensbm_block_de"` containing `modules`
+#'   (block-level test table), `genes` (gene-level effects with hierarchical
+#'   `hier_padj`), `contrast`, `df_resid`, `n_rot`, `network`, and `level`.
+#' @export
+#' @examples
+#' data(tcga_brca_example)
+#' net <- fit_expression_network(
+#'   tcga_brca_example$expr,
+#'   col_data = tcga_brca_example$col_data,
+#'   design = ~ sample_type + age + tissue_site,
+#'   method = "pcor_shrink",
+#'   density = 0.03
+#' )
+#' bde <- block_differential_expression(
+#'   tcga_brca_example$expr, net,
+#'   design = ~ sample_type + age + tissue_site,
+#'   col_data = tcga_brca_example$col_data,
+#'   contrast = "sample_typetumor",
+#'   n_rot = 499L
+#' )
+#' bde
+block_differential_expression <- function(expr,
+                                          network,
+                                          design,
+                                          col_data = NULL,
+                                          contrast = NULL,
+                                          level = 0L,
+                                          assay = NULL,
+                                          min_size = 2L,
+                                          n_rot = 999L,
+                                          seed = 42L,
+                                          padj_method = "BH") {
+  min_size <- max(2L, as.integer(min_size))
+  n_rot <- max(19L, as.integer(n_rot))
+
+  al <- .align_expr_network(expr, network, col_data = col_data, assay = assay)
+  mat <- al$expr
+  cd <- al$col_data
+  genes <- al$genes
+  M <- ncol(mat)
+
+  b_vec <- .resolve_block_vector(network, level = level)
+  lm_info <- .resolve_contrast_vector(design, col_data = cd, n_samples = M, contrast = contrast)
+  marg <- .ols_contrast_all(mat, lm_info)
+  marg_padj <- stats::p.adjust(marg$pvalue, method = padj_method)
+
+  # Null subspace Q_H0 = [w_c, Q_resid] of dimension M x (df_resid + 1)
+  Q_H0 <- cbind(lm_info$w_c, lm_info$Q_resid)
+  df_h0 <- ncol(Q_H0)
+
+  me_res <- module_eigengenes(mat, b_vec, min_size = min_size)
+  me_mat <- me_res$eigengenes
+
+  if (!is.null(seed)) {
+    has_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+    if (has_seed) old_seed <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+    on.exit({
+      if (has_seed) {
+        assign(".Random.seed", old_seed, envir = .GlobalEnv)
+      } else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+        rm(".Random.seed", envir = .GlobalEnv)
+      }
+    }, add = TRUE)
+    set.seed(as.integer(seed))
+  }
+
+  Z_rot <- matrix(stats::rnorm(df_h0 * n_rot), nrow = df_h0, ncol = n_rot)
+  Z_norm <- sqrt(colSums(Z_rot^2))
+  Z_rot <- sweep(Z_rot, 2L, Z_norm, "/")
+
+  tab <- table(b_vec)
+  kept <- as.integer(names(tab)[tab >= min_size])
+  if (length(kept) == 0L) {
+    stop("No modules meet min_size", call. = FALSE)
+  }
+
+  mod_rows <- vector("list", length(kept))
+  for (k in seq_along(kept)) {
+    b <- kept[k]
+    idx <- which(b_vec == b)
+    eff_b <- marg$effect[idx]
+    padj_b <- marg_padj[idx]
+
+    me_nm <- paste0("ME", b)
+    if (me_nm %in% colnames(me_mat)) {
+      me_lm <- .ols_contrast_all(matrix(me_mat[, me_nm], nrow = 1L), lm_info)
+      me_eff <- me_lm$effect[1L]
+      me_t <- me_lm$t_stat[1L]
+      me_p <- me_lm$pvalue[1L]
+    } else {
+      me_eff <- NA_real_
+      me_t <- NA_real_
+      me_p <- NA_real_
+    }
+
+    U_b <- mat[idx, , drop = FALSE] %*% Q_H0
+    Sigma0 <- rgraphtool::shrinkage_covariance(U_b, target = "diagonal")$cov
+    Sigma0 <- 0.5 * (Sigma0 + t(Sigma0))
+    ev <- min(eigen(Sigma0, symmetric = TRUE, only.values = TRUE)$values)
+    if (!is.finite(ev) || ev <= 1e-8) {
+      Sigma0 <- Sigma0 + diag(max(1e-6, abs(ev) + 1e-6), nrow(Sigma0))
+    }
+    L_b <- chol(Sigma0)
+    A_b <- backsolve(L_b, U_b, transpose = TRUE)
+    mv_stat <- sum(A_b[, 1L]^2)
+    T_null <- colSums((A_b %*% Z_rot)^2)
+    mv_p <- (1 + sum(T_null >= mv_stat - 1e-12)) / (n_rot + 1)
+
+    mod_rows[[k]] <- data.frame(
+      block = as.integer(b),
+      module = paste0("M", b),
+      size = length(idx),
+      me_effect = me_eff,
+      me_t = me_t,
+      me_pvalue = me_p,
+      mean_effect = mean(eff_b),
+      median_effect = stats::median(eff_b),
+      concordance = abs(mean(sign(eff_b))),
+      frac_positive = mean(eff_b > 0),
+      frac_sig = mean(padj_b <= 0.05),
+      mv_stat = mv_stat,
+      mv_pvalue = mv_p,
+      stringsAsFactors = FALSE
+    )
+  }
+
+  mod_df <- do.call(rbind, mod_rows)
+  mod_df$me_padj <- stats::p.adjust(mod_df$me_pvalue, method = padj_method)
+  mod_df$mv_padj <- stats::p.adjust(mod_df$mv_pvalue, method = padj_method)
+  mod_df$pattern <- ifelse(
+    mod_df$mv_padj <= 0.05 & !is.na(mod_df$me_padj) & mod_df$me_padj <= 0.05, "coherent",
+    ifelse(mod_df$mv_padj <= 0.05, "discordant",
+           ifelse(!is.na(mod_df$me_padj) & mod_df$me_padj <= 0.05,
+                  "weak_directional", "unchanged"))
+  )
+
+  # Benjamini-Bogomolov stage-wise hierarchical FDR
+  hier_padj <- rep(1, length(genes))
+  sel_blocks <- mod_df$block[mod_df$mv_padj <= 0.05]
+  n_sel <- length(sel_blocks)
+  B_tot <- nrow(mod_df)
+  if (n_sel > 0L) {
+    scale_bb <- B_tot / n_sel
+    for (b in sel_blocks) {
+      idx <- which(b_vec == b)
+      hier_padj[idx] <- pmin(1, stats::p.adjust(marg$pvalue[idx], method = padj_method) * scale_bb)
+    }
+  }
+
+  mod_df <- mod_df[order(mod_df$mv_padj, mod_df$me_pvalue), , drop = FALSE]
+  rownames(mod_df) <- NULL
+
+  gene_df <- data.frame(
+    gene = genes,
+    block = as.integer(b_vec),
+    module = paste0("M", b_vec),
+    effect = marg$effect,
+    se = marg$se,
+    t_stat = marg$t_stat,
+    pvalue = marg$pvalue,
+    padj = marg_padj,
+    hier_padj = hier_padj,
+    stringsAsFactors = FALSE
+  )
+
+  structure(
+    list(
+      modules = mod_df,
+      genes = gene_df,
+      contrast = lm_info$name,
+      df_resid = lm_info$df_resid,
+      n_rot = n_rot,
+      padj_method = padj_method,
+      network = network,
+      level = as.integer(level)
+    ),
+    class = "gensbm_block_de"
+  )
+}
+
+#' Summarize external DESeq2, edgeR, limma, or gensbm DE results by SBM block
+#'
+#' Maps an external differential-expression table onto the modules of a
+#' `gensbm_network` or `gensbm_layered_network` and computes per-block DE
+#' counts, directional concordance, and exact hypergeometric block-enrichment
+#' p-values for DE genes.
+#'
+#' @param de_table Data frame (or `DESeqResults`-coercible table) containing
+#'   gene-level differential expression statistics.
+#' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
+#' @param level SBM hierarchy level (`0L` = finest).
+#' @param gene_col,lfc_col,stat_col,padj_col Optional column names; when `NULL`,
+#'   auto-detects rownames plus standard `DESeq2`, `edgeR`, `limma`, or `gensbm`
+#'   column names.
+#' @param padj_threshold Adjusted p-value cutoff defining DE genes (default
+#'   `0.05`).
+#' @return A `data.frame` with one row per SBM block containing `block`,
+#'   `module`, `size`, `n_matched`, `n_sig`, `frac_sig`, `mean_lfc`,
+#'   `median_lfc`, `concordance`, `top_gene`, `enrichment_pvalue`, and
+#'   `enrichment_padj`.
+#' @export
+#' @examples
+#' data(tcga_brca_example)
+#' net <- fit_expression_network(
+#'   tcga_brca_example$expr,
+#'   col_data = tcga_brca_example$col_data,
+#'   design = ~ sample_type + age + tissue_site,
+#'   method = "pcor_shrink",
+#'   density = 0.03
+#' )
+#' de_eb <- differential_expression(
+#'   tcga_brca_example$expr, net,
+#'   design = ~ sample_type + age + tissue_site,
+#'   col_data = tcga_brca_example$col_data,
+#'   contrast = "sample_typetumor"
+#' )
+#' summarize_de_by_block(de_eb$genes, net)
+summarize_de_by_block <- function(de_table,
+                                  network,
+                                  level = 0L,
+                                  gene_col = NULL,
+                                  lfc_col = NULL,
+                                  stat_col = NULL,
+                                  padj_col = NULL,
+                                  padj_threshold = 0.05) {
+  .assert_gensbm_network_obj(network)
+  if (inherits(de_table, "gensbm_de")) {
+    de_table <- de_table$genes
+  }
+  df <- as.data.frame(de_table)
+  nms <- names(df)
+
+  pick_col <- function(given, cands, required = TRUE) {
+    if (!is.null(given)) {
+      if (!(given %in% nms)) {
+        stop(sprintf("Column '%s' not found in de_table", given), call. = FALSE)
+      }
+      return(given)
+    }
+    hit <- intersect(cands, nms)
+    if (length(hit) > 0L) return(hit[1L])
+    if (required) {
+      stop(sprintf("Could not auto-detect column among: %s",
+                   paste(cands, collapse = ", ")), call. = FALSE)
+    }
+    NULL
+  }
+
+  if (is.null(gene_col)) {
+    if ("gene" %in% nms) {
+      genes_in <- as.character(df$gene)
+    } else if (!is.null(rownames(df))) {
+      genes_in <- as.character(rownames(df))
+    } else {
+      stop("Provide gene_col or rownames on de_table", call. = FALSE)
+    }
+  } else {
+    genes_in <- as.character(df[[pick_col(gene_col, nms)]])
+  }
+
+  lc <- pick_col(lfc_col, c("effect", "effect_eb", "log2FoldChange", "logFC"))
+  pc <- pick_col(padj_col, c("padj", "FDR", "adj.P.Val", "direct_padj", "marginal_padj"))
+  sc <- pick_col(stat_col, c("t_stat", "stat", "t", "F", "LR", "direct_t"), required = FALSE)
+
+  lfc <- as.numeric(df[[lc]])
+  padj_vec <- as.numeric(df[[pc]])
+  stat_vec <- if (!is.null(sc)) as.numeric(df[[sc]]) else abs(lfc)
+
+  idx_match <- match(network$genes, genes_in)
+  b_vec <- .resolve_block_vector(network, level = level)
+  u_blk <- sort(unique(b_vec))
+
+  matched_mask <- !is.na(idx_match) & !is.na(padj_vec[idx_match])
+  tot_matched <- sum(matched_mask)
+  tot_sig <- sum(matched_mask & (padj_vec[idx_match] <= padj_threshold))
+
+  rows <- vector("list", length(u_blk))
+  for (k in seq_along(u_blk)) {
+    b <- u_blk[k]
+    idx_g <- which(b_vec == b)
+    m_b <- matched_mask[idx_g]
+    n_m <- sum(m_b)
+    if (n_m > 0L) {
+      im <- idx_match[idx_g[m_b]]
+      lfc_b <- lfc[im]
+      pv_b <- padj_vec[im]
+      st_b <- stat_vec[im]
+      n_sig_b <- sum(pv_b <= padj_threshold)
+      top_i <- which.min(ifelse(is.na(pv_b), 1, pv_b) - 1e-12 * abs(st_b))
+      top_g <- network$genes[idx_g[m_b][top_i]]
+      enr_p <- if (tot_sig > 0L && tot_matched > 0L) {
+        stats::phyper(
+          q = max(0L, n_sig_b - 1L),
+          m = tot_sig,
+          n = tot_matched - tot_sig,
+          k = n_m,
+          lower.tail = FALSE
+        )
+      } else {
+        1
+      }
+      mean_l <- mean(lfc_b, na.rm = TRUE)
+      med_l <- stats::median(lfc_b, na.rm = TRUE)
+      conc <- abs(mean(sign(lfc_b[!is.na(lfc_b)])))
+    } else {
+      n_sig_b <- 0L
+      top_g <- NA_character_
+      enr_p <- 1
+      mean_l <- NA_real_
+      med_l <- NA_real_
+      conc <- NA_real_
+    }
+
+    rows[[k]] <- data.frame(
+      block = as.integer(b),
+      module = paste0("M", b),
+      size = length(idx_g),
+      n_matched = as.integer(n_m),
+      n_sig = as.integer(n_sig_b),
+      frac_sig = if (n_m > 0L) n_sig_b / n_m else NA_real_,
+      mean_lfc = mean_l,
+      median_lfc = med_l,
+      concordance = conc,
+      top_gene = top_g,
+      enrichment_pvalue = enr_p,
+      stringsAsFactors = FALSE
+    )
+  }
+  out <- do.call(rbind, rows)
+  out$enrichment_padj <- stats::p.adjust(out$enrichment_pvalue, method = "BH")
+  out <- out[order(out$enrichment_pvalue, -out$frac_sig), , drop = FALSE]
+  rownames(out) <- NULL
+  out
+}
+
+#' @noRd
+#' @export
+print.gensbm_direct_de <- function(x, n = 10L, ...) {
+  g <- x$genes
+  cls_cnt <- vapply(
+    c("driver", "propagated", "masked", "unchanged"),
+    function(cl) sum(g$de_class == cl),
+    integer(1)
+  )
+  cat(sprintf(
+    "<gensbm_direct_de: %d genes (%d blocks, contrast = %s, df = %d)>\n",
+    nrow(g), length(unique(g$block)), x$contrast, x$df_resid
+  ))
+  cat(sprintf(
+    "  Classes (padj <= %.3g): %d driver, %d propagated, %d masked, %d unchanged\n",
+    x$padj_threshold, cls_cnt[["driver"]], cls_cnt[["propagated"]],
+    cls_cnt[["masked"]], cls_cnt[["unchanged"]]
+  ))
+  ord <- order(g$direct_padj, g$direct_pvalue)
+  show <- utils::head(g[ord, , drop = FALSE], max(1L, as.integer(n)))
+  out <- data.frame(
+    gene = show$gene,
+    module = show$module,
+    nbrs = show$n_neighbors,
+    marg_eff = round(show$marginal_effect, 3),
+    dir_eff = round(show$direct_effect, 3),
+    marg_padj = signif(show$marginal_padj, 3),
+    dir_padj = signif(show$direct_padj, 3),
+    de_class = show$de_class,
+    stringsAsFactors = FALSE
+  )
+  print(out, row.names = FALSE)
+  invisible(x)
+}
+
+#' @noRd
+#' @export
+print.gensbm_de <- function(x, n = 10L, ...) {
+  g <- x$genes
+  cat(sprintf(
+    "<gensbm_de (method = %s): %d genes (%d blocks, contrast = %s, df_resid = %d, df_post = %.1f)>\n",
+    x$method, nrow(g), length(unique(g$block)), x$contrast, x$df_resid, x$df_post
+  ))
+  cat(sprintf("  Significant (padj <= 0.05): %d / %d genes\n",
+              sum(g$padj <= 0.05, na.rm = TRUE), nrow(g)))
+  ord <- order(g$padj, g$pvalue)
+  show <- utils::head(g[ord, , drop = FALSE], max(1L, as.integer(n)))
+  cols <- intersect(
+    c("gene", "module", "effect_marginal", "effect_eb", "effect", "t_stat", "padj", "eb_lfsr"),
+    names(show)
+  )
+  out <- show[, cols, drop = FALSE]
+  for (cn in intersect(c("effect_marginal", "effect_eb", "effect", "t_stat"), names(out))) {
+    out[[cn]] <- round(out[[cn]], 3)
+  }
+  for (cn in intersect(c("padj", "eb_lfsr"), names(out))) {
+    out[[cn]] <- signif(out[[cn]], 3)
+  }
+  print(out, row.names = FALSE)
+  invisible(x)
+}
+
+#' @noRd
+#' @export
+print.gensbm_block_de <- function(x, ...) {
+  m <- x$modules
+  cat(sprintf(
+    "<gensbm_block_de: %d blocks (contrast = %s, df = %d, n_rot = %d)>\n",
+    nrow(m), x$contrast, x$df_resid, x$n_rot
+  ))
+  cat(sprintf(
+    "  Patterns (padj <= 0.05): %d coherent, %d discordant, %d weak_directional, %d unchanged\n",
+    sum(m$pattern == "coherent"), sum(m$pattern == "discordant"),
+    sum(m$pattern == "weak_directional"), sum(m$pattern == "unchanged")
+  ))
+  out <- data.frame(
+    module = m$module,
+    size = m$size,
+    me_eff = round(m$me_effect, 3),
+    me_padj = signif(m$me_padj, 3),
+    mv_stat = round(m$mv_stat, 2),
+    mv_padj = signif(m$mv_padj, 3),
+    frac_sig = round(m$frac_sig, 2),
+    pattern = m$pattern,
+    stringsAsFactors = FALSE
+  )
+  print(out, row.names = FALSE)
+  invisible(x)
+}
+
+#' Visualize network- and block-informed differential expression
+#'
+#' Renders four complementary diagnostic views for `"gensbm_direct_de"`,
+#' `"gensbm_de"`, or `"gensbm_block_de"` objects:
+#' - `"direct_vs_marginal"`: scatter comparing marginal OLS effects against
+#'   Markov-blanket direct effects (separating upstream drivers from propagated
+#'   responders).
+#' - `"volcano"`: signed differential expression volcano plot colored by
+#'   network driver class or SBM module.
+#' - `"blocks"`: module-level directional vs. multivariate DE lollipop profile.
+#' - `"hierarchy"`: radial edge-bundled SBM hierarchy colored by direct or
+#'   moderated DE effects via [plot_expression_hierarchy()].
+#'
+#' @param x A `"gensbm_direct_de"`, `"gensbm_de"`, or `"gensbm_block_de"`
+#'   object.
+#' @param type Visualization type: `"direct_vs_marginal"`, `"volcano"`,
+#'   `"blocks"`, or `"hierarchy"` (default chosen sensibly from `class(x)`).
+#' @param top_n Number of top genes to label in scatter/volcano plots (default
+#'   `12L`).
+#' @param padj_threshold BH FDR cutoff line (default `0.05`).
+#' @param title Optional plot title.
+#' @param ... Additional arguments forwarded to [plot_expression_hierarchy()]
+#'   when `type = "hierarchy"`.
+#' @return A `ggplot2` object, or the radial hierarchy layout invisibly for
+#'   `type = "hierarchy"`.
+#' @export
+#' @examples
+#' data(tcga_brca_example)
+#' net <- fit_expression_network(
+#'   tcga_brca_example$expr,
+#'   col_data = tcga_brca_example$col_data,
+#'   design = ~ sample_type + age + tissue_site,
+#'   method = "pcor_shrink",
+#'   density = 0.03
+#' )
+#' dde <- direct_vs_propagated_de(
+#'   tcga_brca_example$expr, net,
+#'   design = ~ sample_type + age + tissue_site,
+#'   col_data = tcga_brca_example$col_data,
+#'   contrast = "sample_typetumor"
+#' )
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   plot_network_de(dde, type = "direct_vs_marginal")
+#' }
+plot_network_de <- function(x,
+                            type = NULL,
+                            top_n = 12L,
+                            padj_threshold = 0.05,
+                            title = NULL,
+                            ...) {
+  if (!inherits(x, "gensbm_de") && !inherits(x, "gensbm_block_de")) {
+    stop("x must be a gensbm_de, gensbm_direct_de, or gensbm_block_de object",
+         call. = FALSE)
+  }
+
+  if (is.null(type)) {
+    type <- if (inherits(x, "gensbm_direct_de")) {
+      "direct_vs_marginal"
+    } else if (inherits(x, "gensbm_block_de")) {
+      "blocks"
+    } else {
+      "volcano"
+    }
+  }
+  type <- match.arg(type, c("direct_vs_marginal", "volcano", "blocks", "hierarchy"))
+
+  if (type == "hierarchy") {
+    g <- x$genes
+    attr_vec <- if (inherits(x, "gensbm_direct_de")) g$direct_effect else g$effect
+    names(attr_vec) <- g$gene
+    ttl <- if (is.null(title)) {
+      sprintf("Network DE Overlay (%s)", x$contrast)
+    } else {
+      title
+    }
+    return(plot_expression_hierarchy(x$network, vertex_attr = attr_vec, main = ttl, ...))
+  }
+
+  .require_ggplot2("plot_network_de")
+
+  if (type == "direct_vs_marginal") {
+    if (!inherits(x, "gensbm_direct_de")) {
+      stop("type = 'direct_vs_marginal' requires a gensbm_direct_de object from direct_vs_propagated_de()",
+           call. = FALSE)
+    }
+    df <- x$genes
+    pal <- c(
+      driver = "#DC2626",
+      propagated = "#D97706",
+      masked = "#7C3AED",
+      unchanged = "#CBD5E1"
+    )
+    df$de_class <- factor(df$de_class, levels = names(pal))
+    ord <- order(df$direct_padj, -abs(df$direct_effect))
+    df$label <- ""
+    if (top_n > 0L && nrow(df) > 0L) {
+      sig_idx <- ord[df$de_class[ord] != "unchanged"]
+      if (length(sig_idx) == 0L) sig_idx <- ord
+      pick <- utils::head(sig_idx, min(top_n, length(sig_idx)))
+      df$label[pick] <- df$gene[pick]
+    }
+    ttl <- if (is.null(title)) "Direct GMRF Perturbations vs. Marginal DE" else title
+    sub_txt <- sprintf(
+      "Contrast: %s | Drivers: %d | Propagated: %d | Masked: %d",
+      x$contrast,
+      sum(df$de_class == "driver"),
+      sum(df$de_class == "propagated"),
+      sum(df$de_class == "masked")
+    )
+
+    marginal_effect <- direct_effect <- de_class <- label <- NULL
+    p <- ggplot2::ggplot(df, ggplot2::aes(x = marginal_effect, y = direct_effect, colour = de_class)) +
+      ggplot2::geom_hline(yintercept = 0, linetype = "dotted", colour = "#64748B") +
+      ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "#64748B") +
+      ggplot2::geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "#475569") +
+      ggplot2::geom_point(size = 2.3, alpha = 0.88) +
+      ggplot2::scale_colour_manual(values = pal, drop = TRUE, name = "DE role") +
+      ggplot2::labs(
+        title = ttl,
+        subtitle = sub_txt,
+        x = "Marginal condition effect",
+        y = "Direct Markov-blanket effect"
+      ) +
+      ggplot2::theme_minimal(base_size = 11) +
+      ggplot2::theme(
+        plot.title.position = "plot",
+        plot.subtitle = ggplot2::element_text(size = 9.5, colour = "#475569")
+      )
+    if (any(nzchar(df$label))) {
+      p <- p + ggplot2::geom_text(
+        data = df[nzchar(df$label), , drop = FALSE],
+        mapping = ggplot2::aes(label = label),
+        size = 3.0, vjust = -0.8, check_overlap = TRUE, show.legend = FALSE,
+        colour = "#0F172A"
+      )
+    }
+    return(p)
+  }
+
+  if (type == "blocks") {
+    if (inherits(x, "gensbm_block_de")) {
+      m <- x$modules
+      m$disp <- m$me_effect
+      m$mod_label <- sprintf("%s (n=%d)", m$module, m$size)
+      m <- m[order(m$disp, decreasing = TRUE), , drop = FALSE]
+      m$mod_label <- factor(m$mod_label, levels = rev(m$mod_label))
+      stars <- .sig_stars(m$mv_padj)
+      span <- diff(range(c(0, m$disp), na.rm = TRUE))
+      dx <- if (is.finite(span) && span > 0) 0.04 * span else 0.05
+      m$lbl_x <- m$disp + ifelse(m$disp >= 0, dx, -dx)
+      m$lbl_hj <- ifelse(m$disp >= 0, 0, 1)
+      m$val_lbl <- sprintf("%+.2f%s (%.0f%%)", m$disp, stars, 100 * m$frac_sig)
+
+      pat_pal <- c(
+        coherent = "#2E7D6F",
+        discordant = "#D97706",
+        weak_directional = "#2563EB",
+        unchanged = "#94A3B8"
+      )
+      m$pattern <- factor(m$pattern, levels = names(pat_pal))
+      ttl <- if (is.null(title)) "Module-Level Differential Expression Profile" else title
+      sub_txt <- sprintf(
+        "Contrast: %s | Coherent: %d | Discordant: %d (rotation T^2)",
+        x$contrast, sum(m$pattern == "coherent"), sum(m$pattern == "discordant")
+      )
+
+      mod_label <- disp <- pattern <- size <- lbl_x <- val_lbl <- NULL
+      return(
+        ggplot2::ggplot(m, ggplot2::aes(y = mod_label)) +
+          ggplot2::geom_vline(xintercept = 0, linetype = "dashed", colour = "#475569") +
+          ggplot2::geom_segment(
+            ggplot2::aes(x = 0, xend = disp, yend = mod_label, colour = pattern),
+            linewidth = 1.15
+          ) +
+          ggplot2::geom_point(
+            ggplot2::aes(x = disp, size = size, fill = pattern),
+            shape = 21, colour = "#0F172A", stroke = 0.6
+          ) +
+          ggplot2::geom_text(
+            ggplot2::aes(x = lbl_x, label = val_lbl),
+            hjust = m$lbl_hj, size = 3.0, colour = "#0F172A", show.legend = FALSE
+          ) +
+          ggplot2::scale_colour_manual(values = pat_pal, drop = TRUE, name = "Block pattern") +
+          ggplot2::scale_fill_manual(values = pat_pal, drop = TRUE, name = "Block pattern") +
+          ggplot2::scale_size_continuous(range = c(3, 7), name = "Block size") +
+          ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.24, 0.28))) +
+          ggplot2::labs(
+            title = ttl,
+            subtitle = sub_txt,
+            x = "Eigengene effect (stars = multivariate block padj; % = FDR < 0.05)",
+            y = NULL
+          ) +
+          ggplot2::theme_minimal(base_size = 11) +
+          ggplot2::theme(
+            panel.grid.major.y = ggplot2::element_blank(),
+            plot.title.position = "plot",
+            plot.subtitle = ggplot2::element_text(size = 9.5, colour = "#475569")
+          )
+      )
+    }
+
+    # For gensbm_de / gensbm_direct_de, summarize block_prior_mean or mean_direct_effect
+    if (inherits(x, "gensbm_direct_de")) {
+      bs <- x$block_summary
+      bs$disp <- bs$mean_direct_effect
+      xlab <- "Mean direct Markov-blanket effect"
+    } else if (!is.null(x$blocks)) {
+      bs <- x$blocks
+      bs$disp <- bs$block_prior_mean
+      xlab <- "Block hierarchical prior mean"
+    } else {
+      g <- x$genes
+      sp <- split(g$effect, g$block)
+      bs <- data.frame(
+        block = as.integer(names(sp)),
+        module = paste0("M", names(sp)),
+        size = lengths(sp),
+        disp = vapply(sp, mean, numeric(1)),
+        stringsAsFactors = FALSE
+      )
+      xlab <- "Mean module effect"
+    }
+    bs <- bs[order(bs$disp, decreasing = TRUE), , drop = FALSE]
+    bs$mod_label <- factor(sprintf("%s (n=%d)", bs$module, bs$size),
+                           levels = rev(sprintf("%s (n=%d)", bs$module, bs$size)))
+    ttl <- if (is.null(title)) "Per-Block Differential Expression Summary" else title
+    mod_label <- disp <- size <- NULL
+    return(
+      ggplot2::ggplot(bs, ggplot2::aes(x = disp, y = mod_label, size = size)) +
+        ggplot2::geom_vline(xintercept = 0, linetype = "dashed", colour = "#475569") +
+        ggplot2::geom_segment(
+          ggplot2::aes(x = 0, xend = disp, yend = mod_label),
+          linewidth = 1.1, colour = "#2E7D6F", show.legend = FALSE
+        ) +
+        ggplot2::geom_point(shape = 21, fill = "#2E7D6F", colour = "#0F172A", stroke = 0.6) +
+        ggplot2::scale_size_continuous(range = c(3, 7), name = "Block size") +
+        ggplot2::labs(title = ttl, subtitle = paste("Contrast:", x$contrast), x = xlab, y = NULL) +
+        ggplot2::theme_minimal(base_size = 11) +
+        ggplot2::theme(
+          panel.grid.major.y = ggplot2::element_blank(),
+          plot.title.position = "plot",
+          plot.subtitle = ggplot2::element_text(size = 9.5, colour = "#475569")
+        )
+    )
+  }
+
+  # type == "volcano"
+  df <- x$genes
+  df$neg_log10_padj <- -log10(pmax(df$padj, 1e-300))
+  df$col_grp <- if ("de_class" %in% names(df)) df$de_class else df$module
+  ord <- order(df$padj, -abs(df$effect))
+  df$label <- ""
+  if (top_n > 0L && nrow(df) > 0L) {
+    pick <- utils::head(ord, min(top_n, nrow(df)))
+    df$label[pick] <- df$gene[pick]
+  }
+  ttl <- if (is.null(title)) "Network-Informed Differential Expression Volcano" else title
+  sub_txt <- sprintf(
+    "Contrast: %s | Significant (padj <= %.2g): %d / %d",
+    x$contrast, padj_threshold, sum(df$padj <= padj_threshold, na.rm = TRUE), nrow(df)
+  )
+
+  effect <- neg_log10_padj <- col_grp <- label <- NULL
+  p <- ggplot2::ggplot(df, ggplot2::aes(x = effect, y = neg_log10_padj, colour = col_grp)) +
+    ggplot2::geom_hline(
+      yintercept = -log10(padj_threshold), linetype = "dashed", colour = "#DC2626"
+    ) +
+    ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "#64748B") +
+    ggplot2::geom_point(size = 2.2, alpha = 0.85) +
+    ggplot2::labs(
+      title = ttl,
+      subtitle = sub_txt,
+      x = "Effect size",
+      y = expression(-log[10](padj)),
+      colour = if ("de_class" %in% names(df)) "DE role" else "Module"
+    ) +
+    ggplot2::theme_minimal(base_size = 11) +
+    ggplot2::theme(
+      plot.title.position = "plot",
+      plot.subtitle = ggplot2::element_text(size = 9.5, colour = "#475569")
+    )
+
+  if ("de_class" %in% names(df)) {
+    p <- p + ggplot2::scale_colour_manual(
+      values = c(driver = "#DC2626", propagated = "#D97706", masked = "#7C3AED", unchanged = "#94A3B8"),
+      drop = TRUE
+    )
+  }
+  if (any(nzchar(df$label))) {
+    p <- p + ggplot2::geom_text(
+      data = df[nzchar(df$label), , drop = FALSE],
+      mapping = ggplot2::aes(label = label),
+      size = 3.0, vjust = -0.8, check_overlap = TRUE, show.legend = FALSE,
+      colour = "#0F172A"
+    )
+  }
+  p
+}
+
+#' @rdname plot_network_de
+#' @method plot gensbm_de
+#' @export
+plot.gensbm_de <- function(x, ...) {
+  plot_network_de(x, ...)
+}
+
+#' @rdname plot_network_de
+#' @method plot gensbm_direct_de
+#' @export
+plot.gensbm_direct_de <- function(x, ...) {
+  plot_network_de(x, ...)
+}
+
+#' @rdname plot_network_de
+#' @method plot gensbm_block_de
+#' @export
+plot.gensbm_block_de <- function(x, ...) {
+  plot_network_de(x, ...)
+}

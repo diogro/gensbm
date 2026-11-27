@@ -178,6 +178,59 @@
 <h2 id="milestone-6-v070--public-dataset-cache--sbm-polishing">Milestone 6 (<code>v0.7.0</code>) — Public Dataset Cache &amp; SBM Polishing<a class="anchor" aria-label="anchor" href="#milestone-6-v070--public-dataset-cache--sbm-polishing"></a></h2>
 <ul class="task-list"><li><label><input type="checkbox" checked><strong>Public RNA-seq dataset download, curation &amp; cache pipeline (<code>R/datasets-cache.R</code>)</strong>: <code><a href="reference/expression_dataset_catalog.html">expression_dataset_catalog()</a></code> (58 curated GTEx v8, TCGA, SRA, and Expression Atlas cohorts), <code><a href="reference/download_expression_dataset.html">download_expression_dataset()</a></code>, <code><a href="reference/residualize_expression_dataset.html">residualize_expression_dataset()</a></code>, <code><a href="reference/build_expression_cache.html">build_expression_cache()</a></code>, <code><a href="reference/list_cached_expression.html">list_cached_expression()</a></code>, and <code><a href="reference/load_cached_expression.html">load_cached_expression()</a></code> with control filtering, replicate collapsing, CPM/MT screening, study-specific covariate curation, VST normalization, rPCA/MAD outlier removal, and exact QR projection.</label></li>
 <li><label><input type="checkbox" checked><strong>SBM partition polishing &amp; simulated annealing (<code>R/polish.R</code>)</strong>: <code><a href="reference/polish_network.html">polish_network()</a></code> supporting <code>"equilibrate"</code>, <code>"anneal"</code>, <code>"mcmc"</code>, and multi-start <code>"restarts"</code> (with greedy quench and optional coupled <code>joint = TRUE</code> dynamics refinement), <code><a href="reference/plot_polish_history.html">plot_polish_history()</a></code>, and integrated <code>polish</code> arguments in <code><a href="reference/fit_expression_network.html">fit_expression_network()</a></code> and <code><a href="reference/fit_layered_expression_network.html">fit_layered_expression_network()</a></code>.</label></li>
+<li><label><input type="checkbox" checked><strong>Per-block assortativity &amp; mixing diagnostics (<code>R/assortativity.R</code>)</strong>: <code><a href="reference/block_assortativity.html">block_assortativity()</a></code> (exact per-block Newman assortativity, modularity contribution, internal stub fraction / conductance, observed-to-expected affinity ratio, configuration-model <span class="math inline">\(z\)</span>-scores &amp; BH FDR, structural role classification, and <span class="math inline">\(B \times B\)</span> mixing/affinity matrices) and <code><a href="reference/plot_block_assortativity.html">plot_block_assortativity()</a></code> (<code>"profile"</code>, <code>"mixing"</code>, <code>"scatter"</code> views) wired into <code><a href="reference/plot_expression_hierarchy.html">plot.gensbm_network()</a></code> and <code><a href="reference/plot_rewiring.html">plot.gensbm_layered_network()</a></code>.</label></li>
+</ul><hr></div>
+<div class="section level2">
+<h2 id="milestone-7-v080--network---block-informed-differential-expression">Milestone 7 (<code>v0.8.0</code>) — Network- &amp; Block-Informed Differential Expression<a class="anchor" aria-label="anchor" href="#milestone-7-v080--network---block-informed-differential-expression"></a></h2>
+<p>Move beyond gene-by-gene univariate DE by conditioning expression changes on the inferred co-expression network and sharing statistical strength across SBM modules:</p>
+<ul class="task-list"><li>
+<label><input type="checkbox"><strong>Direct vs. propagated differential expression (<code>direct_vs_propagated_de()</code>, <code>differential_expression(..., method = "gmrf_direct")</code>)</strong>:</label>
+<ul><li>Use the inferred GMRF precision matrix <span class="math inline">\(\Theta\)</span> / Markov blanket neighborhoods to decompose marginal mean shifts <span class="math inline">\(\Delta\mu\)</span> across conditions into <strong>direct/canonical perturbations</strong> (<span class="math inline">\(\Delta\eta = \Theta \Delta\mu\)</span>, conditioning each gene on its graph neighbors) vs. <strong>network-propagated secondary shifts</strong>, distinguishing upstream drivers from downstream responders.</li>
+</ul></li>
+<li>
+<label><input type="checkbox"><strong>Block-hierarchical empirical Bayes DE (<code>differential_expression(..., method = "block_eb")</code>)</strong>:</label>
+<ul><li>Borrow strength within inferred SBM blocks and across co-expressed neighborhoods via hierarchical block-level priors (<span class="math inline">\(\beta_i \sim \mathcal{N}(\mu_{b_i}, \tau_{b_i}^2)\)</span>) and graph-Laplacian / precision-guided variance moderation, yielding moderated <span class="math inline">\(t\)</span>-statistics, shrunk <span class="math inline">\(\log_2\text{FC}\)</span>, and posterior inclusion probabilities while respecting full covariate designs (<code>~ condition + batch</code>).</li>
+</ul></li>
+<li>
+<label><input type="checkbox"><strong>Multivariate &amp; hierarchical block-level DE (<code>block_differential_expression()</code>)</strong>:</label>
+<ul><li>Covariance-aware multivariate block tests (shrinkage-regularized Hotelling <span class="math inline">\(T^2\)</span> / GLS per block, avoiding naive independence assumptions) paired with eigengene / multi-PC linear models to separate <strong>coherent directional module shifts</strong> from <strong>discordant internal rewiring or variance shifts</strong>.</li>
+<li>Multi-resolution testing across nested SBM hierarchy levels (<code>level = 0, 1, ...</code>) with hierarchy-aware / stage-wise selective FDR control (block screening followed by within-block gene attribution).</li>
+</ul></li>
+<li>
+<label><input type="checkbox"><strong>External DE interoperability &amp; visualization (<code>summarize_de_by_block()</code>, <code>plot_network_de()</code>)</strong>:</label>
+<ul><li>Optional zero-dependency adapters for pre-computed <code>DESeq2</code>, <code>edgeR</code>, and <code>limma</code> result tables (<code>log2FoldChange</code>, <code>stat</code>, <code>pvalue</code>, <code>padj</code>).</li>
+<li>
+<code>plot_network_de()</code> supporting <code>"direct_vs_marginal"</code> driver plots, block-stratified volcano/ridge panels, and direct node overlays on <code><a href="reference/plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code> and <code><a href="reference/plot_block_network.html">plot_block_network()</a></code>.</li>
+</ul></li>
+</ul><hr></div>
+<div class="section level2">
+<h2 id="milestone-8-v090--block-structured-cilp-shifted-co-expression--regulatory-decoherence">Milestone 8 (<code>v0.9.0</code>) — Block-Structured CILP Shifted Co-Expression &amp; Regulatory Decoherence<a class="anchor" aria-label="anchor" href="#milestone-8-v090--block-structured-cilp-shifted-co-expression--regulatory-decoherence"></a></h2>
+<p>Detect sample-level shifts in gene-pair coordination driven by categorical conditions, environmental gradients, or genetic variation using the <strong>CILP</strong> (<em>Correlation by Individual Level Product</em>) framework (<a href="https://doi.org/10.7554/eLife.40538" class="external-link">Lea et al. 2019, <em>eLife</em> 8:e40538</a>), accelerated and structured by <code>gensbm</code>’s SBM blocks and GMRF graph:</p>
+<ul class="task-list"><li>
+<label><input type="checkbox"><strong>Individual-level co-expression products (<code>cilp_products()</code>)</strong>:</label>
+<ul><li>Implement <strong>CILP</strong> (Lea et al. 2019): compute per-sample pairwise products <span class="math inline">\(p_{ij,k} = z_{ik} z_{jk}\)</span> on nuisance-projected, standardized / rank-inverse-normal (<code>rank_int</code> / <code>nonparanormal</code>) expression matrices, along with optional Markov-blanket partial-product variants (<span class="math inline">\(\tilde{p}_{ij,k}\)</span>).</li>
+<li>Include strata-aware centering/scaling guardrails so marginal mean or variance differences between conditions are not confounded with correlation shifts.</li>
+</ul></li>
+<li>
+<label><input type="checkbox"><strong>Block-structured CILP regression (<code>fit_cilp()</code>)</strong>:</label>
+<ul><li>Model individual-level products under arbitrary sample-level designs (<code>~ condition + age + batch</code>, continuous environmental stressors, dosage / pseudotime, or genotype <code>corQTL</code> scans) using fast vectorized QR/OLS with heteroscedasticity-robust (<code>HC3</code>) or permutation standard errors (and optional mixed-effects support via <code>Suggests: lme4</code> / <code>Matrix</code>).</li>
+<li>Exploit SBM block structure and GMRF topology via four analysis scopes (<code>scope = c("blocks", "block_pairs", "edges", "within_blocks")</code>):
+<ul><li>
+<strong>Block-level coherence scores</strong> (<span class="math inline">\(\bar{p}_{rr,k}\)</span>): test individual-level intra-module coherence directly against condition or continuous predictors.</li>
+<li>
+<strong>Block-pair coupling scores</strong> (<span class="math inline">\(\bar{p}_{rs,k}\)</span>): detect condition- or predictor-driven shifts in inter-module cross-talk across the <span class="math inline">\(B \times B\)</span> block matrix.</li>
+<li>
+<strong>Edge- &amp; within-block pair testing with hierarchical FDR</strong>: use SBM blocks and GMRF edges to prune the <span class="math inline">\(\binom{N}{2}\)</span> search space and apply two-stage block-then-pair FDR control.</li>
+</ul></li>
+</ul></li>
+<li>
+<label><input type="checkbox"><strong>Regulatory decoherence attribution (<code>block_decoherence()</code>)</strong>:</label>
+<ul><li>Quantify global and per-block <strong>regulatory decoherence</strong> (systematic weakening of coordinated co-expression, negative <span class="math inline">\(\beta\)</span>) vs. <strong>hyper-coherence</strong> (gain of coordination, positive <span class="math inline">\(\beta\)</span>), summarize edge-direction concordance per block, and cross-reference decoherence with <code><a href="reference/block_assortativity.html">block_assortativity()</a></code>, hub centrality (<code><a href="reference/hub_genes.html">hub_genes()</a></code>), and posterior bridge genes (<code><a href="reference/sample_module_posterior.html">sample_module_posterior()</a></code>).</li>
+</ul></li>
+<li>
+<label><input type="checkbox"><strong>CILP visualization suite (<code>plot_cilp()</code>)</strong>:</label>
+<ul><li>Per-block decoherence lollipop/forest profile (<code>type = "blocks"</code>), <span class="math inline">\(B \times B\)</span> block-pair shifted-coexpression heatmap (<code>type = "matrix"</code>), individual-level module coherence trajectories against continuous predictors (<code>type = "trajectory"</code>), and decoherent edge/module overlays on <code><a href="reference/plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code> (<code>type = "hierarchy"</code>).</li>
+</ul></li>
 </ul></div>
 </div>
 

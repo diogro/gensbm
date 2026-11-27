@@ -270,12 +270,47 @@ plot_cv <- function(cv, show_stability = TRUE, title = NULL) {
     ggplot2::theme_minimal(base_size = 11)
 }
 
+.resolve_rewiring_edge_status <- function(edge_status) {
+  if (is.null(edge_status)) return(NULL)
+  valid <- c("conserved", "gained", "lost", "rewired", "sign_flipped")
+  if (!is.character(edge_status) || length(edge_status) == 0L || anyNA(edge_status)) {
+    stop("edge_status must be a non-empty character vector matching: ",
+         paste(valid, collapse = ", "), call. = FALSE)
+  }
+  edge_status <- unique(edge_status)
+  bad <- setdiff(edge_status, valid)
+  if (length(bad) > 0L) {
+    stop("Unknown edge_status value(s): ", paste(bad, collapse = ", "),
+         ". Valid options are: ", paste(valid, collapse = ", "),
+         call. = FALSE)
+  }
+  edge_status
+}
+
+.subset_rewiring_hierarchy_network <- function(network, nst_base, de_sub) {
+  g_sub <- rgraphtool::graph_create(network$n_genes, directed = FALSE)
+  if (nrow(de_sub) > 0L) {
+    keep <- (de_sub$from != de_sub$to) & !is.na(de_sub$from) & !is.na(de_sub$to)
+    if (any(keep)) {
+      rc <- cbind(as.integer(de_sub$from[keep]), as.integer(de_sub$to[keep]))
+      rgraphtool::graph_add_edges(g_sub, rc)
+    }
+  }
+  st_sub <- rgraphtool::nested_block_state(g_sub, nst_base$levels)
+  net_sub <- network
+  net_sub$graph <- g_sub
+  net_sub$state <- st_sub
+  net_sub
+}
+
 #' Visualize condition-specific co-expression rewiring diagnostics
 #'
 #' Produces per-module rewiring summaries (`"modules"`), differential hub
 #' scatter plots (`"hubs"`), Fisher-\eqn{z} differential edge plots
 #' (`"edges"`), or radial edge-bundled hierarchies colored by rewiring status
-#' (`"hierarchy"`).
+#' (`"hierarchy"`). For `type = "hierarchy"` and `type = "edges"`, `edge_status`
+#' restricts the displayed edge classes and `separate = TRUE` splits each status
+#' into its own panel instead of overlaying them in a single plot.
 #'
 #' @param network A `"gensbm_layered_network"` (or `"gensbm_layered_graph"` for
 #'   `type` in `c("hubs", "edges")`, or `"modules"` when `blocks` is supplied).
@@ -288,10 +323,22 @@ plot_cv <- function(cv, show_stability = TRUE, title = NULL) {
 #' @param padj_threshold BH FDR cutoff passed to [differential_edges()]
 #'   (default `0.05`).
 #' @param title Optional plot title.
+#' @param edge_status Optional character vector specifying which edge rewiring
+#'   statuses to display when `type` is `"hierarchy"` or `"edges"` (any subset of
+#'   `c("conserved", "gained", "lost", "rewired", "sign_flipped")`). `NULL`
+#'   (default) displays all present statuses.
+#' @param separate Logical; if `TRUE` and `type` is `"hierarchy"` or `"edges"`,
+#'   plot each edge rewiring status separately in its own panel (on a shared
+#'   radial hierarchy layout for `"hierarchy"`, or faceted panels for `"edges"`).
+#'   If `FALSE` (default), selected statuses are overlaid in a single plot.
+#' @param ncol Optional positive integer number of columns when
+#'   `separate = TRUE`.
 #' @param ... Additional arguments forwarded to [plot_expression_hierarchy()]
 #'   when `type = "hierarchy"`.
-#' @return A `ggplot2` object for `"modules"`, `"hubs"`, and `"edges"`, or the
-#'   radial hierarchy layout invisibly for `"hierarchy"`.
+#' @return A `ggplot2` object for `"modules"`, `"hubs"`, and `"edges"`, the
+#'   radial hierarchy layout invisibly for `type = "hierarchy"` with
+#'   `separate = FALSE`, or a named list of hierarchy layouts invisibly for
+#'   `type = "hierarchy"` with `separate = TRUE`.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -310,53 +357,155 @@ plot_cv <- function(cv, show_stability = TRUE, title = NULL) {
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
 #'   plot_rewiring(lnet, type = "edges")
 #' }
+#' \dontrun{
+#' # Show each edge status in its own network panel
+#' plot_rewiring(lnet, type = "hierarchy", label_top = 8L, separate = TRUE)
+#'
+#' # Overlay only gained, lost, and sign-flipped edges in one hierarchy
+#' plot_rewiring(lnet, type = "hierarchy",
+#'               edge_status = c("gained", "lost", "sign_flipped"),
+#'               label_top = 8L)
+#' }
 plot_rewiring <- function(network,
                           type = c("modules", "hubs", "edges", "hierarchy"),
                           layers = NULL,
                           top_n = 15L,
                           padj_threshold = 0.05,
                           title = NULL,
+                          edge_status = NULL,
+                          separate = FALSE,
+                          ncol = NULL,
                           ...) {
   type <- match.arg(type)
   top_n <- max(0L, as.integer(top_n))
+  edge_status <- .resolve_rewiring_edge_status(edge_status)
+  separate <- isTRUE(separate)
+  if (!is.null(ncol)) {
+    if (!is.numeric(ncol) || length(ncol) != 1L || is.na(ncol) || ncol < 1) {
+      stop("ncol must be a positive integer", call. = FALSE)
+    }
+    ncol <- as.integer(ncol)
+  }
 
   if (type == "hierarchy") {
     if (!inherits(network, "gensbm_layered_network")) {
       stop("type = 'hierarchy' requires a gensbm_layered_network object", call. = FALSE)
     }
     de <- differential_edges(network, layers = layers, padj_threshold = padj_threshold)
-    ed <- rgraphtool::graph_edges(network$graph)
-    keep <- ed[, 1L] != ed[, 2L]
-    ed <- ed[keep, , drop = FALSE]
+    if (nrow(de) > 0L) {
+      de <- de[de$from != de$to, , drop = FALSE]
+    }
 
     status_cols <- c(
-      conserved = grDevices::adjustcolor("#94A3B8", 0.28),
+      conserved = grDevices::adjustcolor("#94A3B8", if (separate) 0.45 else 0.28),
       gained = grDevices::adjustcolor("#059669", 0.78),
       lost = grDevices::adjustcolor("#D97706", 0.78),
       rewired = grDevices::adjustcolor("#7C3AED", 0.82),
       sign_flipped = grDevices::adjustcolor("#DC2626", 0.88)
     )
-    if (nrow(ed) > 0L && nrow(de) > 0L) {
-      g_keys <- paste(pmin(ed[, 1L], ed[, 2L]), pmax(ed[, 1L], ed[, 2L]), sep = "_")
-      d_keys <- paste(pmin(de$from, de$to), pmax(de$from, de$to), sep = "_")
-      st_vec <- de$status[match(g_keys, d_keys)]
-      st_vec[is.na(st_vec)] <- "conserved"
-      e_col <- unname(status_cols[st_vec])
+
+    dots <- list(...)
+    export_names <- c("output", "width", "height", "dpi")
+    plot_dots <- dots[setdiff(names(dots), export_names)]
+    out_file <- dots$output
+    out_w <- if (!is.null(dots$width)) dots$width else 7
+    out_h <- if (!is.null(dots$height)) dots$height else 7
+    out_dpi <- if (!is.null(dots$dpi)) dots$dpi else 150
+
+    nst_base <- .as_nested_hierarchy_state(network)
+
+    if (!separate) {
+      de_plot <- if (is.null(edge_status)) de else de[de$status %in% edge_status, , drop = FALSE]
+      if (nrow(de_plot) > 0L) {
+        ord_z <- order(match(de_plot$status, names(status_cols)))
+        de_plot <- de_plot[ord_z, , drop = FALSE]
+        e_col <- unname(status_cols[de_plot$status])
+      } else {
+        e_col <- character(0)
+      }
+      net_sub <- .subset_rewiring_hierarchy_network(network, nst_base, de_plot)
+      ttl <- if (is.null(title)) {
+        if (is.null(edge_status)) {
+          "Condition Rewiring Hierarchy"
+        } else {
+          sprintf("Condition Rewiring Hierarchy (%s)", paste(edge_status, collapse = ", "))
+        }
+      } else {
+        title
+      }
+
+      draw_overlay <- function() {
+        lay <- do.call(
+          plot_expression_hierarchy,
+          c(list(network = net_sub, edge_col = e_col, main = ttl), plot_dots)
+        )
+        leg_st <- if (!is.null(edge_status)) edge_status else intersect(names(status_cols), unique(de_plot$status))
+        if (length(leg_st) > 0L) {
+          counts <- vapply(leg_st, function(s) sum(de_plot$status == s), integer(1))
+          graphics::legend(
+            "bottomleft",
+            legend = sprintf("%s (%d)", leg_st, counts),
+            col = unname(status_cols[leg_st]), lwd = 2.2,
+            bty = "n", cex = 0.75
+          )
+        }
+        lay
+      }
+
+      if (!is.null(out_file)) {
+        rgraphtool::save_graph_plot(draw_overlay(), output = out_file,
+                                    width = out_w, height = out_h, dpi = out_dpi)
+        return(invisible(NULL))
+      }
+      return(invisible(draw_overlay()))
+    }
+
+    # separate = TRUE: one hierarchy panel per edge status on identical node coordinates
+    panel_statuses <- if (!is.null(edge_status)) {
+      edge_status
     } else {
-      st_vec <- character(0)
-      e_col <- grDevices::adjustcolor("#94A3B8", 0.3)
+      present <- intersect(names(status_cols), unique(de$status))
+      if (length(present) > 0L) present else "conserved"
     }
-    ttl <- if (is.null(title)) "Condition Rewiring Hierarchy" else title
-    lay <- plot_expression_hierarchy(network, edge_col = e_col, main = ttl, ...)
-    present_st <- intersect(names(status_cols), unique(st_vec))
-    if (length(present_st) > 0L) {
-      graphics::legend(
-        "bottomleft", legend = present_st,
-        col = unname(status_cols[present_st]), lwd = 2.2,
-        bty = "n", cex = 0.75
+    n_pan <- length(panel_statuses)
+    nc <- if (!is.null(ncol)) min(ncol, n_pan) else if (n_pan <= 3L) n_pan else as.integer(ceiling(sqrt(n_pan)))
+    nr <- as.integer(ceiling(n_pan / nc))
+    if (is.null(dots$width)) out_w <- max(7, 4.2 * nc)
+    if (is.null(dots$height)) out_h <- max(5, 4.2 * nr)
+
+    draw_separate <- function() {
+      op <- graphics::par(no.readonly = TRUE)
+      on.exit(graphics::par(op), add = TRUE)
+      has_outer <- !is.null(title) && nzchar(title)
+      graphics::par(
+        mfrow = c(nr, nc),
+        mar = c(0.8, 0.8, 2.2, 0.8),
+        oma = c(0.2, 0.2, if (has_outer) 2.2 else 0.4, 0.2)
       )
+      lays <- vector("list", n_pan)
+      names(lays) <- panel_statuses
+      for (st in panel_statuses) {
+        de_st <- de[de$status == st, , drop = FALSE]
+        net_st <- .subset_rewiring_hierarchy_network(network, nst_base, de_st)
+        e_col_st <- if (nrow(de_st) > 0L) rep.int(unname(status_cols[st]), nrow(de_st)) else character(0)
+        panel_ttl <- sprintf("%s (n = %d)", st, nrow(de_st))
+        lays[[st]] <- do.call(
+          plot_expression_hierarchy,
+          c(list(network = net_st, edge_col = e_col_st, main = panel_ttl), plot_dots)
+        )
+      }
+      if (has_outer) {
+        graphics::mtext(title, outer = TRUE, cex = 1.05, font = 2, line = 0.4)
+      }
+      lays
     }
-    return(invisible(lay))
+
+    if (!is.null(out_file)) {
+      rgraphtool::save_graph_plot(draw_separate(), output = out_file,
+                                  width = out_w, height = out_h, dpi = out_dpi)
+      return(invisible(NULL))
+    }
+    return(invisible(draw_separate()))
   }
 
   .require_ggplot2("plot_rewiring")
@@ -433,10 +582,14 @@ plot_rewiring <- function(network,
     rewired = "#7C3AED",
     sign_flipped = "#DC2626"
   )
+  if (!is.null(edge_status)) {
+    de <- de[de$status %in% edge_status, , drop = FALSE]
+    status_pal <- status_pal[edge_status]
+  }
   de$status <- factor(de$status, levels = names(status_pal))
 
   z_a <- z_b <- status <- NULL
-  ggplot2::ggplot(de, ggplot2::aes(x = z_a, y = z_b, colour = status)) +
+  p <- ggplot2::ggplot(de, ggplot2::aes(x = z_a, y = z_b, colour = status)) +
     ggplot2::geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "#475569") +
     ggplot2::geom_point(size = 2.0, alpha = 0.8) +
     ggplot2::scale_colour_manual(values = status_pal, drop = FALSE, name = "Edge status") +
@@ -446,6 +599,10 @@ plot_rewiring <- function(network,
       y = paste0("Fisher-z partial correlation (", lb, ")")
     ) +
     ggplot2::theme_minimal(base_size = 11)
+  if (separate) {
+    p <- p + ggplot2::facet_wrap(~ status, ncol = ncol, drop = is.null(edge_status))
+  }
+  p
 }
 
 #' @rdname plot_expression_hierarchy

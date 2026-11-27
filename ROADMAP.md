@@ -219,3 +219,96 @@ S3 interface:
       `joint = TRUE` dynamics refinement), `plot_polish_history()`, and
       integrated `polish` arguments in `fit_expression_network()` and
       `fit_layered_expression_network()`.
+- [x] **Per-block assortativity & mixing diagnostics (`R/assortativity.R`)**:
+      `block_assortativity()` (exact per-block Newman assortativity,
+      modularity contribution, internal stub fraction / conductance,
+      observed-to-expected affinity ratio, configuration-model $z$-scores & BH
+      FDR, structural role classification, and $B \times B$ mixing/affinity
+      matrices) and `plot_block_assortativity()` (`"profile"`, `"mixing"`,
+      `"scatter"` views) wired into `plot.gensbm_network()` and
+      `plot.gensbm_layered_network()`.
+
+---
+
+## Milestone 7 (`v0.8.0`) — Network- & Block-Informed Differential Expression
+
+Move beyond gene-by-gene univariate DE by conditioning expression changes on the
+inferred co-expression network and sharing statistical strength across SBM
+modules:
+
+- [ ] **Direct vs. propagated differential expression (`direct_vs_propagated_de()`, `differential_expression(..., method = "gmrf_direct")`)**:
+  - Use the inferred GMRF precision matrix $\Theta$ / Markov blanket neighborhoods
+    to decompose marginal mean shifts $\Delta\mu$ across conditions into
+    **direct/canonical perturbations** ($\Delta\eta = \Theta \Delta\mu$,
+    conditioning each gene on its graph neighbors) vs. **network-propagated
+    secondary shifts**, distinguishing upstream drivers from downstream
+    responders.
+- [ ] **Block-hierarchical empirical Bayes DE (`differential_expression(..., method = "block_eb")`)**:
+  - Borrow strength within inferred SBM blocks and across co-expressed
+    neighborhoods via hierarchical block-level priors
+    ($\beta_i \sim \mathcal{N}(\mu_{b_i}, \tau_{b_i}^2)$) and graph-Laplacian /
+    precision-guided variance moderation, yielding moderated $t$-statistics,
+    shrunk $\log_2\text{FC}$, and posterior inclusion probabilities while
+    respecting full covariate designs (`~ condition + batch`).
+- [ ] **Multivariate & hierarchical block-level DE (`block_differential_expression()`)**:
+  - Covariance-aware multivariate block tests (shrinkage-regularized Hotelling
+    $T^2$ / GLS per block, avoiding naive independence assumptions) paired with
+    eigengene / multi-PC linear models to separate **coherent directional module
+    shifts** from **discordant internal rewiring or variance shifts**.
+  - Multi-resolution testing across nested SBM hierarchy levels (`level = 0, 1, ...`)
+    with hierarchy-aware / stage-wise selective FDR control (block screening
+    followed by within-block gene attribution).
+- [ ] **External DE interoperability & visualization (`summarize_de_by_block()`, `plot_network_de()`)**:
+  - Optional zero-dependency adapters for pre-computed `DESeq2`, `edgeR`, and
+    `limma` result tables (`log2FoldChange`, `stat`, `pvalue`, `padj`).
+  - `plot_network_de()` supporting `"direct_vs_marginal"` driver plots,
+    block-stratified volcano/ridge panels, and direct node overlays on
+    `plot_expression_hierarchy()` and `plot_block_network()`.
+
+---
+
+## Milestone 8 (`v0.9.0`) — Block-Structured CILP Shifted Co-Expression & Regulatory Decoherence
+
+Detect sample-level shifts in gene-pair coordination driven by categorical
+conditions, environmental gradients, or genetic variation using the **CILP**
+(*Correlation by Individual Level Product*) framework ([Lea et al. 2019, *eLife*
+8:e40538](https://doi.org/10.7554/eLife.40538)), accelerated and structured by
+`gensbm`'s SBM blocks and GMRF graph:
+
+- [ ] **Individual-level co-expression products (`cilp_products()`)**:
+  - Implement **CILP** (Lea et al. 2019): compute per-sample pairwise products
+    $p_{ij,k} = z_{ik} z_{jk}$ on nuisance-projected, standardized /
+    rank-inverse-normal (`rank_int` / `nonparanormal`) expression matrices, along
+    with optional Markov-blanket partial-product variants ($\tilde{p}_{ij,k}$).
+  - Include strata-aware centering/scaling guardrails so marginal mean or
+    variance differences between conditions are not confounded with correlation
+    shifts.
+- [ ] **Block-structured CILP regression (`fit_cilp()`)**:
+  - Model individual-level products under arbitrary sample-level designs
+    (`~ condition + age + batch`, continuous environmental stressors, dosage /
+    pseudotime, or genotype `corQTL` scans) using fast vectorized QR/OLS with
+    heteroscedasticity-robust (`HC3`) or permutation standard errors (and
+    optional mixed-effects support via `Suggests: lme4` / `Matrix`).
+  - Exploit SBM block structure and GMRF topology via four analysis scopes
+    (`scope = c("blocks", "block_pairs", "edges", "within_blocks")`):
+    - **Block-level coherence scores** ($\bar{p}_{rr,k}$): test individual-level
+      intra-module coherence directly against condition or continuous predictors.
+    - **Block-pair coupling scores** ($\bar{p}_{rs,k}$): detect condition- or
+      predictor-driven shifts in inter-module cross-talk across the $B \times B$
+      block matrix.
+    - **Edge- & within-block pair testing with hierarchical FDR**: use SBM blocks
+      and GMRF edges to prune the $\binom{N}{2}$ search space and apply
+      two-stage block-then-pair FDR control.
+- [ ] **Regulatory decoherence attribution (`block_decoherence()`)**:
+  - Quantify global and per-block **regulatory decoherence** (systematic
+    weakening of coordinated co-expression, negative $\beta$) vs.
+    **hyper-coherence** (gain of coordination, positive $\beta$), summarize
+    edge-direction concordance per block, and cross-reference decoherence with
+    `block_assortativity()`, hub centrality (`hub_genes()`), and posterior
+    bridge genes (`sample_module_posterior()`).
+- [ ] **CILP visualization suite (`plot_cilp()`)**:
+  - Per-block decoherence lollipop/forest profile (`type = "blocks"`),
+    $B \times B$ block-pair shifted-coexpression heatmap (`type = "matrix"`),
+    individual-level module coherence trajectories against continuous predictors
+    (`type = "trajectory"`), and decoherent edge/module overlays on
+    `plot_expression_hierarchy()` (`type = "hierarchy"`).

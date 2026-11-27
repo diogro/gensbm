@@ -1,0 +1,1346 @@
+# Block-structured CILP (Correlation by Individual Level Product; Lea et al. 2019, eLife 8:e40538).
+
+.rank_int_vec <- function(v) {
+  n <- length(v)
+  if (n < 2L) return(rep(0, n))
+  s <- stats::sd(v)
+  if (is.na(s) || s <= 1e-12) return(rep(0, n))
+  rk <- rank(v, na.last = "keep", ties.method = "average")
+  z <- stats::qnorm((rk - 0.375) / (sum(!is.na(v)) + 0.25))
+  sz <- stats::sd(z)
+  if (is.na(sz) || sz <= 1e-12) rep(0, n) else (z - mean(z)) / sz
+}
+
+.standardize_for_cilp <- function(mat,
+                                  transform = c("rank_int", "zscore", "nonparanormal"),
+                                  nuisance_X = NULL,
+                                  strata = NULL) {
+  transform <- match.arg(transform)
+  N <- nrow(mat)
+  M <- ncol(mat)
+
+  work <- mat
+  if (!is.null(nuisance_X)) {
+    qr_n <- qr(nuisance_X)
+    if (qr_n$rank < M) {
+      beta_n <- t(qr.coef(qr_n, t(work)))
+      if (!is.matrix(beta_n)) beta_n <- matrix(beta_n, nrow = N, ncol = ncol(nuisance_X))
+      beta_n[is.na(beta_n)] <- 0
+      work <- work - beta_n %*% t(nuisance_X)
+    }
+  }
+
+  transform_sub <- function(sub_mat) {
+    ns <- nrow(sub_mat)
+    ms <- ncol(sub_mat)
+    if (transform == "zscore") {
+      rm <- rowMeans(sub_mat)
+      mc <- sub_mat - rm
+      rs <- sqrt(rowSums(mc^2) / max(1L, ms - 1L))
+      rs[rs <= 1e-12] <- 1
+      res <- mc / rs
+      res[rowSums(abs(mc)) <= 1e-12, ] <- 0
+      return(res)
+    }
+    res <- matrix(0, nrow = ns, ncol = ms, dimnames = dimnames(sub_mat))
+    for (i in seq_len(ns)) {
+      if (transform == "rank_int") {
+        res[i, ] <- .rank_int_vec(sub_mat[i, ])
+      } else {
+        rk <- rank(sub_mat[i, ], ties.method = "average")
+        z <- stats::qnorm(rk / (ms + 1))
+        s <- stats::sd(z)
+        res[i, ] <- if (is.na(s) || s <= 1e-12) rep(0, ms) else (z - mean(z)) / s
+      }
+    }
+    res
+  }
+
+  out <- matrix(0, nrow = N, ncol = M, dimnames = dimnames(work))
+  if (!is.null(strata)) {
+    st_fac <- factor(strata)
+    for (lv in levels(st_fac)) {
+      idx <- which(st_fac == lv)
+      if (length(idx) >= 3L) {
+        out[, idx] <- transform_sub(work[, idx, drop = FALSE])
+      } else if (length(idx) >= 1L) {
+        out[, idx] <- 0
+      }
+    }
+  } else {
+    out <- transform_sub(work)
+  }
+  rownames(out) <- rownames(mat)
+  colnames(out) <- colnames(mat)
+  out
+}
+
+.ols_hc3_contrast <- function(Y_prod, lm_info, robust = TRUE) {
+  X <- lm_info$X
+  qr_x <- lm_info$qr_x
+  beta <- t(qr.coef(qr_x, t(Y_prod)))
+  if (!is.matrix(beta)) {
+    beta <- matrix(beta, nrow = nrow(Y_prod), ncol = ncol(X))
+  }
+  beta[is.na(beta)] <- 0
+  effect <- as.numeric(beta %*% lm_info$c_vec)
+  resid <- Y_prod - beta %*% t(X)
+
+  if (isTRUE(robust)) {
+    h <- rowSums(lm_info$Q_r^2)
+    denom <- pmax(1 - h, 1e-4)
+    w_hc3 <- (lm_info$u_c / denom)^2
+    var_hc3 <- as.numeric((resid^2) %*% w_hc3)
+    se <- sqrt(pmax(var_hc3, 0))
+  } else {
+    resid_var <- rowSums(resid^2) / lm_info$df_resid
+    se <- sqrt(pmax(resid_var * lm_info$v_c, 0))
+  }
+
+  stat <- ifelse(se > 1e-12, effect / se, 0)
+  pvalue <- 2 * stats::pt(-abs(stat), df = lm_info$df_resid)
+  list(
+    effect = effect,
+    se = se,
+    stat = stat,
+    pvalue = pvalue
+  )
+}
+
+#' Compute individual-level co-expression products (CILP) structured by SBM blocks
+#'
+#' Implements the *Correlation by Individual Level Product* (CILP; Lea et al.,
+#' 2019, *eLife* 8:e40538) transformation across four SBM-informed scopes:
+#' - `"blocks"`: per-sample intra-module coherence \eqn{\bar{p}_{rr,k}}
+#' - `"block_pairs"`: per-sample intra- and inter-module coupling \eqn{\bar{p}_{rs,k}}
+#' - `"edges"`: individual-level products \eqn{z_{ik} z_{jk}} for every edge in
+#'   `network`
+#' - `"within_blocks"`: all unordered gene pairs residing in the same SBM block
+#'
+#' @param expr Numeric `N x M` matrix, `SummarizedExperiment`, or `DGEList`.
+#' @param network Optional `"gensbm_network"` or `"gensbm_layered_network"`
+#'   object providing SBM blocks and/or edges.
+#' @param blocks Optional integer/factor/character block vector (length `N`) when
+#'   `network = NULL` or overriding `network` modules.
+#' @param scope Output granularity: `"blocks"` (default), `"block_pairs"`,
+#'   `"edges"`, or `"within_blocks"`.
+#' @param pair_source For `"blocks"` and `"block_pairs"`, average over `"edges"`
+#'   from `network` (falling back to all pairs when a block pair has no edges)
+#'   or `"all"` gene pairs via the fast \eqn{O(NM)} block sum identity.
+#' @param level SBM hierarchy level (`0L` = finest).
+#' @param col_data Optional sample metadata `data.frame` used when `nuisance` is
+#'   a formula or `strata` is a column name.
+#' @param nuisance Optional nuisance design formula or matrix regressed out of
+#'   marginal gene expression prior to standardization/rank-INT.
+#' @param strata Optional stratification factor or column name in `col_data`.
+#'   When provided, standardization / rank-INT is applied **within each
+#'   stratum**, eliminating spurious CILP hits caused by shifts in marginal
+#'   mean or variance between conditions.
+#' @param transform Marginal transformation: `"rank_int"` (Blom inverse-normal,
+#'   default), `"zscore"`, or `"nonparanormal"`.
+#' @param sign_align Logical; if `TRUE`, flips gene signs toward each block's
+#'   first singular vector (or edge sign when `pair_source = "edges"`) before
+#'   averaging block products (default `FALSE`).
+#' @param min_block_size Minimum number of genes per block (default `2L`).
+#' @param assay Optional assay selector for `SummarizedExperiment` inputs.
+#' @return An S3 object of class `"gensbm_cilp_products"` containing `products`
+#'   (`P x M` matrix), `meta` (`data.frame` describing each row), `Z`
+#'   (`N x M` standardized matrix), `scope`, `pair_source`, `transform`,
+#'   `blocks`, and `strata_used`.
+#' @export
+#' @references
+#' Lea, A., Subramaniam, M., Ko, A., Lehtimäki, T., Raitoharju, E.,
+#' Kähönen, M., Seppälä, I., Mononen, N., Raitakari, O. T., Ala-Korpela, M.,
+#' Pajukanta, P., & Ayroles, J. F. (2019). Genetic and environmental
+#' perturbations lead to regulatory decoherence. *eLife*, 8:e40538.
+#' \doi{10.7554/eLife.40538}
+#' @examples
+#' data(tcga_brca_example)
+#' net <- fit_expression_network(
+#'   tcga_brca_example$expr,
+#'   col_data = tcga_brca_example$col_data,
+#'   design = ~ sample_type + age + tissue_site,
+#'   method = "pcor_shrink",
+#'   density = 0.03
+#' )
+#' prod_blk <- cilp_products(
+#'   tcga_brca_example$expr, net,
+#'   col_data = tcga_brca_example$col_data,
+#'   strata = "sample_type",
+#'   scope = "blocks"
+#' )
+#' prod_blk
+cilp_products <- function(expr,
+                          network = NULL,
+                          blocks = NULL,
+                          scope = c("blocks", "block_pairs", "edges", "within_blocks"),
+                          pair_source = c("edges", "all"),
+                          level = 0L,
+                          col_data = NULL,
+                          nuisance = NULL,
+                          strata = NULL,
+                          transform = c("rank_int", "zscore", "nonparanormal"),
+                          sign_align = FALSE,
+                          min_block_size = 2L,
+                          assay = NULL) {
+  scope <- match.arg(scope)
+  pair_source <- match.arg(pair_source)
+  transform <- match.arg(transform)
+  min_block_size <- max(2L, as.integer(min_block_size))
+
+  if (!is.null(network)) {
+    al <- .align_expr_network(expr, network, col_data = col_data, assay = assay)
+    mat <- al$expr
+    cd <- al$col_data
+    genes <- al$genes
+  } else {
+    inp <- .extract_expr_input(expr, col_data = col_data, assay = assay)
+    mat <- inp$expr
+    cd <- inp$col_data
+    genes <- if (!is.null(rownames(mat))) rownames(mat) else paste0("G", seq_len(nrow(mat)))
+    rownames(mat) <- genes
+  }
+  N <- nrow(mat)
+  M <- ncol(mat)
+
+  if (!is.null(blocks)) {
+    part <- .resolve_partition_labels(blocks, N, level = level)
+  } else if (!is.null(network)) {
+    part <- .resolve_partition_labels(network, N, level = level)
+  } else if (scope == "edges") {
+    stop("Either network or blocks must be supplied", call. = FALSE)
+  } else {
+    stop("Either network or blocks must be supplied for block-structured CILP", call. = FALSE)
+  }
+  idx_b <- part$index
+  mod_names <- part$module
+  B <- length(mod_names)
+
+  nuis_X <- if (!is.null(nuisance)) .build_design_matrix(nuisance, cd, M) else NULL
+  strata_vec <- NULL
+  if (!is.null(strata)) {
+    if (is.character(strata) && length(strata) == 1L && !is.null(cd) && strata %in% names(cd)) {
+      strata_vec <- factor(cd[[strata]])
+    } else if (length(strata) == M) {
+      strata_vec <- factor(strata)
+    } else {
+      stop("strata must be a column name in col_data or a vector of length ncol(expr)",
+           call. = FALSE)
+    }
+  }
+
+  Z <- .standardize_for_cilp(mat, transform = transform, nuisance_X = nuis_X, strata = strata_vec)
+  if (is.null(colnames(Z))) colnames(Z) <- paste0("S", seq_len(M))
+
+  Z_work <- Z
+  if (isTRUE(sign_align)) {
+    for (r in seq_len(B)) {
+      idx_r <- which(idx_b == r)
+      if (length(idx_r) >= 2L) {
+        sv <- svd(t(Z[idx_r, , drop = FALSE]), nu = 0L, nv = 1L)
+        sgn <- ifelse(sv$v[, 1L] >= 0, 1, -1)
+        Z_work[idx_r, ] <- sweep(Z[idx_r, , drop = FALSE], 1L, sgn, "*")
+      }
+    }
+  }
+
+  ed <- if (!is.null(network)) .network_edges_summary(network) else NULL
+
+  if (scope == "edges") {
+    if (is.null(ed) || nrow(ed) == 0L) {
+      stop("network has 0 edges for scope = 'edges'", call. = FALSE)
+    }
+    u <- ed$from
+    v <- ed$to
+    P <- nrow(ed)
+    prod_mat <- Z[u, , drop = FALSE] * Z[v, , drop = FALSE]
+    if (isTRUE(sign_align) && "weight" %in% names(ed)) {
+      esgn <- ifelse(ed$weight >= 0, 1, -1)
+      prod_mat <- sweep(prod_mat, 1L, esgn, "*")
+    }
+    meta_df <- data.frame(
+      id = paste(genes[u], genes[v], sep = " -- "),
+      from = u,
+      to = v,
+      from_gene = genes[u],
+      to_gene = genes[v],
+      from_block = part$block[u],
+      to_block = part$block[v],
+      from_module = mod_names[idx_b[u]],
+      to_module = mod_names[idx_b[v]],
+      edge_weight = ed$weight,
+      n_pairs = 1L,
+      stringsAsFactors = FALSE
+    )
+    rownames(prod_mat) <- meta_df$id
+  } else if (scope == "within_blocks") {
+    pair_u <- integer(0)
+    pair_v <- integer(0)
+    pair_b <- integer(0)
+    for (r in seq_len(B)) {
+      idx_r <- which(idx_b == r)
+      if (length(idx_r) >= min_block_size) {
+        cmb <- utils::combn(idx_r, 2L)
+        pair_u <- c(pair_u, cmb[1L, ])
+        pair_v <- c(pair_v, cmb[2L, ])
+        pair_b <- c(pair_b, rep(r, ncol(cmb)))
+      }
+    }
+    P <- length(pair_u)
+    if (P == 0L) {
+      stop("No within-block pairs meet min_block_size", call. = FALSE)
+    }
+    if (P > 50000L) {
+      warning(sprintf("scope = 'within_blocks' evaluates %d pairs; consider scope = 'edges' or 'blocks'", P),
+              call. = FALSE)
+    }
+    prod_mat <- Z[pair_u, , drop = FALSE] * Z[pair_v, , drop = FALSE]
+    meta_df <- data.frame(
+      id = paste(genes[pair_u], genes[pair_v], sep = " -- "),
+      from = pair_u,
+      to = pair_v,
+      from_gene = genes[pair_u],
+      to_gene = genes[pair_v],
+      block = part$block[pair_b],
+      module = mod_names[pair_b],
+      n_pairs = 1L,
+      stringsAsFactors = FALSE
+    )
+    rownames(prod_mat) <- meta_df$id
+  } else if (scope == "blocks") {
+    sz <- as.integer(tabulate(idx_b, nbins = B))
+    kept <- which(sz >= min_block_size)
+    if (length(kept) == 0L) {
+      stop("No blocks meet min_block_size", call. = FALSE)
+    }
+    prod_mat <- matrix(0, nrow = length(kept), ncol = M,
+                       dimnames = list(mod_names[kept], colnames(Z)))
+    n_pairs_vec <- integer(length(kept))
+    used_edges <- logical(length(kept))
+
+    for (k in seq_along(kept)) {
+      r <- kept[k]
+      idx_r <- which(idx_b == r)
+      nr <- length(idx_r)
+
+      e_mask <- if (pair_source == "edges" && !is.null(ed) && nrow(ed) > 0L) {
+        (idx_b[ed$from] == r) & (idx_b[ed$to] == r)
+      } else {
+        FALSE
+      }
+
+      if (any(e_mask)) {
+        u <- ed$from[e_mask]
+        v <- ed$to[e_mask]
+        ep <- Z[u, , drop = FALSE] * Z[v, , drop = FALSE]
+        if (isTRUE(sign_align) && "weight" %in% names(ed)) {
+          esgn <- ifelse(ed$weight[e_mask] >= 0, 1, -1)
+          ep <- sweep(ep, 1L, esgn, "*")
+        }
+        prod_mat[k, ] <- colMeans(ep)
+        n_pairs_vec[k] <- length(u)
+        used_edges[k] <- TRUE
+      } else {
+        Zr <- Z_work[idx_r, , drop = FALSE]
+        prod_mat[k, ] <- (colSums(Zr)^2 - colSums(Zr^2)) / (nr * (nr - 1))
+        n_pairs_vec[k] <- as.integer(nr * (nr - 1L) / 2L)
+        used_edges[k] <- FALSE
+      }
+    }
+
+    meta_df <- data.frame(
+      id = mod_names[kept],
+      block = part$block[kept],
+      module = mod_names[kept],
+      size = sz[kept],
+      n_pairs = n_pairs_vec,
+      from_edges = used_edges,
+      stringsAsFactors = FALSE
+    )
+  } else {
+    # scope == "block_pairs"
+    sz <- as.integer(tabulate(idx_b, nbins = B))
+    kept <- which(sz >= min_block_size)
+    Bk <- length(kept)
+    if (Bk == 0L) {
+      stop("No blocks meet min_block_size", call. = FALSE)
+    }
+
+    rows <- list()
+    meta_rows <- list()
+    for (a in seq_len(Bk)) {
+      ra <- kept[a]
+      idx_a <- which(idx_b == ra)
+      na <- length(idx_a)
+      for (b in seq.int(a, Bk)) {
+        rb <- kept[b]
+        idx_b_nodes <- which(idx_b == rb)
+        nb <- length(idx_b_nodes)
+
+        e_mask <- if (pair_source == "edges" && !is.null(ed) && nrow(ed) > 0L) {
+          ((idx_b[ed$from] == ra) & (idx_b[ed$to] == rb)) |
+            ((idx_b[ed$from] == rb) & (idx_b[ed$to] == ra))
+        } else {
+          FALSE
+        }
+
+        if (any(e_mask)) {
+          u <- ed$from[e_mask]
+          v <- ed$to[e_mask]
+          ep <- Z[u, , drop = FALSE] * Z[v, , drop = FALSE]
+          if (isTRUE(sign_align) && "weight" %in% names(ed)) {
+            esgn <- ifelse(ed$weight[e_mask] >= 0, 1, -1)
+            ep <- sweep(ep, 1L, esgn, "*")
+          }
+          pvec <- colMeans(ep)
+          np <- length(u)
+          fe <- TRUE
+        } else if (ra == rb) {
+          Za <- Z_work[idx_a, , drop = FALSE]
+          pvec <- (colSums(Za)^2 - colSums(Za^2)) / (na * (na - 1))
+          np <- as.integer(na * (na - 1L) / 2L)
+          fe <- FALSE
+        } else {
+          pvec <- colMeans(Z_work[idx_a, , drop = FALSE]) *
+            colMeans(Z_work[idx_b_nodes, , drop = FALSE])
+          np <- as.integer(na * nb)
+          fe <- FALSE
+        }
+
+        nm <- if (ra == rb) mod_names[ra] else paste0(mod_names[ra], " -- ", mod_names[rb])
+        rows[[length(rows) + 1L]] <- pvec
+        meta_rows[[length(meta_rows) + 1L]] <- data.frame(
+          id = nm,
+          block_a = part$block[ra],
+          block_b = part$block[rb],
+          module_a = mod_names[ra],
+          module_b = mod_names[rb],
+          is_within = (ra == rb),
+          n_pairs = np,
+          from_edges = fe,
+          stringsAsFactors = FALSE
+        )
+      }
+    }
+    prod_mat <- do.call(rbind, rows)
+    meta_df <- do.call(rbind, meta_rows)
+    rownames(prod_mat) <- meta_df$id
+    rownames(meta_df) <- NULL
+  }
+
+  structure(
+    list(
+      products = prod_mat,
+      meta = meta_df,
+      Z = Z,
+      scope = scope,
+      pair_source = pair_source,
+      transform = transform,
+      sign_align = isTRUE(sign_align),
+      blocks = part,
+      strata_used = !is.null(strata_vec)
+    ),
+    class = "gensbm_cilp_products"
+  )
+}
+
+#' @noRd
+#' @export
+print.gensbm_cilp_products <- function(x, ...) {
+  cat(sprintf(
+    "<gensbm_cilp_products (scope = %s, pair_source = %s, transform = %s%s): %d features x %d samples>\n",
+    x$scope, x$pair_source, x$transform,
+    if (x$strata_used) ", stratified" else "",
+    nrow(x$products), ncol(x$products)
+  ))
+  invisible(x)
+}
+
+#' Fit block-structured CILP regression for shifted co-expression
+#'
+#' Tests whether sample-level co-expression products vary systematically with a
+#' categorical perturbation, continuous environmental/clinical gradient, or
+#' genetic predictor using the *Correlation by Individual Level Product* (CILP;
+#' Lea et al. 2019, *eLife* 8:e40538) model with heteroscedasticity-robust
+#' (`HC3`) standard errors and SBM hierarchical FDR control.
+#'
+#' @inheritParams cilp_products
+#' @param formula Sample-level model formula (evaluated against `col_data`) or
+#'   `M x p` design matrix modeling individual-level products.
+#' @param contrast Contrast tested from `formula`: `NULL` (default: first
+#'   non-intercept column), column name, length-3 `c(var, num, den)`, index, or
+#'   numeric vector.
+#' @param adjust_marginal Logical; when `strata = NULL`, regresses `formula` out
+#'   of marginal gene expression before computing CILP products so marginal mean
+#'   shifts do not induce spurious co-expression shifts (default `TRUE`).
+#' @param robust Logical; use White `HC3` heteroscedasticity-robust standard
+#'   errors (default `TRUE`) vs. classical OLS standard errors (`FALSE`).
+#' @param padj_method Multiple-testing method passed to [stats::p.adjust()]
+#'   (default `"BH"`).
+#' @return An S3 object of class `"gensbm_cilp"` containing `results` (sorted by
+#'   `pvalue`), `scope`, `contrast`, `df_resid`, `robust`, `transform`, `strata`,
+#'   `products` (retained for block-level trajectory plots), `predictor_values`,
+#'   `estimate_matrix` and `padj_matrix` (when `scope = "block_pairs"`),
+#'   `network`, and `level`.
+#' @export
+#' @references
+#' Lea, A., Subramaniam, M., Ko, A., Lehtimäki, T., Raitoharju, E.,
+#' Kähönen, M., Seppälä, I., Mononen, N., Raitakari, O. T., Ala-Korpela, M.,
+#' Pajukanta, P., & Ayroles, J. F. (2019). Genetic and environmental
+#' perturbations lead to regulatory decoherence. *eLife*, 8:e40538.
+#' \doi{10.7554/eLife.40538}
+#' @examples
+#' data(tcga_brca_example)
+#' net <- fit_expression_network(
+#'   tcga_brca_example$expr,
+#'   col_data = tcga_brca_example$col_data,
+#'   design = ~ sample_type + age + tissue_site,
+#'   method = "pcor_shrink",
+#'   density = 0.03
+#' )
+#' cilp_blk <- fit_cilp(
+#'   tcga_brca_example$expr, net,
+#'   formula = ~ sample_type + age + tissue_site,
+#'   col_data = tcga_brca_example$col_data,
+#'   contrast = "sample_typetumor",
+#'   strata = "sample_type",
+#'   scope = "blocks"
+#' )
+#' cilp_blk
+fit_cilp <- function(expr,
+                     network = NULL,
+                     formula,
+                     col_data = NULL,
+                     contrast = NULL,
+                     blocks = NULL,
+                     scope = c("blocks", "block_pairs", "edges", "within_blocks"),
+                     pair_source = c("edges", "all"),
+                     level = 0L,
+                     strata = NULL,
+                     adjust_marginal = TRUE,
+                     transform = c("rank_int", "zscore", "nonparanormal"),
+                     sign_align = FALSE,
+                     robust = TRUE,
+                     min_block_size = 2L,
+                     padj_method = "BH",
+                     assay = NULL) {
+  scope <- match.arg(scope)
+  pair_source <- match.arg(pair_source)
+  transform <- match.arg(transform)
+
+  if (!is.null(network)) {
+    al <- .align_expr_network(expr, network, col_data = col_data, assay = assay)
+    mat <- al$expr
+    cd <- al$col_data
+  } else {
+    inp <- .extract_expr_input(expr, col_data = col_data, assay = assay)
+    mat <- inp$expr
+    cd <- inp$col_data
+  }
+  M <- ncol(mat)
+
+  lm_info <- .resolve_contrast_vector(formula, col_data = cd, n_samples = M, contrast = contrast)
+
+  # Residualize nuisance/marginal mean trends before scaling
+  nuis_for_std <- if (isTRUE(adjust_marginal)) lm_info$X else NULL
+  strata_name <- NULL
+  strata_vec <- NULL
+  if (!is.null(strata)) {
+    if (is.character(strata) && length(strata) == 1L && !is.null(cd) && strata %in% names(cd)) {
+      strata_name <- strata
+      strata_vec <- factor(cd[[strata]])
+    } else if (length(strata) == M) {
+      strata_name <- "custom_strata"
+      strata_vec <- factor(strata)
+    } else {
+      stop("strata must be a column name in col_data or a vector of length ncol(expr)",
+           call. = FALSE)
+    }
+  }
+
+  cp <- cilp_products(
+    expr = mat,
+    network = network,
+    blocks = blocks,
+    scope = scope,
+    pair_source = pair_source,
+    level = level,
+    col_data = cd,
+    nuisance = nuis_for_std,
+    strata = strata_vec,
+    transform = transform,
+    sign_align = sign_align,
+    min_block_size = min_block_size,
+    assay = assay
+  )
+
+  fit <- .ols_hc3_contrast(cp$products, lm_info, robust = robust)
+  padj <- stats::p.adjust(fit$pvalue, method = padj_method)
+  mean_prod <- rowMeans(cp$products)
+
+  res_df <- cbind(
+    cp$meta,
+    data.frame(
+      mean_product = mean_prod,
+      estimate = fit$effect,
+      se = fit$se,
+      stat = fit$stat,
+      pvalue = fit$pvalue,
+      padj = padj,
+      direction = ifelse(
+        padj <= 0.05 & fit$effect < 0, "decoherent",
+        ifelse(padj <= 0.05 & fit$effect > 0, "hypercoherent", "stable")
+      ),
+      stringsAsFactors = FALSE
+    )
+  )
+
+  # Two-stage hierarchical FDR across blocks for edge / within_blocks scopes
+  if (scope %in% c("edges", "within_blocks") && !is.null(cp$blocks)) {
+    cp_blk <- cilp_products(
+      expr = mat, network = network, blocks = blocks, scope = "blocks",
+      pair_source = pair_source, level = level, col_data = cd,
+      nuisance = nuis_for_std, strata = strata_vec, transform = transform,
+      sign_align = sign_align, min_block_size = min_block_size, assay = assay
+    )
+    fit_blk <- .ols_hc3_contrast(cp_blk$products, lm_info, robust = robust)
+    padj_blk <- stats::p.adjust(fit_blk$pvalue, method = padj_method)
+    sel_b <- cp_blk$meta$block[padj_blk <= 0.05]
+
+    hier_padj <- rep(1, nrow(res_df))
+    if (length(sel_b) > 0L) {
+      scale_bb <- nrow(cp_blk$meta) / length(sel_b)
+      for (b in sel_b) {
+        if (scope == "within_blocks") {
+          idx_p <- which(res_df$block == b)
+        } else {
+          idx_p <- which(res_df$from_block == b & res_df$to_block == b)
+        }
+        if (length(idx_p) > 0L) {
+          hier_padj[idx_p] <- pmin(1, stats::p.adjust(res_df$pvalue[idx_p], method = padj_method) * scale_bb)
+        }
+      }
+    }
+    res_df$hier_padj <- hier_padj
+  }
+
+  est_mat <- NULL
+  padj_mat <- NULL
+  if (scope == "block_pairs") {
+    mods <- unique(c(res_df$module_a, res_df$module_b))
+    est_mat <- matrix(0, nrow = length(mods), ncol = length(mods), dimnames = list(mods, mods))
+    padj_mat <- matrix(1, nrow = length(mods), ncol = length(mods), dimnames = list(mods, mods))
+    for (i in seq_len(nrow(res_df))) {
+      ma <- res_df$module_a[i]
+      mb <- res_df$module_b[i]
+      est_mat[ma, mb] <- est_mat[mb, ma] <- res_df$estimate[i]
+      padj_mat[ma, mb] <- padj_mat[mb, ma] <- res_df$padj[i]
+    }
+  }
+
+  # Predictor vector for trajectory plotting
+  pred_vals <- NULL
+  pred_label <- lm_info$name
+  pred_is_cat <- FALSE
+  c_nz <- which(abs(lm_info$c_vec) > 1e-12)
+  if (!is.null(cd) && inherits(formula, "formula")) {
+    # Try matching single factor or numeric column associated with contrast
+    for (cn in names(cd)) {
+      if (startsWith(lm_info$name, cn) || identical(lm_info$name, cn)) {
+        pred_vals <- cd[[cn]]
+        pred_label <- cn
+        pred_is_cat <- is.factor(pred_vals) || is.character(pred_vals)
+        break
+      }
+    }
+  }
+  if (is.null(pred_vals)) {
+    pred_vals <- as.numeric(lm_info$X %*% lm_info$c_vec)
+    if (length(c_nz) == 1L && all(pred_vals %in% c(0, 1))) {
+      pred_is_cat <- TRUE
+      pred_vals <- factor(pred_vals)
+    }
+  }
+
+  res_df <- res_df[order(res_df$pvalue, -abs(res_df$estimate)), , drop = FALSE]
+  rownames(res_df) <- NULL
+
+  structure(
+    list(
+      results = res_df,
+      scope = scope,
+      pair_source = pair_source,
+      contrast = lm_info$name,
+      df_resid = lm_info$df_resid,
+      robust = isTRUE(robust),
+      transform = transform,
+      strata = strata_name,
+      products = if (scope %in% c("blocks", "block_pairs")) cp$products else NULL,
+      predictor_values = pred_vals,
+      predictor_label = pred_label,
+      predictor_categorical = pred_is_cat,
+      estimate_matrix = est_mat,
+      padj_matrix = padj_mat,
+      padj_method = padj_method,
+      network = network,
+      level = as.integer(level)
+    ),
+    class = "gensbm_cilp"
+  )
+}
+
+#' @noRd
+#' @export
+print.gensbm_cilp <- function(x, n = 12L, ...) {
+  r <- x$results
+  cat(sprintf(
+    "<gensbm_cilp (scope = %s, contrast = %s, SE = %s%s): %d tested features>\n",
+    x$scope, x$contrast,
+    if (x$robust) "HC3" else "OLS",
+    if (!is.null(x$strata)) paste0(", strata=", x$strata) else "",
+    nrow(r)
+  ))
+  cat(sprintf(
+    "  Shifts (padj <= 0.05): %d decoherent (-), %d hypercoherent (+), %d stable\n",
+    sum(r$direction == "decoherent"),
+    sum(r$direction == "hypercoherent"),
+    sum(r$direction == "stable")
+  ))
+  show <- utils::head(r, max(1L, as.integer(n)))
+  cols <- intersect(
+    c("id", "size", "n_pairs", "mean_product", "estimate", "se", "stat", "padj", "hier_padj", "direction"),
+    names(show)
+  )
+  out <- show[, cols, drop = FALSE]
+  for (cn in intersect(c("mean_product", "estimate", "se", "stat"), names(out))) {
+    out[[cn]] <- round(out[[cn]], 3)
+  }
+  for (cn in intersect(c("padj", "hier_padj"), names(out))) {
+    out[[cn]] <- signif(out[[cn]], 3)
+  }
+  print(out, row.names = FALSE)
+  invisible(x)
+}
+
+#' Attribute regulatory decoherence across SBM modules and edge structure
+#'
+#' Integrates block-level and edge-level CILP tests (Lea et al. 2019, *eLife*
+#' 8:e40538) with [block_assortativity()] to classify each SBM module as
+#' `"decoherent"` (systematic weakening of coordination), `"hypercoherent"`
+#' (gain of coordination), `"mixed"`, or `"stable"`.
+#'
+#' @param x Either expression data (`matrix`/`SummarizedExperiment`/`DGEList`) or
+#'   a pre-fitted `"gensbm_cilp"` object (with `scope = "blocks"` or `"edges"`).
+#' @param network `"gensbm_network"` or `"gensbm_layered_network"` (optional when
+#'   `x` already carries `network`).
+#' @param formula Sample-level formula passed to [fit_cilp()] when computing
+#'   block and edge CILP from raw expression.
+#' @param col_data Sample metadata `data.frame`.
+#' @param contrast Contrast passed to [fit_cilp()].
+#' @param padj_threshold BH FDR cutoff (default `0.05`).
+#' @param ... Additional arguments forwarded to [fit_cilp()].
+#' @return An S3 object of class `"gensbm_decoherence"` containing `modules`
+#'   (per-block decoherence + assortativity summary), `cilp_blocks`, `cilp_edges`,
+#'   and `global`.
+#' @export
+#' @examples
+#' data(tcga_brca_example)
+#' net <- fit_expression_network(
+#'   tcga_brca_example$expr,
+#'   col_data = tcga_brca_example$col_data,
+#'   design = ~ sample_type + age + tissue_site,
+#'   method = "pcor_shrink",
+#'   density = 0.03
+#' )
+#' dec <- block_decoherence(
+#'   tcga_brca_example$expr, net,
+#'   formula = ~ sample_type + age + tissue_site,
+#'   col_data = tcga_brca_example$col_data,
+#'   contrast = "sample_typetumor",
+#'   strata = "sample_type"
+#' )
+#' dec
+block_decoherence <- function(x,
+                              network = NULL,
+                              formula = NULL,
+                              col_data = NULL,
+                              contrast = NULL,
+                              padj_threshold = 0.05,
+                              ...) {
+  cilp_blk <- NULL
+  cilp_ed <- NULL
+
+  if (inherits(x, "gensbm_cilp")) {
+    if (is.null(network)) network <- x$network
+    if (x$scope == "blocks") {
+      cilp_blk <- x
+    } else if (x$scope == "edges") {
+      cilp_ed <- x
+    } else {
+      stop("When passing a gensbm_cilp object, scope must be 'blocks' or 'edges'",
+           call. = FALSE)
+    }
+  } else {
+    if (is.null(network) || is.null(formula)) {
+      stop("network and formula must be provided when x is an expression object",
+           call. = FALSE)
+    }
+    cilp_blk <- fit_cilp(
+      expr = x, network = network, formula = formula, col_data = col_data,
+      contrast = contrast, scope = "blocks", ...
+    )
+    if (length(.network_edges_summary(network)$from) > 0L) {
+      cilp_ed <- fit_cilp(
+        expr = x, network = network, formula = formula, col_data = col_data,
+        contrast = contrast, scope = "edges", ...
+      )
+    }
+  }
+
+  if (is.null(network)) {
+    stop("network must be available to attribute decoherence by block", call. = FALSE)
+  }
+
+  lvl <- if (!is.null(cilp_blk)) cilp_blk$level else cilp_ed$level
+  ba <- block_assortativity(network, level = lvl)
+  ba_m <- ba$modules
+
+  if (!is.null(cilp_blk)) {
+    rb <- cilp_blk$results
+    mods <- rb$block
+  } else {
+    re <- cilp_ed$results
+    mods <- sort(unique(c(re$from_block[re$from_block == re$to_block])))
+    if (length(mods) == 0L) mods <- ba_m$block
+  }
+
+  rows <- vector("list", length(mods))
+  for (k in seq_along(mods)) {
+    b <- mods[k]
+    m_nm <- paste0("M", b)
+
+    if (!is.null(cilp_blk)) {
+      ib <- match(b, cilp_blk$results$block)
+      b_est <- cilp_blk$results$estimate[ib]
+      b_se <- cilp_blk$results$se[ib]
+      b_p <- cilp_blk$results$pvalue[ib]
+      b_padj <- cilp_blk$results$padj[ib]
+      sz <- cilp_blk$results$size[ib]
+    } else {
+      b_est <- b_se <- b_p <- b_padj <- NA_real_
+      sz <- ba_m$size[match(b, ba_m$block)]
+    }
+
+    if (!is.null(cilp_ed)) {
+      re <- cilp_ed$results
+      sub <- re[re$from_block == b & re$to_block == b, , drop = FALSE]
+      n_ed <- nrow(sub)
+      if (n_ed > 0L) {
+        m_sh <- mean(sub$estimate)
+        f_wk <- mean(sub$estimate < 0)
+        f_st <- mean(sub$estimate > 0)
+        n_sw <- sum(sub$padj <= padj_threshold & sub$estimate < 0)
+        n_ss <- sum(sub$padj <= padj_threshold & sub$estimate > 0)
+      } else {
+        m_sh <- f_wk <- f_st <- NA_real_
+        n_sw <- n_ss <- 0L
+      }
+    } else {
+      n_ed <- 0L
+      m_sh <- f_wk <- f_st <- NA_real_
+      n_sw <- n_ss <- 0L
+    }
+
+    status <- "stable"
+    if (!is.na(b_padj) && b_padj <= padj_threshold) {
+      status <- if (b_est < 0) "decoherent" else "hypercoherent"
+    } else if (n_sw > 0L && n_ss > 0L) {
+      status <- "mixed"
+    } else if (n_sw > n_ss && n_sw > 0L) {
+      status <- "decoherent"
+    } else if (n_ss > n_sw && n_ss > 0L) {
+      status <- "hypercoherent"
+    }
+
+    iba <- match(b, ba_m$block)
+    asrt <- if (!is.na(iba)) ba_m$assortativity[iba] else NA_real_
+
+    rows[[k]] <- data.frame(
+      block = as.integer(b),
+      module = m_nm,
+      size = as.integer(sz),
+      assortativity = asrt,
+      block_estimate = b_est,
+      block_se = b_se,
+      block_pvalue = b_p,
+      block_padj = b_padj,
+      n_internal_edges = as.integer(n_ed),
+      mean_edge_shift = m_sh,
+      frac_weakened = f_wk,
+      frac_strengthened = f_st,
+      n_sig_weakened = as.integer(n_sw),
+      n_sig_strengthened = as.integer(n_ss),
+      decoherence_status = status,
+      stringsAsFactors = FALSE
+    )
+  }
+
+  mod_df <- do.call(rbind, rows)
+  mod_df <- mod_df[order(mod_df$block_padj, mod_df$block_estimate), , drop = FALSE]
+  rownames(mod_df) <- NULL
+
+  glob <- list(
+    n_blocks = nrow(mod_df),
+    n_decoherent = sum(mod_df$decoherence_status == "decoherent"),
+    n_hypercoherent = sum(mod_df$decoherence_status == "hypercoherent"),
+    n_mixed = sum(mod_df$decoherence_status == "mixed"),
+    n_stable = sum(mod_df$decoherence_status == "stable"),
+    mean_block_shift = mean(mod_df$block_estimate, na.rm = TRUE),
+    contrast = if (!is.null(cilp_blk)) cilp_blk$contrast else cilp_ed$contrast
+  )
+
+  structure(
+    list(
+      modules = mod_df,
+      cilp_blocks = cilp_blk,
+      cilp_edges = cilp_ed,
+      global = glob,
+      network = network,
+      level = as.integer(lvl)
+    ),
+    class = "gensbm_decoherence"
+  )
+}
+
+#' @noRd
+#' @export
+print.gensbm_decoherence <- function(x, ...) {
+  g <- x$global
+  cat(sprintf(
+    "<gensbm_decoherence: %d blocks (contrast = %s, mean shift = %+.3f)>\n",
+    g$n_blocks, g$contrast, g$mean_block_shift
+  ))
+  cat(sprintf(
+    "  Status: %d decoherent, %d hypercoherent, %d mixed, %d stable\n",
+    g$n_decoherent, g$n_hypercoherent, g$n_mixed, g$n_stable
+  ))
+  m <- x$modules
+  out <- data.frame(
+    module = m$module,
+    size = m$size,
+    assort = round(m$assortativity, 2),
+    blk_est = round(m$block_estimate, 3),
+    blk_padj = signif(m$block_padj, 3),
+    wk_ed = m$n_sig_weakened,
+    st_ed = m$n_sig_strengthened,
+    status = m$decoherence_status,
+    stringsAsFactors = FALSE
+  )
+  print(out, row.names = FALSE)
+  invisible(x)
+}
+
+#' Visualize block-structured CILP shifted co-expression and regulatory decoherence
+#'
+#' Visualizes results from [fit_cilp()] or [block_decoherence()] across five views:
+#' - `"blocks"`: per-block CILP coherence shift profile with 95% `HC3` confidence
+#'   intervals and BH FDR significance stars.
+#' - `"matrix"`: \eqn{B \times B} diverging heatmap of intra- and inter-module
+#'   CILP shifts (`scope = "block_pairs"`).
+#' - `"edges"`: baseline co-expression (`mean_product`) vs. condition/predictor
+#'   shift (`estimate`) scatter for edge-level CILP (`scope = "edges"` or
+#'   `"within_blocks"`).
+#' - `"trajectory"`: individual-level module coherence scores plotted against
+#'   the categorical or continuous sample predictor (showing single-sample
+#'   variance and trajectory slopes explicitly).
+#' - `"hierarchy"`: radial edge-bundled SBM hierarchy colored by edge CILP
+#'   decoherence vs. hyper-coherence status.
+#'
+#' @param x A `"gensbm_cilp"` or `"gensbm_decoherence"` object.
+#' @param type Plot type: `"blocks"`, `"matrix"`, `"edges"`, `"trajectory"`, or
+#'   `"hierarchy"` (auto-selected from `x` when `NULL`).
+#' @param block Optional module/block filter (for `"trajectory"` or `"edges"`).
+#' @param top_n Number of top shifted edges to label in `type = "edges"`
+#'   (default `12L`).
+#' @param padj_threshold BH FDR cutoff (default `0.05`).
+#' @param title Optional plot title.
+#' @param ... Additional arguments forwarded to [plot_expression_hierarchy()]
+#'   when `type = "hierarchy"`.
+#' @return A `ggplot2` object, or the hierarchy layout invisibly for
+#'   `type = "hierarchy"`.
+#' @export
+#' @examples
+#' data(tcga_brca_example)
+#' net <- fit_expression_network(
+#'   tcga_brca_example$expr,
+#'   col_data = tcga_brca_example$col_data,
+#'   design = ~ sample_type + age + tissue_site,
+#'   method = "pcor_shrink",
+#'   density = 0.03
+#' )
+#' cilp_blk <- fit_cilp(
+#'   tcga_brca_example$expr, net,
+#'   formula = ~ sample_type + age + tissue_site,
+#'   col_data = tcga_brca_example$col_data,
+#'   contrast = "sample_typetumor",
+#'   strata = "sample_type",
+#'   scope = "blocks"
+#' )
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   plot_cilp(cilp_blk, type = "blocks")
+#' }
+plot_cilp <- function(x,
+                      type = NULL,
+                      block = NULL,
+                      top_n = 12L,
+                      padj_threshold = 0.05,
+                      title = NULL,
+                      ...) {
+  if (!inherits(x, "gensbm_cilp") && !inherits(x, "gensbm_decoherence")) {
+    stop("x must be a gensbm_cilp or gensbm_decoherence object", call. = FALSE)
+  }
+
+  dec_obj <- NULL
+  cilp_obj <- NULL
+  if (inherits(x, "gensbm_decoherence")) {
+    dec_obj <- x
+    cilp_obj <- if (!is.null(x$cilp_blocks)) x$cilp_blocks else x$cilp_edges
+  } else {
+    cilp_obj <- x
+  }
+
+  if (is.null(type)) {
+    if (!is.null(dec_obj)) {
+      type <- "blocks"
+    } else {
+      type <- switch(
+        cilp_obj$scope,
+        blocks = "blocks",
+        block_pairs = "matrix",
+        edges = "edges",
+        within_blocks = "edges"
+      )
+    }
+  }
+  type <- match.arg(type, c("blocks", "matrix", "edges", "trajectory", "hierarchy"))
+
+  if (type == "hierarchy") {
+    ed_obj <- if (!is.null(dec_obj) && !is.null(dec_obj$cilp_edges)) dec_obj$cilp_edges else cilp_obj
+    if (is.null(ed_obj) || ed_obj$scope != "edges") {
+      stop("type = 'hierarchy' requires edge-level CILP results (scope = 'edges')",
+           call. = FALSE)
+    }
+    net <- ed_obj$network
+    if (is.null(net)) stop("network object unavailable on CILP object", call. = FALSE)
+    r <- ed_obj$results
+    el <- rgraphtool::graph_edges(net$graph)
+    key_el <- paste(pmin(el[, 1L], el[, 2L]), pmax(el[, 1L], el[, 2L]), sep = ":")
+    key_r <- paste(pmin(r$from, r$to), pmax(r$from, r$to), sep = ":")
+    dir_map <- stats::setNames(r$direction, key_r)
+    st_vec <- unname(dir_map[key_el])
+    st_vec[is.na(st_vec)] <- "stable"
+    col_map <- c(decoherent = "#DC2626", hypercoherent = "#2E7D6F", stable = "#CBD5E1")
+    e_col <- unname(col_map[st_vec])
+    ttl <- if (is.null(title)) sprintf("CILP Regulatory Decoherence Hierarchy (%s)", ed_obj$contrast) else title
+    lay <- plot_expression_hierarchy(net, edge_col = e_col, main = ttl, ...)
+    graphics::legend(
+      "bottomleft", legend = c("decoherent (-)", "hypercoherent (+)", "stable"),
+      col = unname(col_map), lwd = 2.2, bty = "n", cex = 0.78
+    )
+    return(invisible(lay))
+  }
+
+  .require_ggplot2("plot_cilp")
+
+  dir_pal <- c(
+    decoherent = "#DC2626",
+    hypercoherent = "#2E7D6F",
+    mixed = "#D97706",
+    stable = "#64748B"
+  )
+
+  if (type == "blocks") {
+    if (!is.null(dec_obj) && !is.null(dec_obj$modules)) {
+      df <- dec_obj$modules
+      df$estimate <- df$block_estimate
+      df$se <- df$block_se
+      df$padj <- df$block_padj
+      df$status <- df$decoherence_status
+      contrast_txt <- dec_obj$global$contrast
+    } else {
+      if (cilp_obj$scope == "block_pairs") {
+        df <- cilp_obj$results[cilp_obj$results$is_within, , drop = FALSE]
+        df$module <- df$module_a
+        df$size <- NA_integer_
+      } else if (cilp_obj$scope == "blocks") {
+        df <- cilp_obj$results
+      } else {
+        stop("type = 'blocks' requires scope = 'blocks'/'block_pairs' or a gensbm_decoherence object",
+             call. = FALSE)
+      }
+      df$status <- df$direction
+      contrast_txt <- cilp_obj$contrast
+    }
+
+    df <- df[order(df$estimate, decreasing = FALSE), , drop = FALSE]
+    lbl <- if ("size" %in% names(df) && all(!is.na(df$size))) {
+      sprintf("%s (n=%d)", df$module, df$size)
+    } else {
+      df$module
+    }
+    df$mod_label <- factor(lbl, levels = lbl)
+    df$ci_lo <- df$estimate - 1.96 * df$se
+    df$ci_hi <- df$estimate + 1.96 * df$se
+    stars <- .sig_stars(df$padj)
+    span <- diff(range(c(0, df$ci_lo, df$ci_hi), na.rm = TRUE))
+    dx <- if (is.finite(span) && span > 0) 0.03 * span else 0.02
+    df$lbl_x <- ifelse(df$estimate >= 0, df$ci_hi + dx, df$ci_lo - dx)
+    df$lbl_hj <- ifelse(df$estimate >= 0, 0, 1)
+    df$val_lbl <- sprintf("%+.3f%s", df$estimate, stars)
+    df$status <- factor(df$status, levels = names(dir_pal))
+
+    ttl <- if (is.null(title)) "Block-Level CILP Co-Expression Shift Profile" else title
+    sub_txt <- sprintf(
+      "Contrast: %s | Negative = decoherent, Positive = hyper-coherent (95%% HC3 CI)",
+      contrast_txt
+    )
+
+    mod_label <- estimate <- ci_lo <- ci_hi <- status <- lbl_x <- val_lbl <- NULL
+    return(
+      ggplot2::ggplot(df, ggplot2::aes(y = mod_label, colour = status)) +
+        ggplot2::geom_vline(xintercept = 0, linetype = "dashed", colour = "#475569") +
+        ggplot2::geom_errorbar(
+          ggplot2::aes(xmin = ci_lo, xmax = ci_hi),
+          width = 0.22, linewidth = 0.85, orientation = "y"
+        ) +
+        ggplot2::geom_point(
+          ggplot2::aes(x = estimate, fill = status),
+          size = 3.6, shape = 21, colour = "#0F172A", stroke = 0.6
+        ) +
+        ggplot2::geom_text(
+          ggplot2::aes(x = lbl_x, label = val_lbl),
+          hjust = df$lbl_hj, size = 3.0, colour = "#0F172A", show.legend = FALSE
+        ) +
+        ggplot2::scale_colour_manual(values = dir_pal, drop = TRUE, name = "CILP status") +
+        ggplot2::scale_fill_manual(values = dir_pal, drop = TRUE, name = "CILP status") +
+        ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.22, 0.24))) +
+        ggplot2::labs(
+          title = ttl,
+          subtitle = sub_txt,
+          x = "CILP slope estimate (individual-level product shift)",
+          y = NULL
+        ) +
+        ggplot2::theme_minimal(base_size = 11) +
+        ggplot2::theme(
+          panel.grid.major.y = ggplot2::element_blank(),
+          plot.title.position = "plot",
+          plot.subtitle = ggplot2::element_text(size = 9.5, colour = "#475569")
+        )
+    )
+  }
+
+  if (type == "matrix") {
+    if (is.null(cilp_obj) || cilp_obj$scope != "block_pairs" || is.null(cilp_obj$estimate_matrix)) {
+      stop("type = 'matrix' requires a gensbm_cilp object fitted with scope = 'block_pairs'",
+           call. = FALSE)
+    }
+    est_m <- cilp_obj$estimate_matrix
+    padj_m <- cilp_obj$padj_matrix
+    mods <- rownames(est_m)
+    nr <- nrow(est_m)
+    nc <- ncol(est_m)
+    tile_df <- data.frame(
+      mod_a = factor(rep(mods, times = nc), levels = rev(mods)),
+      mod_b = factor(rep(mods, each = nr), levels = mods),
+      estimate = as.numeric(est_m),
+      padj = as.numeric(padj_m),
+      is_diag = as.vector(row(est_m) == col(est_m)),
+      stringsAsFactors = FALSE
+    )
+    stars <- .sig_stars(tile_df$padj)
+    tile_df$label <- sprintf("%+.2f%s", tile_df$estimate, stars)
+    cap <- max(c(0.05, abs(tile_df$estimate)), na.rm = TRUE)
+    ttl <- if (is.null(title)) "Block-Pair CILP Shifted Co-Expression Matrix" else title
+    sub_txt <- sprintf(
+      "Contrast: %s | Red = hyper-coherent (+), Blue = decoherent (-)",
+      cilp_obj$contrast
+    )
+
+    mod_a <- mod_b <- estimate <- label <- NULL
+    p <- ggplot2::ggplot(tile_df, ggplot2::aes(x = mod_b, y = mod_a, fill = estimate)) +
+      ggplot2::geom_tile(colour = "#FFFFFF", linewidth = 0.5)
+    diag_df <- tile_df[tile_df$is_diag, , drop = FALSE]
+    if (nrow(diag_df) > 0L) {
+      p <- p + ggplot2::geom_tile(data = diag_df, fill = NA, colour = "#0F172A", linewidth = 0.85)
+    }
+    p <- p +
+      ggplot2::scale_fill_gradient2(
+        low = "#2563EB", mid = "#F8FAFC", high = "#DC2626",
+        midpoint = 0, limits = c(-cap, cap), name = "CILP\nslope"
+      )
+    if (nr <= 18L) {
+      p <- p + ggplot2::geom_text(ggplot2::aes(label = label), size = 2.9, colour = "#0F172A")
+    }
+    return(
+      p + ggplot2::coord_equal() +
+        ggplot2::labs(title = ttl, subtitle = sub_txt, x = "Module", y = "Module") +
+        ggplot2::theme_minimal(base_size = 11) +
+        ggplot2::theme(
+          panel.grid = ggplot2::element_blank(),
+          axis.text.x = ggplot2::element_text(angle = 35, hjust = 1),
+          plot.title.position = "plot",
+          plot.subtitle = ggplot2::element_text(size = 9.5, colour = "#475569")
+        )
+    )
+  }
+
+  if (type == "edges") {
+    ed_obj <- if (!is.null(dec_obj) && !is.null(dec_obj$cilp_edges)) dec_obj$cilp_edges else cilp_obj
+    if (is.null(ed_obj) || !(ed_obj$scope %in% c("edges", "within_blocks"))) {
+      stop("type = 'edges' requires scope = 'edges' or 'within_blocks'", call. = FALSE)
+    }
+    df <- ed_obj$results
+    if (!is.null(block)) {
+      b_chr <- paste0("M", block)
+      if ("module" %in% names(df)) {
+        df <- df[df$block %in% block | df$module %in% c(as.character(block), b_chr), , drop = FALSE]
+      } else {
+        df <- df[df$from_block %in% block | df$to_block %in% block, , drop = FALSE]
+      }
+    }
+    ord <- order(df$padj, -abs(df$estimate))
+    df$label <- ""
+    if (top_n > 0L && nrow(df) > 0L) {
+      pick <- utils::head(ord[df$direction[ord] != "stable"], min(top_n, nrow(df)))
+      if (length(pick) == 0L) pick <- utils::head(ord, min(top_n, nrow(df)))
+      df$label[pick] <- df$id[pick]
+    }
+    df$direction <- factor(df$direction, levels = names(dir_pal))
+    ttl <- if (is.null(title)) "Edge-Level CILP Shifts vs. Baseline Co-Expression" else title
+    sub_txt <- sprintf(
+      "Contrast: %s | Decoherent edges: %d | Hyper-coherent edges: %d",
+      ed_obj$contrast, sum(df$direction == "decoherent"), sum(df$direction == "hypercoherent")
+    )
+
+    mean_product <- estimate <- direction <- label <- NULL
+    p <- ggplot2::ggplot(df, ggplot2::aes(x = mean_product, y = estimate, colour = direction)) +
+      ggplot2::geom_hline(yintercept = 0, linetype = "dashed", colour = "#475569") +
+      ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "#64748B") +
+      ggplot2::geom_point(size = 2.0, alpha = 0.8) +
+      ggplot2::scale_colour_manual(values = dir_pal, drop = TRUE, name = "Edge shift") +
+      ggplot2::labs(
+        title = ttl,
+        subtitle = sub_txt,
+        x = "Mean individual-level product (baseline co-expression)",
+        y = "CILP slope estimate"
+      ) +
+      ggplot2::theme_minimal(base_size = 11) +
+      ggplot2::theme(
+        plot.title.position = "plot",
+        plot.subtitle = ggplot2::element_text(size = 9.5, colour = "#475569")
+      )
+    if (any(nzchar(df$label))) {
+      p <- p + ggplot2::geom_text(
+        data = df[nzchar(df$label), , drop = FALSE],
+        mapping = ggplot2::aes(label = label),
+        size = 2.7, vjust = -0.8, check_overlap = TRUE, show.legend = FALSE,
+        colour = "#0F172A"
+      )
+    }
+    return(p)
+  }
+
+  # type == "trajectory"
+  if (is.null(cilp_obj) || is.null(cilp_obj$products)) {
+    stop("type = 'trajectory' requires a gensbm_cilp object fitted with scope = 'blocks' or 'block_pairs'",
+         call. = FALSE)
+  }
+  pmat <- cilp_obj$products
+  res <- cilp_obj$results
+  keep_ids <- if (cilp_obj$scope == "block_pairs") {
+    res$id[res$is_within]
+  } else {
+    res$id
+  }
+  if (!is.null(block)) {
+    b_nm <- c(as.character(block), paste0("M", block))
+    keep_ids <- intersect(keep_ids, b_nm)
+    if (length(keep_ids) == 0L) {
+      stop("Requested block filter matched 0 modules", call. = FALSE)
+    }
+  } else if (length(keep_ids) > 6L) {
+    keep_ids <- utils::head(keep_ids, 6L)
+  }
+
+  pred <- cilp_obj$predictor_values
+  is_cat <- isTRUE(cilp_obj$predictor_categorical) || is.factor(pred) || is.character(pred)
+  M <- ncol(pmat)
+
+  df_list <- lapply(keep_ids, function(id_k) {
+    ir <- match(id_k, res$id)
+    stars <- .sig_stars(res$padj[ir])
+    data.frame(
+      module = id_k,
+      facet_lbl = sprintf("%s (%+.2f%s)", id_k, res$estimate[ir], stars),
+      predictor = pred,
+      coherence = as.numeric(pmat[id_k, ]),
+      stringsAsFactors = FALSE
+    )
+  })
+  traj_df <- do.call(rbind, df_list)
+  traj_df$facet_lbl <- factor(traj_df$facet_lbl, levels = unique(traj_df$facet_lbl))
+  ttl <- if (is.null(title)) "Individual-Level Module Coherence (CILP)" else title
+
+  predictor <- coherence <- NULL
+  if (is_cat) {
+    traj_df$predictor <- if (is.factor(pred)) {
+      factor(traj_df$predictor, levels = levels(pred))
+    } else {
+      factor(traj_df$predictor)
+    }
+    p <- ggplot2::ggplot(traj_df, ggplot2::aes(x = predictor, y = coherence, fill = predictor)) +
+      ggplot2::geom_hline(yintercept = 0, linetype = "dotted", colour = "#64748B") +
+      ggplot2::geom_boxplot(alpha = 0.45, outlier.shape = NA, width = 0.55) +
+      ggplot2::geom_jitter(width = 0.16, size = 1.2, alpha = 0.55, colour = "#0F172A") +
+      ggplot2::scale_fill_manual(
+        values = rep(c("#2E7D6F", "#DC2626", "#2563EB", "#D97706"),
+                     length.out = nlevels(traj_df$predictor)),
+        guide = "none"
+      )
+  } else {
+    p <- ggplot2::ggplot(traj_df, ggplot2::aes(x = predictor, y = coherence)) +
+      ggplot2::geom_hline(yintercept = 0, linetype = "dotted", colour = "#64748B") +
+      ggplot2::geom_point(size = 1.4, alpha = 0.5, colour = "#334155") +
+      ggplot2::geom_smooth(method = "lm", formula = y ~ x, colour = "#DC2626",
+                           fill = "#FCA5A5", linewidth = 0.9)
+  }
+
+  p +
+    ggplot2::facet_wrap(~ facet_lbl, scales = "free_y") +
+    ggplot2::labs(
+      title = ttl,
+      subtitle = sprintf("Predictor: %s | y = mean sample-level product within module",
+                         cilp_obj$predictor_label),
+      x = cilp_obj$predictor_label,
+      y = "Individual-level module product"
+    ) +
+    ggplot2::theme_minimal(base_size = 10.5) +
+    ggplot2::theme(
+      plot.title.position = "plot",
+      plot.subtitle = ggplot2::element_text(size = 9.5, colour = "#475569")
+    )
+}
+
+#' @rdname plot_cilp
+#' @method plot gensbm_cilp
+#' @export
+plot.gensbm_cilp <- function(x, ...) {
+  plot_cilp(x, ...)
+}
+
+#' @rdname plot_cilp
+#' @method plot gensbm_decoherence
+#' @export
+plot.gensbm_decoherence <- function(x, ...) {
+  plot_cilp(x, ...)
+}

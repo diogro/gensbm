@@ -12,6 +12,9 @@ plot_rewiring(
   top_n = 15L,
   padj_threshold = 0.05,
   title = NULL,
+  edge_status = NULL,
+  separate = FALSE,
+  ncol = NULL,
   ...
 )
 
@@ -35,20 +38,37 @@ plot_rewiring(
 
 \item{title}{Optional plot title.}
 
+\item{edge_status}{Optional character vector specifying which edge rewiring
+statuses to display when \code{type} is \code{"hierarchy"} or \code{"edges"} (any subset of
+\code{c("conserved", "gained", "lost", "rewired", "sign_flipped")}). \code{NULL}
+(default) displays all present statuses.}
+
+\item{separate}{Logical; if \code{TRUE} and \code{type} is \code{"hierarchy"} or \code{"edges"},
+plot each edge rewiring status separately in its own panel (on a shared
+radial hierarchy layout for \code{"hierarchy"}, or faceted panels for \code{"edges"}).
+If \code{FALSE} (default), selected statuses are overlaid in a single plot.}
+
+\item{ncol}{Optional positive integer number of columns when
+\code{separate = TRUE}.}
+
 \item{...}{Additional arguments forwarded to \code{\link[=plot_expression_hierarchy]{plot_expression_hierarchy()}}
 when \code{type = "hierarchy"}.}
 
 \item{x}{A \code{"gensbm_layered_network"} object.}
 }
 \value{
-A \code{ggplot2} object for \code{"modules"}, \code{"hubs"}, and \code{"edges"}, or the
-radial hierarchy layout invisibly for \code{"hierarchy"}.
+A \code{ggplot2} object for \code{"modules"}, \code{"hubs"}, and \code{"edges"}, the
+radial hierarchy layout invisibly for \code{type = "hierarchy"} with
+\code{separate = FALSE}, or a named list of hierarchy layouts invisibly for
+\code{type = "hierarchy"} with \code{separate = TRUE}.
 }
 \description{
 Produces per-module rewiring summaries (\code{"modules"}), differential hub
 scatter plots (\code{"hubs"}), Fisher-\eqn{z} differential edge plots
 (\code{"edges"}), or radial edge-bundled hierarchies colored by rewiring status
-(\code{"hierarchy"}).
+(\code{"hierarchy"}). For \code{type = "hierarchy"} and \code{type = "edges"}, \code{edge_status}
+restricts the displayed edge classes and \code{separate = TRUE} splits each status
+into its own panel instead of overlaying them in a single plot.
 }
 \examples{
 set.seed(42)
@@ -66,5 +86,14 @@ rownames(e1) <- rownames(e2) <- paste0("G", seq_len(N))
 lnet <- fit_layered_expression_network(list(ctrl = e1, treat = e2), density = 0.25)
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot_rewiring(lnet, type = "edges")
+}
+\dontrun{
+# Show each edge status in its own network panel
+plot_rewiring(lnet, type = "hierarchy", label_top = 8L, separate = TRUE)
+
+# Overlay only gained, lost, and sign-flipped edges in one hierarchy
+plot_rewiring(lnet, type = "hierarchy",
+              edge_status = c("gained", "lost", "sign_flipped"),
+              label_top = 8L)
 }
 }

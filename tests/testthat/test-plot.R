@@ -183,12 +183,44 @@ test_that("ggplot2 diagnostic and rewiring plots build without errors", {
   p_mod <- plot(lnet, type = "rewiring")
   p_hub <- plot_rewiring(lnet, type = "hubs")
   p_edg <- plot_rewiring(lnet, type = "edges")
+  p_edg_sep <- plot_rewiring(lnet, type = "edges",
+                             edge_status = c("gained", "lost"),
+                             separate = TRUE, ncol = 2L)
   expect_no_error(ggplot2::ggplot_build(p_mod))
   expect_no_error(ggplot2::ggplot_build(p_hub))
   expect_no_error(ggplot2::ggplot_build(p_edg))
+  expect_no_error(ggplot2::ggplot_build(p_edg_sep))
+
+  expect_error(
+    plot_rewiring(lnet, type = "hierarchy", edge_status = "bogus"),
+    "Unknown edge_status"
+  )
 
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)
   lay_rw <- plot_rewiring(lnet, type = "hierarchy", label_top = 4L)
   expect_equal(nrow(lay_rw$vertices), 16L)
+
+  lay_sub <- plot_rewiring(lnet, type = "hierarchy",
+                           edge_status = c("gained", "lost"),
+                           separate = FALSE, label_top = 4L)
+  expect_equal(lay_sub$vertices, lay_rw$vertices)
+
+  lays_sep <- plot_rewiring(lnet, type = "hierarchy",
+                            edge_status = c("gained", "sign_flipped"),
+                            separate = TRUE, ncol = 2L, label_top = 4L)
+  expect_type(lays_sep, "list")
+  expect_named(lays_sep, c("gained", "sign_flipped"))
+  expect_equal(lays_sep$gained$vertices, lay_rw$vertices)
+  expect_equal(lays_sep$sign_flipped$vertices, lay_rw$vertices)
+
+  lays_all_sep <- plot_rewiring(lnet, type = "hierarchy", separate = TRUE, label_top = 4L)
+  expect_type(lays_all_sep, "list")
+  expect_true(length(lays_all_sep) >= 1L)
+
+  out_png <- tempfile(fileext = ".png")
+  on.exit(unlink(out_png), add = TRUE)
+  plot_rewiring(lnet, type = "hierarchy", separate = TRUE,
+                label_top = 4L, output = out_png, width = 8, height = 4)
+  expect_true(file.exists(out_png) && file.info(out_png)$size > 0)
 })
