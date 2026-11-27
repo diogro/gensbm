@@ -8,6 +8,10 @@ per-gene assignment certainty.
 
 ## 1. Testing modularity vs. the homogeneous null (`B = 1`)
 
+Using the 120 `control` samples from `example_expression`
+(`df_resid = 117`), we compare hierarchical SBMs, flat SBMs,
+planted-partition models, and the single-block homogeneous null:
+
 \
 [`library`](https://rdrr.io/r/base/library.html)`(`[`gensbm`](https://github.com/diogro/gensbm)`)`\
 [`data`](https://rdrr.io/r/utils/data.html)`(``example_expression``)`\
@@ -18,18 +22,18 @@ per-gene assignment certainty.
 \
 `net_ctrl`` ``<-`` `[`fit_expression_network`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)`(`\
 `  ``expr_ctrl``, col_data ``=`` ``cd_ctrl``, design ``=`` ``~`` ``batch``,`\
-`  method ``=`` ``"pcor_shrink"``, density ``=`` ``0.15`\
+`  method ``=`` ``"pcor_shrink"``, density ``=`` ``0.025`\
 `)`\
 \
 `cmp`` ``<-`` `[`compare_expression_models`](https://diogro.github.io/gensbm/reference/compare_expression_models.md)`(``net_ctrl``)`\
 `cmp`\
 `#> <gensbm_model_comparison (DC, MAP, weighted (real-normal))>`\
 `#>       model B description_length  delta posterior_weight log_bf_vs_null`\
-`#>          pp 2            452.203  0.000         1.00e+00         19.951`\
-`#>    sbm_flat 2            460.811  8.609         1.82e-04         11.342`\
-`#>        null 1            472.154 19.951         2.16e-09          0.000`\
-`#>  sbm_nested 1            472.154 19.951         2.16e-09          0.000`\
-`#>  pp_uniform 1            472.154 19.951         2.16e-09          0.000`\
+`#>          pp 2            680.396  0.000         9.90e-01         31.132`\
+`#>    sbm_flat 3            685.061  4.665         9.33e-03         26.467`\
+`#>  sbm_nested 3            688.111  7.715         4.42e-04         23.417`\
+`#>  pp_uniform 2            704.532 24.135         3.26e-11          6.997`\
+`#>        null 1            711.528 31.132         2.99e-14          0.000`\
 `#> Best model: pp (modular structure supported over B = 1 null)`\
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
@@ -58,19 +62,21 @@ ARI):
 `  design ``=`` ``~`` ``batch``,`\
 `  k ``=`` ``3L``,`\
 `  method ``=`` ``"pcor_shrink"``,`\
-`  density ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0.08``, ``0.15``, ``0.25``)``,`\
+`  density ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0.012``, ``0.025``, ``0.050``, ``0.100``)``,`\
 `  seed ``=`` ``42L`\
 `)`\
 `cv_res`\
-`#> <gensbm_cv (3-fold, method = pcor_shrink, blocks = auto, best density = 0.08)>`\
+`#> <gensbm_cv (3-fold, method = pcor_shrink, blocks = auto, best density = 0.025)>`\
 `#>  density mean_r2  sd_r2 median_r2 mean_loglik mean_edges mean_B0 mean_nmi`\
-`#>     0.08 -0.3656 0.0796   -0.1528     -3.3255        142  3.3333   0.0381`\
-`#>     0.15 -0.6383 0.2499   -0.2783     -7.4412        266  2.6667   0.0134`\
-`#>     0.25 -1.2537 0.2430   -0.6964    -74.2531        442  2.6667   0.0682`\
+`#>    0.025  0.4343 0.0046    0.5411     -1.1200        178  5.3333   0.3913`\
+`#>    0.012  0.4293 0.0086    0.5342     -1.1146         86  4.0000   0.6167`\
+`#>    0.050  0.3673 0.0102    0.4922     -1.2398        357  5.3333   0.3577`\
+`#>    0.100  0.2688 0.0259    0.4186     -1.5100        714  4.3333   0.2598`\
 `#>  mean_ari mean_vi`\
-`#>   -0.0027  2.0775`\
-`#>   -0.0065  1.8525`\
-`#>    0.0043  1.2271`\
+`#>    0.2594  1.9068`\
+`#>    0.5245  1.0194`\
+`#>    0.1638  1.9683`\
+`#>    0.1036  1.5175`\
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
 `  `[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``cv_res``)`\
@@ -78,24 +84,31 @@ ARI):
 
 ![](model-selection-cv-uncertainty_files/figure-html/cv-1.png)
 
+Held-out predictive accuracy (\\(R^2 \approx 0.43\\)) and partition
+stability (\\(\text{NMI} \approx 0.49\\)) peak cleanly near the planted
+sparse density (`0.025`) before degrading as over-dense edges
+(`0.05`–`0.10`) introduce noise.
+
 ## 3. Posterior module sampling & core vs. bridge genes
 
 \
-`post`` ``<-`` `[`sample_module_posterior`](https://diogro.github.io/gensbm/reference/sample_module_posterior.md)`(``net_ctrl``, nsamples ``=`` ``20L``, thin ``=`` ``2L``, burnin ``=`` ``10L``)`\
+`post`` ``<-`` `[`sample_module_posterior`](https://diogro.github.io/gensbm/reference/sample_module_posterior.md)`(``net_ctrl``, nsamples ``=`` ``25L``, thin ``=`` ``2L``, burnin ``=`` ``10L``)`\
 `post`\
-`#> <gensbm_posterior: 20 samples, K = 1 mode, B = 2, core = 60, bridge = 0, mean certainty = 1.000>`\
+`#> <gensbm_posterior: 25 samples, K = 1 mode, B = 5, core = 107, bridge = 13, mean certainty = 0.938>`\
 `#>  mode  M weight B uncertainty posterior_entropy description_length`\
-`#>     1 20      1 2           0                 0           186.7657`\
+`#>     1 25      1 5  0.06233333          17.30226           1583.641`\
 \
-[`head`](https://rdrr.io/r/utils/head.html)`(``post``$``gene_certainty``)`\
-`#>   gene consensus_block max_prob entropy second_block second_prob role`\
-`#> 1  G01               2        1       0            1           0 core`\
-`#> 2  G02               2        1       0            1           0 core`\
-`#> 3  G03               2        1       0            1           0 core`\
-`#> 4  G04               1        1       0            2           0 core`\
-`#> 5  G05               1        1       0            2           0 core`\
-`#> 6  G06               1        1       0            2           0 core`\
-[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``post``, max_genes ``=`` ``30L``)`
+[`head`](https://rdrr.io/r/utils/head.html)`(``post``$``gene_certainty``[`[`order`](https://rdrr.io/r/base/order.html)`(``post``$``gene_certainty``$``max_prob``)``, ``]``, ``8L``)`\
+`#>     gene consensus_block max_prob   entropy second_block second_prob   role`\
+`#> 77 IFIT5               1     0.28 1.5684706            5        0.24 bridge`\
+`#> 86  ISG6               1     0.28 1.5684706            5        0.24 bridge`\
+`#> 23 RPS11               3     0.40 1.0768187            2        0.36 bridge`\
+`#> 84  ISG4               1     0.40 1.3551616            5        0.32 bridge`\
+`#> 20  RPS8               3     0.60 0.6730117            2        0.40 bridge`\
+`#> 27 NDUF3               3     0.64 0.6534182            2        0.36 bridge`\
+`#> 32 NDUF8               2     0.64 0.7789977            3        0.32 bridge`\
+`#> 87  ISG7               3     0.64 0.8441124            4        0.28 bridge`\
+[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``post``, max_genes ``=`` ``35L``)`
 
 ![](model-selection-cv-uncertainty_files/figure-html/posterior-1.png)
 
@@ -126,19 +139,19 @@ finite-temperature equilibration (`"equilibrate"`), simulated annealing
 `#> [1] "anneal"`\
 `#> `\
 `#> $dl_before`\
-`#> [1] 452.5913`\
+`#> [1] 567.3032`\
 `#> `\
 `#> $dl_after`\
-`#> [1] 452.5913`\
+`#> [1] 556.0968`\
 `#> `\
 `#> $dS`\
-`#> [1] 0`\
+`#> [1] -11.20642`\
 `#> `\
 `#> $B0_before`\
-`#> [1] 2`\
+`#> [1] 5`\
 `#> `\
 `#> $B0_after`\
-`#> [1] 2`\
+`#> [1] 5`\
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
 `  `[`plot_polish_history`](https://diogro.github.io/gensbm/reference/plot_polish_history.md)`(``net_polished``)`\
@@ -173,13 +186,19 @@ and out-of-sample predictive \\(R^2\\):
 \
 `pres`` ``<-`` `[`module_preservation`](https://diogro.github.io/gensbm/reference/module_preservation.md)`(`\
 `  ``net_ctrl``, ``expr_treat``, col_data ``=`` ``cd_treat``, design ``=`` ``~`` ``batch``,`\
-`  density ``=`` ``0.15`\
+`  density ``=`` ``0.025`\
 `)`\
 `pres`\
-`#> <gensbm_preservation: 60 shared genes | global NMI = 0.038, ARI = 0.002, edge Jaccard = 0.144, held-out R^2 = -1.631>`\
+`#> <gensbm_preservation: 120 shared genes | global NMI = 0.288, ARI = 0.208, edge Jaccard = 0.447, held-out R^2 = 0.473>`\
 `#>  module size_common gene_jaccard hypergeom_padj edge_jaccard pred_r2_test`\
-`#>      M1           3        0.083          0.325        1.000       -0.692`\
-`#>      M2          57        0.386          0.325        0.139       -1.680`\
+`#>      M1          25        0.442       8.57e-07        0.706        0.530`\
+`#>      M4          29        0.320       3.88e-03        0.689        0.600`\
+`#>      M2          13        0.167       5.18e-02        0.667        0.479`\
+`#>      M5          26        0.292       6.08e-03        0.421        0.389`\
+`#>      M3          27        0.286       7.46e-03        0.278        0.362`\
 `#>  preservation_score     tier`\
-`#>               0.407 moderate`\
-`#>               0.134     weak`
+`#>               0.499 moderate`\
+`#>               0.480 moderate`\
+`#>               0.359 moderate`\
+`#>               0.339 moderate`\
+`#>               0.211     weak`

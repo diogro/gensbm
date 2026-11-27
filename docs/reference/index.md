@@ -135,5 +135,5 @@
 ## Datasets
 
 - [`example_expression`](https://diogro.github.io/gensbm/reference/example_expression.md)
-  : Synthetic multi-condition RNA-seq expression dataset with batch
+  : Synthetic multi-condition RNA-seq benchmark dataset with batch
   effects

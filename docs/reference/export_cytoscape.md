@@ -46,8 +46,9 @@ data(example_expression)
 net <- fit_expression_network(
   example_expression$expr,
   col_data = example_expression$col_data,
-  design = ~ batch,
-  density = 0.12
+  design = ~ batch + condition,
+  method = "pcor_shrink",
+  density = 0.025
 )
 pref <- tempfile("gensbm_export_")
 export_cytoscape(net, pref, format = "graphml")

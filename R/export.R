@@ -17,8 +17,9 @@
 #' net <- fit_expression_network(
 #'   example_expression$expr,
 #'   col_data = example_expression$col_data,
-#'   design = ~ batch,
-#'   density = 0.12
+#'   design = ~ batch + condition,
+#'   method = "pcor_shrink",
+#'   density = 0.025
 #' )
 #' head(as_data_frame(net, "genes"))
 #' head(as_data_frame(net, "modules"))
@@ -165,8 +166,9 @@ as_data_frame.gensbm_layered_network <- function(x, what = c("genes", "edges", "
 #' net <- fit_expression_network(
 #'   example_expression$expr,
 #'   col_data = example_expression$col_data,
-#'   design = ~ batch,
-#'   density = 0.12
+#'   design = ~ batch + condition,
+#'   method = "pcor_shrink",
+#'   density = 0.025
 #' )
 #' pref <- tempfile("gensbm_export_")
 #' export_cytoscape(net, pref, format = "graphml")

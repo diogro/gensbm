@@ -23,9 +23,11 @@ Gaussian graphical model reconstruction and Bayesian Minimum Description Length
 
 ## 1. Load data & screen quality
 
-The bundled `example_expression` dataset contains 60 genes across 60 samples
-with two conditions (`control`, `treated`), a technical `batch` covariate, a
-sample `trait`, and six pathway gene sets.
+The bundled `example_expression` dataset contains 120 named genes measured
+across 240 samples spanning two conditions (`control`, `treated`), three
+technical batches (`Batch1`, `Batch2`, `Batch3`), five clinical/physiological
+traits, and eight pathway gene sets covering five biological modules plus six
+pleiotropic bridge TFs.
 
 ```{r setup}
 library(gensbm)
@@ -34,7 +36,7 @@ data(example_expression)
 prep <- prepare_expression(
   example_expression$expr,
   col_data = example_expression$col_data,
-  check_design = ~ batch
+  check_design = ~ batch + condition
 )
 prep
 
@@ -42,30 +44,32 @@ qc <- detect_sample_outliers(prep$expr)
 qc
 ```
 
-We can also run design-aware ANOVA gene filtering (`filter_expression_genes()`)
-or project nuisance covariates directly inside `fit_expression_network()`.
-
 ## 2. Exact QR batch projection & network inference
 
-Because `df_resid` after removing `~ batch` is `46 < 80`, `fit_expression_network()`
-automatically selects shrinkage partial correlations (`"pcor_shrink"`) paired
-with two-stage SBM / planted-partition model selection (`blocks = "auto"`):
+We project out `~ batch + condition` orthogonally with `project_fixed_effects()`
+inside `fit_expression_network()` (`df_resid = 236`), reconstructing the sparse
+partial-correlation network and letting two-stage model selection choose the
+best community representation (`blocks = "auto"`):
 
 ```{r fit}
 net <- fit_expression_network(
   prep$expr,
   col_data = example_expression$col_data,
   design = ~ batch + condition,
+  method = "pcor_shrink",
   blocks = "auto",
-  density = 0.06
+  density = 0.025
 )
 net
 ```
 
+Notice that `gensbm` cleanly recovers the five biological co-expression modules
+along with module eigengenes and intramodular hub rankings.
+
 ## 3. Radial hierarchy & module meso-graph
 
 ```{r plots, fig.height=5.5}
-plot(net, type = "hierarchy", label_top = 8L)
+plot(net, type = "hierarchy", label_top = 10L)
 
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot(net, type = "blocks")
@@ -75,12 +79,14 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 ## 4. Hub genes, eigengene-trait associations & functional enrichment
 
 ```{r downstream}
-head(hub_genes(net, top_n = 3L))
+hubs <- hub_genes(net, top_n = 3L)
+head(hubs, 10L)
 
-assoc <- correlate_eigengenes(
-  net,
-  traits = example_expression$col_data[, "trait", drop = FALSE]
-)
+traits <- example_expression$col_data[, c(
+  "growth_rate", "metabolic_score", "proliferation_index",
+  "inflammation_score", "stress_index"
+)]
+assoc <- correlate_eigengenes(net, traits = traits)
 assoc
 
 enr <- enrich_modules(net, example_expression$gene_sets)
@@ -91,6 +97,11 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot(enr)
 }
 ```
+
+Each module recovers its expected biological pathway (`Ribosome_Biogenesis`,
+`Oxidative_Phosphorylation`, `Cell_Cycle_Checkpoints`, `Interferon_Signaling`,
+`Heat_Shock_Response`) at high significance, while negative-control gene sets
+(`Housekeeping_Control`, `Random_Background`) remain non-significant.
 
 ## 5. Tidy tables & Cytoscape export
 

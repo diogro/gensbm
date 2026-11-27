@@ -3,37 +3,57 @@
 \docType{data}
 \name{example_expression}
 \alias{example_expression}
-\title{Synthetic multi-condition RNA-seq expression dataset with batch effects}
+\title{Synthetic multi-condition RNA-seq benchmark dataset with batch effects}
 \format{
-A list with 4 elements:
+A list with 5 elements:
 \describe{
-\item{expr}{Numeric \verb{60 x 60} expression matrix (\verb{genes x samples}).}
+\item{expr}{Numeric \verb{120 x 240} log-expression matrix (\verb{genes x samples}).}
 \item{col_data}{\code{data.frame} of sample metadata (\code{sample}, \code{condition},
-\code{batch}, \code{trait}).}
-\item{gene_sets}{Named list of 6 pathway gene sets (\code{Pathway_M1},
-\code{Pathway_M2}, \code{Pathway_M3}, \code{Pathway_Core}, \code{Pathway_Noise1},
-\code{Pathway_Noise2}).}
-\item{true_blocks}{Integer vector of length 60 giving the planted module IDs
-(\code{1}, \code{2}, \code{3}).}
+\code{batch}, \code{growth_rate}, \code{metabolic_score}, \code{proliferation_index},
+\code{inflammation_score}, \code{stress_index}).}
+\item{gene_sets}{Named list of 8 pathway gene sets
+(\code{Ribosome_Biogenesis}, \code{Oxidative_Phosphorylation},
+\code{Cell_Cycle_Checkpoints}, \code{Interferon_Signaling}, \code{Heat_Shock_Response},
+\code{Master_Regulators}, \code{Housekeeping_Control}, \code{Random_Background}).}
+\item{true_blocks}{Integer vector of length 120 giving primary planted
+module assignments (\code{1}–\code{5}).}
+\item{bridge_genes}{Character vector of the 6 pleiotropic bridge TFs.}
 }
 }
 \source{
-Simulated from Gaussian Markov random field precision matrices
-matching \code{gensbm} vignette workflows.
+Simulated from sparse degree-normalized Gaussian Markov random field
+precision matrices paired with latent module factors matching \code{gensbm}
+vignette workflows.
 }
 \usage{
 data(example_expression)
 }
 \description{
-A lightweight synthetic benchmark dataset containing 60 genes (\code{G01}–\code{G60})
-measured across 60 samples (\code{S01}–\code{S60}) spanning two experimental conditions
-(\code{control}, \code{treated}) and two nuisance technical batches (\code{B1}, \code{B2}),
-together with ground-truth co-expression module assignments and gene sets.
+A biologically structured synthetic co-expression dataset containing 120 named
+genes measured across 240 samples (\code{S001}–\code{S240}, 120 \code{control} and 120
+\code{treated}) spanning three technical batches (\code{Batch1}, \code{Batch2}, \code{Batch3}),
+together with five physiological/clinical traits, eight pathway gene sets,
+planted co-expression module assignments, and six pleiotropic bridge TFs.
 }
 \details{
-Module 1 (\code{G01}–\code{G20}, linked to \code{trait}) and Module 2 (\code{G21}–\code{G40}) are
-conserved across conditions, whereas Module 3 (\code{G41}–\code{G60}) undergoes
-condition-specific co-expression rewiring in \code{"treated"} samples alongside a
-technical batch shift across all genes.
+The 120 genes span five pathways and six bridge transcription factors:
+\itemize{
+\item \strong{Module 1 (24 genes)} — \emph{Ribosome & Translation} (\code{RPL1}–\code{RPL12},
+\code{RPS1}–\code{RPS12}; conserved across conditions; linked to \code{growth_rate}).
+\item \strong{Module 2 (24 genes)} — \emph{Oxidative Phosphorylation} (\code{NDUF1}–\code{NDUF8},
+\code{COX1}–\code{COX8}, \code{ATP5A1}–\code{ATP5A8}; conserved and weakly coupled to Module 1;
+linked to \code{metabolic_score}).
+\item \strong{Module 3 (24 genes)} — \emph{Cell Cycle & DNA Repair} (\code{CDK1}–\code{CDK8},
+\code{MCM1}–\code{MCM8}, \code{RAD51A}–\code{RAD51H}; conserved; linked to
+\code{proliferation_index}).
+\item \strong{Module 4 (22 genes)} — \emph{Innate Immune Signaling} (\code{IFIT1}–\code{IFIT8},
+\code{ISG1}–\code{ISG7}, \code{STAT1A}–\code{STAT1G}; quiescent in \code{control}, strongly
+activated and hub-rewired in \code{treated}; linked to \code{inflammation_score}).
+\item \strong{Module 5 (20 genes)} — \emph{Heat-Shock & Lipid Stress} (\code{HSP70A}–\code{HSP70G},
+\code{HSF1A}–\code{HSF1G}, \code{SREBF1}–\code{SREBF6}; cohesive in \code{control}, sign-flipped and
+coupled to Module 4 in \code{treated}; linked to \code{stress_index}).
+\item \strong{Bridge TFs (6 genes)} — \code{MYC}, \code{MTOR}, \code{TP53}, \code{NFKB1}, \code{SIRT1},
+\code{HIF1A}, each bridged across two functional modules.
+}
 }
 \keyword{datasets}

@@ -144,23 +144,29 @@ predictive evaluation (default <code>1e-2</code>).</p></dd>
 <span class="r-in"><span>  col_data <span class="op">=</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span><span class="op">[</span><span class="va">idx_c</span>, <span class="op">]</span>,</span></span>
 <span class="r-in"><span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">batch</span>,</span></span>
 <span class="r-in"><span>  method <span class="op">=</span> <span class="st">"pcor_shrink"</span>,</span></span>
-<span class="r-in"><span>  density <span class="op">=</span> <span class="fl">0.15</span></span></span>
+<span class="r-in"><span>  density <span class="op">=</span> <span class="fl">0.025</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pres</span> <span class="op">&lt;-</span> <span class="fu">module_preservation</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">net_c</span>,</span></span>
 <span class="r-in"><span>  <span class="va">example_expression</span><span class="op">$</span><span class="va">expr</span><span class="op">[</span>, <span class="op">!</span><span class="va">idx_c</span><span class="op">]</span>,</span></span>
 <span class="r-in"><span>  col_data <span class="op">=</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span><span class="op">[</span><span class="op">!</span><span class="va">idx_c</span>, <span class="op">]</span>,</span></span>
 <span class="r-in"><span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">batch</span>,</span></span>
-<span class="r-in"><span>  density <span class="op">=</span> <span class="fl">0.15</span></span></span>
+<span class="r-in"><span>  density <span class="op">=</span> <span class="fl">0.025</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pres</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_preservation: 60 shared genes | global NMI = 0.058, ARI = -0.031, edge Jaccard = 0.144, held-out R^2 = -1.631&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_preservation: 120 shared genes | global NMI = 0.322, ARI = 0.288, edge Jaccard = 0.447, held-out R^2 = 0.473&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  module size_common gene_jaccard hypergeom_padj edge_jaccard pred_r2_test</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M2           3        0.081          0.227        1.000       -0.692</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M1          57        0.404          0.227        0.139       -1.680</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M1          25        0.588       2.86e-11        0.639        0.519</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M5          28        0.639       9.47e-13        0.703        0.531</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M3          21        0.295       1.43e-03        0.818        0.457</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M2          18        0.256       3.05e-03        0.636        0.443</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M4          28        0.300       1.54e-03        0.448        0.407</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  preservation_score     tier</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               0.407 moderate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               0.137     weak</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               0.538   strong</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               0.517   strong</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               0.386 moderate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               0.314 moderate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               0.302 moderate</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

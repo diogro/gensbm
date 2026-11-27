@@ -65,7 +65,8 @@
 #'   example_expression$expr,
 #'   col_data = example_expression$col_data,
 #'   design = ~ batch + condition,
-#'   density = 0.06
+#'   method = "pcor_shrink",
+#'   density = 0.025
 #' )
 #' enr <- enrich_modules(net, example_expression$gene_sets)
 #' enr
@@ -229,7 +230,8 @@ print.gensbm_enrichment <- function(x, ...) {
 #'   example_expression$expr,
 #'   col_data = example_expression$col_data,
 #'   design = ~ batch + condition,
-#'   density = 0.06
+#'   method = "pcor_shrink",
+#'   density = 0.025
 #' )
 #' enr <- enrich_modules(net, example_expression$gene_sets)
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {

@@ -27,17 +27,23 @@ prep <- prepare_expression(
 )
 qc <- detect_sample_outliers(prep$expr)
 
-# 2. Regime-aware network + two-stage SBM model selection
+# 2. Network + SBM inference with exact QR nuisance projection
 net <- fit_expression_network(
   prep$expr,
   col_data = example_expression$col_data,
-  design = ~ batch,
+  design = ~ batch + condition,
+  method = "pcor_shrink",
+  density = 0.025,
   blocks = "auto"
 )
 
 # 3. Diagnostics, enrichment, uncertainty & visualization
 hubs <- hub_genes(net, top_n = 5L)
-assoc <- correlate_eigengenes(net, example_expression$col_data[, "trait", drop = FALSE])
+traits <- example_expression$col_data[, c(
+  "growth_rate", "metabolic_score", "proliferation_index",
+  "inflammation_score", "stress_index"
+)]
+assoc <- correlate_eigengenes(net, traits = traits)
 enr <- enrich_modules(net, example_expression$gene_sets)
 
 plot(net, type = "hierarchy", label_top = 8L)

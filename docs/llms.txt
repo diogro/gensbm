@@ -27,17 +27,23 @@ diagnostics built on
 `)`\
 `qc`` ``<-`` `[`detect_sample_outliers`](https://diogro.github.io/gensbm/reference/detect_sample_outliers.md)`(``prep``$``expr``)`\
 \
-`# 2. Regime-aware network + two-stage SBM model selection`\
+`# 2. Network + SBM inference with exact QR nuisance projection`\
 `net`` ``<-`` `[`fit_expression_network`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)`(`\
 `  ``prep``$``expr``,`\
 `  col_data ``=`` ``example_expression``$``col_data``,`\
-`  design ``=`` ``~`` ``batch``,`\
+`  design ``=`` ``~`` ``batch`` ``+`` ``condition``,`\
+`  method ``=`` ``"pcor_shrink"``,`\
+`  density ``=`` ``0.025``,`\
 `  blocks ``=`` ``"auto"`\
 `)`\
 \
 `# 3. Diagnostics, enrichment, uncertainty & visualization`\
 `hubs`` ``<-`` `[`hub_genes`](https://diogro.github.io/gensbm/reference/hub_genes.md)`(``net``, top_n ``=`` ``5L``)`\
-`assoc`` ``<-`` `[`correlate_eigengenes`](https://diogro.github.io/gensbm/reference/correlate_eigengenes.md)`(``net``, ``example_expression``$``col_data``[``, ``"trait"``, drop ``=`` ``FALSE``]``)`\
+`traits`` ``<-`` ``example_expression``$``col_data``[``, `[`c`](https://rdrr.io/r/base/c.html)`(`\
+`  ``"growth_rate"``, ``"metabolic_score"``, ``"proliferation_index"``,`\
+`  ``"inflammation_score"``, ``"stress_index"`\
+`)``]`\
+`assoc`` ``<-`` `[`correlate_eigengenes`](https://diogro.github.io/gensbm/reference/correlate_eigengenes.md)`(``net``, traits ``=`` ``traits``)`\
 `enr`` ``<-`` `[`enrich_modules`](https://diogro.github.io/gensbm/reference/enrich_modules.md)`(``net``, ``example_expression``$``gene_sets``)`\
 \
 [`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``net``, type ``=`` ``"hierarchy"``, label_top ``=`` ``8L``)`\
@@ -197,7 +203,7 @@ All entry points accept plain numeric matrices (`genes x samples`),
 ## Datasets
 
 - [`example_expression`](https://diogro.github.io/gensbm/reference/example_expression.md)
-  : Synthetic multi-condition RNA-seq expression dataset with batch
+  : Synthetic multi-condition RNA-seq benchmark dataset with batch
   effects
 
 # Articles

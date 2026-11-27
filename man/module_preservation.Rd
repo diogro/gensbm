@@ -62,14 +62,14 @@ net_c <- fit_expression_network(
   col_data = example_expression$col_data[idx_c, ],
   design = ~ batch,
   method = "pcor_shrink",
-  density = 0.15
+  density = 0.025
 )
 pres <- module_preservation(
   net_c,
   example_expression$expr[, !idx_c],
   col_data = example_expression$col_data[!idx_c, ],
   design = ~ batch,
-  density = 0.15
+  density = 0.025
 )
 pres
 }

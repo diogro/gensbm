@@ -84,21 +84,27 @@ net_c <- fit_expression_network(
   col_data = example_expression$col_data[idx_c, ],
   design = ~ batch,
   method = "pcor_shrink",
-  density = 0.15
+  density = 0.025
 )
 pres <- module_preservation(
   net_c,
   example_expression$expr[, !idx_c],
   col_data = example_expression$col_data[!idx_c, ],
   design = ~ batch,
-  density = 0.15
+  density = 0.025
 )
 pres
-#> <gensbm_preservation: 60 shared genes | global NMI = 0.058, ARI = -0.031, edge Jaccard = 0.144, held-out R^2 = -1.631>
+#> <gensbm_preservation: 120 shared genes | global NMI = 0.322, ARI = 0.288, edge Jaccard = 0.447, held-out R^2 = 0.473>
 #>  module size_common gene_jaccard hypergeom_padj edge_jaccard pred_r2_test
-#>      M2           3        0.081          0.227        1.000       -0.692
-#>      M1          57        0.404          0.227        0.139       -1.680
+#>      M1          25        0.588       2.86e-11        0.639        0.519
+#>      M5          28        0.639       9.47e-13        0.703        0.531
+#>      M3          21        0.295       1.43e-03        0.818        0.457
+#>      M2          18        0.256       3.05e-03        0.636        0.443
+#>      M4          28        0.300       1.54e-03        0.448        0.407
 #>  preservation_score     tier
-#>               0.407 moderate
-#>               0.137     weak
+#>               0.538   strong
+#>               0.517   strong
+#>               0.386 moderate
+#>               0.314 moderate
+#>               0.302 moderate
 ```

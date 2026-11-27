@@ -22,8 +22,10 @@ multilayer weighted SBM via `rgraphtool`.
 
 ## 1. Global Bayesian test for condition rewiring
 
-In `example_expression`, Modules 1 and 2 are conserved between `control` and
-`treated`, while Module 3 undergoes partial-correlation sign-flip rewiring:
+In `example_expression`, Modules 1–3 (*Ribosome*, *OxPhos*, *Cell Cycle*) are
+conserved between `control` and `treated`, whereas Module 4 (*Interferon
+Signaling*) activates cleanly in `treated` and Module 5 (*Heat-Shock Stress*)
+undergoes sign-flip rewiring:
 
 ```{r layered-cmp}
 library(gensbm)
@@ -34,7 +36,8 @@ lg <- build_layered_expression_graph(
   condition = "condition",
   col_data = example_expression$col_data,
   design = ~ batch,
-  density = 0.14
+  method = "pcor_shrink",
+  density = 0.025
 )
 lg
 
@@ -59,19 +62,26 @@ lnet <- fit_layered_expression_network(
 lnet
 
 module_rewiring(lnet)
-head(differential_hubs(lnet, top_n = 8L))
+head(differential_hubs(lnet, top_n = 10L))
+table(differential_edges(lnet)$status)
 head(differential_edges(lnet))
 ```
+
+Notice how `module_rewiring()` separates conserved modules (high internal edge
+Jaccard and strongly positive `mean_z_cor`) from the condition-activated immune
+module (low Jaccard, elevated density in `treated`) and the sign-flipped
+heat-shock module (negative `mean_z_cor`, `"sign_flipped"` edges with low
+`padj`).
 
 ## 3. Rewiring visualizations
 
 ```{r rewiring-plots}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot(lnet, type = "rewiring", top_n = 8L)
+  plot(lnet, type = "rewiring", top_n = 10L)
   plot_rewiring(lnet, type = "edges")
 }
 
-plot_rewiring(lnet, type = "hierarchy", label_top = 6L)
+plot_rewiring(lnet, type = "hierarchy", label_top = 8L)
 ```
 
 ## 4. Cell-type pseudobulk to multilayer co-expression

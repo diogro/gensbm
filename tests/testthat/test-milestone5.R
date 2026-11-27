@@ -1,10 +1,10 @@
 test_that("example_expression dataset loads with expected schema", {
   data("example_expression", package = "gensbm", envir = environment())
   expect_true(is.list(example_expression))
-  expect_equal(dim(example_expression$expr), c(60L, 60L))
-  expect_equal(nrow(example_expression$col_data), 60L)
-  expect_equal(length(example_expression$gene_sets), 6L)
-  expect_equal(length(example_expression$true_blocks), 60L)
+  expect_equal(dim(example_expression$expr), c(120L, 240L))
+  expect_equal(nrow(example_expression$col_data), 240L)
+  expect_equal(length(example_expression$gene_sets), 8L)
+  expect_equal(length(example_expression$true_blocks), 120L)
 })
 
 test_that("enrich_modules recovers true modules on list and TERM2GENE inputs and plots", {
@@ -15,7 +15,7 @@ test_that("enrich_modules recovers true modules on list and TERM2GENE inputs and
     col_data = example_expression$col_data,
     design = ~ batch + condition,
     method = "pcor_shrink",
-    density = 0.06
+    density = 0.025
   )
 
   # Exact enrichment against true blocks & fitted network
@@ -25,8 +25,8 @@ test_that("enrich_modules recovers true modules on list and TERM2GENE inputs and
     min_set_size = 3L
   )
   expect_s3_class(enr_true, "gensbm_enrichment")
-  expect_equal(enr_true$universe_size, 60L)
-  top_m1 <- enr_true$table[enr_true$table$block == 1L & enr_true$table$term == "Pathway_M1", ]
+  expect_equal(enr_true$universe_size, 120L)
+  top_m1 <- enr_true$table[enr_true$table$block == 1L & enr_true$table$term == "Ribosome_Biogenesis", ]
   expect_lt(top_m1$padj, 1e-6)
 
   # TERM2GENE data.frame equivalence
@@ -141,17 +141,18 @@ test_that("as_data_frame and export_cytoscape export valid TSV and GraphML files
   net <- fit_expression_network(
     example_expression$expr,
     col_data = example_expression$col_data,
-    design = ~ batch,
-    density = 0.14
+    design = ~ batch + condition,
+    method = "pcor_shrink",
+    density = 0.025
   )
 
   g_df <- as_data_frame(net, "genes")
   e_df <- as_data_frame(net, "edges")
   m_df <- as_data_frame(net, "modules")
-  expect_equal(nrow(g_df), 60L)
+  expect_equal(nrow(g_df), 120L)
   expect_equal(nrow(e_df), nrow(net$edges))
   expect_true("same_block" %in% names(e_df))
-  expect_equal(sum(m_df$size), 60L)
+  expect_equal(sum(m_df$size), 120L)
 
   pref <- tempfile("cyto_")
   out_tsv <- export_cytoscape(net, pref, format = "tsv")
@@ -163,6 +164,6 @@ test_that("as_data_frame and export_cytoscape export valid TSV and GraphML files
   on.exit(unlink(out_gml), add = TRUE)
   gml_txt <- paste(readLines(out_gml, warn = FALSE), collapse = "\n")
   expect_true(grepl("<graphml", gml_txt, fixed = TRUE))
-  expect_true(grepl("<node id=\"G01\"", gml_txt, fixed = TRUE))
+  expect_true(grepl("<node id=\"RPL1\"", gml_txt, fixed = TRUE))
   expect_true(grepl("<edge id=\"e1\"", gml_txt, fixed = TRUE))
 })

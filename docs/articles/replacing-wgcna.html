@@ -91,10 +91,12 @@ Length (MDL) stochastic block models (SBMs) built on
 <div class="section level2">
 <h2 id="load-data-screen-quality">1. Load data &amp; screen quality<a class="anchor" aria-label="anchor" href="#load-data-screen-quality"></a>
 </h2>
-<p>The bundled <code>example_expression</code> dataset contains 60 genes
-across 60 samples with two conditions (<code>control</code>,
-<code>treated</code>), a technical <code>batch</code> covariate, a
-sample <code>trait</code>, and six pathway gene sets.</p>
+<p>The bundled <code>example_expression</code> dataset contains 120
+named genes measured across 240 samples spanning two conditions
+(<code>control</code>, <code>treated</code>), three technical batches
+(<code>Batch1</code>, <code>Batch2</code>, <code>Batch3</code>), five
+clinical/physiological traits, and eight pathway gene sets covering five
+biological modules plus six pleiotropic bridge TFs.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/diogro/gensbm" class="external-link">gensbm</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">example_expression</span><span class="op">)</span></span>
@@ -102,43 +104,45 @@ sample <code>trait</code>, and six pathway gene sets.</p>
 <span><span class="va">prep</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/prepare_expression.html">prepare_expression</a></span><span class="op">(</span></span>
 <span>  <span class="va">example_expression</span><span class="op">$</span><span class="va">expr</span>,</span>
 <span>  col_data <span class="op">=</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span>,</span>
-<span>  check_design <span class="op">=</span> <span class="op">~</span> <span class="va">batch</span></span>
+<span>  check_design <span class="op">=</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">condition</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">prep</span></span>
-<span><span class="co">#&gt; &lt;gensbm_prepared: 60 / 60 genes kept (0 removed), 60 samples, normalize = 'none'&gt;</span></span>
-<span><span class="co">#&gt;   design check: rank 2 / 2 (df_resid = 58, kappa = 2.5)</span></span>
+<span><span class="co">#&gt; &lt;gensbm_prepared: 120 / 120 genes kept (0 removed), 240 samples, normalize = 'none'&gt;</span></span>
+<span><span class="co">#&gt;   design check: rank 4 / 4 (df_resid = 236, kappa = 3.6)</span></span>
 <span></span>
 <span><span class="va">qc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/detect_sample_outliers.html">detect_sample_outliers</a></span><span class="op">(</span><span class="va">prep</span><span class="op">$</span><span class="va">expr</span><span class="op">)</span></span>
 <span><span class="va">qc</span></span>
-<span><span class="co">#&gt; &lt;gensbm_outliers: 60 samples tested, 0 flagged (|z| &gt; 3.50)&gt;</span></span></code></pre></div>
-<p>We can also run design-aware ANOVA gene filtering
-(<code><a href="../reference/filter_expression_genes.html">filter_expression_genes()</a></code>) or project nuisance covariates
-directly inside <code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code>.</p>
+<span><span class="co">#&gt; &lt;gensbm_outliers: 240 samples tested, 0 flagged (|z| &gt; 3.50)&gt;</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="exact-qr-batch-projection-network-inference">2. Exact QR batch projection &amp; network inference<a class="anchor" aria-label="anchor" href="#exact-qr-batch-projection-network-inference"></a>
 </h2>
-<p>Because <code>df_resid</code> after removing <code>~ batch</code> is
-<code>46 &lt; 80</code>, <code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code>
-automatically selects shrinkage partial correlations
-(<code>"pcor_shrink"</code>) paired with two-stage SBM /
-planted-partition model selection (<code>blocks = "auto"</code>):</p>
+<p>We project out <code>~ batch + condition</code> orthogonally with
+<code><a href="../reference/project_fixed_effects.html">project_fixed_effects()</a></code> inside
+<code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code> (<code>df_resid = 236</code>),
+reconstructing the sparse partial-correlation network and letting
+two-stage model selection choose the best community representation
+(<code>blocks = "auto"</code>):</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">prep</span><span class="op">$</span><span class="va">expr</span>,</span>
 <span>  col_data <span class="op">=</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span>,</span>
 <span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">condition</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"pcor_shrink"</span>,</span>
 <span>  blocks <span class="op">=</span> <span class="st">"auto"</span>,</span>
-<span>  density <span class="op">=</span> <span class="fl">0.06</span></span>
+<span>  density <span class="op">=</span> <span class="fl">0.025</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">net</span></span>
-<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, pp): 60 genes, 106 edges, B0 = 3, df_resid = 57, DL = 286.58&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, sbm_flat): 120 genes, 178 edges, B0 = 5, df_resid = 236, DL = 602.29&gt;</span></span></code></pre></div>
+<p>Notice that <code>gensbm</code> cleanly recovers the five biological
+co-expression modules along with module eigengenes and intramodular hub
+rankings.</p>
 </div>
 <div class="section level2">
 <h2 id="radial-hierarchy-module-meso-graph">3. Radial hierarchy &amp; module meso-graph<a class="anchor" aria-label="anchor" href="#radial-hierarchy-module-meso-graph"></a>
 </h2>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">8L</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span></span></code></pre></div>
 <p><img src="replacing-wgcna_files/figure-html/plots-1.png" class="r-plt" alt="" width="624"></p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
@@ -152,53 +156,69 @@ planted-partition model selection (<code>blocks = "auto"</code>):</p>
 enrichment<a class="anchor" aria-label="anchor" href="#hub-genes-eigengene-trait-associations-functional-enrichment"></a>
 </h2>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/hub_genes.html">hub_genes</a></span><span class="op">(</span><span class="va">net</span>, top_n <span class="op">=</span> <span class="fl">3L</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   gene block      k_in     k_out   k_total k_in_frac deg_in deg_total</span></span>
-<span><span class="co">#&gt; 1  G03     1 0.4634672 0.0000000 0.4634672         1      5         5</span></span>
-<span><span class="co">#&gt; 2  G02     1 0.4199487 0.0000000 0.4199487         1      4         4</span></span>
-<span><span class="co">#&gt; 3  G12     1 0.4186468 0.0000000 0.4186468         1      5         5</span></span>
-<span><span class="co">#&gt; 4  G15     2 0.0000000 0.2746244 0.2746244         0      0         3</span></span>
-<span><span class="co">#&gt; 5  G20     2 0.0000000 0.2772243 0.2772243         0      0         3</span></span>
-<span><span class="co">#&gt; 6  G39     2 0.0000000 0.3215473 0.3215473         0      0         3</span></span>
+<code class="sourceCode R"><span><span class="va">hubs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hub_genes.html">hub_genes</a></span><span class="op">(</span><span class="va">net</span>, top_n <span class="op">=</span> <span class="fl">3L</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">hubs</span>, <span class="fl">10L</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      gene block      k_in     k_out   k_total k_in_frac deg_in deg_total</span></span>
+<span><span class="co">#&gt; 1    CDK6     1 0.7874123 0.0000000 0.7874123 1.0000000      3         3</span></span>
+<span><span class="co">#&gt; 2    CDK8     1 0.7415399 0.0000000 0.7415399 1.0000000      3         3</span></span>
+<span><span class="co">#&gt; 3    CDK7     1 0.6740640 0.0000000 0.6740640 1.0000000      2         2</span></span>
+<span><span class="co">#&gt; 4  HSP70A     2 0.6137450 0.0000000 0.6137450 1.0000000      3         3</span></span>
+<span><span class="co">#&gt; 5    TP53     2 0.4957438 0.1346043 0.6303480 0.7864604      4         5</span></span>
+<span><span class="co">#&gt; 6   HSF1A     2 0.4589401 0.3308182 0.7897583 0.5811147      3         5</span></span>
+<span><span class="co">#&gt; 7    RPL8     3 0.7033920 0.0000000 0.7033920 1.0000000      3         3</span></span>
+<span><span class="co">#&gt; 8    RPL6     3 0.7024785 0.1184060 0.8208845 0.8557580      3         4</span></span>
+<span><span class="co">#&gt; 9    RPS6     3 0.6917487 0.1346209 0.8263696 0.8370936      2         3</span></span>
+<span><span class="co">#&gt; 10  HSF1G     4 0.5317871 0.0000000 0.5317871 1.0000000      2         2</span></span>
 <span></span>
-<span><span class="va">assoc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/correlate_eigengenes.html">correlate_eigengenes</a></span><span class="op">(</span></span>
-<span>  <span class="va">net</span>,</span>
-<span>  traits <span class="op">=</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span><span class="op">[</span>, <span class="st">"trait"</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
-<span><span class="op">)</span></span>
+<span><span class="va">traits</span> <span class="op">&lt;-</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="st">"growth_rate"</span>, <span class="st">"metabolic_score"</span>, <span class="st">"proliferation_index"</span>,</span>
+<span>  <span class="st">"inflammation_score"</span>, <span class="st">"stress_index"</span></span>
+<span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">assoc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/correlate_eigengenes.html">correlate_eigengenes</a></span><span class="op">(</span><span class="va">net</span>, traits <span class="op">=</span> <span class="va">traits</span><span class="op">)</span></span>
 <span><span class="va">assoc</span></span>
-<span><span class="co">#&gt; &lt;gensbm_eigengene_traits (pearson): 3 modules x 1 traits (0 pairs with BH padj &lt;= 0.05)&gt;</span></span>
-<span><span class="co">#&gt;  module trait         cor    pvalue      padj n_obs</span></span>
-<span><span class="co">#&gt;     ME1 trait -0.17654794 0.1772105 0.5316316    60</span></span>
-<span><span class="co">#&gt;     ME3 trait -0.08193383 0.5337093 0.5917726    60</span></span>
-<span><span class="co">#&gt;     ME2 trait  0.07063129 0.5917726 0.5917726    60</span></span>
+<span><span class="co">#&gt; &lt;gensbm_eigengene_traits (pearson): 5 modules x 5 traits (4 pairs with BH padj &lt;= 0.05)&gt;</span></span>
+<span><span class="co">#&gt;  module               trait       cor       pvalue         padj n_obs</span></span>
+<span><span class="co">#&gt;     ME3         growth_rate 0.8938106 7.382768e-85 1.845692e-83   240</span></span>
+<span><span class="co">#&gt;     ME5     metabolic_score 0.8513978 1.218573e-68 1.523216e-67   240</span></span>
+<span><span class="co">#&gt;     ME1 proliferation_index 0.7969888 4.971522e-54 4.142935e-53   240</span></span>
+<span><span class="co">#&gt;     ME4  inflammation_score 0.7840578 3.323060e-51 2.076913e-50   240</span></span>
+<span><span class="co">#&gt;     ME3  inflammation_score 0.1518578 1.857478e-02 9.287390e-02   240</span></span>
+<span><span class="co">#&gt;     ME2         growth_rate 0.1387227 3.169307e-02 1.320545e-01   240</span></span>
 <span></span>
 <span><span class="va">enr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrich_modules.html">enrich_modules</a></span><span class="op">(</span><span class="va">net</span>, <span class="va">example_expression</span><span class="op">$</span><span class="va">gene_sets</span><span class="op">)</span></span>
 <span><span class="va">enr</span></span>
-<span><span class="co">#&gt; &lt;gensbm_enrichment: 15 tested pairs across 3 modules &amp; 6 gene sets (universe = 60, 1 with padj &lt;= 0.05)&gt;</span></span>
-<span><span class="co">#&gt;  module           term overlap module_size set_size fold_enrichment   pvalue</span></span>
-<span><span class="co">#&gt;      M1     Pathway_M1      17          34       18            1.67 0.000068</span></span>
-<span><span class="co">#&gt;      M3     Pathway_M3       9          17       18            1.76 0.018300</span></span>
-<span><span class="co">#&gt;      M2     Pathway_M3       5           9       18            1.85 0.081300</span></span>
-<span><span class="co">#&gt;      M3     Pathway_M2       7          17       18            1.37 0.190000</span></span>
-<span><span class="co">#&gt;      M3 Pathway_Noise1       4          17       10            1.41 0.295000</span></span>
-<span><span class="co">#&gt;      M3 Pathway_Noise2       4          17       10            1.41 0.295000</span></span>
-<span><span class="co">#&gt;      M1   Pathway_Core       9          34       12            1.32 0.134000</span></span>
-<span><span class="co">#&gt;      M3   Pathway_Core       3          17       12            0.88 0.733000</span></span>
-<span><span class="co">#&gt;      padj</span></span>
-<span><span class="co">#&gt;  0.000408</span></span>
-<span><span class="co">#&gt;  0.091700</span></span>
-<span><span class="co">#&gt;  0.325000</span></span>
-<span><span class="co">#&gt;  0.369000</span></span>
-<span><span class="co">#&gt;  0.369000</span></span>
-<span><span class="co">#&gt;  0.369000</span></span>
-<span><span class="co">#&gt;  0.401000</span></span>
-<span><span class="co">#&gt;  0.733000</span></span>
+<span><span class="co">#&gt; &lt;gensbm_enrichment: 23 tested pairs across 5 modules &amp; 8 gene sets (universe = 120, 6 with padj &lt;= 0.05)&gt;</span></span>
+<span><span class="co">#&gt;  module                      term overlap module_size set_size fold_enrichment</span></span>
+<span><span class="co">#&gt;      M1    Cell_Cycle_Checkpoints      20          23       20            5.22</span></span>
+<span><span class="co">#&gt;      M5 Oxidative_Phosphorylation      20          24       20            5.00</span></span>
+<span><span class="co">#&gt;      M3       Ribosome_Biogenesis      19          23       20            4.96</span></span>
+<span><span class="co">#&gt;      M4       Heat_Shock_Response      10          24       16            3.12</span></span>
+<span><span class="co">#&gt;      M2      Interferon_Signaling      10          26       18            2.56</span></span>
+<span><span class="co">#&gt;      M2         Master_Regulators       6          26       10            2.77</span></span>
+<span><span class="co">#&gt;      M4      Interferon_Signaling       7          24       18            1.94</span></span>
+<span><span class="co">#&gt;      M2       Heat_Shock_Response       6          26       16            1.73</span></span>
+<span><span class="co">#&gt;    pvalue     padj</span></span>
+<span><span class="co">#&gt;  6.01e-20 3.01e-19</span></span>
+<span><span class="co">#&gt;  3.61e-19 1.44e-18</span></span>
+<span><span class="co">#&gt;  2.92e-17 8.76e-17</span></span>
+<span><span class="co">#&gt;  6.38e-05 3.19e-04</span></span>
+<span><span class="co">#&gt;  6.25e-04 3.75e-03</span></span>
+<span><span class="co">#&gt;  6.87e-03 2.06e-02</span></span>
+<span><span class="co">#&gt;  3.75e-02 9.39e-02</span></span>
+<span><span class="co">#&gt;  9.64e-02 1.93e-01</span></span>
 <span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">assoc</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">enr</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="replacing-wgcna_files/figure-html/downstream-1.png" class="r-plt" alt="" width="624"></p>
+<p>Each module recovers its expected biological pathway
+(<code>Ribosome_Biogenesis</code>,
+<code>Oxidative_Phosphorylation</code>,
+<code>Cell_Cycle_Checkpoints</code>, <code>Interferon_Signaling</code>,
+<code>Heat_Shock_Response</code>) at high significance, while
+negative-control gene sets (<code>Housekeeping_Control</code>,
+<code>Random_Background</code>) remain non-significant.</p>
 </div>
 <div class="section level2">
 <h2 id="tidy-tables-cytoscape-export">5. Tidy tables &amp; Cytoscape export<a class="anchor" aria-label="anchor" href="#tidy-tables-cytoscape-export"></a>
@@ -207,9 +227,11 @@ enrichment<a class="anchor" aria-label="anchor" href="#hub-genes-eigengene-trait
 <code class="sourceCode R"><span><span class="va">mod_tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_data_frame.html">as_data_frame</a></span><span class="op">(</span><span class="va">net</span>, what <span class="op">=</span> <span class="st">"modules"</span><span class="op">)</span></span>
 <span><span class="va">mod_tbl</span></span>
 <span><span class="co">#&gt;   block module size edges_in edges_incident assortativity top_hub       pve</span></span>
-<span><span class="co">#&gt; 1     1     M1   34       47             74     0.6351351     G03 0.2526699</span></span>
-<span><span class="co">#&gt; 2     2     M2    9        0             29     0.0000000     G15 0.2298541</span></span>
-<span><span class="co">#&gt; 3     3     M3   17       13             49     0.2653061     G38 0.2452223</span></span>
+<span><span class="co">#&gt; 1     1     M1   23       22             34     0.6470588    CDK6 0.2255515</span></span>
+<span><span class="co">#&gt; 2     2     M2   26       19             74     0.2567568  HSP70A 0.1805817</span></span>
+<span><span class="co">#&gt; 3     3     M3   23       25             35     0.7142857    RPL8 0.2892547</span></span>
+<span><span class="co">#&gt; 4     4     M4   24       16             59     0.2711864   HSF1G 0.2004226</span></span>
+<span><span class="co">#&gt; 5     5     M5   24       31             41     0.7560976    COX2 0.2188061</span></span>
 <span></span>
 <span><span class="va">tmp_prefix</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"gensbm_wgcna_"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/export_cytoscape.html">export_cytoscape</a></span><span class="op">(</span><span class="va">net</span>, <span class="va">tmp_prefix</span>, format <span class="op">=</span> <span class="st">"graphml"</span><span class="op">)</span></span></code></pre></div>

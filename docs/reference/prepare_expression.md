@@ -87,6 +87,6 @@ prep <- prepare_expression(
   signal = ~ condition
 )
 prep
-#> <gensbm_prepared: 60 / 60 genes kept (0 removed), 60 samples, normalize = 'none'>
-#>   design check: rank 2 / 2 (df_resid = 58, kappa = 2.5)
+#> <gensbm_prepared: 120 / 120 genes kept (0 removed), 240 samples, normalize = 'none'>
+#>   design check: rank 3 / 3 (df_resid = 237, kappa = 3.8)
 ```
