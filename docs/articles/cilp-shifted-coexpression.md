@@ -81,13 +81,10 @@ conditions (`control`, `treated`) and a continuous exposure gradient
 `  strata ``=`` ``"condition"`\
 `)`\
 `dec_sim`\
-`#> <gensbm_decoherence: 4 blocks (contrast = condition_treated_vs_control, mean shift = -0.065)>`\
-`#>   Status: 1 decoherent, 0 hypercoherent, 1 mixed, 2 stable`\
-`#>  module size assort blk_est blk_padj wk_ed st_ed     status`\
-`#>      M2   12   0.00  -0.283    0.029     2     0 decoherent`\
-`#>      M1   10  -0.07   0.165    0.150     1     2      mixed`\
-`#>      M3   11  -0.12  -0.143    0.368     0     0     stable`\
-`#>      M4   12   0.01   0.000    0.997     0     0     stable`
+`#> <gensbm_decoherence: 1 blocks (contrast = condition_treated_vs_control, mean shift = -0.027)>`\
+`#>   Status: 0 decoherent, 0 hypercoherent, 1 mixed, 0 stable`\
+`#>  module size assort blk_est blk_padj wk_ed st_ed status`\
+`#>      M1   45     NA  -0.027    0.592    20    13  mixed`
 
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
@@ -133,9 +130,9 @@ exposure gradient:
 `#> <gensbm_cilp (scope = blocks, contrast = dose, SE = HC3): 3 tested features>`\
 `#>   Shifts (padj <= 0.05): 1 decoherent (-), 1 hypercoherent (+), 1 stable`\
 `#>  id size n_pairs mean_product estimate    se   stat     padj     direction`\
-`#>  M1   15     105        0.446   -1.074 0.207 -5.178 2.35e-06    decoherent`\
-`#>  M3   15     105        0.427    1.127 0.307  3.672 5.15e-04 hypercoherent`\
-`#>  M2   15     105        0.664    0.750 0.383  1.960 5.20e-02        stable`\
+`#>  M1   15     105        0.475   -1.000 0.211 -4.732 1.64e-05    decoherent`\
+`#>  M3   15     105        0.371    0.645 0.244  2.646 1.36e-02 hypercoherent`\
+`#>  M2   15     105        0.650   -0.043 0.276 -0.156 8.77e-01        stable`\
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
 `  `[`plot_cilp`](https://diogro.github.io/gensbm/reference/plot_cilp.md)`(``fit_dose``, type ``=`` ``"trajectory"``)`\
@@ -161,7 +158,7 @@ projecting out `sample_type`, `age`, and `tissue_site`:
 `  density ``=`` ``0.03`\
 `)`\
 `net_brca`\
-`#> <gensbm_network (pcor_shrink, pp): 150 genes, 335 edges, B0 = 4, df_resid = 193, DL = 1192.49>`
+`#> <gensbm_network (pcor_shrink, pp): 150 genes, 335 edges, B0 = 2, df_resid = 193, DL = 1293.09>`
 
 ### Block-pair shifted co-expression across modules
 
@@ -181,19 +178,12 @@ products:
 `  scope ``=`` ``"block_pairs"`\
 `)`\
 `cilp_bp`\
-`#> <gensbm_cilp (scope = block_pairs, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 10 tested features>`\
-`#>   Shifts (padj <= 0.05): 1 decoherent (-), 0 hypercoherent (+), 9 stable`\
-`#>        id n_pairs mean_product estimate    se   stat    padj  direction`\
-`#>  M2 -- M4      28        0.170   -0.179 0.052 -3.426 0.00747 decoherent`\
-`#>  M1 -- M4      33        0.260   -0.126 0.061 -2.065 0.17300     stable`\
-`#>        M1      41        0.400   -0.117 0.063 -1.857 0.17300     stable`\
-`#>  M1 -- M2      33        0.368   -0.104 0.057 -1.813 0.17300     stable`\
-`#>  M1 -- M3      17        0.337   -0.090 0.053 -1.722 0.17300     stable`\
-`#>        M3      52        0.657    0.104 0.069  1.501 0.22500     stable`\
-`#>        M4      56        0.532   -0.088 0.074 -1.189 0.33700     stable`\
-`#>  M2 -- M3      34        0.441    0.050 0.053  0.949 0.42900     stable`\
-`#>        M2      23        0.561    0.020 0.101  0.198 0.93400     stable`\
-`#>  M3 -- M4      18        0.492    0.006 0.068  0.083 0.93400     stable`
+`#> <gensbm_cilp (scope = block_pairs, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 3 tested features>`\
+`#>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 3 stable`\
+`#>        id n_pairs mean_product estimate    se   stat  padj direction`\
+`#>        M2     250        0.387   -0.065 0.048 -1.338 0.420    stable`\
+`#>  M1 -- M2      35        0.364   -0.054 0.050 -1.083 0.420    stable`\
+`#>        M1      50        0.780    0.037 0.077  0.486 0.627    stable`
 
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
@@ -224,13 +214,11 @@ roles:
 `  strata ``=`` ``"sample_type"`\
 `)`\
 `dec_brca`\
-`#> <gensbm_decoherence: 4 blocks (contrast = sample_typetumor, mean shift = -0.020)>`\
-`#>   Status: 1 decoherent, 0 hypercoherent, 3 mixed, 0 stable`\
-`#>  module size assort blk_est blk_padj wk_ed st_ed     status`\
-`#>      M1   33   0.33  -0.117    0.259     4     2      mixed`\
-`#>      M3   43   0.46   0.104    0.270     1     6      mixed`\
-`#>      M4   33   0.42  -0.088    0.314     2     0 decoherent`\
-`#>      M2   41   0.15   0.020    0.843     1     2      mixed`\
+`#> <gensbm_decoherence: 2 blocks (contrast = sample_typetumor, mean shift = -0.014)>`\
+`#>   Status: 0 decoherent, 0 hypercoherent, 2 mixed, 0 stable`\
+`#>  module size assort blk_est blk_padj wk_ed st_ed status`\
+`#>      M2   95   0.68  -0.065    0.365    28    15  mixed`\
+`#>      M1   55   0.68   0.037    0.627     1     4  mixed`\
 \
 `cilp_age`` ``<-`` `[`fit_cilp`](https://diogro.github.io/gensbm/reference/fit_cilp.md)`(`\
 `  ``tcga_brca_example``$``expr``, ``net_brca``,`\
@@ -241,13 +229,11 @@ roles:
 `  scope ``=`` ``"blocks"`\
 `)`\
 `cilp_age`\
-`#> <gensbm_cilp (scope = blocks, contrast = age, SE = HC3, strata=sample_type): 4 tested features>`\
-`#>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 4 stable`\
+`#> <gensbm_cilp (scope = blocks, contrast = age, SE = HC3, strata=sample_type): 2 tested features>`\
+`#>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 2 stable`\
 `#>  id size n_pairs mean_product estimate    se   stat  padj direction`\
-`#>  M4   33      56        0.532    0.004 0.002  1.612 0.435    stable`\
-`#>  M1   33      41        0.400    0.000 0.002  0.082 0.954    stable`\
-`#>  M3   43      52        0.657    0.000 0.002 -0.077 0.954    stable`\
-`#>  M2   41      23        0.561    0.000 0.003 -0.058 0.954    stable`
+`#>  M2   95     250        0.387    0.002 0.002  1.140 0.512    stable`\
+`#>  M1   55      50        0.780    0.000 0.003 -0.187 0.852    stable`
 
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
