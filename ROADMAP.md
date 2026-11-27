@@ -112,14 +112,14 @@ to infer shared gene modules and test statistically for condition/tissue rewirin
 Operationalize out-of-sample predictive validation and full Bayesian partition
 uncertainty quantification:
 
-- [ ] **Sample-split cross-validation (`cv_expression_network(expr, ..., k = 5L)`)**:
+- [x] **Sample-split cross-validation (`cv_expression_network(expr, ..., k = 5L)`)**:
   - Compute held-out GMRF log-likelihood and **held-out node-wise ridge $R^2$**
-    across folds.
+    across folds without train-test nuisance or scaling leakage.
   - Support automated CV tuning of `density` (for `pcor_shrink`) and `xl1` (for
-    `shrink_cov`), eliminating remaining arbitrary tuning knobs.
+    `shrink_cov` / `mdl_cov`), eliminating remaining arbitrary tuning knobs.
   - Report cross-fold partition stability (pairwise NMI, ARI, VI) and per-gene
     co-clustering stability.
-- [ ] **Posterior module sampling & multimodality (`sample_module_posterior(net, nsamples = 100L, ...)`)**:
+- [x] **Posterior module sampling & multimodality (`sample_module_posterior(net, nsamples = 100L, ...)`)**:
   - Wrap `rgraphtool::sample_posterior()`, `mode_cluster_state()`,
     `mode_marginals()`, and `mode_consensus()` (plus `bs_samples` from
     `reconstruct_dynamics(nsamples > 0)`).

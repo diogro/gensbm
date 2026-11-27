@@ -372,6 +372,7 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
       is_modular = is_modular,
       model_comparison = model_comparison,
       fallback_from = fallback_from,
+      bs_samples = if (!is.null(rec)) rec$bs_samples else NULL,
       eigengenes = me,
       projection = proj
     ),

@@ -1,3 +1,19 @@
+# gensbm 0.4.0
+
+Milestone 3 release adding leakage-free cross-validation and Bayesian posterior
+module uncertainty quantification:
+
+* Added `cv_expression_network()` performing sample-split K-fold
+  cross-validation with training-only nuisance projection and scaling,
+  computing held-out node-wise ridge $R^2$, Gaussian pseudo-log-likelihood,
+  cross-fold partition stability (NMI, ARI, VI), per-gene co-clustering
+  stability, and automated tuning of `density` or `xl1`.
+* Added `sample_module_posterior()` sampling or reusing MCMC posterior block
+  partitions across `gensbm_network` and `gensbm_layered_network` objects,
+  clustering competing posterior modes (`mode_cluster_state()`), and quantifying
+  per-gene marginal probabilities, Shannon entropy, and `"core"` vs. `"bridge"`
+  classifications.
+
 # gensbm 0.3.0
 
 Milestone 2 release adding differential co-expression inference and rewiring

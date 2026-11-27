@@ -37,6 +37,10 @@ reference:
   - module_rewiring
   - differential_hubs
   - differential_edges
+- title: Cross-validation & uncertainty
+  contents:
+  - cv_expression_network
+  - sample_module_posterior
 - title: Modules & diagnostics
   contents:
   - module_eigengenes
