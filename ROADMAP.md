@@ -176,26 +176,26 @@ S3 interface:
 
 ## Milestone 5 (`v0.6.0` / `v1.0.0`) — Enrichment, Preservation, Single-Cell & Interop
 
-- [ ] **Zero-dependency module enrichment (`enrich_modules(net, gene_sets)`)**:
+- [x] **Zero-dependency module enrichment (`enrich_modules(net, gene_sets)`)**:
       exact hypergeometric over-representation test per module automatically
       using the exact filtered gene set as background universe, plus optional
       `clusterProfiler` / `org.*.eg.db` bridge.
-- [ ] **Module preservation & cross-cohort replication (`module_preservation(net_ref, expr_test)`)**:
+- [x] **Module preservation & cross-cohort replication (`module_preservation(net_ref, expr_test)`)**:
       principled counterpart to WGCNA's `modulePreservation()` combining edge
       Jaccard, hypergeometric overlap, partition NMI/ARI, weight correlation,
       and out-of-sample predictive preservation.
-- [ ] **Preprocessing & QC guardrails (`prepare_expression()`, `detect_sample_outliers()`)**:
+- [x] **Preprocessing & QC guardrails (`prepare_expression()`, `detect_sample_outliers()`)**:
       low-expression screening, optional VST / log-CPM wrapper (`DESeq2` /
       `edgeR` via `Suggests`), robust-PCA sample outlier flagging, and
       nuisance-vs-signal design-matrix collinearity checks.
-- [ ] **Single-cell & pseudobulk support (`aggregate_pseudobulk()`)**:
+- [x] **Single-cell & pseudobulk support (`aggregate_pseudobulk()`)**:
       donor $\times$ cell-type aggregation for `SingleCellExperiment` and sparse
       count matrices with minimum-cell filters, feeding cleanly into
       `project_fixed_effects()` and `fit_expression_network()` (including
       `nonparanormal` copula and future `rgraphtool` count-native models).
-- [ ] **Tidy & Cytoscape interoperability (`as_data_frame()`, `export_cytoscape()`)**:
+- [x] **Tidy & Cytoscape interoperability (`as_data_frame()`, `export_cytoscape()`)**:
       tidy gene-level summary tables and GraphML / TSV node+edge exports.
-- [ ] **Bundled dataset & vignettes**:
+- [x] **Bundled dataset & vignettes**:
       lightweight offline `example_expression` dataset plus vignettes:
       1. *Replacing WGCNA with `gensbm`*
       2. *Automatic Model Selection, Cross-Validation & Posterior Uncertainty*

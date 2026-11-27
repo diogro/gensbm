@@ -1,8 +1,8 @@
 # gensbm: Gene Expression Networks with Stochastic Block Models
 
 `gensbm` provides regime-aware gene co-expression network reconstruction,
-Bayesian stochastic block model (SBM) module discovery, and module-level
-downstream diagnostics built on
+Bayesian stochastic block model (SBM) module discovery, differential
+co-expression across conditions, and downstream functional diagnostics built on
 [`rgraphtool`](https://github.com/diogro/rgraphtool).
 
 ## Installation
@@ -17,24 +17,46 @@ remotes::install_github("diogro/gensbm")
 
 ```r
 library(gensbm)
+data(example_expression)
 
-# 1. Remove nuisance covariates via exact QR orthogonal projection
-proj <- project_fixed_effects(expr, ~ batch + sex, col_data = sample_meta)
+# 1. QC screening, outlier check, and exact QR batch projection
+prep <- prepare_expression(
+  example_expression$expr,
+  col_data = example_expression$col_data,
+  check_design = ~ batch
+)
+qc <- detect_sample_outliers(prep$expr)
 
-# 2. Optional design-aware gene filtering
-flt <- filter_expression_genes(expr, col_data = sample_meta,
-                               nuisance = ~ batch, signal = ~ condition,
-                               top_n = 1000L)
+# 2. Regime-aware network + two-stage SBM model selection
+net <- fit_expression_network(
+  prep$expr,
+  col_data = example_expression$col_data,
+  design = ~ batch,
+  blocks = "auto"
+)
 
-# 3. Regime-aware network + SBM inference (auto-selects method by df_resid)
-net <- fit_expression_network(flt$expr, col_data = sample_meta,
-                              design = ~ batch)
-
-# 4. Module eigengenes, hub genes, and trait associations
+# 3. Diagnostics, enrichment, uncertainty & visualization
 hubs <- hub_genes(net, top_n = 5L)
-assoc <- correlate_eigengenes(net, traits = sample_meta[, c("age", "trait")])
+assoc <- correlate_eigengenes(net, example_expression$col_data[, "trait", drop = FALSE])
+enr <- enrich_modules(net, example_expression$gene_sets)
+
+plot(net, type = "hierarchy", label_top = 8L)
+plot(net, type = "blocks")
+plot(assoc)
+plot(enr)
+
+# 4. Differential co-expression across conditions & Cytoscape export
+lnet <- fit_layered_expression_network(
+  prep$expr,
+  condition = "condition",
+  col_data = example_expression$col_data,
+  design = ~ batch
+)
+rew <- module_rewiring(lnet)
+plot(lnet, type = "rewiring")
+export_cytoscape(net, "coexpression_net", format = "graphml")
 ```
 
-`fit_expression_network()`, `project_fixed_effects()`, `filter_expression_genes()`,
-and `module_eigengenes()` accept plain numeric matrices (`genes x samples`),
-`SummarizedExperiment` (including `DESeqTransform`), and `DGEList` objects.
+All entry points accept plain numeric matrices (`genes x samples`),
+`SummarizedExperiment` (including `DESeqTransform` and `SingleCellExperiment`),
+and `DGEList` objects.

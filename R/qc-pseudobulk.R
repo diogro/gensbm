@@ -1,0 +1,513 @@
+# Expression preprocessing/QC guardrails, sample outlier flagging, and single-cell pseudobulk.
+
+.extract_raw_matrix_or_sparse <- function(expr, col_data = NULL, assay = "counts") {
+  if (inherits(expr, "SummarizedExperiment")) {
+    if (!requireNamespace("SummarizedExperiment", quietly = TRUE)) {
+      stop("Package 'SummarizedExperiment' is required for SummarizedExperiment inputs",
+           call. = FALSE)
+    }
+    anames <- SummarizedExperiment::assayNames(expr)
+    if (is.null(assay)) {
+      pref <- intersect(c("counts", "vst", "logcounts", "normcounts"), anames)
+      assay_sel <- if (length(pref) > 0L) pref[1L] else 1L
+    } else if (is.character(assay) && length(assay) == 1L && !(assay %in% anames)) {
+      assay_sel <- 1L
+    } else {
+      assay_sel <- assay
+    }
+    mat <- SummarizedExperiment::assay(expr, assay_sel)
+    if (is.null(col_data)) {
+      cd <- SummarizedExperiment::colData(expr)
+      if (!is.null(cd) && ncol(cd) > 0L) col_data <- as.data.frame(cd)
+    }
+  } else if (inherits(expr, "DGEList")) {
+    mat <- expr$counts
+    if (is.null(col_data) && !is.null(expr$samples)) col_data <- as.data.frame(expr$samples)
+  } else if (is.data.frame(expr)) {
+    mat <- as.matrix(expr)
+  } else {
+    mat <- expr
+  }
+
+  is_sp <- inherits(mat, "Matrix")
+  if (!is_sp && (!is.matrix(mat) || !is.numeric(mat))) {
+    stop("expr must be a numeric matrix, sparse Matrix, data.frame, SummarizedExperiment, or DGEList",
+         call. = FALSE)
+  }
+  if (nrow(mat) < 1L || ncol(mat) < 2L) {
+    stop("expr must have at least 1 gene row and 2 columns", call. = FALSE)
+  }
+  list(mat = mat, col_data = col_data, is_sparse = is_sp)
+}
+
+#' Screen low-expression genes, normalize counts, and validate design rank
+#'
+#' Performs low-expression filtering, variance screening, optional normalization
+#' (`"none"`, `"log1p_cpm"`, `"log2p1"`, or `"vst"` via `DESeq2`), and optional
+#' nuisance-vs-signal design collinearity checks before calling
+#' [project_fixed_effects()] or [fit_expression_network()].
+#'
+#' @param expr Expression matrix (`genes x samples`), sparse `Matrix`,
+#'   `SummarizedExperiment` (including `SingleCellExperiment` /
+#'   `DESeqTransform`), or `DGEList`.
+#' @param col_data Optional sample metadata `data.frame`.
+#' @param assay Optional assay name or index for `SummarizedExperiment` inputs.
+#' @param min_expr Minimum expression threshold defining an "expressed" gene in a
+#'   sample (default `0`).
+#' @param min_samples Minimum number of samples with `expr > min_expr` required to
+#'   keep a gene (default `3L`).
+#' @param min_prop Optional proportion of samples (`(0, 1]`) overriding
+#'   `min_samples` when `ceiling(min_prop * M) > min_samples`.
+#' @param normalize Normalization applied after filtering: `"none"` (default),
+#'   `"log1p_cpm"`, `"log2p1"`, or `"vst"` (requires `DESeq2`).
+#' @param check_design Optional nuisance formula or design matrix checked for
+#'   rank deficiency and condition number (`kappa`).
+#' @param signal Optional biological signal formula or matrix checked for
+#'   collinearity with `check_design`.
+#' @return An S3 object of class `"gensbm_prepared"` containing `expr`, `col_data`,
+#'   `kept_genes`, `n_input`, `n_kept`, `n_removed`, `normalize`, and
+#'   `design_check`.
+#' @export
+#' @examples
+#' data(example_expression)
+#' prep <- prepare_expression(
+#'   example_expression$expr,
+#'   col_data = example_expression$col_data,
+#'   check_design = ~ batch,
+#'   signal = ~ condition
+#' )
+#' prep
+prepare_expression <- function(expr,
+                               col_data = NULL,
+                               assay = NULL,
+                               min_expr = 0,
+                               min_samples = 3L,
+                               min_prop = NULL,
+                               normalize = c("none", "log1p_cpm", "log2p1", "vst"),
+                               check_design = NULL,
+                               signal = NULL) {
+  normalize <- match.arg(normalize)
+  raw <- .extract_raw_matrix_or_sparse(expr, col_data = col_data, assay = assay)
+  mat <- raw$mat
+  col_data <- raw$col_data
+  N_in <- nrow(mat)
+  M <- ncol(mat)
+
+  thresh <- max(1L, min(M, as.integer(min_samples)))
+  if (!is.null(min_prop)) {
+    if (!is.numeric(min_prop) || length(min_prop) != 1L || min_prop <= 0 || min_prop > 1) {
+      stop("min_prop must be in (0, 1]", call. = FALSE)
+    }
+    thresh <- max(thresh, as.integer(ceiling(min_prop * M)))
+  }
+
+  if (isTRUE(raw$is_sparse)) {
+    if (!requireNamespace("Matrix", quietly = TRUE)) {
+      stop("Package 'Matrix' is required for sparse Matrix inputs", call. = FALSE)
+    }
+    n_det <- Matrix::rowSums(mat > min_expr)
+    rm_m <- Matrix::rowMeans(mat)
+    r_var <- Matrix::rowSums(mat^2) - M * rm_m^2
+  } else {
+    n_det <- rowSums(mat > min_expr)
+    r_var <- rowSums((mat - rowMeans(mat))^2)
+  }
+
+  keep <- (n_det >= thresh) & is.finite(r_var) & (r_var > 1e-12)
+  if (!any(keep)) {
+    stop("No genes passed prepare_expression() filtering criteria", call. = FALSE)
+  }
+
+  mat_sub <- as.matrix(mat[keep, , drop = FALSE])
+  storage.mode(mat_sub) <- "double"
+  if (is.null(rownames(mat_sub))) {
+    rownames(mat_sub) <- paste0("G", which(keep))
+  }
+  if (is.null(colnames(mat_sub))) {
+    colnames(mat_sub) <- paste0("S", seq_len(M))
+  }
+
+  if (normalize == "log1p_cpm") {
+    lib <- colSums(mat_sub)
+    lib[lib <= 0] <- 1
+    cpm <- sweep(pmax(mat_sub, 0), 2L, lib / 1e6, "/")
+    mat_sub <- log2(1 + cpm)
+  } else if (normalize == "log2p1") {
+    mat_sub <- log2(pmax(mat_sub, 0) + 1)
+  } else if (normalize == "vst") {
+    if (!requireNamespace("DESeq2", quietly = TRUE)) {
+      stop("Package 'DESeq2' is required for normalize = 'vst'", call. = FALSE)
+    }
+    cnt_mat <- round(pmax(mat_sub, 0))
+    storage.mode(cnt_mat) <- "integer"
+    cd_tmp <- data.frame(row.names = colnames(cnt_mat),
+                         .dummy = factor(rep.int("A", M)))
+    dds <- DESeq2::DESeqDataSetFromMatrix(countData = cnt_mat,
+                                          colData = cd_tmp,
+                                          design = ~ 1)
+    vsd <- tryCatch(
+      DESeq2::vst(dds, blind = TRUE),
+      error = function(e) DESeq2::varianceStabilizingTransformation(dds, blind = TRUE)
+    )
+    mat_sub <- as.matrix(SummarizedExperiment::assay(vsd))
+    storage.mode(mat_sub) <- "double"
+  }
+
+  # Re-screen zero-variance genes after normalization/VST
+  var_post <- rowSums((mat_sub - rowMeans(mat_sub))^2)
+  ok_post <- is.finite(var_post) & (var_post > 1e-12)
+  mat_sub <- mat_sub[ok_post, , drop = FALSE]
+
+  design_check <- NULL
+  if (!is.null(check_design)) {
+    X_nuis <- .build_design_matrix(check_design, col_data, M)
+    qr_n <- qr(X_nuis)
+    r_n <- qr_n$rank
+    nc_n <- ncol(X_nuis)
+    kap <- kappa(X_nuis)
+    sig_coll <- FALSE
+    if (!is.null(signal)) {
+      X_sig <- .build_design_matrix(signal, col_data, M)
+      X_full <- cbind(X_nuis, X_sig)
+      r_full <- qr(X_full)$rank
+      sig_coll <- (r_full <= r_n)
+      if (isTRUE(sig_coll)) {
+        warning("Biological signal design is completely collinear with nuisance design; project_fixed_effects() will remove signal variation.",
+                call. = FALSE)
+      }
+    }
+    if (r_n < nc_n) {
+      warning(sprintf("Nuisance design matrix is rank-deficient (rank %d < %d columns).", r_n, nc_n),
+              call. = FALSE)
+    }
+    design_check <- list(
+      rank = r_n,
+      ncol = nc_n,
+      df_resid = M - r_n,
+      rank_deficient = r_n < nc_n,
+      kappa = kap,
+      signal_collinear = sig_coll
+    )
+  }
+
+  structure(
+    list(
+      expr = mat_sub,
+      col_data = col_data,
+      kept_genes = rownames(mat_sub),
+      n_input = N_in,
+      n_kept = nrow(mat_sub),
+      n_removed = N_in - nrow(mat_sub),
+      normalize = normalize,
+      design_check = design_check
+    ),
+    class = "gensbm_prepared"
+  )
+}
+
+#' @noRd
+#' @export
+print.gensbm_prepared <- function(x, ...) {
+  cat(sprintf(
+    "<gensbm_prepared: %d / %d genes kept (%d removed), %d samples, normalize = '%s'>\n",
+    x$n_kept, x$n_input, x$n_removed, ncol(x$expr), x$normalize
+  ))
+  if (!is.null(x$design_check)) {
+    dc <- x$design_check
+    cat(sprintf(
+      "  design check: rank %d / %d (df_resid = %d, kappa = %.1f%s)\n",
+      dc$rank, dc$ncol, dc$df_resid, dc$kappa,
+      if (isTRUE(dc$signal_collinear)) ", signal collinear!" else ""
+    ))
+  }
+  invisible(x)
+}
+
+#' Detect sample outliers via robust PCA distances and sample connectivity
+#'
+#' Evaluates robust Mahalanobis-style PCA scores (using coordinate-wise median
+#' and MAD across the top `n_pcs` sample PCs) alongside mean inter-sample
+#' Pearson correlation connectivity (`z_k`), flagging samples whose deviation
+#' exceeds `z_threshold`.
+#'
+#' @param expr Expression matrix (`genes x samples`), `SummarizedExperiment`, or
+#'   `DGEList`.
+#' @param col_data,assay Passed to container extraction when `expr` is a
+#'   Bioconductor object.
+#' @param n_pcs Maximum number of principal components inspected (default `5L`).
+#' @param z_threshold Robust MAD z-score cutoff for outlier flagging (default
+#'   `3.5`).
+#' @return An S3 object of class `"gensbm_outliers"` containing `table`,
+#'   `outliers` (character vector of flagged sample IDs), `scores` (PC coordinates),
+#'   and `z_threshold`.
+#' @export
+#' @examples
+#' data(example_expression)
+#' qc <- detect_sample_outliers(example_expression$expr)
+#' qc
+detect_sample_outliers <- function(expr, col_data = NULL, assay = NULL,
+                                   n_pcs = 5L, z_threshold = 3.5) {
+  inp <- .extract_expr_input(expr, col_data = col_data, assay = assay)
+  mat <- inp$expr
+  M <- ncol(mat)
+  if (M < 4L) {
+    stop("At least 4 samples are required for outlier detection", call. = FALSE)
+  }
+  s_names <- if (!is.null(colnames(mat))) colnames(mat) else paste0("S", seq_len(M))
+
+  Z <- .transform_rows(mat, transform = "zscore")
+  r_ok <- rowSums(Z^2) > 1e-10
+  if (!any(r_ok)) {
+    stop("No variable genes available for sample outlier detection", call. = FALSE)
+  }
+  Z <- Z[r_ok, , drop = FALSE]
+
+  k_pc <- min(max(1L, as.integer(n_pcs)), nrow(Z), M - 1L)
+  sv <- svd(t(Z), nu = k_pc, nv = 0L)
+  scores <- sv$u[, seq_len(k_pc), drop = FALSE] %*% diag(sv$d[seq_len(k_pc)], nrow = k_pc)
+  rownames(scores) <- s_names
+  colnames(scores) <- paste0("PC", seq_len(k_pc))
+
+  z_pcs <- matrix(0, nrow = M, ncol = k_pc)
+  for (j in seq_len(k_pc)) {
+    med_j <- stats::median(scores[, j])
+    mad_j <- max(stats::mad(scores[, j]), 1e-8)
+    z_pcs[, j] <- (scores[, j] - med_j) / mad_j
+  }
+  pc_dist <- sqrt(rowSums(z_pcs^2))
+  med_d <- stats::median(pc_dist)
+  mad_d <- max(stats::mad(pc_dist), 1e-8)
+  robust_z <- abs(pc_dist - med_d) / mad_d
+
+  cor_mat <- stats::cor(Z)
+  diag(cor_mat) <- NA_real_
+  mean_cor <- apply(cor_mat, 1L, mean, na.rm = TRUE)
+  median_cor <- apply(cor_mat, 1L, stats::median, na.rm = TRUE)
+  z_k <- (mean_cor - stats::median(mean_cor)) / max(stats::mad(mean_cor), 1e-8)
+
+  is_out <- (robust_z > z_threshold) | (z_k < -z_threshold)
+  tbl <- data.frame(
+    sample = s_names,
+    pc_dist = pc_dist,
+    robust_z = robust_z,
+    mean_cor = mean_cor,
+    median_cor = median_cor,
+    connectivity_z = z_k,
+    is_outlier = is_out,
+    stringsAsFactors = FALSE
+  )
+  tbl <- tbl[order(!tbl$is_outlier, -tbl$robust_z), , drop = FALSE]
+  rownames(tbl) <- NULL
+
+  structure(
+    list(
+      table = tbl,
+      outliers = s_names[is_out],
+      scores = scores,
+      z_threshold = z_threshold
+    ),
+    class = "gensbm_outliers"
+  )
+}
+
+#' @noRd
+#' @export
+print.gensbm_outliers <- function(x, ...) {
+  cat(sprintf(
+    "<gensbm_outliers: %d samples tested, %d flagged (|z| > %.2f)>\n",
+    nrow(x$table), length(x$outliers), x$z_threshold
+  ))
+  if (length(x$outliers) > 0L) {
+    cat("  Flagged:", paste(x$outliers, collapse = ", "), "\n")
+  }
+  invisible(x)
+}
+
+#' Aggregate single-cell counts into donor x cell-type pseudobulk profiles
+#'
+#' Aggregates cell-level count matrices (including sparse `Matrix` objects,
+#' `SummarizedExperiment` / `SingleCellExperiment`, or `DGEList`) into pseudobulk
+#' counts per donor (and optionally per cell type), filtering low-cell groups
+#' and returning aligned `by_cell_type` matrices ready for
+#' [fit_expression_network()] or [fit_layered_expression_network()].
+#'
+#' @param counts Single-cell count matrix (`genes x cells`), sparse `Matrix`,
+#'   `SummarizedExperiment` / `SingleCellExperiment`, or `DGEList`.
+#' @param sample_id Donor/sample identifier vector of length `ncol(counts)` or a
+#'   column name in `col_data`.
+#' @param cell_type Optional cell-type vector of length `ncol(counts)` or column
+#'   name in `col_data`. When provided, aggregates each `(sample_id, cell_type)`
+#'   combination and also populates `by_cell_type` for layered networks.
+#' @param col_data Optional cell-level metadata `data.frame` (extracted
+#'   automatically from `SummarizedExperiment` / `SingleCellExperiment` when
+#'   omitted).
+#' @param assay Assay name/index when `counts` is a `SummarizedExperiment`
+#'   (default `"counts"`).
+#' @param min_cells Minimum number of cells required to retain a pseudobulk
+#'   sample/cell-type profile (default `10L`).
+#' @param min_total_counts Minimum library count sum required to retain a
+#'   pseudobulk profile (default `0`).
+#' @param normalize Normalization applied to aggregated pseudobulk counts:
+#'   `"none"` (default) or `"log1p_cpm"`.
+#' @return An S3 object of class `"gensbm_pseudobulk"` containing `expr`,
+#'   `col_data`, `by_cell_type` (when `cell_type` is supplied), `n_cells`, and
+#'   `normalize`.
+#' @export
+#' @examples
+#' set.seed(1)
+#' cnt <- matrix(rpois(20 * 120, lambda = 3), nrow = 20, ncol = 120,
+#'               dimnames = list(paste0("G", 1:20), paste0("C", 1:120)))
+#' meta <- data.frame(
+#'   donor = rep(paste0("D", 1:6), each = 20),
+#'   cell_type = rep(c("CD4", "CD8"), times = 60),
+#'   condition = rep(c("ctrl", "stim"), each = 60),
+#'   stringsAsFactors = FALSE
+#' )
+#' pb <- aggregate_pseudobulk(cnt, sample_id = "donor", cell_type = "cell_type",
+#'                            col_data = meta, min_cells = 5L,
+#'                            normalize = "log1p_cpm")
+#' pb
+aggregate_pseudobulk <- function(counts,
+                                 sample_id,
+                                 cell_type = NULL,
+                                 col_data = NULL,
+                                 assay = "counts",
+                                 min_cells = 10L,
+                                 min_total_counts = 0,
+                                 normalize = c("none", "log1p_cpm")) {
+  normalize <- match.arg(normalize)
+  raw <- .extract_raw_matrix_or_sparse(counts, col_data = col_data, assay = assay)
+  mat <- raw$mat
+  cd <- raw$col_data
+  n_cells_tot <- ncol(mat)
+
+  resolve_vec <- function(arg, name) {
+    if (is.character(arg) && length(arg) == 1L && !is.null(cd) && (arg %in% names(cd))) {
+      return(as.character(cd[[arg]]))
+    }
+    if (length(arg) != n_cells_tot) {
+      stop(sprintf("%s must have length %d matching ncol(counts) or name a column of col_data",
+                   name, n_cells_tot), call. = FALSE)
+    }
+    as.character(arg)
+  }
+
+  sid <- resolve_vec(sample_id, "sample_id")
+  ct <- if (!is.null(cell_type)) resolve_vec(cell_type, "cell_type") else NULL
+  ok_cell <- !is.na(sid) & nzchar(sid)
+  if (!is.null(ct)) ok_cell <- ok_cell & !is.na(ct) & nzchar(ct)
+  if (!all(ok_cell)) {
+    mat <- mat[, ok_cell, drop = FALSE]
+    sid <- sid[ok_cell]
+    if (!is.null(ct)) ct <- ct[ok_cell]
+    if (!is.null(cd)) cd <- cd[ok_cell, , drop = FALSE]
+  }
+
+  grp_key <- if (is.null(ct)) sid else paste(sid, ct, sep = "__")
+  u_grps <- unique(grp_key)
+  grp_idx <- match(grp_key, u_grps)
+  G <- length(u_grps)
+
+  if (isTRUE(raw$is_sparse)) {
+    if (!requireNamespace("Matrix", quietly = TRUE)) {
+      stop("Package 'Matrix' is required for sparse Matrix pseudobulk aggregation",
+           call. = FALSE)
+    }
+    G_sp <- Matrix::sparseMatrix(i = seq_along(grp_idx), j = grp_idx,
+                                 x = 1, dims = c(length(grp_idx), G))
+    pb_mat <- as.matrix(mat %*% G_sp)
+  } else {
+    pb_mat <- t(rowsum(t(as.matrix(mat)), group = grp_idx, reorder = TRUE))
+  }
+  storage.mode(pb_mat) <- "double"
+  colnames(pb_mat) <- u_grps
+  if (is.null(rownames(pb_mat))) {
+    rownames(pb_mat) <- paste0("G", seq_len(nrow(pb_mat)))
+  }
+
+  cell_counts <- as.integer(tabulate(grp_idx, nbins = G))
+  tot_counts <- colSums(pb_mat)
+  keep <- (cell_counts >= as.integer(min_cells)) & (tot_counts >= min_total_counts)
+  if (!any(keep)) {
+    stop("No pseudobulk groups passed min_cells / min_total_counts filters", call. = FALSE)
+  }
+
+  pb_mat <- pb_mat[, keep, drop = FALSE]
+  u_kept <- u_grps[keep]
+  cell_counts <- cell_counts[keep]
+  names(cell_counts) <- u_kept
+
+  if (normalize == "log1p_cpm") {
+    lib <- colSums(pb_mat)
+    lib[lib <= 0] <- 1
+    pb_mat <- log2(1 + sweep(pmax(pb_mat, 0), 2L, lib / 1e6, "/"))
+  }
+
+  first_idx <- match(u_kept, grp_key)
+  pb_cd <- data.frame(
+    sample_id = sid[first_idx],
+    n_cells = cell_counts,
+    row.names = u_kept,
+    stringsAsFactors = FALSE
+  )
+  if (!is.null(ct)) pb_cd$cell_type <- ct[first_idx]
+
+  # Carry over invariant group-level covariates from cell-level col_data
+  if (!is.null(cd) && ncol(cd) > 0L) {
+    split_cells <- split(seq_along(grp_key), grp_key)
+    for (nm in setdiff(names(cd), c("sample_id", "cell_type", "n_cells"))) {
+      vals <- vector("list", length(u_kept))
+      invariant <- TRUE
+      for (j in seq_along(u_kept)) {
+        v <- unique(cd[[nm]][split_cells[[u_kept[j]]]])
+        if (length(v) != 1L) {
+          invariant <- FALSE
+          break
+        }
+        vals[[j]] <- v
+      }
+      if (invariant) {
+        pb_cd[[nm]] <- unlist(vals, use.names = FALSE)
+      }
+    }
+  }
+
+  by_ct <- NULL
+  if (!is.null(ct)) {
+    ct_levels <- unique(pb_cd$cell_type)
+    by_ct <- lapply(stats::setNames(ct_levels, ct_levels), function(ctl) {
+      idx_ct <- which(pb_cd$cell_type == ctl)
+      sub_m <- pb_mat[, idx_ct, drop = FALSE]
+      colnames(sub_m) <- pb_cd$sample_id[idx_ct]
+      sub_m
+    })
+  }
+
+  structure(
+    list(
+      expr = pb_mat,
+      col_data = pb_cd,
+      by_cell_type = by_ct,
+      n_cells = cell_counts,
+      normalize = normalize
+    ),
+    class = "gensbm_pseudobulk"
+  )
+}
+
+#' @noRd
+#' @export
+print.gensbm_pseudobulk <- function(x, ...) {
+  ct_txt <- if (!is.null(x$by_cell_type)) {
+    sprintf(" across %d cell types (%s)", length(x$by_cell_type),
+            paste(names(x$by_cell_type), collapse = ", "))
+  } else {
+    ""
+  }
+  cat(sprintf(
+    "<gensbm_pseudobulk: %d genes x %d pseudobulk profiles%s (median %d cells/profile, normalize = '%s')>\n",
+    nrow(x$expr), ncol(x$expr), ct_txt,
+    as.integer(stats::median(x$n_cells)), x$normalize
+  ))
+  invisible(x)
+}

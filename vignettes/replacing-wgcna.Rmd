@@ -1,0 +1,103 @@
+---
+title: "Replacing WGCNA with gensbm"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Replacing WGCNA with gensbm}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6.5,
+  fig.height = 5
+)
+```
+
+`gensbm` replaces ad-hoc WGCNA heuristics (arbitrary soft-thresholding powers
+$\beta$, topological overlap transformations, and dynamic tree-cut heights) with
+Gaussian graphical model reconstruction and Bayesian Minimum Description Length
+(MDL) stochastic block models (SBMs) built on `rgraphtool`.
+
+## 1. Load data & screen quality
+
+The bundled `example_expression` dataset contains 60 genes across 60 samples
+with two conditions (`control`, `treated`), a technical `batch` covariate, a
+sample `trait`, and six pathway gene sets.
+
+```{r setup}
+library(gensbm)
+data(example_expression)
+
+prep <- prepare_expression(
+  example_expression$expr,
+  col_data = example_expression$col_data,
+  check_design = ~ batch
+)
+prep
+
+qc <- detect_sample_outliers(prep$expr)
+qc
+```
+
+We can also run design-aware ANOVA gene filtering (`filter_expression_genes()`)
+or project nuisance covariates directly inside `fit_expression_network()`.
+
+## 2. Exact QR batch projection & network inference
+
+Because `df_resid` after removing `~ batch` is `46 < 80`, `fit_expression_network()`
+automatically selects shrinkage partial correlations (`"pcor_shrink"`) paired
+with two-stage SBM / planted-partition model selection (`blocks = "auto"`):
+
+```{r fit}
+net <- fit_expression_network(
+  prep$expr,
+  col_data = example_expression$col_data,
+  design = ~ batch + condition,
+  blocks = "auto",
+  density = 0.06
+)
+net
+```
+
+## 3. Radial hierarchy & module meso-graph
+
+```{r plots, fig.height=5.5}
+plot(net, type = "hierarchy", label_top = 8L)
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(net, type = "blocks")
+}
+```
+
+## 4. Hub genes, eigengene-trait associations & functional enrichment
+
+```{r downstream}
+head(hub_genes(net, top_n = 3L))
+
+assoc <- correlate_eigengenes(
+  net,
+  traits = example_expression$col_data[, "trait", drop = FALSE]
+)
+assoc
+
+enr <- enrich_modules(net, example_expression$gene_sets)
+enr
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(assoc)
+  plot(enr)
+}
+```
+
+## 5. Tidy tables & Cytoscape export
+
+```{r export}
+mod_tbl <- as_data_frame(net, what = "modules")
+mod_tbl
+
+tmp_prefix <- tempfile("gensbm_wgcna_")
+export_cytoscape(net, tmp_prefix, format = "graphml")
+```

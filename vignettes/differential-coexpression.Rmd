@@ -1,0 +1,94 @@
+---
+title: "Differential Co-Expression Across Conditions with Layered SBMs"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Differential Co-Expression Across Conditions with Layered SBMs}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6.5,
+  fig.height = 5
+)
+```
+
+Rather than fitting separate networks and matching clusters post-hoc, `gensbm`
+represents conditions, tissues, or single-cell cell types as aligned layers in a
+multilayer weighted SBM via `rgraphtool`.
+
+## 1. Global Bayesian test for condition rewiring
+
+In `example_expression`, Modules 1 and 2 are conserved between `control` and
+`treated`, while Module 3 undergoes partial-correlation sign-flip rewiring:
+
+```{r layered-cmp}
+library(gensbm)
+data(example_expression)
+
+lg <- build_layered_expression_graph(
+  example_expression$expr,
+  condition = "condition",
+  col_data = example_expression$col_data,
+  design = ~ batch,
+  density = 0.14
+)
+lg
+
+ccmp <- compare_condition_networks(lg, blocks = "auto")
+ccmp
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(ccmp)
+}
+```
+
+## 2. Joint layered SBM fitting & localized rewiring attribution
+
+```{r layered-fit}
+lnet <- fit_layered_expression_network(
+  lg,
+  blocks = "auto",
+  layers_mode = "auto"
+)
+lnet
+
+module_rewiring(lnet)
+head(differential_hubs(lnet, top_n = 8L))
+head(differential_edges(lnet))
+```
+
+## 3. Rewiring visualizations
+
+```{r rewiring-plots}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(lnet, type = "rewiring", top_n = 8L)
+  plot_rewiring(lnet, type = "edges")
+}
+
+plot_rewiring(lnet, type = "hierarchy", label_top = 6L)
+```
+
+## 4. Cell-type pseudobulk to multilayer co-expression
+
+For single-cell data, `aggregate_pseudobulk()` aggregates sparse or dense counts
+by donor and cell type and returns `by_cell_type`, which passes directly into
+`build_layered_expression_graph()`:
+
+```{r pseudobulk}
+set.seed(123L)
+sc_counts <- matrix(rpois(30L * 180L, lambda = 4), nrow = 30L, ncol = 180L,
+                    dimnames = list(paste0("G", 1:30), paste0("Cell", 1:180)))
+sc_meta <- data.frame(
+  donor = rep(paste0("D", 1:6), each = 30L),
+  cell_type = rep(c("CD4", "CD8"), times = 90L),
+  stringsAsFactors = FALSE
+)
+pb <- aggregate_pseudobulk(sc_counts, sample_id = "donor",
+                           cell_type = "cell_type", col_data = sc_meta,
+                           min_cells = 10L, normalize = "log1p_cpm")
+pb
+```

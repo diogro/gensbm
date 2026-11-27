@@ -21,8 +21,11 @@ navbar:
 reference:
 - title: Preprocessing & filtering
   contents:
+  - prepare_expression
+  - detect_sample_outliers
   - project_fixed_effects
   - filter_expression_genes
+  - aggregate_pseudobulk
 - title: Network inference
   contents:
   - fit_expression_network
@@ -46,6 +49,10 @@ reference:
   - module_eigengenes
   - hub_genes
   - correlate_eigengenes
+  - enrich_modules
+  - module_preservation
+  - as_data_frame
+  - export_cytoscape
 - title: Visualization
   contents:
   - plot_expression_hierarchy
@@ -58,3 +65,15 @@ reference:
   - plot_model_comparison
   - plot_cv
   - plot_rewiring
+  - plot_enrichment
+- title: Datasets
+  contents:
+  - example_expression
+
+articles:
+- title: Vignettes
+  navbar: ~
+  contents:
+  - replacing-wgcna
+  - model-selection-cv-uncertainty
+  - differential-coexpression

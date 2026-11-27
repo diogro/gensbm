@@ -1,0 +1,99 @@
+---
+title: "Automatic Model Selection, Cross-Validation & Posterior Uncertainty"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Automatic Model Selection, Cross-Validation & Posterior Uncertainty}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6.5,
+  fig.height = 5
+)
+```
+
+Instead of choosing a soft-threshold power or cut height by eye, `gensbm` uses
+exact Bayesian/MDL model selection, leakage-free sample-split cross-validation,
+and MCMC posterior sampling to test whether modular structure actually exists,
+tune sparsity, and quantify per-gene assignment certainty.
+
+## 1. Testing modularity vs. the homogeneous null (`B = 1`)
+
+```{r model-cmp}
+library(gensbm)
+data(example_expression)
+
+idx_ctrl <- example_expression$col_data$condition == "control"
+expr_ctrl <- example_expression$expr[, idx_ctrl]
+cd_ctrl <- example_expression$col_data[idx_ctrl, ]
+
+net_ctrl <- fit_expression_network(
+  expr_ctrl, col_data = cd_ctrl, design = ~ batch,
+  method = "pcor_shrink", density = 0.15
+)
+
+cmp <- compare_expression_models(net_ctrl)
+cmp
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(cmp)
+}
+```
+
+When pure noise lacks community structure beyond noise, `compare_expression_models()`
+assigns highest posterior weight to `"null"` (`B = 1`) and sets
+`is_modular = FALSE`.
+
+## 2. Leakage-free K-fold cross-validation
+
+`cv_expression_network()` repeats fixed-effect projection and scaling strictly
+within each training fold, then evaluates held-out node-wise ridge $R^2$,
+Gaussian pseudo-log-likelihood, and cross-fold partition stability (NMI, ARI):
+
+```{r cv}
+cv_res <- cv_expression_network(
+  expr_ctrl,
+  col_data = cd_ctrl,
+  design = ~ batch,
+  k = 3L,
+  method = "pcor_shrink",
+  density = c(0.08, 0.15, 0.25),
+  seed = 42L
+)
+cv_res
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(cv_res)
+}
+```
+
+## 3. Posterior module sampling & core vs. bridge genes
+
+```{r posterior}
+post <- sample_module_posterior(net_ctrl, nsamples = 20L, thin = 2L, burnin = 10L)
+post
+
+head(post$gene_certainty)
+plot(post, max_genes = 30L)
+```
+
+## 4. Cross-cohort module preservation
+
+`module_preservation()` evaluates how strongly modules discovered in `control`
+samples replicate in `treated` samples across partition NMI, gene overlap,
+edge Jaccard, and out-of-sample predictive $R^2$:
+
+```{r preservation}
+expr_treat <- example_expression$expr[, !idx_ctrl]
+cd_treat <- example_expression$col_data[!idx_ctrl, ]
+
+pres <- module_preservation(
+  net_ctrl, expr_treat, col_data = cd_treat, design = ~ batch,
+  density = 0.15
+)
+pres
+```

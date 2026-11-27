@@ -1,3 +1,30 @@
+# gensbm 0.6.0
+
+Milestone 5 release completing downstream biological enrichment, cross-cohort
+module preservation, preprocessing QC, single-cell pseudobulk aggregation,
+Cytoscape interoperability, example data, and vignettes:
+
+* Added `enrich_modules()` and `plot_enrichment()` providing exact
+  hypergeometric over-representation testing using the exact filtered network
+  universe (supporting both named pathway lists and `TERM2GENE` data frames).
+* Added `module_preservation()` quantifying cross-cohort replication via
+  partition similarity (NMI/ARI/VI), gene-overlap significance, edge Jaccard,
+  weight correlation, test-cohort eigengene variance explained, and held-out
+  node-wise ridge $R^2$ preservation.
+* Added `prepare_expression()` (low-expression screening, optional
+  `log1p_cpm`/`log2p1`/`vst` normalization, and nuisance-vs-signal design
+  collinearity checks) and `detect_sample_outliers()` (robust PCA + sample
+  connectivity MAD outlier flagging).
+* Added `aggregate_pseudobulk()` supporting sparse `Matrix`, `DGEList`, and
+  `SummarizedExperiment`/`SingleCellExperiment` count matrices with cell-type
+  stratification (`by_cell_type`) for layered differential co-expression.
+* Added `as_data_frame()` (`"genes"`, `"edges"`, `"modules"`) and
+  `export_cytoscape()` (`"tsv"` and valid XML `"graphml"`).
+* Added bundled `example_expression` dataset and three vignettes:
+  *Replacing WGCNA with gensbm*, *Automatic Model Selection, Cross-Validation &
+  Posterior Uncertainty*, and *Differential Co-Expression Across Conditions with
+  Layered SBMs*.
+
 # gensbm 0.5.0
 
 Milestone 4 release adding the `rgraphtool` + `ggplot2` visualization suite
