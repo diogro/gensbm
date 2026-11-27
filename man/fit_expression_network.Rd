@@ -15,6 +15,7 @@ fit_expression_network(
   fallback = TRUE,
   degree_corrected = TRUE,
   degree_prior = c("distributed", "uniform"),
+  weight_model = c("magnitude", "signed", "unweighted"),
   density = 0.02,
   transform = c("zscore", "nonparanormal", "none"),
   xdelta = 0.001,
@@ -65,6 +66,12 @@ collapses to \code{0} edges (default \code{TRUE}).}
 
 \item{degree_prior}{Degree sequence prior (\code{"distributed"} or \code{"uniform"}).}
 
+\item{weight_model}{Edge-weight likelihood mode when \code{method = "pcor_shrink"}:
+\code{"magnitude"} (default, positive \code{abs(atanh(pcor))} with
+\code{"real-exponential"} to avoid bimodal sign-splitting artifacts on
+two-sided \code{abs(pcor)}-thresholded graphs), \code{"signed"} (signed \code{atanh(pcor)}
+with \code{"real-normal"}), or \code{"unweighted"} (topology only).}
+
 \item{density}{Target upper-triangle edge density when \code{method = "pcor_shrink"}
 (default \code{0.02}).}
 
@@ -103,7 +110,8 @@ current \code{rgraphtool} setting unchanged).}
 An S3 object of class \code{"gensbm_network"} containing \code{method},
 \code{block_structure}, \code{model}, \code{df_resid}, \code{n_genes}, \code{genes}, \code{edges},
 \code{blocks}, \code{blocks_l1}, \code{graph}, \code{state}, \code{entropy}, \code{is_modular},
-\code{model_comparison}, \code{fallback_from}, \code{eigengenes}, and \code{projection}.
+\code{model_comparison}, \code{fallback_from}, \code{weight_attr}, \code{weight_type},
+\code{eigengenes}, and \code{projection}.
 }
 \description{
 High-level entry point wrapping covariate orthogonalization, two-stage

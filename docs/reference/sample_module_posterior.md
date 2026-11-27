@@ -88,7 +88,7 @@ expr <- t(matrix(rnorm(M * N), M, N) %*% chol(solve(Om)))
 net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.25)
 post <- sample_module_posterior(net, nsamples = 20L, thin = 2L, burnin = 10L)
 post
-#> <gensbm_posterior: 20 samples, K = 1 mode, B = 2, core = 17, bridge = 3, mean certainty = 0.940>
-#>  mode  M weight B uncertainty posterior_entropy description_length
-#>     1 20      1 2        0.06          2.383196           105.0228
+#> <gensbm_posterior: 1 samples, K = 1 mode, B = 1, core = 20, bridge = 0, mean certainty = 1.000>
+#>  mode M weight B uncertainty posterior_entropy description_length
+#>     1 1      1 1           0                 0           90.94751
 ```

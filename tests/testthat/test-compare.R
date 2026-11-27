@@ -1,20 +1,41 @@
-test_that("compare_expression_models detects modular structure vs B = 1 null", {
-  set.seed(42)
-  N <- 24L
-  M <- 80L
-  Omega <- matrix(0, N, N)
-  for (b in 0:2) {
-    idx <- (b * 8L + 1L):((b + 1L) * 8L)
-    pairs <- t(combn(idx, 2L))
-    for (r in seq_len(nrow(pairs))) {
-      Omega[pairs[r, 1L], pairs[r, 2L]] <- Omega[pairs[r, 2L], pairs[r, 1L]] <- -0.15
+.make_modular_expr <- function(n_per, n_blk, M, seed) {
+  set.seed(seed)
+  N <- n_per * n_blk
+  Om <- diag(1.0, N)
+  for (b in seq_len(n_blk)) {
+    idx <- ((b - 1L) * n_per + 1L):(b * n_per)
+    A <- matrix(0, n_per, n_per)
+    for (i in seq_len(n_per)) {
+      for (sh in c(1L, 2L, 3L)) {
+        j <- ((i - 1L + sh) %% n_per) + 1L
+        A[i, j] <- 1
+        A[j, i] <- 1
+      }
     }
+    ut <- which(upper.tri(A) & A != 0)
+    best_lm <- Inf
+    best_S <- NULL
+    for (tr in seq_len(30L)) {
+      S <- matrix(0, n_per, n_per)
+      S[ut] <- sample(rep(c(1, -1), length.out = length(ut)))
+      S <- S + t(S)
+      lm <- max(abs(eigen(S, symmetric = TRUE, only.values = TRUE)$values))
+      if (lm < best_lm) {
+        best_lm <- lm
+        best_S <- S
+      }
+    }
+    Om[idx, idx] <- diag(n_per) - (0.95 / best_lm) * best_S
   }
-  diag(Omega) <- rowSums(abs(Omega)) + 0.15
-  expr <- t(matrix(rnorm(M * N), nrow = M, ncol = N) %*% chol(solve(Omega)))
+  expr <- t(matrix(rnorm(M * N), nrow = M, ncol = N) %*% chol(solve(Om)))
   rownames(expr) <- paste0("G", seq_len(N))
+  expr
+}
 
-  net <- fit_expression_network(expr, method = "pcor_shrink", blocks = "auto", density = 0.25)
+test_that("compare_expression_models detects modular structure vs B = 1 null", {
+  expr <- .make_modular_expr(16L, 3L, 140L, seed = 42L)
+
+  net <- fit_expression_network(expr, method = "pcor_shrink", blocks = "auto", density = 0.13)
   expect_s3_class(net, "gensbm_network")
   expect_true(net$is_modular)
   expect_s3_class(net$model_comparison, "gensbm_model_comparison")
@@ -36,20 +57,36 @@ test_that("B = 1 null comparison matches exact weighted_description_length on pu
   noise <- matrix(rnorm(N * M), nrow = N, ncol = M)
 
   net <- fit_expression_network(noise, method = "pcor_shrink", blocks = "auto", density = 0.15)
+  expect_equal(net$weight_attr, "abs_z_pcor")
+  expect_equal(net$weight_type, "real-exponential")
+  expect_false(net$is_modular)
+
   cmp <- compare_expression_models(net)
   expect_true("null" %in% cmp$summary$model)
-  if (!isTRUE(cmp$is_modular)) {
-    expect_equal(cmp$best_model, "null")
-  }
+  expect_false(cmp$is_modular)
+  expect_equal(cmp$best_model, "null")
 
-  w_vec <- rgraphtool::graph_edge_property(net$graph, "z_pcor")
+  w_vec <- rgraphtool::graph_edge_property(net$graph, "abs_z_pcor")
   st_null_ref <- rgraphtool::weighted_block_state(
-    net$graph, weights = w_vec, types = "real-normal",
+    net$graph, weights = w_vec, types = "real-exponential",
     blocks = rep.int(1L, N), degree_corrected = TRUE
   )
   dl_null_ref <- rgraphtool::weighted_description_length(st_null_ref)
   dl_null_cmp <- cmp$summary$description_length[cmp$summary$model == "null"]
   expect_equal(dl_null_cmp, dl_null_ref, tolerance = 1e-10)
+
+  # Explicit signed real-normal weights also match exact weighted DL
+  cmp_rn <- compare_expression_models(net, weights = "z_pcor", types = "real-normal")
+  w_rn <- rgraphtool::graph_edge_property(net$graph, "z_pcor")
+  st_rn_ref <- rgraphtool::weighted_block_state(
+    net$graph, weights = w_rn, types = "real-normal",
+    blocks = rep.int(1L, N), degree_corrected = TRUE
+  )
+  expect_equal(
+    cmp_rn$summary$description_length[cmp_rn$summary$model == "null"],
+    rgraphtool::weighted_description_length(st_rn_ref),
+    tolerance = 1e-10
+  )
 })
 
 test_that("Stage 1 collapse guardrail falls back when mdl_cov returns 0 edges", {
@@ -77,22 +114,10 @@ test_that("Stage 1 collapse guardrail falls back when mdl_cov returns 0 edges", 
 })
 
 test_that("fit_expression_network supports blocks = 'modular' and posterior comparison", {
-  set.seed(99)
-  N <- 20L
-  M <- 80L
-  Omega <- matrix(0, N, N)
-  for (b in 0:1) {
-    idx <- (b * 10L + 1L):((b + 1L) * 10L)
-    pairs <- t(combn(idx, 2L))
-    for (r in seq_len(nrow(pairs))) {
-      Omega[pairs[r, 1L], pairs[r, 2L]] <- Omega[pairs[r, 2L], pairs[r, 1L]] <- -0.14
-    }
-  }
-  diag(Omega) <- rowSums(abs(Omega)) + 0.15
-  expr <- t(matrix(rnorm(M * N), nrow = M, ncol = N) %*% chol(solve(Omega)))
+  expr <- .make_modular_expr(16L, 2L, 140L, seed = 99L)
 
   net_mod <- fit_expression_network(expr, method = "pcor_shrink", blocks = "modular",
-                                    density = 0.25)
+                                    density = 0.20)
   expect_equal(net_mod$block_structure, "modular")
   expect_true(net_mod$model %in% c("pp", "pp_uniform"))
   expect_true(net_mod$is_modular)

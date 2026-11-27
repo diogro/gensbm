@@ -2,8 +2,11 @@
 ^\.Rproj\.user$
 ^pkgdown$
 ^_pkgdown\.yml$
+^AGENTS\.md$
+^DEVELOPMENT\.md$
 ^ROADMAP\.md$
 ^docs$
 ^\.github$
 ^README\.Rmd$
 ^LICENSE\.md$
+^data-raw$

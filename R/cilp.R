@@ -644,9 +644,12 @@ fit_cilp <- function(expr,
   pred_is_cat <- FALSE
   c_nz <- which(abs(lm_info$c_vec) > 1e-12)
   if (!is.null(cd) && inherits(formula, "formula")) {
-    # Try matching single factor or numeric column associated with contrast
-    for (cn in names(cd)) {
-      if (startsWith(lm_info$name, cn) || identical(lm_info$name, cn)) {
+    # Match against variables actually referenced by formula (longest name first)
+    cands <- intersect(all.vars(formula), names(cd))
+    if (length(cands) == 0L) cands <- names(cd)
+    cands <- cands[order(nchar(cands), decreasing = TRUE)]
+    for (cn in cands) {
+      if (identical(lm_info$name, cn) || startsWith(lm_info$name, cn)) {
         pred_vals <- cd[[cn]]
         pred_label <- cn
         pred_is_cat <- is.factor(pred_vals) || is.character(pred_vals)
@@ -1164,7 +1167,7 @@ plot_cilp <- function(x,
     cap <- max(c(0.05, abs(tile_df$estimate)), na.rm = TRUE)
     ttl <- if (is.null(title)) "Block-Pair CILP Shifted Co-Expression Matrix" else title
     sub_txt <- sprintf(
-      "Contrast: %s | Red = hyper-coherent (+), Blue = decoherent (-)",
+      "%s | Red = gain (+), Blue = decoherence (-)",
       cilp_obj$contrast
     )
 

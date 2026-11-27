@@ -8,7 +8,7 @@ compare_expression_models(
   network,
   models = c("sbm_nested", "sbm_flat", "pp", "pp_uniform", "null"),
   weights = NULL,
-  types = "real-normal",
+  types = NULL,
   params = "microcanonical",
   weighted = TRUE,
   degree_corrected = TRUE,
@@ -34,11 +34,12 @@ compare_expression_models(
 \code{c("sbm_nested", "sbm_flat", "pp", "pp_uniform", "null")}.}
 
 \item{weights}{Optional numeric edge-weight vector or edge property name.
-When \code{NULL} and \code{weighted = TRUE}, uses \code{"z_pcor"} or \code{"weight"} from
-\code{network}.}
+When \code{NULL} and \code{weighted = TRUE}, prefers \code{network$weight_attr} (or
+\code{"abs_z_pcor"}, \code{"z_pcor"}, \code{"weight"} in that order).}
 
-\item{types}{Edge covariate likelihood type passed to \code{rgraphtool}
-(default \code{"real-normal"}).}
+\item{types}{Optional edge covariate likelihood type passed to \code{rgraphtool}.
+When \code{NULL} (default), inferred from the selected weight attribute
+(\code{"real-exponential"} for \code{"abs_z_pcor"}, otherwise \code{"real-normal"}).}
 
 \item{params}{Edge covariate parameter mode (default \code{"microcanonical"}).}
 

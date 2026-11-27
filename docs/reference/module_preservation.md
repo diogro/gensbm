@@ -94,17 +94,17 @@ pres <- module_preservation(
   density = 0.025
 )
 pres
-#> <gensbm_preservation: 120 shared genes | global NMI = 0.322, ARI = 0.288, edge Jaccard = 0.447, held-out R^2 = 0.473>
+#> <gensbm_preservation: 120 shared genes | global NMI = 0.743, ARI = 0.683, edge Jaccard = 0.483, held-out R^2 = 0.398>
 #>  module size_common gene_jaccard hypergeom_padj edge_jaccard pred_r2_test
-#>      M1          25        0.588       2.86e-11        0.639        0.519
-#>      M5          28        0.639       9.47e-13        0.703        0.531
-#>      M3          21        0.295       1.43e-03        0.818        0.457
-#>      M2          18        0.256       3.05e-03        0.636        0.443
-#>      M4          28        0.300       1.54e-03        0.448        0.407
+#>      M3          24        0.960       1.15e-23        0.582        0.431
+#>      M5          24        0.889       6.73e-22        0.481        0.464
+#>      M2          25        0.714       7.33e-18        0.444        0.421
+#>      M4          25        0.657       1.05e-14        0.741        0.511
+#>      M1          22        0.222       3.74e-02        0.333        0.133
 #>  preservation_score     tier
-#>               0.538   strong
-#>               0.517   strong
-#>               0.386 moderate
-#>               0.314 moderate
-#>               0.302 moderate
+#>               0.636   strong
+#>               0.608   strong
+#>               0.575   strong
+#>               0.437 moderate
+#>               0.375 moderate
 ```

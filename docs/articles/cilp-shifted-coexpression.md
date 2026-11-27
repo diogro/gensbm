@@ -96,26 +96,46 @@ conditions (`control`, `treated`) and a continuous exposure gradient
 
 ![](cilp-shifted-coexpression_files/figure-html/sim-cilp-blocks-1.png)
 
-We can equally test a **continuous predictor** (`dose`) with
+We can equally test a **continuous predictor** (`dose` spanning
+`[0.05, 0.95]`) with
 [`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md)
-and inspect single-sample module coherence trajectories:
+and inspect single-sample module coherence trajectories across the full
+exposure gradient:
 
 \
+`dose_grad`` ``<-`` `[`seq`](https://rdrr.io/r/base/seq.html)`(``0.05``, ``0.95``, length.out ``=`` ``M``)`\
+`cd_grad`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``dose ``=`` ``dose_grad``, batch ``=`` ``batch``)`\
+`gen_grad`` ``<-`` ``function``(``p``, ``rho_vec``)`` ``{`\
+`  ``f`` ``<-`` `[`rnorm`](https://rdrr.io/r/stats/Normal.html)`(`[`length`](https://rdrr.io/r/base/length.html)`(``rho_vec``)``)`\
+`  ``s_f`` ``<-`` `[`sqrt`](https://rdrr.io/r/base/MathFun.html)`(`[`pmax`](https://rdrr.io/r/base/Extremes.html)`(``rho_vec``, ``0``)``)`\
+`  ``s_e`` ``<-`` `[`sqrt`](https://rdrr.io/r/base/MathFun.html)`(`[`pmax`](https://rdrr.io/r/base/Extremes.html)`(``1`` ``-`` ``rho_vec``, ``0``)``)`\
+`  `[`sweep`](https://rdrr.io/r/base/sweep.html)`(`[`matrix`](https://rdrr.io/r/base/matrix.html)`(``1``, ``p``, ``1``)`` `[`%*%`](https://rdrr.io/r/base/matmult.html)` `[`t`](https://rdrr.io/r/base/t.html)`(``f``)``, ``2L``, ``s_f``, ``"*"``)`` ``+`\
+`    `[`sweep`](https://rdrr.io/r/base/sweep.html)`(`[`matrix`](https://rdrr.io/r/base/matrix.html)`(`[`rnorm`](https://rdrr.io/r/stats/Normal.html)`(``p`` ``*`` `[`length`](https://rdrr.io/r/base/length.html)`(``rho_vec``)``)``, ``p``, `[`length`](https://rdrr.io/r/base/length.html)`(``rho_vec``)``)``, ``2L``, ``s_e``, ``"*"``)`\
+`}`\
+`expr_dose`` ``<-`` `[`rbind`](https://rdrr.io/r/base/cbind.html)`(`\
+`  ``gen_grad``(``15L``, ``0.80`` ``*`` ``(``1`` ``-`` ``dose_grad``)``)``,   ``# M1: progressive decoherence`\
+`  ``gen_grad``(``15L``, `[`rep`](https://rdrr.io/r/base/rep.html)`(``0.65``, ``M``)``)``,             ``# M2: stable coordination`\
+`  ``gen_grad``(``15L``, ``0.80`` ``*`` ``dose_grad``)``          ``# M3: progressive hyper-coherence`\
+`)`\
+[`rownames`](https://rdrr.io/r/base/colnames.html)`(``expr_dose``)`` ``<-`` `[`paste0`](https://rdrr.io/r/base/paste.html)`(``"G"``, `[`seq_len`](https://rdrr.io/r/base/seq.html)`(``N``)``)`\
+[`colnames`](https://rdrr.io/r/base/colnames.html)`(``expr_dose``)`` ``<-`` `[`paste0`](https://rdrr.io/r/base/paste.html)`(``"S"``, `[`seq_len`](https://rdrr.io/r/base/seq.html)`(``M``)``)`\
+\
 `fit_dose`` ``<-`` `[`fit_cilp`](https://diogro.github.io/gensbm/reference/fit_cilp.md)`(`\
-`  ``expr_sim``, ``net_sim``,`\
+`  ``expr_dose``,`\
+`  blocks ``=`` `[`rep`](https://rdrr.io/r/base/rep.html)`(``1``:``3``, each ``=`` ``15L``)``,`\
 `  formula ``=`` ``~`` ``dose`` ``+`` ``batch``,`\
-`  col_data ``=`` ``cd_sim``,`\
+`  col_data ``=`` ``cd_grad``,`\
 `  contrast ``=`` ``"dose"``,`\
-`  scope ``=`` ``"blocks"`\
+`  scope ``=`` ``"blocks"``,`\
+`  pair_source ``=`` ``"all"`\
 `)`\
 `fit_dose`\
-`#> <gensbm_cilp (scope = blocks, contrast = dose, SE = HC3): 4 tested features>`\
-`#>   Shifts (padj <= 0.05): 0 decoherent (-), 1 hypercoherent (+), 3 stable`\
-`#>  id size n_pairs mean_product estimate    se   stat    padj     direction`\
-`#>  M1   10       5        0.318    0.410 0.110  3.742 0.00107 hypercoherent`\
-`#>  M4   12       4        0.537    0.304 0.156  1.942 0.10800        stable`\
-`#>  M2   12       5        0.128   -0.237 0.136 -1.738 0.11300        stable`\
-`#>  M3   11       3        0.594    0.180 0.165  1.088 0.27900        stable`\
+`#> <gensbm_cilp (scope = blocks, contrast = dose, SE = HC3): 3 tested features>`\
+`#>   Shifts (padj <= 0.05): 1 decoherent (-), 1 hypercoherent (+), 1 stable`\
+`#>  id size n_pairs mean_product estimate    se   stat     padj     direction`\
+`#>  M1   15     105        0.446   -1.074 0.207 -5.178 2.35e-06    decoherent`\
+`#>  M3   15     105        0.427    1.127 0.307  3.672 5.15e-04 hypercoherent`\
+`#>  M2   15     105        0.664    0.750 0.383  1.960 5.20e-02        stable`\
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
 `  `[`plot_cilp`](https://diogro.github.io/gensbm/reference/plot_cilp.md)`(``fit_dose``, type ``=`` ``"trajectory"``)`\
@@ -131,6 +151,7 @@ projecting out `sample_type`, `age`, and `tissue_site`:
 
 \
 [`data`](https://rdrr.io/r/utils/data.html)`(``tcga_brca_example``)`\
+[`set.seed`](https://rdrr.io/r/base/Random.html)`(``42L``)`\
 \
 `net_brca`` ``<-`` `[`fit_expression_network`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)`(`\
 `  ``tcga_brca_example``$``expr``,`\
@@ -140,7 +161,7 @@ projecting out `sample_type`, `age`, and `tissue_site`:
 `  density ``=`` ``0.03`\
 `)`\
 `net_brca`\
-`#> <gensbm_network (pcor_shrink, pp): 150 genes, 335 edges, B0 = 4, df_resid = 193, DL = 1199.64>`
+`#> <gensbm_network (pcor_shrink, pp): 150 genes, 335 edges, B0 = 4, df_resid = 193, DL = 1192.49>`
 
 ### Block-pair shifted co-expression across modules
 
@@ -162,17 +183,17 @@ products:
 `cilp_bp`\
 `#> <gensbm_cilp (scope = block_pairs, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 10 tested features>`\
 `#>   Shifts (padj <= 0.05): 1 decoherent (-), 0 hypercoherent (+), 9 stable`\
-`#>        id n_pairs mean_product estimate    se   stat     padj  direction`\
-`#>  M1 -- M4      29        0.183   -0.261 0.054 -4.856 2.46e-05 decoherent`\
-`#>  M1 -- M3      15        0.114   -0.171 0.068 -2.504 6.56e-02     stable`\
-`#>        M4      59        0.515   -0.074 0.071 -1.043 8.91e-01     stable`\
-`#>  M1 -- M2      29        0.397   -0.030 0.046 -0.642 8.91e-01     stable`\
-`#>  M2 -- M3      28        0.301    0.025 0.048  0.530 8.91e-01     stable`\
-`#>  M3 -- M4      25        0.277   -0.028 0.061 -0.459 8.91e-01     stable`\
-`#>  M2 -- M4      29        0.492   -0.029 0.073 -0.399 8.91e-01     stable`\
-`#>        M1      33        0.623   -0.029 0.104 -0.274 8.91e-01     stable`\
-`#>        M3      39        0.397    0.014 0.057  0.252 8.91e-01     stable`\
-`#>        M2      49        0.691    0.007 0.070  0.107 9.15e-01     stable`
+`#>        id n_pairs mean_product estimate    se   stat    padj  direction`\
+`#>  M2 -- M4      28        0.170   -0.179 0.052 -3.426 0.00747 decoherent`\
+`#>  M1 -- M4      33        0.260   -0.126 0.061 -2.065 0.17300     stable`\
+`#>        M1      41        0.400   -0.117 0.063 -1.857 0.17300     stable`\
+`#>  M1 -- M2      33        0.368   -0.104 0.057 -1.813 0.17300     stable`\
+`#>  M1 -- M3      17        0.337   -0.090 0.053 -1.722 0.17300     stable`\
+`#>        M3      52        0.657    0.104 0.069  1.501 0.22500     stable`\
+`#>        M4      56        0.532   -0.088 0.074 -1.189 0.33700     stable`\
+`#>  M2 -- M3      34        0.441    0.050 0.053  0.949 0.42900     stable`\
+`#>        M2      23        0.561    0.020 0.101  0.198 0.93400     stable`\
+`#>  M3 -- M4      18        0.492    0.006 0.068  0.083 0.93400     stable`
 
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
@@ -181,12 +202,11 @@ products:
 
 ![](cilp-shifted-coexpression_files/figure-html/brca-cilp-matrix-1.png)
 
-The inter-module coupling between the normal **Basal/Myoepithelial**
-module (`M3`) and the **Cell Cycle / Luminal ER** compartments (`M4`,
-`M5`) shows pronounced **decoherence** in tumors (`M3 -- M4`:
-\\(\hat{\beta} = -0.78\\), `padj = 8.2e-09`; `M3 -- M5`: \\(\hat{\beta}
-= -0.53\\), `padj = 1.6e-04`), reflecting loss of homeostatic
-epithelial–stromal coordination during breast tumorigenesis.
+Inter-module cross-talk between the **normal epithelial/stromal**
+modules and the **mitotic proliferation / luminal** compartments
+exhibits pronounced **decoherence** in tumors (`padj <= 0.05` on
+negative cross-block off-diagonals), reflecting breakdown of homeostatic
+tissue coordination during breast tumorigenesis.
 
 ### Intra-block decoherence, edge attribution & continuous Age scan
 
@@ -205,12 +225,12 @@ roles:
 `)`\
 `dec_brca`\
 `#> <gensbm_decoherence: 4 blocks (contrast = sample_typetumor, mean shift = -0.020)>`\
-`#>   Status: 0 decoherent, 1 hypercoherent, 3 mixed, 0 stable`\
-`#>  module size assort blk_est blk_padj wk_ed st_ed        status`\
-`#>      M4   33   0.41  -0.074    0.915     2     1         mixed`\
-`#>      M1   42   0.34  -0.029    0.915     0     1 hypercoherent`\
-`#>      M2   47   0.36   0.007    0.915     2     3         mixed`\
-`#>      M3   28   0.40   0.014    0.915     1     5         mixed`\
+`#>   Status: 1 decoherent, 0 hypercoherent, 3 mixed, 0 stable`\
+`#>  module size assort blk_est blk_padj wk_ed st_ed     status`\
+`#>      M1   33   0.33  -0.117    0.259     4     2      mixed`\
+`#>      M3   43   0.46   0.104    0.270     1     6      mixed`\
+`#>      M4   33   0.42  -0.088    0.314     2     0 decoherent`\
+`#>      M2   41   0.15   0.020    0.843     1     2      mixed`\
 \
 `cilp_age`` ``<-`` `[`fit_cilp`](https://diogro.github.io/gensbm/reference/fit_cilp.md)`(`\
 `  ``tcga_brca_example``$``expr``, ``net_brca``,`\
@@ -224,10 +244,10 @@ roles:
 `#> <gensbm_cilp (scope = blocks, contrast = age, SE = HC3, strata=sample_type): 4 tested features>`\
 `#>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 4 stable`\
 `#>  id size n_pairs mean_product estimate    se   stat  padj direction`\
-`#>  M4   33      59        0.515    0.004 0.002  1.597 0.448    stable`\
-`#>  M3   28      39        0.397    0.001 0.002  0.415 0.916    stable`\
-`#>  M2   47      49        0.691   -0.001 0.002 -0.320 0.916    stable`\
-`#>  M1   42      33        0.623    0.000 0.003  0.106 0.916    stable`
+`#>  M4   33      56        0.532    0.004 0.002  1.612 0.435    stable`\
+`#>  M1   33      41        0.400    0.000 0.002  0.082 0.954    stable`\
+`#>  M3   43      52        0.657    0.000 0.002 -0.077 0.954    stable`\
+`#>  M2   41      23        0.561    0.000 0.003 -0.058 0.954    stable`
 
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\

@@ -39,9 +39,9 @@
 #'   \item{bridge_genes}{Character vector of the 6 pleiotropic bridge TFs.}
 #' }
 #' @usage data(example_expression)
-#' @source Simulated from sparse degree-normalized Gaussian Markov random field
-#'   precision matrices paired with latent module factors matching `gensbm`
-#'   vignette workflows.
+#' @source Simulated from signed sparse Gaussian Markov random field
+#'   precision matrices across conserved and condition-rewired modules matching
+#'   `gensbm` vignette workflows.
 "example_expression"
 
 #' Curated paired TCGA-BRCA Tumor vs. Normal RNA-seq benchmark dataset

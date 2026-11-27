@@ -134,18 +134,12 @@ column names.</p></dd>
 <span class="r-in"><span>  contrast <span class="op">=</span> <span class="st">"sample_typetumor"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">summarize_de_by_block</span><span class="op">(</span><span class="va">de_eb</span><span class="op">$</span><span class="va">genes</span>, <span class="va">net</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   block module size n_matched n_sig  frac_sig    mean_lfc median_lfc</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     4     M4   16        16    16 1.0000000  2.36649546  2.5421006</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     3     M3   28        28    27 0.9642857 -2.40374977 -2.4237087</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     2     M2   13        13    13 1.0000000  0.67588590  1.1010132</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     1     M1   48        48    43 0.8958333 -0.91295085  0.1343177</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5     5     M5   45        45    40 0.8888889  0.08948274  0.7165015</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   concordance top_gene enrichment_pvalue enrichment_padj</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1.00000000     CDK1         0.2761463       0.5927601</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  0.85714286    MYH11         0.3535235       0.5927601</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  0.53846154    INHBA         0.3556561       0.5927601</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  0.04166667  COL10A1         0.9053340       0.9295269</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  0.33333333    MMP11         0.9295269       0.9295269</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   block module size n_matched n_sig  frac_sig   mean_lfc median_lfc concordance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     2     M2   49        49    47 0.9591837 -0.6162618   0.293340   0.1020408</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     1     M1  101       101    92 0.9108911 -0.2936849   0.327409   0.1089109</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   top_gene enrichment_pvalue enrichment_padj</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  COL11A1         0.2389091       0.4778182</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  COL10A1         0.9260775       0.9260775</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

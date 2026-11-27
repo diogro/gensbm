@@ -24,7 +24,10 @@
   mi <- sum(p_ij[nz] * log(p_ij[nz] / outer_p))
   mi <- max(0, mi)
 
-  nmi <- if ((h1 + h2) > 0) (2 * mi) / (h1 + h2) else 1
+  if (h1 <= 0 && h2 <= 0) {
+    return(list(nmi = 0, ari = 0, vi = 0))
+  }
+  nmi <- (2 * mi) / (h1 + h2)
   vi <- max(0, h1 + h2 - 2 * mi)
 
   # Adjusted Rand Index

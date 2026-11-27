@@ -239,6 +239,7 @@ after projecting out <code>sample_type</code>, <code>age</code>, and
 <code>tissue_site</code>:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">tcga_brca_example</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">net_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>,</span>
@@ -248,33 +249,31 @@ after projecting out <code>sample_type</code>, <code>age</code>, and
 <span>  density <span class="op">=</span> <span class="fl">0.03</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">net_brca</span></span>
-<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, pp): 150 genes, 335 edges, B0 = 7, df_resid = 193, DL = 1180.53&gt;</span></span>
+<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, pp): 150 genes, 335 edges, B0 = 4, df_resid = 193, DL = 1192.49&gt;</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/enrich_modules.html">enrich_modules</a></span><span class="op">(</span><span class="va">net_brca</span>, <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">gene_sets</span><span class="op">)</span></span>
-<span><span class="co">#&gt; &lt;gensbm_enrichment: 24 tested pairs across 7 modules &amp; 6 gene sets (universe = 150, 6 with padj &lt;= 0.05)&gt;</span></span>
+<span><span class="co">#&gt; &lt;gensbm_enrichment: 20 tested pairs across 4 modules &amp; 6 gene sets (universe = 150, 5 with padj &lt;= 0.05)&gt;</span></span>
 <span><span class="co">#&gt;  module                     term overlap module_size set_size fold_enrichment</span></span>
-<span><span class="co">#&gt;      M3     Luminal_ER_Signaling      15          21       20            5.36</span></span>
-<span><span class="co">#&gt;      M7 Cell_Cycle_Proliferation      19          30       25            3.80</span></span>
-<span><span class="co">#&gt;      M5      Basal_Myoepithelial      14          26       20            4.04</span></span>
-<span><span class="co">#&gt;      M4        Immune_Interferon      13          21       20            4.64</span></span>
-<span><span class="co">#&gt;      M6    Adipose_Normal_Stroma      13          26       20            3.75</span></span>
-<span><span class="co">#&gt;      M6           ECM_Remodeling      10          26       20            2.88</span></span>
-<span><span class="co">#&gt;      M4           ECM_Remodeling       6          21       20            2.14</span></span>
-<span><span class="co">#&gt;      M1    Adipose_Normal_Stroma       2           6       20            2.50</span></span>
+<span><span class="co">#&gt;      M1     Luminal_ER_Signaling      16          33       20            3.64</span></span>
+<span><span class="co">#&gt;      M2 Cell_Cycle_Proliferation      19          41       25            2.78</span></span>
+<span><span class="co">#&gt;      M4      Basal_Myoepithelial      14          33       20            3.18</span></span>
+<span><span class="co">#&gt;      M3    Adipose_Normal_Stroma      14          43       20            2.44</span></span>
+<span><span class="co">#&gt;      M3           ECM_Remodeling      14          43       20            2.44</span></span>
+<span><span class="co">#&gt;      M4        Immune_Interferon       7          33       20            1.59</span></span>
+<span><span class="co">#&gt;      M3        Immune_Interferon       8          43       20            1.40</span></span>
+<span><span class="co">#&gt;      M3      Basal_Myoepithelial       2          43       20            0.35</span></span>
 <span><span class="co">#&gt;    pvalue     padj</span></span>
-<span><span class="co">#&gt;  4.18e-12 1.67e-11</span></span>
-<span><span class="co">#&gt;  1.05e-11 5.25e-11</span></span>
-<span><span class="co">#&gt;  1.24e-08 1.24e-08</span></span>
-<span><span class="co">#&gt;  5.79e-09 1.74e-08</span></span>
-<span><span class="co">#&gt;  2.28e-07 4.56e-07</span></span>
-<span><span class="co">#&gt;  2.72e-04 2.72e-04</span></span>
-<span><span class="co">#&gt;  3.84e-02 5.76e-02</span></span>
-<span><span class="co">#&gt;  1.82e-01 2.74e-01</span></span></code></pre></div>
-<p>The inferred five modules cleanly map onto breast-cancer biology:
-basal/myoepithelial (<code>M3</code>), mitotic cell-cycle proliferation
-(<code>M5</code>, <code>M4</code>), luminal ER signaling
-(<code>M4</code>/<code>M2</code>), and adipose/stroma/immune remodeling
-(<code>M1</code>).</p>
+<span><span class="co">#&gt;  2.47e-09 1.48e-08</span></span>
+<span><span class="co">#&gt;  2.70e-08 1.62e-07</span></span>
+<span><span class="co">#&gt;  7.56e-07 3.02e-06</span></span>
+<span><span class="co">#&gt;  4.38e-05 8.77e-05</span></span>
+<span><span class="co">#&gt;  4.38e-05 8.77e-05</span></span>
+<span><span class="co">#&gt;  1.14e-01 2.28e-01</span></span>
+<span><span class="co">#&gt;  1.73e-01 2.31e-01</span></span>
+<span><span class="co">#&gt;  9.93e-01 9.93e-01</span></span></code></pre></div>
+<p>The inferred modules cleanly capture breast-cancer biology:
+basal/myoepithelial, mitotic cell-cycle proliferation, luminal ER
+signaling, and adipose/stromal/immune remodeling compartments.</p>
 <div class="section level3">
 <h3 id="direct-drivers-vs--propagated-tumor-normal-shifts">Direct drivers vs. propagated Tumor-Normal shifts<a class="anchor" aria-label="anchor" href="#direct-drivers-vs--propagated-tumor-normal-shifts"></a>
 </h3>
@@ -286,36 +285,30 @@ basal/myoepithelial (<code>M3</code>), mitotic cell-cycle proliferation
 <span>  contrast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sample_type"</span>, <span class="st">"tumor"</span>, <span class="st">"normal"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">dde_brca</span></span>
-<span><span class="co">#&gt; &lt;gensbm_direct_de: 150 genes (7 blocks, contrast = sample_type_tumor_vs_normal, df = 193)&gt;</span></span>
+<span><span class="co">#&gt; &lt;gensbm_direct_de: 150 genes (4 blocks, contrast = sample_type_tumor_vs_normal, df = 193)&gt;</span></span>
 <span><span class="co">#&gt;   Classes (padj &lt;= 0.05): 70 driver, 69 propagated, 8 masked, 3 unchanged</span></span>
 <span><span class="co">#&gt;    gene module nbrs marg_eff dir_eff marg_padj dir_padj de_class</span></span>
-<span><span class="co">#&gt;     DCN     M4    4   -1.797  -2.429  1.66e-23 8.11e-65   driver</span></span>
-<span><span class="co">#&gt;    TPX2     M7    0    3.086   3.086  4.01e-50 1.20e-49   driver</span></span>
+<span><span class="co">#&gt;     DCN     M3    4   -1.797  -2.429  1.66e-23 8.11e-65   driver</span></span>
+<span><span class="co">#&gt;    TPX2     M4    0    3.086   3.086  4.01e-50 1.20e-49   driver</span></span>
 <span><span class="co">#&gt;   BIRC5     M2    1    2.885   2.841  1.00e-39 2.56e-38   driver</span></span>
-<span><span class="co">#&gt;   CIDEC     M7    0   -4.606  -4.606  1.76e-34 1.98e-33   driver</span></span>
+<span><span class="co">#&gt;   CIDEC     M4    0   -4.606  -4.606  1.76e-34 1.98e-33   driver</span></span>
 <span><span class="co">#&gt;     CFD     M3    4   -3.343  -3.526  3.78e-33 1.04e-29   driver</span></span>
 <span><span class="co">#&gt;     FN1     M2    3    3.277   1.756  8.07e-46 1.43e-27   driver</span></span>
-<span><span class="co">#&gt;    PRF1     M4    3   -0.574  -0.793  1.75e-05 8.44e-23   driver</span></span>
-<span><span class="co">#&gt;     LPL     M3    3   -3.974  -3.928  7.58e-36 9.89e-18   driver</span></span>
-<span><span class="co">#&gt;  CTHRC1     M4    2    2.653   1.134  1.35e-41 1.27e-16   driver</span></span>
+<span><span class="co">#&gt;    PRF1     M3    3   -0.574  -0.793  1.75e-05 8.44e-23   driver</span></span>
+<span><span class="co">#&gt;     LPL     M2    3   -3.974  -3.928  7.58e-36 9.89e-18   driver</span></span>
+<span><span class="co">#&gt;  CTHRC1     M3    2    2.653   1.134  1.35e-41 1.27e-16   driver</span></span>
 <span><span class="co">#&gt;    OXTR     M2    3   -4.368  -3.004  1.31e-40 3.78e-15   driver</span></span>
 <span><span class="va">dde_brca</span><span class="op">$</span><span class="va">block_summary</span></span>
 <span><span class="co">#&gt;   block module size n_drivers n_propagated n_masked mean_marginal_effect</span></span>
-<span><span class="co">#&gt; 1     1     M1    6         0            6        0           -1.8575642</span></span>
-<span><span class="co">#&gt; 2     2     M2   20        10            9        0            0.2865910</span></span>
-<span><span class="co">#&gt; 3     3     M3   21        11            9        1            0.2110035</span></span>
-<span><span class="co">#&gt; 4     4     M4   21        11            4        4            0.7033798</span></span>
-<span><span class="co">#&gt; 5     5     M5   26        11           15        0           -3.0995870</span></span>
-<span><span class="co">#&gt; 6     6     M6   26        15           10        1           -1.1207595</span></span>
-<span><span class="co">#&gt; 7     7     M7   30        12           16        2            1.1058532</span></span>
+<span><span class="co">#&gt; 1     1     M1   33        10           20        3            0.3801994</span></span>
+<span><span class="co">#&gt; 2     2     M2   41        19           20        1            0.6106793</span></span>
+<span><span class="co">#&gt; 3     3     M3   43        24           15        3           -0.8121522</span></span>
+<span><span class="co">#&gt; 4     4     M4   33        17           14        1           -1.9826308</span></span>
 <span><span class="co">#&gt;   mean_direct_effect mean_direct_fraction</span></span>
-<span><span class="co">#&gt; 1        -0.02601586            0.1158018</span></span>
-<span><span class="co">#&gt; 2         0.17623938            0.2792737</span></span>
-<span><span class="co">#&gt; 3        -0.39259028            0.4309037</span></span>
-<span><span class="co">#&gt; 4         0.08434982            0.4585330</span></span>
-<span><span class="co">#&gt; 5        -0.11287584            0.1394695</span></span>
-<span><span class="co">#&gt; 6        -0.01730201            0.1536526</span></span>
-<span><span class="co">#&gt; 7        -0.08774883            0.2091541</span></span></code></pre></div>
+<span><span class="co">#&gt; 1         0.02917556            0.2531433</span></span>
+<span><span class="co">#&gt; 2        -0.03214298            0.2333382</span></span>
+<span><span class="co">#&gt; 3        -0.16835236            0.2685797</span></span>
+<span><span class="co">#&gt; 4        -0.04627958            0.2843860</span></span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">dde_brca</span>, type <span class="op">=</span> <span class="st">"direct_vs_marginal"</span>, top_n <span class="op">=</span> <span class="fl">14L</span><span class="op">)</span></span>
@@ -341,19 +334,19 @@ lose significance once conditioned on co-expressed neighbors.</p>
 <span>  method <span class="op">=</span> <span class="st">"block_eb"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">de_eb</span></span>
-<span><span class="co">#&gt; &lt;gensbm_de (method = block_eb): 150 genes (7 blocks, contrast = sample_typetumor, df_resid = 193, df_post = 197.0)&gt;</span></span>
+<span><span class="co">#&gt; &lt;gensbm_de (method = block_eb): 150 genes (4 blocks, contrast = sample_typetumor, df_resid = 193, df_post = 197.0)&gt;</span></span>
 <span><span class="co">#&gt;   Significant (padj &lt;= 0.05): 139 / 150 genes</span></span>
 <span><span class="co">#&gt;     gene module effect_marginal effect_eb effect  t_stat     padj   eb_lfsr</span></span>
-<span><span class="co">#&gt;  COL10A1     M6           5.876     5.860  5.860  33.217 1.75e-80 1.36e-241</span></span>
-<span><span class="co">#&gt;    MMP11     M6           5.478     5.463  5.463  30.563 8.17e-75 6.84e-205</span></span>
-<span><span class="co">#&gt;    INHBA     M4           3.323     3.300  3.300  24.521 4.59e-60 1.99e-132</span></span>
-<span><span class="co">#&gt;  COL11A1     M6           4.961     4.942  4.942  23.490 1.91e-57 7.49e-122</span></span>
-<span><span class="co">#&gt;    MYH11     M5          -3.557    -3.542 -3.542 -21.975 2.07e-53 2.09e-108</span></span>
-<span><span class="co">#&gt;     TPX2     M7           3.086     3.068  3.068  20.949 1.29e-50  1.03e-97</span></span>
-<span><span class="co">#&gt;     CNN1     M5          -3.567    -3.550 -3.550 -20.654 7.57e-50  3.83e-96</span></span>
-<span><span class="co">#&gt;     CAV1     M6          -2.947    -2.942 -2.942 -20.617 8.43e-50  1.39e-94</span></span>
-<span><span class="co">#&gt;     CDK1     M2           2.663     2.658  2.658  20.358 4.09e-49  2.15e-92</span></span>
-<span><span class="co">#&gt;    CENPF     M2           3.035     3.027  3.027  19.760 1.91e-47  4.02e-87</span></span>
+<span><span class="co">#&gt;  COL10A1     M3           5.876     5.851  5.851  33.272 1.33e-80 5.19e-242</span></span>
+<span><span class="co">#&gt;    MMP11     M3           5.478     5.454  5.454  30.612 6.29e-75 3.22e-205</span></span>
+<span><span class="co">#&gt;    INHBA     M1           3.323     3.310  3.310  24.366 1.18e-59 4.58e-131</span></span>
+<span><span class="co">#&gt;  COL11A1     M3           4.961     4.931  4.931  23.517 1.61e-57 7.28e-122</span></span>
+<span><span class="co">#&gt;    MYH11     M4          -3.557    -3.543 -3.543 -22.064 1.18e-53 5.42e-108</span></span>
+<span><span class="co">#&gt;     TPX2     M4           3.086     3.066  3.066  20.729 4.69e-50  5.75e-95</span></span>
+<span><span class="co">#&gt;     CNN1     M4          -3.567    -3.552 -3.552 -20.727 4.69e-50  1.55e-95</span></span>
+<span><span class="co">#&gt;     CAV1     M3          -2.947    -2.939 -2.939 -20.669 6.00e-50  5.90e-95</span></span>
+<span><span class="co">#&gt;     CDK1     M2           2.663     2.656  2.656  20.444 2.33e-49  3.27e-93</span></span>
+<span><span class="co">#&gt;    CENPF     M2           3.035     3.022  3.022  19.821 1.28e-47  1.13e-87</span></span>
 <span></span>
 <span><span class="va">bde_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_differential_expression.html">block_differential_expression</a></span><span class="op">(</span></span>
 <span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>, <span class="va">net_brca</span>,</span>
@@ -363,34 +356,25 @@ lose significance once conditioned on co-expressed neighbors.</p>
 <span>  n_rot <span class="op">=</span> <span class="fl">499L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">bde_brca</span></span>
-<span><span class="co">#&gt; &lt;gensbm_block_de: 7 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)&gt;</span></span>
-<span><span class="co">#&gt;   Patterns (padj &lt;= 0.05): 4 coherent, 3 discordant, 0 weak_directional, 0 unchanged</span></span>
+<span><span class="co">#&gt; &lt;gensbm_block_de: 4 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)&gt;</span></span>
+<span><span class="co">#&gt;   Patterns (padj &lt;= 0.05): 2 coherent, 2 discordant, 0 weak_directional, 0 unchanged</span></span>
 <span><span class="co">#&gt;  module size me_eff  me_padj mv_stat mv_padj frac_sig    pattern</span></span>
-<span><span class="co">#&gt;      M2   20  1.781 3.87e-70  421.96   0.002     0.95 discordant</span></span>
-<span><span class="co">#&gt;      M6   26 -1.717 7.97e-60  311.49   0.002     0.96 discordant</span></span>
-<span><span class="co">#&gt;      M1    6 -1.703 1.60e-56  294.79   0.002     1.00   coherent</span></span>
-<span><span class="co">#&gt;      M7   30  1.633 4.92e-50  322.85   0.002     0.93   coherent</span></span>
-<span><span class="co">#&gt;      M5   26 -1.541 8.15e-42  221.06   0.002     1.00   coherent</span></span>
-<span><span class="co">#&gt;      M4   21  1.069 2.11e-16  241.74   0.002     0.71   coherent</span></span>
-<span><span class="co">#&gt;      M3   21  0.793 2.85e-09  200.33   0.002     0.95 discordant</span></span>
+<span><span class="co">#&gt;      M3   43 -1.793 1.47e-72  372.85   0.002     0.91 discordant</span></span>
+<span><span class="co">#&gt;      M2   41  1.716 2.39e-60  382.04   0.002     0.95   coherent</span></span>
+<span><span class="co">#&gt;      M4   33 -1.611 5.92e-48  254.03   0.002     0.94   coherent</span></span>
+<span><span class="co">#&gt;      M1   33  1.427 8.42e-34  270.94   0.002     0.91 discordant</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/summarize_de_by_block.html">summarize_de_by_block</a></span><span class="op">(</span><span class="va">de_eb</span><span class="op">$</span><span class="va">genes</span>, <span class="va">net_brca</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   block module size n_matched n_sig  frac_sig   mean_lfc median_lfc concordance</span></span>
-<span><span class="co">#&gt; 1     5     M5   26        26    26 1.0000000 -3.0823799 -3.4673769   1.0000000</span></span>
-<span><span class="co">#&gt; 2     6     M6   26        26    25 0.9615385 -1.1085312 -2.7529016   0.1538462</span></span>
-<span><span class="co">#&gt; 3     3     M3   21        21    20 0.9523810  0.2073449  0.8619289   0.3333333</span></span>
-<span><span class="co">#&gt; 4     2     M2   20        20    19 0.9500000  0.3058633  1.1667180   0.4000000</span></span>
-<span><span class="co">#&gt; 5     7     M7   30        30    28 0.9333333  1.1285943  1.8469174   0.7333333</span></span>
-<span><span class="co">#&gt; 6     1     M1    6         6     6 1.0000000 -1.8628999 -2.4950114   0.6666667</span></span>
-<span><span class="co">#&gt; 7     4     M4   21        21    15 0.7142857  0.7069115  0.6759679   0.6190476</span></span>
+<span><span class="co">#&gt; 1     2     M2   41        41    39 0.9512195  0.6384022  1.4168726  0.56097561</span></span>
+<span><span class="co">#&gt; 2     4     M4   33        33    31 0.9393939 -1.9597114 -2.3739639  0.51515152</span></span>
+<span><span class="co">#&gt; 3     1     M1   33        33    30 0.9090909  0.3893577  0.9844024  0.39393939</span></span>
+<span><span class="co">#&gt; 4     3     M3   43        43    39 0.9069767 -0.7977498 -1.0153704  0.06976744</span></span>
 <span><span class="co">#&gt;   top_gene enrichment_pvalue enrichment_padj</span></span>
-<span><span class="co">#&gt; 1    MYH11         0.1136102       0.7327592</span></span>
-<span><span class="co">#&gt; 2  COL10A1         0.3986323       0.7327592</span></span>
-<span><span class="co">#&gt; 3      DST         0.5256465       0.7327592</span></span>
-<span><span class="co">#&gt; 4     CDK1         0.5531804       0.7327592</span></span>
-<span><span class="co">#&gt; 5     TPX2         0.6174806       0.7327592</span></span>
-<span><span class="co">#&gt; 6     EGFR         0.6280793       0.7327592</span></span>
-<span><span class="co">#&gt; 7    INHBA         0.9999091       0.9999091</span></span></code></pre></div>
+<span><span class="co">#&gt; 1     CDK1         0.3780737       0.8262545</span></span>
+<span><span class="co">#&gt; 2    MYH11         0.5489872       0.8262545</span></span>
+<span><span class="co">#&gt; 3    INHBA         0.7989393       0.8262545</span></span>
+<span><span class="co">#&gt; 4  COL10A1         0.8262545       0.8262545</span></span></code></pre></div>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">bde_brca</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span></span>
@@ -408,12 +392,11 @@ lose significance once conditioned on co-expressed neighbors.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">dde_brca</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">12L</span><span class="op">)</span></span></code></pre></div>
 <p><img src="network-differential-expression_files/figure-html/brca-hier-1.png" class="r-plt" alt="" width="624"></p>
-<p>Mitotic cell-cycle modules (<code>M5</code>, <code>M4</code>) exhibit
-<strong>coherent</strong> up-regulation in tumors and the normal
-basal/myoepithelial compartment (<code>M3</code>) shows
-<strong>coherent</strong> down-regulation, whereas mixed compartments
-(<code>M1</code>, combining lost adipose markers with gained ECM genes)
-are flagged as <strong>discordant</strong> by the multivariate test.</p>
+<p>Mitotic cell-cycle modules exhibit <strong>coherent</strong>
+up-regulation in tumors and the normal basal/myoepithelial compartment
+shows <strong>coherent</strong> down-regulation, whereas mixed stromal
+compartments (combining lost adipose markers with gained ECM genes) are
+flagged as <strong>discordant</strong> by the multivariate test.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

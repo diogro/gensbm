@@ -166,5 +166,5 @@ net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.2)
 net_p <- polish_network(net, method = "anneal", niter = 10L, wait = 15L,
                         max_niter = 40L, history = TRUE)
 net_p
-#> <gensbm_network (pcor_shrink, sbm_nested): 20 genes, 38 edges, B0 = 2, B1 = 1, df_resid = 36, DL = 81.34 [polished: anneal, dS = 0.00]>
+#> <gensbm_network (pcor_shrink, null): 20 genes, 38 edges, B0 = 1, df_resid = 36, DL = 84.15 [null: no modular structure] [polished: anneal, dS = 0.00]>
 ```

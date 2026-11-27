@@ -106,13 +106,9 @@ bde <- block_differential_expression(
   n_rot = 499L
 )
 bde
-#> <gensbm_block_de: 6 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)>
-#>   Patterns (padj <= 0.05): 1 coherent, 5 discordant, 0 weak_directional, 0 unchanged
+#> <gensbm_block_de: 2 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)>
+#>   Patterns (padj <= 0.05): 0 coherent, 2 discordant, 0 weak_directional, 0 unchanged
 #>  module size me_eff  me_padj mv_stat mv_padj frac_sig    pattern
-#>      M2   27 -1.810 2.17e-75  399.36   0.002     0.96 discordant
-#>      M6   22 -1.750 1.83e-64  382.18   0.002     1.00 discordant
-#>      M5   27  1.704 4.94e-59  301.05   0.002     0.89 discordant
-#>      M1   31 -1.676 6.52e-55  290.57   0.002     0.94 discordant
-#>      M3   18 -1.630 2.32e-48  249.21   0.002     0.72 discordant
-#>      M4   25  1.589 1.10e-45  236.71   0.002     1.00   coherent
+#>      M2   95 -1.839 6.99e-82  415.75   0.002     0.91 discordant
+#>      M1   55  1.719 3.22e-61  299.60   0.002     0.96 discordant
 ```

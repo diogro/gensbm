@@ -100,16 +100,36 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 }
 ```
 
-We can equally test a **continuous predictor** (`dose`) with `fit_cilp()` and
-inspect single-sample module coherence trajectories:
+We can equally test a **continuous predictor** (`dose` spanning `[0.05, 0.95]`)
+with `fit_cilp()` and inspect single-sample module coherence trajectories across
+the full exposure gradient:
 
 ```{r sim-cilp-dose, fig.height=4.6}
+dose_grad <- seq(0.05, 0.95, length.out = M)
+cd_grad <- data.frame(dose = dose_grad, batch = batch)
+gen_grad <- function(p, rho_vec) {
+  f <- rnorm(length(rho_vec))
+  s_f <- sqrt(pmax(rho_vec, 0))
+  s_e <- sqrt(pmax(1 - rho_vec, 0))
+  sweep(matrix(1, p, 1) %*% t(f), 2L, s_f, "*") +
+    sweep(matrix(rnorm(p * length(rho_vec)), p, length(rho_vec)), 2L, s_e, "*")
+}
+expr_dose <- rbind(
+  gen_grad(15L, 0.80 * (1 - dose_grad)),   # M1: progressive decoherence
+  gen_grad(15L, rep(0.65, M)),             # M2: stable coordination
+  gen_grad(15L, 0.80 * dose_grad)          # M3: progressive hyper-coherence
+)
+rownames(expr_dose) <- paste0("G", seq_len(N))
+colnames(expr_dose) <- paste0("S", seq_len(M))
+
 fit_dose <- fit_cilp(
-  expr_sim, net_sim,
+  expr_dose,
+  blocks = rep(1:3, each = 15L),
   formula = ~ dose + batch,
-  col_data = cd_sim,
+  col_data = cd_grad,
   contrast = "dose",
-  scope = "blocks"
+  scope = "blocks",
+  pair_source = "all"
 )
 fit_dose
 
@@ -126,6 +146,7 @@ out `sample_type`, `age`, and `tissue_site`:
 
 ```{r brca-setup}
 data(tcga_brca_example)
+set.seed(42L)
 
 net_brca <- fit_expression_network(
   tcga_brca_example$expr,
@@ -162,11 +183,10 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 }
 ```
 
-The inter-module coupling between the normal **Basal/Myoepithelial** module
-(`M3`) and the **Cell Cycle / Luminal ER** compartments (`M4`, `M5`) shows
-pronounced **decoherence** in tumors (`M3 -- M4`: $\hat{\beta} = -0.78$,
-`padj = 8.2e-09`; `M3 -- M5`: $\hat{\beta} = -0.53$, `padj = 1.6e-04`),
-reflecting loss of homeostatic epithelial–stromal coordination during breast
+Inter-module cross-talk between the **normal epithelial/stromal** modules and the
+**mitotic proliferation / luminal** compartments exhibits pronounced
+**decoherence** in tumors (`padj <= 0.05` on negative cross-block off-diagonals),
+reflecting breakdown of homeostatic tissue coordination during breast
 tumorigenesis.
 
 ### Intra-block decoherence, edge attribution & continuous Age scan

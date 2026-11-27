@@ -148,9 +148,9 @@ when calling <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_s
 <span class="r-in"><span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu"><a href="fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span><span class="va">expr</span>, method <span class="op">=</span> <span class="st">"pcor_shrink"</span>, density <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">post</span> <span class="op">&lt;-</span> <span class="fu">sample_module_posterior</span><span class="op">(</span><span class="va">net</span>, nsamples <span class="op">=</span> <span class="fl">20L</span>, thin <span class="op">=</span> <span class="fl">2L</span>, burnin <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">post</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_posterior: 20 samples, K = 1 mode, B = 2, core = 17, bridge = 3, mean certainty = 0.940&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  mode  M weight B uncertainty posterior_entropy description_length</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     1 20      1 2        0.06          2.383196           105.0228</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_posterior: 1 samples, K = 1 mode, B = 1, core = 20, bridge = 0, mean certainty = 1.000&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  mode M weight B uncertainty posterior_entropy description_length</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     1 1      1 1           0                 0           90.94751</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

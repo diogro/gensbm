@@ -45,9 +45,9 @@ A list with 5 elements:
 
 ## Source
 
-Simulated from sparse degree-normalized Gaussian Markov random field
-precision matrices paired with latent module factors matching `gensbm`
-vignette workflows.
+Simulated from signed sparse Gaussian Markov random field precision
+matrices across conserved and condition-rewired modules matching
+`gensbm` vignette workflows.
 
 ## Details
 

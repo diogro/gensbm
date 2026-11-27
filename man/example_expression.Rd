@@ -21,9 +21,9 @@ module assignments (\code{1}–\code{5}).}
 }
 }
 \source{
-Simulated from sparse degree-normalized Gaussian Markov random field
-precision matrices paired with latent module factors matching \code{gensbm}
-vignette workflows.
+Simulated from signed sparse Gaussian Markov random field
+precision matrices across conserved and condition-rewired modules matching
+\code{gensbm} vignette workflows.
 }
 \usage{
 data(example_expression)

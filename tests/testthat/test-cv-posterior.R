@@ -26,6 +26,11 @@ test_that("cv_expression_network evaluates held-out R2, loglik, and fold stabili
   expect_length(cv$gene_stability, N)
   expect_true(all(cv$gene_stability >= 0 & cv$gene_stability <= 1))
   expect_output(print(cv), "<gensbm_cv")
+
+  # Trivial B = 1 partitions must not inflate fold NMI / ARI stability
+  pm_triv <- .partition_metrics(rep.int(1L, 20L), rep.int(1L, 20L))
+  expect_equal(pm_triv$nmi, 0)
+  expect_equal(pm_triv$ari, 0)
 })
 
 test_that("cv_expression_network performs leakage-free nuisance projection and supports shrink_cov", {

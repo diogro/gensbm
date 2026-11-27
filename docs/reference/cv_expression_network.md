@@ -122,9 +122,9 @@ cv <- cv_expression_network(expr, method = "pcor_shrink", k = 3L,
 cv
 #> <gensbm_cv (3-fold, method = pcor_shrink, blocks = auto, best density = 0.1)>
 #>  density mean_r2  sd_r2 median_r2 mean_loglik mean_edges mean_B0 mean_nmi
-#>     0.10  0.0812 0.0933    0.1357     -1.4582         19  1.6667   0.0156
-#>     0.25 -0.0581 0.0376    0.0279     -1.6828         48  2.0000   0.1700
+#>     0.10  0.0812 0.0933    0.1357     -1.4582         19       1        0
+#>     0.25 -0.0581 0.0376    0.0279     -1.6828         48       1        0
 #>  mean_ari mean_vi
-#>    0.0156  0.7134
-#>    0.0989  0.9415
+#>         0       0
+#>         0       0
 ```

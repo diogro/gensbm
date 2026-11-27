@@ -3,7 +3,10 @@
 Produces per-module rewiring summaries (`"modules"`), differential hub
 scatter plots (`"hubs"`), Fisher-\\(z\\) differential edge plots
 (`"edges"`), or radial edge-bundled hierarchies colored by rewiring
-status (`"hierarchy"`).
+status (`"hierarchy"`). For `type = "hierarchy"` and `type = "edges"`,
+`edge_status` restricts the displayed edge classes and `separate = TRUE`
+splits each status into its own panel instead of overlaying them in a
+single plot.
 
 ## Usage
 
@@ -15,6 +18,9 @@ plot_rewiring(
   top_n = 15L,
   padj_threshold = 0.05,
   title = NULL,
+  edge_status = NULL,
+  separate = FALSE,
+  ncol = NULL,
   ...
 )
 
@@ -55,6 +61,24 @@ plot(x, type = c("rewiring", "hierarchy", "blocks", "assortativity"), ...)
 
   Optional plot title.
 
+- edge_status:
+
+  Optional character vector specifying which edge rewiring statuses to
+  display when `type` is `"hierarchy"` or `"edges"` (any subset of
+  `c("conserved", "gained", "lost", "rewired", "sign_flipped")`). `NULL`
+  (default) displays all present statuses.
+
+- separate:
+
+  Logical; if `TRUE` and `type` is `"hierarchy"` or `"edges"`, plot each
+  edge rewiring status separately in its own panel (on a shared radial
+  hierarchy layout for `"hierarchy"`, or faceted panels for `"edges"`).
+  If `FALSE` (default), selected statuses are overlaid in a single plot.
+
+- ncol:
+
+  Optional positive integer number of columns when `separate = TRUE`.
+
 - ...:
 
   Additional arguments forwarded to
@@ -67,8 +91,10 @@ plot(x, type = c("rewiring", "hierarchy", "blocks", "assortativity"), ...)
 
 ## Value
 
-A `ggplot2` object for `"modules"`, `"hubs"`, and `"edges"`, or the
-radial hierarchy layout invisibly for `"hierarchy"`.
+A `ggplot2` object for `"modules"`, `"hubs"`, and `"edges"`, the radial
+hierarchy layout invisibly for `type = "hierarchy"` with
+`separate = FALSE`, or a named list of hierarchy layouts invisibly for
+`type = "hierarchy"` with `separate = TRUE`.
 
 ## Examples
 
@@ -89,4 +115,14 @@ lnet <- fit_layered_expression_network(list(ctrl = e1, treat = e2), density = 0.
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot_rewiring(lnet, type = "edges")
 }
+
+if (FALSE) { # \dontrun{
+# Show each edge status in its own network panel
+plot_rewiring(lnet, type = "hierarchy", label_top = 8L, separate = TRUE)
+
+# Overlay only gained, lost, and sign-flipped edges in one hierarchy
+plot_rewiring(lnet, type = "hierarchy",
+              edge_status = c("gained", "lost", "sign_flipped"),
+              label_top = 8L)
+} # }
 ```

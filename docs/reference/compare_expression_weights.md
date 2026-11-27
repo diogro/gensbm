@@ -103,6 +103,6 @@ wcmp <- compare_expression_weights(net, candidates = c("real-normal"))
 wcmp
 #> <weighted SBM model comparison (nested, DC, MAP)>
 #>        model B description_length jacobian_adj delta posterior_weight
-#>  real-normal 1             67.916            0     0                1
+#>  real-normal 1              2.909            0     0                1
 #> Best weight model: real-normal
 ```

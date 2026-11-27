@@ -127,12 +127,12 @@ net <- fit_expression_network(
 )
 ba <- block_assortativity(net)
 ba
-#> <gensbm_block_assortativity: 4 blocks (Be = 3.71), N = 120, E = 178>
-#>   Global Newman r = 0.776 | Modularity Q = 0.527 | Internal stubs = 84.8%
+#> <gensbm_block_assortativity: 4 blocks (Be = 3.79), N = 120, E = 178>
+#>   Global Newman r = 0.970 | Modularity Q = 0.720 | Internal stubs = 97.8%
 #>   Roles: 4 assortative, 0 neutral, 0 disassortative, 0 isolated
 #>  module size edges_in edges_out stub_frac assort affinity     padj        role
-#>      M3   25       33        10     0.868  0.833     4.07 2.49e-28 assortative
-#>      M1   23       25        10     0.833  0.800     4.94 1.36e-26 assortative
-#>      M4   21       20        10     0.800  0.767     5.70 7.38e-25 assortative
-#>      M2   51       73        24     0.859  0.730     1.80 1.66e-22 assortative
+#>      M1   24       43         0     1.000  1.000     4.14 2.84e-40 assortative
+#>      M3   24       40         1     0.988  0.984     4.34 2.32e-39 assortative
+#>      M4   24       36         3     0.960  0.949     4.56 5.98e-37 assortative
+#>      M2   48       55         4     0.965  0.948     3.01 7.31e-37 assortative
 ```

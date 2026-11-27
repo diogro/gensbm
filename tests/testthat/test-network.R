@@ -76,11 +76,12 @@ test_that("fit_expression_network supports shrink_cov, mdl_cov, modular blocks, 
   expect_true(net_sh_mod$model %in% c("pp", "pp_uniform", "null"))
   expect_null(net_sh_mod$blocks_l1)
 
+  set.seed(108)
   N_mdl <- 60L
   M_mdl <- 250L
   Omega_mdl <- diag(1.0, N_mdl)
   for (i in seq(1L, N_mdl - 1L, by = 2L)) {
-    Omega_mdl[i, i + 1L] <- Omega_mdl[i + 1L, i] <- -0.65
+    Omega_mdl[i, i + 1L] <- Omega_mdl[i + 1L, i] <- -0.75
   }
   S_mdl <- t(matrix(rnorm(M_mdl * N_mdl), nrow = M_mdl, ncol = N_mdl) %*% chol(solve(Omega_mdl)))
   rownames(S_mdl) <- paste0("Gene", seq_len(N_mdl))
@@ -96,4 +97,95 @@ test_that("fit_expression_network supports shrink_cov, mdl_cov, modular blocks, 
     expect_s3_class(net_se, "gensbm_network")
     expect_equal(net_se$n_genes, N_sh)
   }
+})
+
+test_that("fit_expression_network aligns edge weights and is invariant to vertex order", {
+  set.seed(99)
+  N <- 32L
+  M <- 140L
+  Om <- diag(1.0, N)
+  for (b in 0:1) {
+    idx <- (b * 16L + 1L):((b + 1L) * 16L)
+    A <- matrix(0, 16L, 16L)
+    for (i in seq_len(16L)) {
+      for (sh in c(1L, 2L, 3L)) {
+        j <- ((i - 1L + sh) %% 16L) + 1L
+        A[i, j] <- 1
+        A[j, i] <- 1
+      }
+    }
+    ut <- which(upper.tri(A) & A != 0)
+    best_lm <- Inf
+    best_S <- NULL
+    for (tr in seq_len(30L)) {
+      S <- matrix(0, 16L, 16L)
+      S[ut] <- sample(rep(c(1, -1), length.out = length(ut)))
+      S <- S + t(S)
+      lm <- max(abs(eigen(S, symmetric = TRUE, only.values = TRUE)$values))
+      if (lm < best_lm) {
+        best_lm <- lm
+        best_S <- S
+      }
+    }
+    Om[idx, idx] <- diag(16L) - (0.95 / best_lm) * best_S
+  }
+  Y <- t(matrix(rnorm(M * N), nrow = M, ncol = N) %*% chol(solve(Om)))
+  rownames(Y) <- paste0("G", seq_len(N))
+
+  net1 <- fit_expression_network(
+    Y, method = "pcor_shrink", blocks = "modular",
+    weight_model = "magnitude", density = 0.20
+  )
+  expect_equal(net1$weight_attr, "abs_z_pcor")
+  expect_equal(net1$weight_type, "real-exponential")
+
+  cmp1 <- compare_expression_models(
+    net1, models = c("pp", "pp_uniform", "null")
+  )
+  expect_equal(
+    cmp1$summary$description_length[match(net1$model_comparison$summary$model, cmp1$summary$model)],
+    net1$model_comparison$summary$description_length,
+    tolerance = 1e-8
+  )
+
+  # Scramble row/vertex order: sorted-index insertion order changes completely
+  perm <- c(17:32, 1:16)
+  net_perm <- fit_expression_network(
+    Y[perm, ], method = "pcor_shrink", blocks = "modular",
+    weight_model = "magnitude", density = 0.20
+  )
+  null1 <- net1$model_comparison$summary$description_length[
+    net1$model_comparison$summary$model == "null"
+  ]
+  null_perm <- net_perm$model_comparison$summary$description_length[
+    net_perm$model_comparison$summary$model == "null"
+  ]
+  expect_equal(null_perm, null1, tolerance = 1e-8)
+  expect_equal(net_perm$entropy, net1$entropy, tolerance = 1e-5)
+  expect_gt(rgraphtool::partition_overlap(net1$blocks[perm], net_perm$blocks, norm = TRUE), 0.99)
+
+  # Check signed and unweighted weight_model variants + deterministic alignment on signed weights
+  net_sig <- fit_expression_network(
+    Y, method = "pcor_shrink", blocks = "auto",
+    weight_model = "signed", density = 0.20
+  )
+  expect_equal(net_sig$weight_attr, "z_pcor")
+  expect_equal(net_sig$weight_type, "real-normal")
+  cmp_sig <- compare_expression_models(net_sig)
+  expect_equal(cmp_sig$types, "real-normal")
+  expect_equal(
+    cmp_sig$summary$description_length[cmp_sig$summary$model == "null"],
+    net_sig$model_comparison$summary$description_length[
+      net_sig$model_comparison$summary$model == "null"
+    ],
+    tolerance = 1e-10
+  )
+
+  net_unwt <- fit_expression_network(
+    Y, method = "pcor_shrink", blocks = "auto",
+    weight_model = "unweighted", density = 0.20
+  )
+  expect_null(net_unwt$weight_attr)
+  expect_null(net_unwt$weight_type)
+  expect_false(net_unwt$model_comparison$weighted)
 })

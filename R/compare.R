@@ -1,6 +1,29 @@
 # Within-condition Bayesian model selection and weight-model comparison.
 
-.extract_graph_and_weights <- function(network, weights = NULL, weighted = TRUE) {
+.align_edge_weights_to_graph <- function(g, from, to, weights) {
+  ed <- rgraphtool::graph_edges(g)
+  if (nrow(ed) == 0L) {
+    return(numeric(0))
+  }
+  g_key <- paste(
+    pmin(as.integer(ed[, 1L]), as.integer(ed[, 2L])),
+    pmax(as.integer(ed[, 1L]), as.integer(ed[, 2L])),
+    sep = ":"
+  )
+  e_key <- paste(
+    pmin(as.integer(from), as.integer(to)),
+    pmax(as.integer(from), as.integer(to)),
+    sep = ":"
+  )
+  idx <- match(g_key, e_key)
+  if (anyNA(idx)) {
+    stop("Edge weight table does not match graph edges", call. = FALSE)
+  }
+  as.numeric(weights)[idx]
+}
+
+.extract_graph_and_weights <- function(network, weights = NULL, types = NULL,
+                                       weighted = TRUE) {
   if (inherits(network, "gensbm_network")) {
     g <- network$graph
   } else if (inherits(network, "rgraphtool_graph")) {
@@ -10,29 +33,65 @@
   }
 
   if (!isTRUE(weighted)) {
-    return(list(graph = g, weights = NULL, weighted = FALSE))
+    return(list(graph = g, weights = NULL, types = NULL, weighted = FALSE))
   }
 
+  props <- rgraphtool::graph_edge_properties(g)
+  resolved_type <- types
+
   if (is.null(weights)) {
-    props <- rgraphtool::graph_edge_properties(g)
-    if ("z_pcor" %in% props) {
+    if (inherits(network, "gensbm_network") &&
+        !is.null(network$weight_attr) &&
+        network$weight_attr %in% props) {
+      w <- as.numeric(rgraphtool::graph_edge_property(g, network$weight_attr))
+      if (is.null(resolved_type)) {
+        resolved_type <- if (!is.null(network$weight_type)) {
+          network$weight_type
+        } else if (identical(network$weight_attr, "abs_z_pcor")) {
+          "real-exponential"
+        } else {
+          "real-normal"
+        }
+      }
+    } else if ("abs_z_pcor" %in% props) {
+      w <- as.numeric(rgraphtool::graph_edge_property(g, "abs_z_pcor"))
+      if (is.null(resolved_type)) resolved_type <- "real-exponential"
+    } else if ("z_pcor" %in% props) {
       w <- as.numeric(rgraphtool::graph_edge_property(g, "z_pcor"))
+      if (is.null(resolved_type)) resolved_type <- "real-normal"
     } else if ("weight" %in% props) {
       w <- as.numeric(rgraphtool::graph_edge_property(g, "weight"))
+      if (is.null(resolved_type)) resolved_type <- "real-normal"
     } else if (inherits(network, "gensbm_network") &&
                !is.null(network$edges$weight) &&
                nrow(network$edges) == rgraphtool::graph_num_edges(g)) {
-      w <- as.numeric(network$edges$weight)
+      w <- .align_edge_weights_to_graph(
+        g, network$edges$from, network$edges$to, network$edges$weight
+      )
+      if (is.null(resolved_type)) resolved_type <- "real-normal"
     } else {
       w <- NULL
     }
   } else if (is.character(weights) && length(weights) == 1L) {
     w <- as.numeric(rgraphtool::graph_edge_property(g, weights))
+    if (is.null(resolved_type)) {
+      resolved_type <- if (identical(weights, "abs_z_pcor")) {
+        "real-exponential"
+      } else {
+        "real-normal"
+      }
+    }
   } else {
     w <- as.numeric(weights)
+    if (is.null(resolved_type)) resolved_type <- "real-normal"
   }
 
-  list(graph = g, weights = w, weighted = !is.null(w) && length(w) > 0L)
+  list(
+    graph = g,
+    weights = w,
+    types = resolved_type,
+    weighted = !is.null(w) && length(w) > 0L
+  )
 }
 
 .null_block_state <- function(graph, weights = NULL, types = "real-normal",
@@ -69,10 +128,11 @@
 #' @param models Character vector of candidate models from
 #'   `c("sbm_nested", "sbm_flat", "pp", "pp_uniform", "null")`.
 #' @param weights Optional numeric edge-weight vector or edge property name.
-#'   When `NULL` and `weighted = TRUE`, uses `"z_pcor"` or `"weight"` from
-#'   `network`.
-#' @param types Edge covariate likelihood type passed to `rgraphtool`
-#'   (default `"real-normal"`).
+#'   When `NULL` and `weighted = TRUE`, prefers `network$weight_attr` (or
+#'   `"abs_z_pcor"`, `"z_pcor"`, `"weight"` in that order).
+#' @param types Optional edge covariate likelihood type passed to `rgraphtool`.
+#'   When `NULL` (default), inferred from the selected weight attribute
+#'   (`"real-exponential"` for `"abs_z_pcor"`, otherwise `"real-normal"`).
 #' @param params Edge covariate parameter mode (default `"microcanonical"`).
 #' @param weighted Logical; whether to include edge weights (default `TRUE`).
 #' @param degree_corrected Logical; whether to use degree-corrected SBMs
@@ -116,7 +176,7 @@
 compare_expression_models <- function(network,
                                       models = c("sbm_nested", "sbm_flat", "pp", "pp_uniform", "null"),
                                       weights = NULL,
-                                      types = "real-normal",
+                                      types = NULL,
                                       params = "microcanonical",
                                       weighted = TRUE,
                                       degree_corrected = TRUE,
@@ -150,14 +210,19 @@ compare_expression_models <- function(network,
     on.exit(rgraphtool::rgraphtool_set_num_threads(old_nt), add = TRUE)
   }
 
-  ext <- .extract_graph_and_weights(network, weights = weights, weighted = weighted)
+  ext <- .extract_graph_and_weights(
+    network, weights = weights, types = types, weighted = weighted
+  )
   g <- ext$graph
   w_vec <- ext$weights
+  types_use <- ext$types
   use_weighted <- isTRUE(ext$weighted)
 
   if (rgraphtool::graph_num_edges(g) == 0L) {
     null_res <- .null_block_state(
-      g, weights = NULL, types = types, params = params,
+      g, weights = NULL,
+      types = if (!is.null(types_use)) types_use else "real-normal",
+      params = params,
       degree_corrected = degree_corrected, degree_prior = degree_prior
     )
     tab <- data.frame(
@@ -200,7 +265,7 @@ compare_expression_models <- function(network,
     if (use_weighted) {
       cmp <- rgraphtool::compare_assortative_models(
         g, models = non_null, degree_corrected = degree_corrected,
-        degree_prior = degree_prior, weights = w_vec, types = types,
+        degree_prior = degree_prior, weights = w_vec, types = types_use,
         params = params, method = method, evidence_method = evidence_method,
         nruns = as.integer(nruns), nsamples = as.integer(nsamples),
         thin = as.integer(thin), burnin = burnin, mle = isTRUE(mle),
@@ -225,7 +290,8 @@ compare_expression_models <- function(network,
   if ("null" %in% models) {
     null_res <- .null_block_state(
       g, weights = if (use_weighted) w_vec else NULL,
-      types = types, params = params,
+      types = if (!is.null(types_use)) types_use else "real-normal",
+      params = params,
       degree_corrected = degree_corrected, degree_prior = degree_prior
     )
     states[["null"]] <- null_res$state
@@ -283,7 +349,7 @@ compare_expression_models <- function(network,
       is_modular = is_modular,
       log_bf_vs_null = scalar_lbf_null,
       weighted = use_weighted,
-      types = if (use_weighted) types else NULL,
+      types = if (use_weighted) types_use else NULL,
       degree_corrected = degree_corrected,
       degree_prior = degree_prior,
       method = method,

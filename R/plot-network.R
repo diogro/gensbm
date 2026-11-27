@@ -64,7 +64,9 @@
     w <- as.numeric(rgraphtool::graph_edge_property(g, "z_pcor"))
   } else if (!is.null(network$edges$weight) &&
              nrow(network$edges) == nrow(ed)) {
-    w <- as.numeric(network$edges$weight)
+    w <- .align_edge_weights_to_graph(
+      g, network$edges$from, network$edges$to, network$edges$weight
+    )
   }
   if (is.null(w) || length(w) != nrow(ed)) return(NULL)
   w[keep]

@@ -135,5 +135,5 @@ prod_blk <- cilp_products(
   scope = "blocks"
 )
 prod_blk
-#> <gensbm_cilp_products (scope = blocks, pair_source = edges, transform = rank_int, stratified): 5 features x 200 samples>
+#> <gensbm_cilp_products (scope = blocks, pair_source = edges, transform = rank_int, stratified): 2 features x 200 samples>
 ```

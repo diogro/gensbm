@@ -48,5 +48,6 @@ An S3 object of class `"gensbm_outliers"` containing `table`, `outliers`
 data(example_expression)
 qc <- detect_sample_outliers(example_expression$expr)
 qc
-#> <gensbm_outliers: 240 samples tested, 0 flagged (|z| > 3.50)>
+#> <gensbm_outliers: 240 samples tested, 1 flagged (|z| > 3.50)>
+#>   Flagged: S013 
 ```

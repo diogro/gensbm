@@ -21,6 +21,7 @@ fit_expression_network(
   fallback = TRUE,
   degree_corrected = TRUE,
   degree_prior = c("distributed", "uniform"),
+  weight_model = c("magnitude", "signed", "unweighted"),
   density = 0.02,
   transform = c("zscore", "nonparanormal", "none"),
   xdelta = 0.001,
@@ -95,6 +96,15 @@ fit_expression_network(
 
   Degree sequence prior (`"distributed"` or `"uniform"`).
 
+- weight_model:
+
+  Edge-weight likelihood mode when `method = "pcor_shrink"`:
+  `"magnitude"` (default, positive `abs(atanh(pcor))` with
+  `"real-exponential"` to avoid bimodal sign-splitting artifacts on
+  two-sided `abs(pcor)`-thresholded graphs), `"signed"` (signed
+  `atanh(pcor)` with `"real-normal"`), or `"unweighted"` (topology
+  only).
+
 - density:
 
   Target upper-triangle edge density when `method = "pcor_shrink"`
@@ -160,7 +170,8 @@ fit_expression_network(
 An S3 object of class `"gensbm_network"` containing `method`,
 `block_structure`, `model`, `df_resid`, `n_genes`, `genes`, `edges`,
 `blocks`, `blocks_l1`, `graph`, `state`, `entropy`, `is_modular`,
-`model_comparison`, `fallback_from`, `eigengenes`, and `projection`.
+`model_comparison`, `fallback_from`, `weight_attr`, `weight_type`,
+`eigengenes`, and `projection`.
 
 ## Examples
 
@@ -177,5 +188,5 @@ expr <- rgraphtool::simulate_normal_dynamics(
 rownames(expr) <- paste0("Gene", seq_len(N))
 net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.15)
 net
-#> <gensbm_network (pcor_shrink, pp_uniform): 20 genes, 28 edges, B0 = 2, df_resid = 25, DL = 52.35>
+#> <gensbm_network (pcor_shrink, null): 20 genes, 28 edges, B0 = 1, df_resid = 25, DL = 39.49 [null: no modular structure]>
 ```

@@ -52,13 +52,14 @@ partial-correlation network and letting two-stage model selection choose the
 best community representation (`blocks = "auto"`):
 
 ```{r fit}
+set.seed(42L)
 net <- fit_expression_network(
   prep$expr,
   col_data = example_expression$col_data,
   design = ~ batch + condition,
   method = "pcor_shrink",
   blocks = "auto",
-  density = 0.025
+  density = 0.040
 )
 net
 ```

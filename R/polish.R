@@ -48,11 +48,14 @@
 
 .dynamics_to_weighted_state <- function(network) {
   g <- network$graph
-  w <- if ("weight" %in% names(network$edges) &&
-           nrow(network$edges) == rgraphtool::graph_num_edges(g)) {
-    as.numeric(network$edges$weight)
-  } else if ("weight" %in% rgraphtool::graph_edge_properties(g)) {
+  props <- rgraphtool::graph_edge_properties(g)
+  w <- if ("weight" %in% props) {
     as.numeric(rgraphtool::graph_edge_property(g, "weight"))
+  } else if ("weight" %in% names(network$edges) &&
+             nrow(network$edges) == rgraphtool::graph_num_edges(g)) {
+    .align_edge_weights_to_graph(
+      g, network$edges$from, network$edges$to, network$edges$weight
+    )
   } else {
     NULL
   }

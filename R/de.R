@@ -1269,7 +1269,7 @@ plot_network_de <- function(x,
           ggplot2::scale_colour_manual(values = pat_pal, drop = TRUE, name = "Block pattern") +
           ggplot2::scale_fill_manual(values = pat_pal, drop = TRUE, name = "Block pattern") +
           ggplot2::scale_size_continuous(range = c(3, 7), name = "Block size") +
-          ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.24, 0.28))) +
+          ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.36, 0.36))) +
           ggplot2::labs(
             title = ttl,
             subtitle = sub_txt,

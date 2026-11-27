@@ -136,6 +136,7 @@ fitting the co-expression SBM after projecting out `sample_type`, `age`, and
 
 ```{r brca-net}
 data(tcga_brca_example)
+set.seed(42L)
 
 net_brca <- fit_expression_network(
   tcga_brca_example$expr,
@@ -149,9 +150,9 @@ net_brca
 enrich_modules(net_brca, tcga_brca_example$gene_sets)
 ```
 
-The inferred five modules cleanly map onto breast-cancer biology: basal/myoepithelial
-(`M3`), mitotic cell-cycle proliferation (`M5`, `M4`), luminal ER signaling (`M4`/`M2`),
-and adipose/stroma/immune remodeling (`M1`).
+The inferred modules cleanly capture breast-cancer biology: basal/myoepithelial,
+mitotic cell-cycle proliferation, luminal ER signaling, and adipose/stromal/immune
+remodeling compartments.
 
 ### Direct drivers vs. propagated Tumor-Normal shifts
 
@@ -219,7 +220,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 plot_network_de(dde_brca, type = "hierarchy", label_top = 12L)
 ```
 
-Mitotic cell-cycle modules (`M5`, `M4`) exhibit **coherent** up-regulation in
-tumors and the normal basal/myoepithelial compartment (`M3`) shows **coherent**
-down-regulation, whereas mixed compartments (`M1`, combining lost adipose markers
-with gained ECM genes) are flagged as **discordant** by the multivariate test.
+Mitotic cell-cycle modules exhibit **coherent** up-regulation in tumors and the
+normal basal/myoepithelial compartment shows **coherent** down-regulation,
+whereas mixed stromal compartments (combining lost adipose markers with gained
+ECM genes) are flagged as **discordant** by the multivariate test.

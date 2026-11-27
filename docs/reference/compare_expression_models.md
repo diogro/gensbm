@@ -13,7 +13,7 @@ compare_expression_models(
   network,
   models = c("sbm_nested", "sbm_flat", "pp", "pp_uniform", "null"),
   weights = NULL,
-  types = "real-normal",
+  types = NULL,
   params = "microcanonical",
   weighted = TRUE,
   degree_corrected = TRUE,
@@ -48,12 +48,14 @@ compare_expression_models(
 - weights:
 
   Optional numeric edge-weight vector or edge property name. When `NULL`
-  and `weighted = TRUE`, uses `"z_pcor"` or `"weight"` from `network`.
+  and `weighted = TRUE`, prefers `network$weight_attr` (or
+  `"abs_z_pcor"`, `"z_pcor"`, `"weight"` in that order).
 
 - types:
 
-  Edge covariate likelihood type passed to `rgraphtool` (default
-  `"real-normal"`).
+  Optional edge covariate likelihood type passed to `rgraphtool`. When
+  `NULL` (default), inferred from the selected weight attribute
+  (`"real-exponential"` for `"abs_z_pcor"`, otherwise `"real-normal"`).
 
 - params:
 
@@ -141,12 +143,12 @@ expr <- rgraphtool::simulate_normal_dynamics(
 net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.25)
 cmp <- compare_expression_models(net)
 cmp
-#> <gensbm_model_comparison (DC, MAP, weighted (real-normal))>
+#> <gensbm_model_comparison (DC, MAP, weighted (real-exponential))>
 #>       model B description_length delta posterior_weight log_bf_vs_null
-#>  pp_uniform 5            107.935 0.000            0.652          2.014
-#>        null 1            109.949 2.014            0.087          0.000
-#>  sbm_nested 1            109.949 2.014            0.087          0.000
-#>    sbm_flat 1            109.949 2.014            0.087          0.000
-#>          pp 1            109.949 2.014            0.087          0.000
-#> Best model: pp_uniform (modular structure supported over B = 1 null)
+#>        null 1             78.183     0              0.2              0
+#>  sbm_nested 1             78.183     0              0.2              0
+#>    sbm_flat 1             78.183     0              0.2              0
+#>          pp 1             78.183     0              0.2              0
+#>  pp_uniform 1             78.183     0              0.2              0
+#> Best model: null (no modular structure supported over B = 1 null)
 ```

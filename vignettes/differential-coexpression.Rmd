@@ -29,6 +29,7 @@ undergoes sign-flip rewiring:
 
 ```{r layered-cmp}
 library(gensbm)
+set.seed(42L)
 data(example_expression)
 
 lg <- build_layered_expression_graph(
@@ -37,7 +38,7 @@ lg <- build_layered_expression_graph(
   col_data = example_expression$col_data,
   design = ~ batch,
   method = "pcor_shrink",
-  density = 0.025
+  density = 0.040
 )
 lg
 
