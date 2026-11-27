@@ -88,8 +88,8 @@ ba <- block_assortativity(net)
 ba
 
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot_block_assortativity(ba, type = "profile")
-  plot_block_assortativity(ba, type = "mixing")
+  print(plot_block_assortativity(ba, type = "profile"))
+  print(plot_block_assortativity(ba, type = "mixing"))
 }
 ```
 
@@ -110,8 +110,8 @@ enr <- enrich_modules(net, example_expression$gene_sets)
 enr
 
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot(assoc)
-  plot(enr)
+  print(plot(assoc))
+  print(plot(enr))
 }
 ```
 

@@ -77,8 +77,8 @@ heat-shock module (negative `mean_z_cor`, `"sign_flipped"` edges with low
 
 ```{r rewiring-plots}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot(lnet, type = "rewiring", top_n = 10L)
-  plot_rewiring(lnet, type = "edges")
+  print(plot(lnet, type = "rewiring", top_n = 10L))
+  print(plot_rewiring(lnet, type = "edges"))
 }
 
 plot_rewiring(lnet, type = "hierarchy", label_top = 8L)

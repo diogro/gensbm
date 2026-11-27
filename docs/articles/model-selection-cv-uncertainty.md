@@ -96,11 +96,11 @@ on the same graph:
 `#>  assortative`\
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
-`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba_ref``, type ``=`` ``"scatter"``)`\
-`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba_ref``, type ``=`` ``"mixing"``, mixing_metric ``=`` ``"log2_affinity"``)`\
+`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba_ref``, type ``=`` ``"scatter"``)``)`\
+`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba_ref``, type ``=`` ``"mixing"``, mixing_metric ``=`` ``"log2_affinity"``)``)`\
 `}`
 
-![](model-selection-cv-uncertainty_files/figure-html/block-assort-1.png)
+![](model-selection-cv-uncertainty_files/figure-html/block-assort-1.png)![](model-selection-cv-uncertainty_files/figure-html/block-assort-2.png)
 
 ## 2. Leakage-free K-fold cross-validation
 

@@ -138,17 +138,17 @@ module (negative `mean_z_cor`, `"sign_flipped"` edges with low `padj`).
 
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
-`  `[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``lnet``, type ``=`` ``"rewiring"``, top_n ``=`` ``10L``)`\
-`  `[`plot_rewiring`](https://diogro.github.io/gensbm/reference/plot_rewiring.md)`(``lnet``, type ``=`` ``"edges"``)`\
+`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``lnet``, type ``=`` ``"rewiring"``, top_n ``=`` ``10L``)``)`\
+`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot_rewiring`](https://diogro.github.io/gensbm/reference/plot_rewiring.md)`(``lnet``, type ``=`` ``"edges"``)``)`\
 `}`
 
-![](differential-coexpression_files/figure-html/rewiring-plots-1.png)
+![](differential-coexpression_files/figure-html/rewiring-plots-1.png)![](differential-coexpression_files/figure-html/rewiring-plots-2.png)
 
 \
 \
 [`plot_rewiring`](https://diogro.github.io/gensbm/reference/plot_rewiring.md)`(``lnet``, type ``=`` ``"hierarchy"``, label_top ``=`` ``8L``)`
 
-![](differential-coexpression_files/figure-html/rewiring-plots-2.png)
+![](differential-coexpression_files/figure-html/rewiring-plots-3.png)
 
 ## 4. Cell-type pseudobulk to multilayer co-expression
 

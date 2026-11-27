@@ -73,8 +73,8 @@ net <- fit_expression_network(
 )
 ba <- block_assortativity(net)
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot_block_assortativity(ba, type = "profile")
-  plot_block_assortativity(ba, type = "mixing")
-  plot_block_assortativity(ba, type = "scatter")
+  print(plot_block_assortativity(ba, type = "profile"))
+  print(plot_block_assortativity(ba, type = "mixing"))
+  print(plot_block_assortativity(ba, type = "scatter"))
 }
 }

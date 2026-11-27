@@ -749,9 +749,9 @@ print.gensbm_block_assortativity <- function(x, n = 15L, ...) {
 #' )
 #' ba <- block_assortativity(net)
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   plot_block_assortativity(ba, type = "profile")
-#'   plot_block_assortativity(ba, type = "mixing")
-#'   plot_block_assortativity(ba, type = "scatter")
+#'   print(plot_block_assortativity(ba, type = "profile"))
+#'   print(plot_block_assortativity(ba, type = "mixing"))
+#'   print(plot_block_assortativity(ba, type = "scatter"))
 #' }
 plot_block_assortativity <- function(x,
                                      type = c("profile", "mixing", "scatter"),

@@ -73,8 +73,8 @@ ba_ref <- block_assortativity(net_ctrl, blocks = ref_labels)
 ba_ref
 
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot_block_assortativity(ba_ref, type = "scatter")
-  plot_block_assortativity(ba_ref, type = "mixing", mixing_metric = "log2_affinity")
+  print(plot_block_assortativity(ba_ref, type = "scatter"))
+  print(plot_block_assortativity(ba_ref, type = "mixing", mixing_metric = "log2_affinity"))
 }
 ```
 

@@ -94,11 +94,11 @@ structural role (`"assortative"`, `"neutral"`, `"disassortative"`, or
 `#>      M2   26       19        55     0.409  0.199     1.56 6.94e-03 assortative`\
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
-`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba``, type ``=`` ``"profile"``)`\
-`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba``, type ``=`` ``"mixing"``)`\
+`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba``, type ``=`` ``"profile"``)``)`\
+`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba``, type ``=`` ``"mixing"``)``)`\
 `}`
 
-![](replacing-wgcna_files/figure-html/assortativity-1.png)
+![](replacing-wgcna_files/figure-html/assortativity-1.png)![](replacing-wgcna_files/figure-html/assortativity-2.png)
 
 ## 5. Hub genes, eigengene-trait associations & functional enrichment
 
@@ -155,11 +155,11 @@ structural role (`"assortative"`, `"neutral"`, `"disassortative"`, or
 `#>  9.64e-02 1.93e-01`\
 \
 `if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
-`  `[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``assoc``)`\
-`  `[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``enr``)`\
+`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``assoc``)``)`\
+`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``enr``)``)`\
 `}`
 
-![](replacing-wgcna_files/figure-html/downstream-1.png)
+![](replacing-wgcna_files/figure-html/downstream-1.png)![](replacing-wgcna_files/figure-html/downstream-2.png)
 
 Each module recovers its expected biological pathway
 (`Ribosome_Biogenesis`, `Oxidative_Phosphorylation`,
