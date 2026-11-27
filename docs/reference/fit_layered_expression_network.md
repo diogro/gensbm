@@ -1,0 +1,116 @@
+# Fit a joint layered co-expression network across conditions or cohorts
+
+Builds or takes a
+[`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md)
+and fits a joint multilayer stochastic block model (`"general"`,
+`"modular"`, or `"auto"`), optionally comparing conserved vs. rewired
+dynamics via
+[`compare_condition_networks()`](https://diogro.github.io/gensbm/reference/compare_condition_networks.md).
+
+## Usage
+
+``` r
+fit_layered_expression_network(
+  expr,
+  condition = NULL,
+  col_data = NULL,
+  design = NULL,
+  assay = NULL,
+  method = c("pcor_shrink", "auto", "mdl_cov", "shrink_cov"),
+  blocks = c("auto", "general", "modular"),
+  layers_mode = c("auto", "independent", "conserved"),
+  nested = TRUE,
+  comparison_method = c("map", "posterior"),
+  weighted = TRUE,
+  degree_corrected = TRUE,
+  degree_prior = c("distributed", "uniform"),
+  density = 0.02,
+  top_n = NULL,
+  transform = c("zscore", "nonparanormal", "none"),
+  nthreads = NULL,
+  min_module_size = 2L,
+  ...
+)
+```
+
+## Arguments
+
+- expr:
+
+  A `"gensbm_layered_graph"` or expression data accepted by
+  [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md).
+
+- condition, col_data, design, assay, method, density, top_n, transform:
+
+  Passed to
+  [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md)
+  when `expr` is not already a `"gensbm_layered_graph"`.
+
+- blocks:
+
+  Community block structure: `"auto"` (default, compares general and
+  modular layered models), `"general"` (layered weighted SBM), or
+  `"modular"` (layered weighted planted-partition).
+
+- layers_mode:
+
+  Layer coupling mode: `"auto"` (default, tests conserved vs. rewired
+  via
+  [`compare_condition_networks()`](https://diogro.github.io/gensbm/reference/compare_condition_networks.md)),
+  `"conserved"` (`independent = FALSE`), or `"independent"`
+  (`independent = TRUE`).
+
+- nested:
+
+  Logical; whether general layered SBMs are hierarchical (`TRUE`,
+  default) or flat (`FALSE`).
+
+- comparison_method:
+
+  Criterion (`"map"` or `"posterior"`) when `blocks` or `layers_mode` is
+  `"auto"`.
+
+- weighted, degree_corrected, degree_prior:
+
+  Model fitting options passed to `rgraphtool`.
+
+- nthreads:
+
+  Optional number of OpenMP/C++ threads.
+
+- min_module_size:
+
+  Minimum module size for per-layer
+  [`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md)
+  calculation (default `2L`).
+
+- ...:
+
+  Additional arguments forwarded to
+  [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md)
+  or
+  [`compare_condition_networks()`](https://diogro.github.io/gensbm/reference/compare_condition_networks.md).
+
+## Value
+
+An S3 object of class `"gensbm_layered_network"`.
+
+## Examples
+
+``` r
+set.seed(42)
+N <- 20L
+M <- 30L
+g_true <- rgraphtool::graph_create(N, directed = FALSE)
+rgraphtool::graph_add_edges(g_true, rbind(t(combn(1:10, 2L)), t(combn(11:20, 2L))))
+e1 <- rgraphtool::simulate_normal_dynamics(g_true, weights = 0.3, sigma = 0.7,
+                                           n_samples = M, burnin = 80L,
+                                           mode = "equilibrium")
+e2 <- rgraphtool::simulate_normal_dynamics(g_true, weights = 0.3, sigma = 0.7,
+                                           n_samples = M, burnin = 80L,
+                                           mode = "equilibrium")
+rownames(e1) <- rownames(e2) <- paste0("G", seq_len(N))
+lnet <- fit_layered_expression_network(list(ctrl = e1, treat = e2), density = 0.25)
+lnet
+#> <gensbm_layered_network (edge_covariates, conserved): 20 genes, 2 layers [ctrl, treat], B0 = 1, B1 = 1, DL = 129.47>
+```

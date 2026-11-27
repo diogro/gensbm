@@ -1,0 +1,115 @@
+# Package index
+
+## Preprocessing & filtering
+
+- [`prepare_expression()`](https://diogro.github.io/gensbm/reference/prepare_expression.md)
+  : Screen low-expression genes, normalize counts, and validate design
+  rank
+- [`detect_sample_outliers()`](https://diogro.github.io/gensbm/reference/detect_sample_outliers.md)
+  : Detect sample outliers via robust PCA distances and sample
+  connectivity
+- [`project_fixed_effects()`](https://diogro.github.io/gensbm/reference/project_fixed_effects.md)
+  : Exact QR fixed-effects projection for Gaussian network
+  reconstruction
+- [`filter_expression_genes()`](https://diogro.github.io/gensbm/reference/filter_expression_genes.md)
+  : Design-aware gene filtering via residual variance and nested-model
+  ANOVA
+- [`aggregate_pseudobulk()`](https://diogro.github.io/gensbm/reference/aggregate_pseudobulk.md)
+  : Aggregate single-cell counts into donor x cell-type pseudobulk
+  profiles
+
+## Network inference
+
+- [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
+  : Fit a regime-aware gene co-expression network and SBM hierarchy
+- [`select_network_method()`](https://diogro.github.io/gensbm/reference/select_network_method.md)
+  : Select the recommended co-expression network inference regime
+- [`compare_expression_models()`](https://diogro.github.io/gensbm/reference/compare_expression_models.md)
+  : Compare stochastic block model classes and the B = 1 null model
+- [`compare_expression_weights()`](https://diogro.github.io/gensbm/reference/compare_expression_weights.md)
+  : Compare edge-weight likelihood models on a co-expression graph
+
+## Differential co-expression
+
+- [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md)
+  : Build an aligned multilayer co-expression graph across conditions or
+  cohorts
+- [`compare_condition_networks()`](https://diogro.github.io/gensbm/reference/compare_condition_networks.md)
+  : Compare conserved vs. rewired layered co-expression models
+- [`fit_layered_expression_network()`](https://diogro.github.io/gensbm/reference/fit_layered_expression_network.md)
+  : Fit a joint layered co-expression network across conditions or
+  cohorts
+- [`module_rewiring()`](https://diogro.github.io/gensbm/reference/module_rewiring.md)
+  : Summarize per-module co-expression rewiring across conditions
+- [`differential_hubs()`](https://diogro.github.io/gensbm/reference/differential_hubs.md)
+  : Identify differential hub genes between two conditions
+- [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md)
+  : Test for differential partial correlations per edge between two
+  conditions
+
+## Cross-validation & uncertainty
+
+- [`cv_expression_network()`](https://diogro.github.io/gensbm/reference/cv_expression_network.md)
+  : Cross-validate co-expression network prediction and module stability
+- [`sample_module_posterior()`](https://diogro.github.io/gensbm/reference/sample_module_posterior.md)
+  : Sample posterior module partitions and quantify gene membership
+  certainty
+
+## Modules & diagnostics
+
+- [`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md)
+  : Compute sign-aligned module eigengenes (PC1) for SBM blocks
+- [`hub_genes()`](https://diogro.github.io/gensbm/reference/hub_genes.md)
+  : Rank hub genes per SBM module by intramodular connectivity
+- [`correlate_eigengenes()`](https://diogro.github.io/gensbm/reference/correlate_eigengenes.md)
+  : Correlate module eigengenes with sample traits
+- [`enrich_modules()`](https://diogro.github.io/gensbm/reference/enrich_modules.md)
+  : Exact hypergeometric gene-set enrichment per SBM module
+- [`module_preservation()`](https://diogro.github.io/gensbm/reference/module_preservation.md)
+  : Evaluate module preservation and predictive replication in an
+  external cohort
+- [`as_data_frame()`](https://diogro.github.io/gensbm/reference/as_data_frame.md)
+  : Convert a fitted gensbm network into a tidy data.frame
+- [`export_cytoscape()`](https://diogro.github.io/gensbm/reference/export_cytoscape.md)
+  : Export a co-expression network to Cytoscape (TSV or GraphML)
+
+## Visualization
+
+- [`plot(`*`<gensbm_network>`*`)`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md)
+  [`plot_expression_hierarchy()`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md)
+  : Plot a radial edge-bundled co-expression SBM hierarchy
+- [`plot_block_network()`](https://diogro.github.io/gensbm/reference/plot_block_network.md)
+  : Plot the coarse-grained B x B module meso-graph
+- [`plot_gene_network()`](https://diogro.github.io/gensbm/reference/plot_gene_network.md)
+  : Plot a group-attracted co-expression gene network or module
+  subnetwork
+- [`plot(`*`<gensbm_posterior>`*`)`](https://diogro.github.io/gensbm/reference/plot_module_marginals.md)
+  [`plot_module_marginals()`](https://diogro.github.io/gensbm/reference/plot_module_marginals.md)
+  : Plot posterior module membership uncertainty as pie-chart vertices
+- [`explore_network()`](https://diogro.github.io/gensbm/reference/explore_network.md)
+  : Launch an interactive HTML5 BFS co-expression neighborhood explorer
+- [`plot_bipartite_modules()`](https://diogro.github.io/gensbm/reference/plot_bipartite_modules.md)
+  : Plot gene-by-pathway / regulator bipartite module structure
+- [`plot_module_traits()`](https://diogro.github.io/gensbm/reference/plot_module_traits.md)
+  [`plot(`*`<gensbm_eigengene_traits>`*`)`](https://diogro.github.io/gensbm/reference/plot_module_traits.md)
+  : Plot a module-eigengene vs. trait correlation heatmap
+- [`plot_model_comparison()`](https://diogro.github.io/gensbm/reference/plot_model_comparison.md)
+  [`plot(`*`<gensbm_model_comparison>`*`)`](https://diogro.github.io/gensbm/reference/plot_model_comparison.md)
+  [`plot(`*`<gensbm_condition_comparison>`*`)`](https://diogro.github.io/gensbm/reference/plot_model_comparison.md)
+  : Plot Bayesian/MDL model comparison across SBM classes or condition
+  layers
+- [`plot_cv()`](https://diogro.github.io/gensbm/reference/plot_cv.md)
+  [`plot(`*`<gensbm_cv>`*`)`](https://diogro.github.io/gensbm/reference/plot_cv.md)
+  : Plot cross-validation predictive accuracy and partition stability
+- [`plot_rewiring()`](https://diogro.github.io/gensbm/reference/plot_rewiring.md)
+  [`plot(`*`<gensbm_layered_network>`*`)`](https://diogro.github.io/gensbm/reference/plot_rewiring.md)
+  : Visualize condition-specific co-expression rewiring diagnostics
+- [`plot_enrichment()`](https://diogro.github.io/gensbm/reference/plot_enrichment.md)
+  [`plot(`*`<gensbm_enrichment>`*`)`](https://diogro.github.io/gensbm/reference/plot_enrichment.md)
+  : Plot gene-set enrichment results across modules
+
+## Datasets
+
+- [`example_expression`](https://diogro.github.io/gensbm/reference/example_expression.md)
+  : Synthetic multi-condition RNA-seq expression dataset with batch
+  effects
