@@ -1,3 +1,20 @@
+# gensbm 0.2.0
+
+Milestone 1 release adding two-stage automatic model selection and
+within-condition Bayesian model comparison:
+
+* Added `compare_expression_models()` comparing `"sbm_nested"`, `"sbm_flat"`,
+  `"pp"`, `"pp_uniform"`, and the `B = 1` `"null"` model via MAP description
+  length or marginal likelihood (`method = "posterior"`), reporting
+  `is_modular` and `log_bf_vs_null`.
+* Added `compare_expression_weights()` wrapping
+  `rgraphtool::compare_weight_models()` on `gensbm_network` objects.
+* Upgraded `fit_expression_network()` with Stage 1 0-edge collapse guardrails
+  (`fallback = TRUE`), semantic `blocks = c("auto", "general", "modular")` +
+  `nested = TRUE` community structure control across all inference methods,
+  and clearer covariance method names (`"mdl_cov"` and `"shrink_cov"`
+  replacing `"mdl_gram"` and `"shrink_gram"`).
+
 # gensbm 0.1.0
 
 Initial release splitting transcriptomics-specific co-expression workflows out
@@ -9,6 +26,6 @@ of `rgraphtool` into a dedicated companion package.
   `DESeqTransform` and `DGEList`) across preprocessing, network fitting, and
   eigengene helpers without hard Bioconductor dependencies.
 * Added regime-aware `fit_expression_network()` and `select_network_method()`
-  dispatching between `"pcor_shrink"` (`df_resid < 80`), `"shrink_gram"`
-  (`80 <= df_resid < 120`), and `"mdl_gram"` (`df_resid >= 120`).
+  dispatching between `"pcor_shrink"` (`df_resid < 80`), `"shrink_cov"`
+  (`80 <= df_resid < 120`), and `"mdl_cov"` (`df_resid >= 120`).
 * Added `hub_genes()` and `correlate_eigengenes()` downstream module diagnostics.

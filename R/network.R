@@ -2,8 +2,8 @@
 #'
 #' Chooses the empirical inference method based on residual degrees of freedom
 #' (`df_resid`): `"pcor_shrink"` for very small cohorts (`df_resid < 80`),
-#' `"shrink_gram"` for transitional sample sizes (`80 <= df_resid < 120`),
-#' and `"mdl_gram"` for moderate-to-large cohorts (`df_resid >= 120`).
+#' `"shrink_cov"` for transitional sample sizes (`80 <= df_resid < 120`),
+#' and `"mdl_cov"` for moderate-to-large cohorts (`df_resid >= 120`).
 #'
 #' @param n_genes Number of genes (`N`).
 #' @param df_resid Effective sample size / residual degrees of freedom
@@ -25,11 +25,11 @@ select_network_method <- function(n_genes, df_resid) {
     method <- "pcor_shrink"
     rationale <- "df_resid < 80: quantized/Laplace MDL tends to collapse to 0 edges; shrunk partial correlations + weighted SBM/PP preserves module recovery."
   } else if (df_resid < 120L) {
-    method <- "shrink_gram"
-    rationale <- "80 <= df_resid < 120: Ledoit-Wolf shrunk covariance + continuous Laplace Gram PseudoNormal balances N >> M stability and precision."
+    method <- "shrink_cov"
+    rationale <- "80 <= df_resid < 120: Ledoit-Wolf shrunk covariance + continuous Laplace PseudoNormal balances N >> M stability and precision."
   } else {
-    method <- "mdl_gram"
-    rationale <- "df_resid >= 120: unshrunk sufficient-statistic Gram PseudoNormal + quantized MDL and merge-split SBM recovers sparse edges and hierarchical blocks."
+    method <- "mdl_cov"
+    rationale <- "df_resid >= 120: unshrunk empirical covariance PseudoNormal + quantized MDL and merge-split SBM recovers sparse edges and hierarchical blocks."
   }
 
   list(
@@ -40,12 +40,42 @@ select_network_method <- function(n_genes, df_resid) {
   )
 }
 
+.run_dynamics_fit <- function(Z, kind, nested, xdelta, xl1, refresh_every,
+                              merge_split, niter, nsamples) {
+  if (kind == "mdl_cov") {
+    st <- rgraphtool::pseudo_normal_block_state(
+      Z, positive = TRUE, nested = isTRUE(nested),
+      xdelta = xdelta, tdelta = c(xdelta, xdelta)
+    )
+    rgraphtool::reconstruct_dynamics(
+      st, niter = as.integer(niter), nsamples = as.integer(nsamples),
+      sbm = TRUE, xdist = TRUE, tdist = TRUE,
+      xl1 = if (is.null(xl1)) 1.0 else xl1, tl1 = c(0.1, 0.1),
+      refresh_every = as.integer(refresh_every), merge_split = isTRUE(merge_split)
+    )
+  } else {
+    sh <- rgraphtool::shrinkage_covariance(Z, target = "diagonal")
+    st <- rgraphtool::pseudo_normal_block_state(
+      cov = sh$cov, n_eff = sh$n_obs,
+      positive = TRUE, nested = isTRUE(nested),
+      xdelta = xdelta, tdelta = c(xdelta, xdelta)
+    )
+    rgraphtool::reconstruct_dynamics(
+      st, niter = as.integer(niter), nsamples = as.integer(nsamples),
+      sbm = TRUE, xdist = FALSE, tdist = FALSE,
+      xl1 = if (is.null(xl1)) 0.25 else xl1, tl1 = 0.1,
+      refresh_every = as.integer(refresh_every), merge_split = isTRUE(merge_split)
+    )
+  }
+}
+
 #' Fit a regime-aware gene co-expression network and SBM hierarchy
 #'
-#' High-level entry point wrapping covariate orthogonalization, regime-aware
-#' network estimation (`"pcor_shrink"`, `"shrink_gram"`, or `"mdl_gram"`),
-#' stochastic block model (SBM) or planted-partition (PP) community detection,
-#' and module eigengene extraction.
+#' High-level entry point wrapping covariate orthogonalization, two-stage
+#' automatic model selection (Stage 1 graph estimator with 0-edge collapse
+#' guardrail when `method = "auto"` and `fallback = TRUE`; Stage 2 community
+#' structure selection across general SBMs, assortative planted-partition
+#' modules, and the `B = 1` null model), and module eigengene extraction.
 #'
 #' @param expr Numeric `N x M` expression matrix (genes x samples), a
 #'   `SummarizedExperiment` (including `DESeqTransform`), or a `DGEList`.
@@ -56,18 +86,30 @@ select_network_method <- function(n_genes, df_resid) {
 #' @param assay Optional assay name or index when `expr` is a
 #'   `SummarizedExperiment`.
 #' @param method Inference backend: `"auto"` (default, chooses via
-#'   [select_network_method()]), `"mdl_gram"`, `"shrink_gram"`, or
-#'   `"pcor_shrink"`.
-#' @param model Community model used when `method = "pcor_shrink"`:
-#'   `"nested_sbm"` (default), `"sbm"`, or `"pp"` (planted partition).
+#'   [select_network_method()] with automatic collapse guardrail if `fallback`
+#'   is `TRUE`), `"mdl_cov"`, `"shrink_cov"`, or `"pcor_shrink"`.
+#' @param blocks Community block structure: `"auto"` (default, compares general
+#'   SBMs, assortative planted-partition modules, and the `B = 1` null model
+#'   when `method = "pcor_shrink"`, or uses the coupled nested SBM for
+#'   covariance-based `PseudoNormal`), `"general"` (full block-affinity SBM,
+#'   hierarchical when `nested = TRUE`), or `"modular"` (strictly assortative
+#'   planted-partition co-expression modules via [compare_expression_models()]).
+#' @param nested Logical; whether `"general"` SBMs should be hierarchical
+#'   (`TRUE`, default) or flat (`FALSE`).
+#' @param fallback Logical; when `method = "auto"`, automatically fall back from
+#'   `"mdl_cov"` to `"shrink_cov"` to `"pcor_shrink"` if reconstruction
+#'   collapses to `0` edges (default `TRUE`).
+#' @param degree_corrected Logical; whether to use degree-corrected block models
+#'   (default `TRUE`).
+#' @param degree_prior Degree sequence prior (`"distributed"` or `"uniform"`).
 #' @param density Target upper-triangle edge density when `method = "pcor_shrink"`
 #'   (default `0.02`).
 #' @param transform Row scaling/transformation applied to input residuals:
 #'   `"zscore"` (default), `"nonparanormal"`, or `"none"`.
 #' @param xdelta Quantization precision for edge weights in `PseudoNormal`
 #'   (default `1e-3`).
-#' @param xl1 Optional L1 weight penalty (`NULL` uses `1.0` for `"mdl_gram"`
-#'   and `0.25` for `"shrink_gram"`).
+#' @param xl1 Optional L1 weight penalty (`NULL` uses `1.0` for `"mdl_cov"`
+#'   and `0.25` for `"shrink_cov"`).
 #' @param refresh_every Active-set candidate refresh cadence in Phase 1
 #'   (default `3L`).
 #' @param merge_split Whether to enable `DynBlockPrior::merge_split_sweep()`
@@ -78,9 +120,10 @@ select_network_method <- function(n_genes, df_resid) {
 #'   current `rgraphtool` setting unchanged).
 #' @param min_module_size Minimum module size passed to [module_eigengenes()]
 #'   (default `2L`).
-#' @return An S3 object of class `"gensbm_network"` containing `method`, `model`,
-#'   `df_resid`, `n_genes`, `genes`, `edges`, `blocks`, `blocks_l1`, `graph`,
-#'   `state`, `entropy`, `eigengenes`, and `projection`.
+#' @return An S3 object of class `"gensbm_network"` containing `method`,
+#'   `block_structure`, `model`, `df_resid`, `n_genes`, `genes`, `edges`,
+#'   `blocks`, `blocks_l1`, `graph`, `state`, `entropy`, `is_modular`,
+#'   `model_comparison`, `fallback_from`, `eigengenes`, and `projection`.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -97,8 +140,12 @@ select_network_method <- function(n_genes, df_resid) {
 #' net
 fit_expression_network <- function(expr, col_data = NULL, design = NULL,
                                    assay = NULL,
-                                   method = c("auto", "mdl_gram", "shrink_gram", "pcor_shrink"),
-                                   model = c("nested_sbm", "sbm", "pp"),
+                                   method = c("auto", "mdl_cov", "shrink_cov", "pcor_shrink"),
+                                   blocks = c("auto", "general", "modular"),
+                                   nested = TRUE,
+                                   fallback = TRUE,
+                                   degree_corrected = TRUE,
+                                   degree_prior = c("distributed", "uniform"),
                                    density = 0.02,
                                    transform = c("zscore", "nonparanormal", "none"),
                                    xdelta = 1e-3, xl1 = NULL,
@@ -106,7 +153,8 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
                                    niter = 25L, nsamples = 0L,
                                    nthreads = NULL, min_module_size = 2L) {
   method <- match.arg(method)
-  model <- match.arg(model)
+  blocks <- match.arg(blocks)
+  degree_prior <- match.arg(degree_prior)
   transform <- match.arg(transform)
 
   inp <- .extract_expr_input(expr, col_data = col_data, assay = assay)
@@ -126,48 +174,51 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
   }
   df_resid <- ncol(Z)
 
+  method_requested <- method
+  fallback_from <- NULL
   if (method == "auto") {
     method <- select_network_method(N, df_resid)$method
   }
 
-  if (method %in% c("mdl_gram", "shrink_gram")) {
+  rec <- NULL
+  if (method %in% c("mdl_cov", "shrink_cov")) {
     if (!is.null(nthreads)) {
       old_nt <- rgraphtool::rgraphtool_num_threads()
       rgraphtool::rgraphtool_set_num_threads(as.integer(nthreads))
       on.exit(rgraphtool::rgraphtool_set_num_threads(old_nt), add = TRUE)
     }
-    if (method == "mdl_gram") {
-      st <- rgraphtool::pseudo_normal_block_state(
-        Z, positive = TRUE, nested = TRUE,
-        xdelta = xdelta, tdelta = c(xdelta, xdelta)
-      )
-      rec <- rgraphtool::reconstruct_dynamics(
-        st, niter = as.integer(niter), nsamples = as.integer(nsamples),
-        sbm = TRUE, xdist = TRUE, tdist = TRUE,
-        xl1 = if (is.null(xl1)) 1.0 else xl1, tl1 = c(0.1, 0.1),
-        refresh_every = as.integer(refresh_every), merge_split = isTRUE(merge_split)
-      )
-    } else {
-      sh <- rgraphtool::shrinkage_covariance(Z, target = "diagonal")
-      st <- rgraphtool::pseudo_normal_block_state(
-        cov = sh$cov, n_eff = sh$n_obs,
-        positive = TRUE, nested = TRUE,
-        xdelta = xdelta, tdelta = c(xdelta, xdelta)
-      )
-      rec <- rgraphtool::reconstruct_dynamics(
-        st, niter = as.integer(niter), nsamples = as.integer(nsamples),
-        sbm = TRUE, xdist = FALSE, tdist = FALSE,
-        xl1 = if (is.null(xl1)) 0.25 else xl1, tl1 = 0.1,
-        refresh_every = as.integer(refresh_every), merge_split = isTRUE(merge_split)
-      )
-    }
 
-    blocks <- .project_bs_level(rec$state$bs, level = 0L)
-    blocks_l1 <- if (length(rec$state$bs) >= 2L) {
-      .project_bs_level(rec$state$bs, level = 1L)
-    } else {
-      NULL
+    dyn_nested <- if (blocks == "general") isTRUE(nested) else TRUE
+    rec <- .run_dynamics_fit(
+      Z, kind = method, nested = dyn_nested, xdelta = xdelta, xl1 = xl1,
+      refresh_every = refresh_every, merge_split = merge_split,
+      niter = niter, nsamples = nsamples
+    )
+
+    if (method_requested == "auto" && isTRUE(fallback)) {
+      if (method == "mdl_cov" && nrow(rec$edges) == 0L) {
+        message("gensbm: 'mdl_cov' returned 0 edges at df_resid = ", df_resid,
+                "; falling back to 'shrink_cov'.")
+        fallback_from <- c(fallback_from, "mdl_cov")
+        method <- "shrink_cov"
+        rec <- .run_dynamics_fit(
+          Z, kind = "shrink_cov", nested = dyn_nested, xdelta = xdelta, xl1 = NULL,
+          refresh_every = refresh_every, merge_split = merge_split,
+          niter = niter, nsamples = nsamples
+        )
+      }
+      if (method == "shrink_cov" && nrow(rec$edges) == 0L) {
+        message("gensbm: 'shrink_cov' returned 0 edges at df_resid = ", df_resid,
+                "; falling back to 'pcor_shrink'.")
+        fallback_from <- c(fallback_from, "shrink_cov")
+        method <- "pcor_shrink"
+        rec <- NULL
+      }
     }
+  }
+
+  model_comparison <- NULL
+  if (method %in% c("mdl_cov", "shrink_cov")) {
     edges_raw <- rec$edges
     edges <- data.frame(
       from = as.integer(edges_raw$from),
@@ -178,9 +229,33 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
       stringsAsFactors = FALSE
     )
     g <- rec$graph
-    fit_state <- rec$state
-    entropy <- rec$entropy
-    used_model <- "nested_sbm"
+
+    if (blocks == "modular" && nrow(edges) > 0L) {
+      model_comparison <- compare_expression_models(
+        g,
+        models = c("pp", "pp_uniform", "null"),
+        weights = edges$weight, types = "real-normal",
+        degree_corrected = degree_corrected, degree_prior = degree_prior,
+        method = "map", nthreads = nthreads
+      )
+      fit_state <- model_comparison$best_state
+      used_model <- model_comparison$best_model
+      is_modular <- model_comparison$is_modular
+      entropy <- model_comparison$summary$description_length[1L]
+      block_vec <- if (used_model == "null") rep.int(1L, N) else as.integer(fit_state$blocks)
+      blocks_l1 <- NULL
+    } else {
+      block_vec <- .project_bs_level(rec$state$bs, level = 0L)
+      blocks_l1 <- if (length(rec$state$bs) >= 2L) {
+        .project_bs_level(rec$state$bs, level = 1L)
+      } else {
+        NULL
+      }
+      fit_state <- rec$state
+      entropy <- rec$entropy
+      used_model <- if (isTRUE(dyn_nested)) "sbm_nested" else "sbm_flat"
+      is_modular <- (nrow(edges) > 0L) && (length(unique(block_vec)) > 1L)
+    }
   } else {
     if (requireNamespace("corpcor", quietly = TRUE)) {
       pcor_mat <- unclass(corpcor::pcor.shrink(t(Z), verbose = FALSE))
@@ -203,34 +278,68 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
     g <- rgraphtool::graph_create(N, directed = FALSE)
     rgraphtool::graph_add_edges(g, rc, properties = list(weight = w, z_pcor = zf))
 
-    if (model == "nested_sbm") {
-      fit_state <- rgraphtool::minimize_nested_weighted_blockmodel_dl(
-        g, weights = "z_pcor", types = "real-normal",
-        degree_corrected = TRUE, nthreads = nthreads
-      )
-      blocks <- as.integer(rgraphtool::nested_project(fit_state, level = 0L))
-      blocks_l1 <- if (length(fit_state$levels) >= 2L) {
-        as.integer(rgraphtool::nested_project(fit_state, level = 1L))
+    if (blocks %in% c("auto", "modular")) {
+      cand_models <- if (blocks == "auto") {
+        c("sbm_nested", "sbm_flat", "pp", "pp_uniform", "null")
       } else {
-        NULL
+        c("pp", "pp_uniform", "null")
       }
-      entropy <- fit_state$fit$description_length
-    } else if (model == "sbm") {
-      fit_state <- rgraphtool::minimize_weighted_blockmodel_dl(
-        g, weights = "z_pcor", types = "real-normal",
-        degree_corrected = TRUE, nthreads = nthreads
+      model_comparison <- compare_expression_models(
+        g,
+        models = cand_models,
+        weights = zf, types = "real-normal",
+        degree_corrected = degree_corrected, degree_prior = degree_prior,
+        method = "map", nthreads = nthreads
       )
-      blocks <- as.integer(fit_state$blocks)
-      blocks_l1 <- NULL
-      entropy <- fit_state$fit$description_length
+      fit_state <- model_comparison$best_state
+      used_model <- model_comparison$best_model
+      is_modular <- model_comparison$is_modular
+      entropy <- model_comparison$summary$description_length[1L]
+      if (used_model == "sbm_nested") {
+        block_vec <- as.integer(rgraphtool::nested_project(fit_state, level = 0L))
+        blocks_l1 <- if (length(fit_state$levels) >= 2L) {
+          as.integer(rgraphtool::nested_project(fit_state, level = 1L))
+        } else {
+          NULL
+        }
+      } else if (used_model == "null") {
+        block_vec <- rep.int(1L, N)
+        blocks_l1 <- NULL
+      } else {
+        block_vec <- as.integer(fit_state$blocks)
+        blocks_l1 <- NULL
+      }
     } else {
-      fit_state <- rgraphtool::minimize_pp_blockmodel_dl(
-        g, weights = "z_pcor", types = "real-normal",
-        degree_corrected = TRUE
-      )
-      blocks <- as.integer(fit_state$blocks)
-      blocks_l1 <- NULL
-      entropy <- fit_state$fit$description_length
+      if (isTRUE(nested)) {
+        fit_state <- rgraphtool::minimize_nested_weighted_blockmodel_dl(
+          g, weights = "z_pcor", types = "real-normal",
+          degree_corrected = degree_corrected, degree_prior = degree_prior,
+          nthreads = nthreads
+        )
+        block_vec <- as.integer(rgraphtool::nested_project(fit_state, level = 0L))
+        blocks_l1 <- if (length(fit_state$levels) >= 2L) {
+          as.integer(rgraphtool::nested_project(fit_state, level = 1L))
+        } else {
+          NULL
+        }
+        entropy <- fit_state$fit$description_length
+        used_model <- "sbm_nested"
+      } else {
+        fit_state <- rgraphtool::minimize_weighted_blockmodel_dl(
+          g, weights = "z_pcor", types = "real-normal",
+          degree_corrected = degree_corrected, degree_prior = degree_prior,
+          nthreads = nthreads
+        )
+        block_vec <- as.integer(fit_state$blocks)
+        blocks_l1 <- NULL
+        entropy <- fit_state$fit$description_length
+        used_model <- "sbm_flat"
+      }
+      null_dl <- .null_block_state(
+        g, weights = zf, types = "real-normal",
+        degree_corrected = degree_corrected, degree_prior = degree_prior
+      )$dl
+      is_modular <- (length(unique(block_vec)) > 1L) && (entropy < null_dl)
     }
 
     edges <- data.frame(
@@ -239,26 +348,30 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
       from_gene = genes[as.integer(rc[, 1L])],
       to_gene = genes[as.integer(rc[, 2L])],
       weight = w,
+      z_pcor = zf,
       stringsAsFactors = FALSE
     )
-    used_model <- model
   }
 
-  me <- module_eigengenes(mat, blocks, min_size = min_module_size)
+  me <- module_eigengenes(mat, block_vec, min_size = min_module_size)
 
   structure(
     list(
       method = method,
+      block_structure = blocks,
       model = used_model,
       df_resid = df_resid,
       n_genes = N,
       genes = genes,
       edges = edges,
-      blocks = blocks,
+      blocks = block_vec,
       blocks_l1 = blocks_l1,
       graph = g,
       state = fit_state,
       entropy = entropy,
+      is_modular = is_modular,
+      model_comparison = model_comparison,
+      fallback_from = fallback_from,
       eigengenes = me,
       projection = proj
     ),
@@ -275,9 +388,16 @@ print.gensbm_network <- function(x, ...) {
   } else {
     ""
   }
+  null_txt <- if (!isTRUE(x$is_modular)) " [null: no modular structure]" else ""
+  fb_txt <- if (!is.null(x$fallback_from)) {
+    sprintf(" [fallback from %s]", paste(x$fallback_from, collapse = " -> "))
+  } else {
+    ""
+  }
   cat(sprintf(
-    "<gensbm_network (%s, %s): %d genes, %d edges, B0 = %d%s, df_resid = %d, DL = %.2f>\n",
-    x$method, x$model, x$n_genes, nrow(x$edges), b0, b1_txt, x$df_resid, x$entropy
+    "<gensbm_network (%s, %s): %d genes, %d edges, B0 = %d%s, df_resid = %d, DL = %.2f%s%s>\n",
+    x$method, x$model, x$n_genes, nrow(x$edges), b0, b1_txt,
+    x$df_resid, x$entropy, null_txt, fb_txt
   ))
   invisible(x)
 }

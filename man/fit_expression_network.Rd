@@ -9,8 +9,12 @@ fit_expression_network(
   col_data = NULL,
   design = NULL,
   assay = NULL,
-  method = c("auto", "mdl_gram", "shrink_gram", "pcor_shrink"),
-  model = c("nested_sbm", "sbm", "pp"),
+  method = c("auto", "mdl_cov", "shrink_cov", "pcor_shrink"),
+  blocks = c("auto", "general", "modular"),
+  nested = TRUE,
+  fallback = TRUE,
+  degree_corrected = TRUE,
+  degree_prior = c("distributed", "uniform"),
   density = 0.02,
   transform = c("zscore", "nonparanormal", "none"),
   xdelta = 0.001,
@@ -37,11 +41,27 @@ out via \code{\link[=project_fixed_effects]{project_fixed_effects()}} before inf
 \code{SummarizedExperiment}.}
 
 \item{method}{Inference backend: \code{"auto"} (default, chooses via
-\code{\link[=select_network_method]{select_network_method()}}), \code{"mdl_gram"}, \code{"shrink_gram"}, or
-\code{"pcor_shrink"}.}
+\code{\link[=select_network_method]{select_network_method()}} with automatic collapse guardrail if \code{fallback}
+is \code{TRUE}), \code{"mdl_cov"}, \code{"shrink_cov"}, or \code{"pcor_shrink"}.}
 
-\item{model}{Community model used when \code{method = "pcor_shrink"}:
-\code{"nested_sbm"} (default), \code{"sbm"}, or \code{"pp"} (planted partition).}
+\item{blocks}{Community block structure: \code{"auto"} (default, compares general
+SBMs, assortative planted-partition modules, and the \code{B = 1} null model
+when \code{method = "pcor_shrink"}, or uses the coupled nested SBM for
+covariance-based \code{PseudoNormal}), \code{"general"} (full block-affinity SBM,
+hierarchical when \code{nested = TRUE}), or \code{"modular"} (strictly assortative
+planted-partition co-expression modules via \code{\link[=compare_expression_models]{compare_expression_models()}}).}
+
+\item{nested}{Logical; whether \code{"general"} SBMs should be hierarchical
+(\code{TRUE}, default) or flat (\code{FALSE}).}
+
+\item{fallback}{Logical; when \code{method = "auto"}, automatically fall back from
+\code{"mdl_cov"} to \code{"shrink_cov"} to \code{"pcor_shrink"} if reconstruction
+collapses to \code{0} edges (default \code{TRUE}).}
+
+\item{degree_corrected}{Logical; whether to use degree-corrected block models
+(default \code{TRUE}).}
+
+\item{degree_prior}{Degree sequence prior (\code{"distributed"} or \code{"uniform"}).}
 
 \item{density}{Target upper-triangle edge density when \code{method = "pcor_shrink"}
 (default \code{0.02}).}
@@ -52,8 +72,8 @@ out via \code{\link[=project_fixed_effects]{project_fixed_effects()}} before inf
 \item{xdelta}{Quantization precision for edge weights in \code{PseudoNormal}
 (default \code{1e-3}).}
 
-\item{xl1}{Optional L1 weight penalty (\code{NULL} uses \code{1.0} for \code{"mdl_gram"}
-and \code{0.25} for \code{"shrink_gram"}).}
+\item{xl1}{Optional L1 weight penalty (\code{NULL} uses \code{1.0} for \code{"mdl_cov"}
+and \code{0.25} for \code{"shrink_cov"}).}
 
 \item{refresh_every}{Active-set candidate refresh cadence in Phase 1
 (default \code{3L}).}
@@ -72,15 +92,17 @@ current \code{rgraphtool} setting unchanged).}
 (default \code{2L}).}
 }
 \value{
-An S3 object of class \code{"gensbm_network"} containing \code{method}, \code{model},
-\code{df_resid}, \code{n_genes}, \code{genes}, \code{edges}, \code{blocks}, \code{blocks_l1}, \code{graph},
-\code{state}, \code{entropy}, \code{eigengenes}, and \code{projection}.
+An S3 object of class \code{"gensbm_network"} containing \code{method},
+\code{block_structure}, \code{model}, \code{df_resid}, \code{n_genes}, \code{genes}, \code{edges},
+\code{blocks}, \code{blocks_l1}, \code{graph}, \code{state}, \code{entropy}, \code{is_modular},
+\code{model_comparison}, \code{fallback_from}, \code{eigengenes}, and \code{projection}.
 }
 \description{
-High-level entry point wrapping covariate orthogonalization, regime-aware
-network estimation (\code{"pcor_shrink"}, \code{"shrink_gram"}, or \code{"mdl_gram"}),
-stochastic block model (SBM) or planted-partition (PP) community detection,
-and module eigengene extraction.
+High-level entry point wrapping covariate orthogonalization, two-stage
+automatic model selection (Stage 1 graph estimator with 0-edge collapse
+guardrail when \code{method = "auto"} and \code{fallback = TRUE}; Stage 2 community
+structure selection across general SBMs, assortative planted-partition
+modules, and the \code{B = 1} null model), and module eigengene extraction.
 }
 \examples{
 set.seed(42)

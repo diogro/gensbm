@@ -31,9 +31,10 @@ built on [`rgraphtool`](https://github.com/diogro/rgraphtool).
       $F$-test with BH FDR).
 - [x] **Regime-aware network fitting** (`R/network.R`):
       `select_network_method()` and `fit_expression_network()` dispatching across
-      `"pcor_shrink"` ($df_{\text{resid}} < 80$), `"shrink_gram"`
-      ($80 \le df_{\text{resid}} < 120$), and `"mdl_gram"`
-      ($df_{\text{resid}} \ge 120$).
+      `"pcor_shrink"` ($df_{\text{resid}} < 80$), `"shrink_cov"`
+      ($80 \le df_{\text{resid}} < 120$), and `"mdl_cov"`
+      ($df_{\text{resid}} \ge 120$), with `blocks = c("auto", "general", "modular")`
+      and `nested = TRUE`.
 - [x] **Module summaries** (`R/modules.R`): `module_eigengenes()`,
       `hub_genes()`, and `correlate_eigengenes()`.
 
@@ -44,22 +45,25 @@ built on [`rgraphtool`](https://github.com/diogro/rgraphtool).
 Replace ad-hoc parameter choices (soft-thresholding $\beta$, `cutHeight`) with
 exact Bayesian / MDL model selection and explicit null calibration:
 
-- [ ] **Two-stage automatic selection in `fit_expression_network(..., method = "auto", model = "auto")`**:
+- [x] **Two-stage automatic selection in `fit_expression_network(..., method = "auto", blocks = "auto")`**:
   - *Stage 1 (Graph estimator + collapse guardrail)*: combine the `df_resid`
-    regime prior (`pcor_shrink` / `shrink_gram` / `mdl_gram`) with an automatic
-    collapse guardrail — if `mdl_gram` or `shrink_gram` collapses to `0` edges
+    regime prior (`pcor_shrink` / `shrink_cov` / `mdl_cov`) with an automatic
+    collapse guardrail — if `mdl_cov` or `shrink_cov` collapses to `0` edges
     in transitional sample sizes ($df_{\text{resid}} \approx 60\text{--}150$),
-    automatically fall back to `shrink_gram` or `pcor_shrink` with an
+    automatically fall back to `shrink_cov` or `pcor_shrink` with an
     informative diagnostic message.
-  - *Stage 2 (Community class + null check)*: evaluate `nested_sbm`, flat `sbm`,
-    weighted `pp` (planted partition), and the $B = 1$ null model by
-    description length / Bayesian evidence, explicitly reporting when data lack
-    modular structure beyond noise (preventing WGCNA's false-module artifact).
-- [ ] **`compare_expression_models(net, ...)`**:
-  - Wrap `rgraphtool::compare_model_classes()`, `compare_assortative_models()`,
-    and `compare_weight_models()`.
+  - *Stage 2 (Community class + null check)*: compare general SBMs
+    (`sbm_nested`, `sbm_flat`), assortative modules (`pp`, `pp_uniform`), and
+    the $B = 1$ null model by description length / Bayesian evidence via
+    `blocks = c("auto", "general", "modular")` and `nested = TRUE`, explicitly
+    reporting when data lack modular structure beyond noise (preventing
+    WGCNA's false-module artifact).
+- [x] **`compare_expression_models()` & `compare_expression_weights()`**:
+  - Wrap `rgraphtool::compare_assortative_models()` and
+    `rgraphtool::compare_weight_models()` alongside the exact $B = 1$ null
+    model.
   - Return a tidy S3 comparison table ($\Delta\Sigma$, $\log\text{BF}$,
-    posterior model weights) testing:
+    posterior model weights, `is_modular`, `log_bf_vs_null`) testing:
     1. Modularity ($B > 1$) vs. $B = 1$ homogeneous null;
     2. Purely assortative (planted partition) vs. hierarchical / core–periphery
        (`nested_sbm` / `sbm`);
@@ -78,12 +82,13 @@ to infer shared gene modules and test statistically for condition/tissue rewirin
     cleanly within each condition) or a named list of expression cohorts /
     tissues / treatments.
   - Harmonize shared genes, estimate per-layer networks (`pcor_shrink`,
-    `shrink_gram`, or `mdl_gram`), and build an aligned multilayer weighted
+    `shrink_cov`, or `mdl_cov`), and build an aligned multilayer weighted
     graph (`layer` + `z_pcor` edge properties).
-  - Fit joint flat/nested layered weighted SBMs
-    (`minimize_nested_layered_blockmodel_dl()`, `minimize_layered_blockmodel_dl()`)
-    and layered weighted planted-partition models
-    (`minimize_pp_blockmodel_dl(..., layers = ..., weights = ...)`).
+  - Fit joint general layered weighted SBMs
+    (`blocks = "general"`, `minimize_nested_layered_blockmodel_dl()` /
+    `minimize_layered_blockmodel_dl()`), assortative layered weighted PP
+    (`blocks = "modular"`, `minimize_pp_blockmodel_dl(..., layers = ..., weights = ...)`),
+    or automatically compare both (`blocks = "auto"`).
 - [ ] **Global Bayesian rewiring test (`compare_condition_networks()`)**:
   - Wrap `rgraphtool::compare_layered_models()` across `collapsed`,
     `edge_covariates`, `independent_layers`, `pp_edge_covariates`, and
@@ -111,7 +116,7 @@ uncertainty quantification:
   - Compute held-out GMRF log-likelihood and **held-out node-wise ridge $R^2$**
     across folds.
   - Support automated CV tuning of `density` (for `pcor_shrink`) and `xl1` (for
-    `shrink_gram`), eliminating remaining arbitrary tuning knobs.
+    `shrink_cov`), eliminating remaining arbitrary tuning knobs.
   - Report cross-fold partition stability (pairwise NMI, ARI, VI) and per-gene
     co-clustering stability.
 - [ ] **Posterior module sampling & multimodality (`sample_module_posterior(net, nsamples = 100L, ...)`)**:
@@ -132,7 +137,7 @@ S3 interface:
 
 - [ ] **Radial hierarchical edge-bundled SBM (`plot(net, type = "hierarchy")` / `plot_expression_hierarchy()`)**:
   - Wrap `rgraphtool::plot_hierarchy()` (supporting both `pcor_shrink` nested
-    states and `mdl_gram`/`shrink_gram` `bs` hierarchies).
+    states and `mdl_cov`/`shrink_cov` `bs` hierarchies).
   - Color edges by sign of partial correlation (positive vs. negative
     co-expression), color vertices by module, $\log_2\text{FC}$, or trait
     correlation via `rgraphtool::map_colors()`, and label top hub genes or

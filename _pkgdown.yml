@@ -27,6 +27,8 @@ reference:
   contents:
   - fit_expression_network
   - select_network_method
+  - compare_expression_models
+  - compare_expression_weights
 - title: Modules & diagnostics
   contents:
   - module_eigengenes

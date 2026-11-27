@@ -1,12 +1,12 @@
 test_that("select_network_method dispatches correctly by df_resid", {
   expect_equal(select_network_method(500L, 30L)$method, "pcor_shrink")
   expect_equal(select_network_method(500L, 79L)$method, "pcor_shrink")
-  expect_equal(select_network_method(500L, 80L)$method, "shrink_gram")
-  expect_equal(select_network_method(500L, 119L)$method, "shrink_gram")
-  expect_equal(select_network_method(500L, 120L)$method, "mdl_gram")
+  expect_equal(select_network_method(500L, 80L)$method, "shrink_cov")
+  expect_equal(select_network_method(500L, 119L)$method, "shrink_cov")
+  expect_equal(select_network_method(500L, 120L)$method, "mdl_cov")
 })
 
-test_that("fit_expression_network works across pcor_shrink models and design projection", {
+test_that("fit_expression_network works across blocks options and design projection", {
   set.seed(42)
   N <- 24L
   M <- 36L
@@ -26,11 +26,12 @@ test_that("fit_expression_network works across pcor_shrink models and design pro
 
   # auto should pick pcor_shrink since df_resid = 34 < 80
   net_nested <- fit_expression_network(Y, col_data = meta, design = ~ batch,
-                                       method = "auto", model = "nested_sbm",
-                                       density = 0.25)
+                                       method = "auto", blocks = "general",
+                                       nested = TRUE, density = 0.25)
   expect_s3_class(net_nested, "gensbm_network")
   expect_equal(net_nested$method, "pcor_shrink")
-  expect_equal(net_nested$model, "nested_sbm")
+  expect_equal(net_nested$block_structure, "general")
+  expect_equal(net_nested$model, "sbm_nested")
   expect_equal(net_nested$df_resid, M - 2L)
   expect_length(net_nested$blocks, N)
   expect_true(is.data.frame(net_nested$edges))
@@ -41,15 +42,18 @@ test_that("fit_expression_network works across pcor_shrink models and design pro
   assoc <- correlate_eigengenes(net_nested, traits = data.frame(batch = meta$batch))
   expect_s3_class(assoc, "gensbm_eigengene_traits")
 
-  net_flat <- fit_expression_network(Y, method = "pcor_shrink", model = "sbm", density = 0.25)
-  expect_equal(net_flat$model, "sbm")
+  net_flat <- fit_expression_network(Y, method = "pcor_shrink", blocks = "general",
+                                     nested = FALSE, density = 0.25)
+  expect_equal(net_flat$model, "sbm_flat")
   expect_null(net_flat$blocks_l1)
 
-  net_pp <- fit_expression_network(Y, method = "pcor_shrink", model = "pp", density = 0.25)
-  expect_equal(net_pp$model, "pp")
+  net_mod <- fit_expression_network(Y, method = "pcor_shrink", blocks = "modular",
+                                    density = 0.25)
+  expect_equal(net_mod$block_structure, "modular")
+  expect_true(net_mod$model %in% c("pp", "pp_uniform", "null"))
 })
 
-test_that("fit_expression_network supports shrink_gram, mdl_gram, and SummarizedExperiment", {
+test_that("fit_expression_network supports shrink_cov, mdl_cov, modular blocks, and SummarizedExperiment", {
   set.seed(108)
   N_sh <- 20L
   M_sh <- 130L
@@ -61,10 +65,16 @@ test_that("fit_expression_network supports shrink_gram, mdl_gram, and Summarized
   rownames(S_sh) <- paste0("Gene", seq_len(N_sh))
   colnames(S_sh) <- paste0("Sample", seq_len(M_sh))
 
-  net_sh <- fit_expression_network(S_sh, method = "shrink_gram", niter = 10L)
+  net_sh <- fit_expression_network(S_sh, method = "shrink_cov", niter = 10L)
   expect_s3_class(net_sh, "gensbm_network")
-  expect_equal(net_sh$method, "shrink_gram")
+  expect_equal(net_sh$method, "shrink_cov")
   expect_gte(nrow(net_sh$edges), 1L)
+
+  net_sh_mod <- fit_expression_network(S_sh, method = "shrink_cov",
+                                       blocks = "modular", niter = 10L)
+  expect_equal(net_sh_mod$block_structure, "modular")
+  expect_true(net_sh_mod$model %in% c("pp", "pp_uniform", "null"))
+  expect_null(net_sh_mod$blocks_l1)
 
   N_mdl <- 60L
   M_mdl <- 250L
@@ -77,7 +87,7 @@ test_that("fit_expression_network supports shrink_gram, mdl_gram, and Summarized
   colnames(S_mdl) <- paste0("Sample", seq_len(M_mdl))
 
   net_mdl <- fit_expression_network(S_mdl, method = "auto", niter = 10L)
-  expect_equal(net_mdl$method, "mdl_gram")
+  expect_equal(net_mdl$method, "mdl_cov")
   expect_gte(nrow(net_mdl$edges), 10L)
 
   if (requireNamespace("SummarizedExperiment", quietly = TRUE)) {
