@@ -348,8 +348,7 @@ scale and structure.
 - [x] Infra: require `rgraphtool (>= 0.5.1)` (the version with layered PP
       models); fix the documented test command; remove machine-specific
       paths from `DEVELOPMENT.md`; README export to `tempdir()`.
-- [ ] Pin `Remotes: diogro/rgraphtool@<tag>` once `rgraphtool` 0.5.1 is
-      tagged.
+- [x] Pin `Remotes: diogro/rgraphtool@v0.5.1`.
 
 ### Phase 1 — One input-validation layer (`R/containers.R`)
 

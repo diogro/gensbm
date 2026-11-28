@@ -52,7 +52,7 @@ Suggests:
     ggplot2,
     knitr,
     rmarkdown
-Remotes: diogro/rgraphtool
+Remotes: diogro/rgraphtool@v0.5.1
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1
