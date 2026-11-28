@@ -252,8 +252,11 @@ and one outlier sample) into a temporary local cache:</p>
 <span><span class="co">#&gt; &lt;gensbm_dataset 'DEMO_GTEX': 40 genes x 35 samples -&gt; 31 df_resid (small (&lt;80: pcor_shrink)), outliers removed = 1, covariates = 3&gt;</span></span>
 <span></span>
 <span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span><span class="va">ds</span>, method <span class="op">=</span> <span class="st">"pcor_shrink"</span>, density <span class="op">=</span> <span class="fl">0.15</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: pcor_shrink: every partial correlation is 0 (shrinkage intensity 1);</span></span>
+<span><span class="co">#&gt; the data hold no estimable correlation signal, so the network has no edges</span></span>
 <span><span class="va">net</span></span>
-<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, pp): 40 genes, 117 edges, B0 = 2, df_resid = 31, DL = 131.94&gt;</span></span>
+<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, null): 40 genes, 0 edges, B0 = 1, df_resid = 31, DL = 0.00 [null: no modular structure]&gt;</span></span>
+<span><span class="co">#&gt;   blocks gain 0.0 nats over one block</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">tmp_cache</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>

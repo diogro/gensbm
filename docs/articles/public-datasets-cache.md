@@ -161,8 +161,11 @@ ds
 #> <gensbm_dataset 'DEMO_GTEX': 40 genes x 35 samples -> 31 df_resid (small (<80: pcor_shrink)), outliers removed = 1, covariates = 3>
 
 net <- fit_expression_network(ds, method = "pcor_shrink", density = 0.15)
+#> Warning: pcor_shrink: every partial correlation is 0 (shrinkage intensity 1);
+#> the data hold no estimable correlation signal, so the network has no edges
 net
-#> <gensbm_network (pcor_shrink, pp): 40 genes, 117 edges, B0 = 2, df_resid = 31, DL = 131.94>
+#> <gensbm_network (pcor_shrink, null): 40 genes, 0 edges, B0 = 1, df_resid = 31, DL = 0.00 [null: no modular structure]>
+#>   blocks gain 0.0 nats over one block
 
 unlink(tmp_cache, recursive = TRUE)
 ```

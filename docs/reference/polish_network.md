@@ -178,5 +178,6 @@ net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.2)
 net_p <- polish_network(net, method = "anneal", niter = 10L, wait = 15L,
                         max_niter = 40L, history = TRUE)
 net_p
-#> <gensbm_network (pcor_shrink, null): 20 genes, 38 edges, B0 = 1, df_resid = 35, DL = 77.25 [null: no modular structure] [polished: anneal, dS = 0.00]>
+#> <gensbm_network (pcor_shrink, null): 20 genes, 38 edges, B0 = 1, df_resid = 35, DL = 61.91 [null: no modular structure] [polished: anneal, dS = 0.00]>
+#>   blocks gain 0.0 nats over one block
 ```

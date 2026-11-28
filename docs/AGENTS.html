@@ -166,6 +166,12 @@ Before relying on any new test, check it with a script in <code>tools/calibratio
 <li>
 <strong>Compare weight models only on the same data.</strong> Description lengths of different edge-weight models are comparable only when each encodes every weight in full. For example, a magnitude model must also code the signs (<code>.weight_model_offset()</code> in <code>R/weight-models.R</code>).</li>
 <li>
+<strong>Modularity must beat noise, not just one block.</strong> A description-length gain over a single block is not evidence of modules by itself: misfitting weight models and low-dimensional residuals both produce gains on pure noise.
+<ul><li>Weight models must fit the weights’ overall distribution (the excess |z| over the threshold is exponential, not normal), so that blocks gain only from differences between block pairs.</li>
+<li>When genes far outnumber residual df, compare against matched noise (<code>null_reps</code>).</li>
+<li>Check any new weight model or estimator on pure noise at several df before relying on it.</li>
+</ul></li>
+<li>
 <strong>Synthetic GMRFs in tests.</strong> Build the off-diagonal of <code>Om</code> first, then set <code>diag(Om) &lt;- rowSums(abs(Om)) + margin</code>. Adding to an existing identity diagonal inflates it and weakens partial correlations.</li>
 </ol></div>
 <div class="section level2">

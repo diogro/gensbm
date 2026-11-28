@@ -69,9 +69,9 @@ de_eb <- differential_expression(
 )
 summarize_de_by_block(de_eb$genes, net)
 #>   block module size n_matched n_sig  frac_sig   mean_lfc median_lfc concordance
-#> 1     2     M2   78        78    73 0.9358974 -0.2874196  0.5131677  0.17948718
-#> 2     1     M1   72        72    66 0.9166667 -0.5378883  0.1232516  0.02777778
+#> 1     2     M2   53        53    51 0.9622642 -0.3777940  0.8619499  0.20754717
+#> 2     1     M1   97        97    88 0.9072165 -0.4238625  0.2010507  0.05154639
 #>   top_gene enrichment_pvalue enrichment_padj
-#> 1  COL10A1         0.4441078       0.7774791
-#> 2  COL11A1         0.7774791       0.7774791
+#> 1     TPX2         0.1837648       0.3675296
+#> 2  COL10A1         0.9485382       0.9485382
 ```

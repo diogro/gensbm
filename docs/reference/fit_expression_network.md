@@ -22,6 +22,7 @@ fit_expression_network(
   degree_corrected = TRUE,
   degree_prior = c("distributed", "uniform"),
   weight_model = c("auto", "signed", "magnitude", "sign", "topology", "unweighted"),
+  weight_scale = c("excess", "rank", "raw"),
   density = 0.02,
   transform = c("zscore", "nonparanormal", "none"),
   xdelta = 0.001,
@@ -36,7 +37,9 @@ fit_expression_network(
   nruns = 5L,
   cores = NULL,
   polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
-  polish_args = list()
+  polish_args = list(),
+  null_reps = NULL,
+  pcor_lambda = NULL
 )
 ```
 
@@ -132,6 +135,23 @@ fit_expression_network(
     pair rewards splitting blocks by sign. It was the default before
     gensbm 0.11 and fitted worst in our comparisons (see NEWS).
 
+- weight_scale:
+
+  What the weight models describe when `method = "pcor_shrink"` (see
+  `R/weight-models.R`):
+
+  - `"excess"` (default): `"magnitude"` and `"sign"` model the excess
+    `|z| - t` over the selection threshold `t` as exponential, which
+    fits a thresholded tail; `"signed"` models `z` as normal.
+
+  - `"rank"`: normal scores of the weights' ranks. No false splits on
+    noise, but it also loses the scale of `z` and with it most
+    weight-only block structure.
+
+  - `"raw"`: a normal on `z` or `|z|`. The thresholded, skewed weights
+    fit a normal badly and splitting blocks pays as a mixture: pure
+    noise split into 2 blocks at any sample size. Kept for comparison.
+
 - density:
 
   Target upper-triangle edge density when `method = "pcor_shrink"`
@@ -220,13 +240,34 @@ fit_expression_network(
   Optional named list of arguments forwarded to
   [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md).
 
+- null_reps:
+
+  Low-df guard for `method = "pcor_shrink"`: the number of matched
+  pure-noise datasets (same genes, residual df and density) whose
+  description-length gain over a single block the network must beat to
+  be called modular: the gain must exceed both their maximum and their
+  mean + 3 sd. `NULL` (default) uses 3 when there are more than 10 genes
+  per residual degree of freedom and 0 otherwise: with many genes per df
+  the correlation graph of pure noise already looks modular (500 genes
+  on 10 df gave 20-30 blocks). `0` turns it off. The noise gains and
+  threshold are returned in `null_calibration`.
+
+- pcor_lambda:
+
+  Optional fixed shrinkage intensity in `[0, 1]` for
+  `method = "pcor_shrink"` (`NULL` estimates it). The low-df guard uses
+  it to shrink matched noise as hard as the data.
+
 ## Value
 
 An S3 object of class `"gensbm_network"` containing `method`,
 `block_structure`, `model`, `df_resid`, `n_genes`, `genes`, `edges`,
 `blocks`, `blocks_l1`, `graph`, `state`, `entropy`, `is_modular`,
 `model_comparison`, `fallback_from`, `weight_attr`, `weight_type`,
-`weight_params`, `weight_model` (the model used; under `"auto"` the one
+`dl_gap_vs_null` (description-length gain over a single block),
+`null_calibration` (the matched-noise gains, when the low-df guard ran),
+`shrink_lambda` (the pcor shrinkage intensity), `weight_params`,
+`weight_scale`, `weight_model` (the model used; under `"auto"` the one
 chosen), `weight_model_comparison` (description lengths of the weight
 models, comparable across them), `eigengenes`, `eigengene_input`, and
 `projection`.
@@ -246,5 +287,6 @@ expr <- rgraphtool::simulate_normal_dynamics(
 rownames(expr) <- paste0("Gene", seq_len(N))
 net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.15)
 net
-#> <gensbm_network (pcor_shrink, null): 20 genes, 28 edges, B0 = 1, df_resid = 24, DL = 29.02 [null: no modular structure]>
+#> <gensbm_network (pcor_shrink, null): 20 genes, 28 edges, B0 = 1, df_resid = 24, DL = 18.90 [null: no modular structure]>
+#>   blocks gain 0.0 nats over one block
 ```

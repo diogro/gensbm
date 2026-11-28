@@ -66,6 +66,7 @@ net <- fit_expression_network(
 )
 net
 #> <gensbm_network (pcor_shrink, pp_uniform): 120 genes, 178 edges, B0 = 4, df_resid = 237, DL = 782.35>
+#>   blocks gain 73.5 nats over one block
 ```
 
 The fit found 4 modules. Compare them with the planted ones:
@@ -115,11 +116,10 @@ In the pooled data, module 5 keeps only a few weak edges. The block
 model charges for every extra module in its description length. Here
 that charge is larger than the evidence these sparse edges give for a
 separate module, so merging it is the shorter description. Fitted on its
-own, each condition keeps the edges that hold module 5 together, and
-module 5 gets its own block. For each condition, the table gives the
-share of module-5 genes in the block that holds most of them
-(`together`), and the share of that block’s genes that belong to module
-5 (`purity`):
+own, each condition keeps the edges that hold module 5 together. For
+each condition, the table gives the share of module-5 genes in the block
+that holds most of them (`together`), and the share of that block’s
+genes that belong to module 5 (`purity`):
 
 ``` r
 
@@ -138,8 +138,14 @@ module5_recovery <- sapply(c("control", "treated"), function(k) {
 round(module5_recovery, 2)
 #>          control treated
 #> together    0.95    1.00
-#> purity      0.95    0.95
+#> purity      0.95    0.55
 ```
+
+In control, module 5 gets a block of its own. In treated, its genes stay
+together but share a block with other genes (the simulation also adds
+module 4-5 cross-talk under treatment). In each condition alone the
+module’s genes stay together; in the pooled data its defining edges
+cancel.
 
 The general lesson: when conditions rewire a module, a pooled network
 can hide it. Fit the conditions as layers (section 5), and test rewiring

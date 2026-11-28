@@ -173,9 +173,10 @@ cilp_blk <- fit_cilp(
   scope = "blocks"
 )
 cilp_blk
-#> <gensbm_cilp (scope = blocks, contrast = sample_typetumor, SE = HC3, strata=sample_type): 2 tested features>
-#>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 2 stable
+#> <gensbm_cilp (scope = blocks, contrast = sample_typetumor, SE = HC3, strata=sample_type): 3 tested features>
+#>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 3 stable
 #>  id size n_pairs mean_product estimate    se   stat  padj direction
-#>  M1   75     127        0.255   -0.048 0.038 -1.269 0.412    stable
-#>  M2   75      46        0.800    0.000 0.066  0.007 0.995    stable
+#>  M2   39      88        0.273   -0.078 0.048 -1.629 0.277    stable
+#>  M1   79     104        0.703    0.084 0.063  1.331 0.277    stable
+#>  M3   32      25        0.825   -0.021 0.089 -0.232 0.817    stable
 ```

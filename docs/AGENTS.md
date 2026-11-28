@@ -169,7 +169,18 @@ vignettes and the roxygen docs, not here.
     encodes every weight in full. For example, a magnitude model must
     also code the signs (`.weight_model_offset()` in
     `R/weight-models.R`).
-13. **Synthetic GMRFs in tests.** Build the off-diagonal of `Om` first,
+13. **Modularity must beat noise, not just one block.** A
+    description-length gain over a single block is not evidence of
+    modules by itself: misfitting weight models and low-dimensional
+    residuals both produce gains on pure noise.
+    - Weight models must fit the weights’ overall distribution (the
+      excess \|z\| over the threshold is exponential, not normal), so
+      that blocks gain only from differences between block pairs.
+    - When genes far outnumber residual df, compare against matched
+      noise (`null_reps`).
+    - Check any new weight model or estimator on pure noise at several
+      df before relying on it.
+14. **Synthetic GMRFs in tests.** Build the off-diagonal of `Om` first,
     then set `diag(Om) <- rowSums(abs(Om)) + margin`. Adding to an
     existing identity diagonal inflates it and weakens partial
     correlations.

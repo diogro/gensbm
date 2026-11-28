@@ -174,28 +174,29 @@ net_brca <- fit_expression_network(
   density = 0.03
 )
 net_brca
-#> <gensbm_network (pcor_shrink, sbm_flat): 150 genes, 335 edges, B0 = 2, df_resid = 193, DL = 1164.70>
+#> <gensbm_network (pcor_shrink, sbm_nested): 150 genes, 335 edges, B0 = 3, B1 = 1, df_resid = 193, DL = 1035.61>
+#>   blocks gain 35.1 nats over one block
 
 enrich_modules(net_brca, tcga_brca_example$gene_sets)
-#> <gensbm_enrichment: 12 tested pairs across 2 modules & 6 gene sets (universe = 150, 0 with padj <= 0.05)>
+#> <gensbm_enrichment: 15 tested pairs across 3 modules & 6 gene sets (universe = 150, 6 with padj <= 0.05)>
 #>  module                     term overlap module_size set_size fold_enrichment
-#>      M2        Immune_Interferon      14          78       20            1.35
-#>      M1      Basal_Myoepithelial      12          72       20            1.25
-#>      M1    Adipose_Normal_Stroma      11          72       20            1.15
-#>      M2 Cell_Cycle_Proliferation      14          78       25            1.08
-#>      M1     Luminal_ER_Signaling      10          72       20            1.04
-#>      M1           ECM_Remodeling      10          72       20            1.04
-#>      M2     Luminal_ER_Signaling      10          78       20            0.96
-#>      M2           ECM_Remodeling      10          78       20            0.96
-#>  pvalue  padj
-#>  0.0669 0.803
-#>  0.1810 0.977
-#>  0.3320 0.977
-#>  0.4140 0.977
-#>  0.5180 0.977
-#>  0.5180 0.977
-#>  0.6680 0.977
-#>  0.6680 0.977
+#>      M1           ECM_Remodeling      18          75       20            1.80
+#>      M3     Luminal_ER_Signaling      11          33       20            2.50
+#>      M1        Immune_Interferon      17          75       20            1.70
+#>      M3      Basal_Myoepithelial      10          33       20            2.27
+#>      M1    Adipose_Normal_Stroma      16          75       20            1.60
+#>      M1 Cell_Cycle_Proliferation      19          75       25            1.52
+#>      M2      Basal_Myoepithelial      10          42       20            1.79
+#>      M2     Luminal_ER_Signaling       8          42       20            1.43
+#>    pvalue    padj
+#>  7.92e-05 0.00143
+#>  5.15e-04 0.00379
+#>  6.31e-04 0.00379
+#>  2.79e-03 0.01140
+#>  3.49e-03 0.01140
+#>  3.81e-03 0.01140
+#>  2.16e-02 0.05550
+#>  1.55e-01 0.34800
 ```
 
 The inferred modules cleanly capture breast-cancer biology:
@@ -213,26 +214,28 @@ dde_brca <- direct_vs_propagated_de(
   contrast = c("sample_type", "tumor", "normal")
 )
 dde_brca
-#> <gensbm_direct_de: 150 genes (2 blocks, contrast = sample_type_tumor_vs_normal, df = 193)>
+#> <gensbm_direct_de: 150 genes (3 blocks, contrast = sample_type_tumor_vs_normal, df = 193)>
 #>   Classes (padj <= 0.05): 70 driver, 66 propagated, 7 masked, 4 unchanged, 3 unconditioned
 #>    gene module nbrs marg_eff dir_eff marg_padj dir_padj      de_class
-#>     DCN     M2    4   -1.797  -2.429  1.66e-23 8.11e-65        driver
-#>    TPX2     M2    0    3.086   3.086  4.01e-50 1.20e-49 unconditioned
-#>    AQP7     M2    0   -4.020  -4.020  2.81e-40 2.90e-39 unconditioned
+#>     DCN     M1    4   -1.797  -2.429  1.66e-23 8.11e-65        driver
+#>    TPX2     M1    0    3.086   3.086  4.01e-50 1.20e-49 unconditioned
+#>    AQP7     M1    0   -4.020  -4.020  2.81e-40 2.90e-39 unconditioned
 #>   BIRC5     M2    1    2.885   2.841  1.00e-39 1.92e-38        driver
-#>   CIDEC     M2    0   -4.606  -4.606  1.76e-34 1.58e-33 unconditioned
+#>   CIDEC     M1    0   -4.606  -4.606  1.76e-34 1.58e-33 unconditioned
 #>     FN1     M1    3    3.277   1.756  8.07e-46 1.43e-27        driver
-#>    PRF1     M2    3   -0.574  -0.793  1.75e-05 8.44e-23        driver
-#>     CFD     M1    5   -3.343  -4.350  3.78e-33 1.90e-21        driver
-#>     LPL     M1    3   -3.974  -3.928  7.58e-36 8.79e-18        driver
-#>  CTHRC1     M2    2    2.653   1.134  1.35e-41 1.14e-16        driver
+#>    PRF1     M1    3   -0.574  -0.793  1.75e-05 8.44e-23        driver
+#>     CFD     M2    5   -3.343  -4.350  3.78e-33 1.90e-21        driver
+#>     LPL     M3    3   -3.974  -3.928  7.58e-36 8.79e-18        driver
+#>  CTHRC1     M1    2    2.653   1.134  1.35e-41 1.14e-16        driver
 dde_brca$block_summary
 #>   block module size n_drivers n_propagated n_masked n_unconditioned
-#> 1     1     M1   72        26           40        3               0
-#> 2     2     M2   78        44           26        4               3
+#> 1     1     M1   75        38           27        4               3
+#> 2     2     M2   42        14           26        1               0
+#> 3     3     M3   33        18           13        2               0
 #>   mean_marginal_effect mean_direct_effect mean_direct_fraction
-#> 1           -0.5484671        -0.10682637            0.2758914
-#> 2           -0.2984012        -0.06560324            0.2621201
+#> 1            0.1984425        -0.08458914            0.2675827
+#> 2           -1.0039589        -0.02057072            0.2858961
+#> 3           -1.0752072        -0.16970898            0.2494910
 ```
 
 ``` r
@@ -262,19 +265,19 @@ de_eb <- differential_expression(
   method = "block_eb"
 )
 de_eb
-#> <gensbm_de (method = block_eb): 150 genes (2 blocks, contrast = sample_typetumor, df_resid = 193, df_post = 197.0)>
+#> <gensbm_de (method = block_eb): 150 genes (3 blocks, contrast = sample_typetumor, df_resid = 193, df_post = 197.0)>
 #>   Significant (padj <= 0.05): 139 / 150 genes
 #>     gene module effect_marginal effect_eb effect  t_stat     padj   eb_lfsr
-#>  COL10A1     M2           5.876     5.839  5.839  33.289 1.22e-80 1.10e-241
-#>    MMP11     M2           5.478     5.443  5.443  30.628 5.80e-75 6.54e-205
-#>    INHBA     M2           3.323     3.310  3.310  24.417 8.63e-60 2.05e-131
-#>  COL11A1     M1           4.961     4.915  4.915  23.509 1.69e-57 2.59e-121
-#>    MYH11     M2          -3.557    -3.542 -3.542 -22.162 6.32e-54 9.93e-109
-#>     TPX2     M2           3.086     3.072  3.072  20.837 2.66e-50  3.07e-96
-#>     CNN1     M2          -3.567    -3.549 -3.549 -20.808 2.77e-50  4.63e-96
-#>     CAV1     M2          -2.947    -2.937 -2.937 -20.685 5.39e-50  4.25e-95
-#>     CDK1     M1           2.663     2.653  2.653  20.328 4.99e-49  8.99e-92
-#>    CENPF     M1           3.035     3.019  3.019  19.739 2.20e-47  1.55e-86
+#>  COL10A1     M1           5.876     5.837  5.837  33.355 8.75e-81 1.16e-242
+#>    MMP11     M1           5.478     5.441  5.441  30.687 4.23e-75 9.78e-206
+#>    INHBA     M1           3.323     3.310  3.310  24.499 5.25e-60 2.34e-132
+#>  COL11A1     M1           4.961     4.914  4.914  23.558 1.25e-57 6.67e-122
+#>    MYH11     M3          -3.557    -3.542 -3.542 -22.073 1.11e-53 5.53e-108
+#>     TPX2     M1           3.086     3.072  3.072  20.896 1.81e-50  7.58e-97
+#>     CAV1     M1          -2.947    -2.933 -2.933 -20.749 3.91e-50  1.79e-95
+#>     CNN1     M3          -3.567    -3.550 -3.550 -20.734 3.91e-50  1.65e-95
+#>     CDK1     M1           2.663     2.654  2.654  20.438 2.42e-49  7.84e-93
+#>    CENPF     M2           3.035     3.018  3.018  19.673 3.42e-47  7.32e-86
 
 bde_brca <- block_differential_expression(
   tcga_brca_example$expr, net_brca,
@@ -284,19 +287,22 @@ bde_brca <- block_differential_expression(
   n_rot = 499L
 )
 bde_brca
-#> <gensbm_block_de: 2 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)>
-#>   Patterns (padj <= 0.05): 0 coherent, 2 discordant, 0 weak_directional, 0 unchanged
+#> <gensbm_block_de: 3 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)>
+#>   Patterns (padj <= 0.05): 0 coherent, 3 discordant, 0 weak_directional, 0 unchanged
 #>  module size me_eff  me_padj mv_stat mv_padj frac_sig    pattern
-#>      M1   72 -1.847 3.07e-84  468.83   0.002     0.92 discordant
-#>      M2   78  1.815 1.03e-77  433.25   0.002     0.94 discordant
+#>      M2   42 -1.774 2.84e-68  313.32   0.002     0.95 discordant
+#>      M1   75  1.761 6.56e-68  365.09   0.002     0.91 discordant
+#>      M3   33 -1.739 2.08e-62  284.26   0.002     0.94 discordant
 
 summarize_de_by_block(de_eb$genes, net_brca)
 #>   block module size n_matched n_sig  frac_sig   mean_lfc median_lfc concordance
-#> 1     2     M2   78        78    73 0.9358974 -0.2874196  0.5131677  0.17948718
-#> 2     1     M1   72        72    66 0.9166667 -0.5378883  0.1232516  0.02777778
+#> 1     2     M2   42        42    40 0.9523810 -0.9954362  -1.693873  0.28571429
+#> 2     3     M3   33        33    31 0.9393939 -1.0699718  -1.416909  0.03030303
+#> 3     1     M1   75        75    68 0.9066667  0.2115238   1.037614  0.38666667
 #>   top_gene enrichment_pvalue enrichment_padj
-#> 1  COL10A1         0.4441078       0.7774791
-#> 2  COL11A1         0.7774791       0.7774791
+#> 1    CENPF         0.3586813       0.8234809
+#> 2    MYH11         0.5489872       0.8234809
+#> 3  COL10A1         0.8955466       0.8955466
 ```
 
 ``` r

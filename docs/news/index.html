@@ -57,6 +57,25 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="gensbm-development-version">gensbm (development version)<a class="anchor" aria-label="anchor" href="#gensbm-development-version"></a></h2>
 <div class="section level3">
+<h3 id="posterior-modes-several-chains-and-what-holds-across-them-development-version">Posterior modes: several chains, and what holds across them<a class="anchor" aria-label="anchor" href="#posterior-modes-several-chains-and-what-holds-across-them-development-version"></a></h3>
+<p><code><a href="../reference/sample_module_posterior.html">sample_module_posterior()</a></code> ran one MCMC chain from the fitted partition. On 1000-gene networks of real cohorts (LIVER, BLOOD, DMEL head), independent fits differed by 55-136 nats, and 4 chains found 2-4 posterior modes that no chain ever moved between: one chain hid the multimodality.</p>
+<ul><li>
+<code>chains = 4</code> (default) starts chains from independent fits of the same model, pools their samples and clusters them into modes. <code>cores</code> runs them in parallel.</li>
+<li>
+<code>mode_table</code> lists each mode’s sample share, the chains that reached it, mean description length, within-mode entropy and an approximate evidence (a ranking, not probabilities). <code>chain_modes</code> and <code>chains_mix</code> show whether chains moved between modes.</li>
+<li>What holds across modes: <code>module_robustness</code> (each module’s best Jaccard overlap with a block of every other substantial mode), <code>gene_certainty$cross_mode_stability</code>, and <code>mode_agreement</code> (NMI between mode consensus partitions). <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> reports how many modules are found in every mode. On LIVER none of 8 modules was (best mean Jaccard 0.53); on DMEL head one module of 699 genes was (0.89). Report robust modules, not one partition.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="what-real-signal-looks-like-false-modules-on-noise-development-version">What real signal looks like: false modules on noise<a class="anchor" aria-label="anchor" href="#what-real-signal-looks-like-false-modules-on-noise-development-version"></a></h3>
+<p><code>pcor_shrink</code> networks of pure noise were called modular. Three causes, three fixes.</p>
+<ul><li>
+<strong>Weight scale (<code>weight_scale</code>, default <code>"excess"</code>).</strong> The kept weights are the tail of |z| above the selection threshold, and a normal fits that skewed tail badly. Splitting blocks then paid off as a mixture of normals, so pure noise gave 2 blocks with a 55-113 nat gain at any sample size, and the gain changed with the units of z. <code>"magnitude"</code> and <code>"sign"</code> now model the excess |z| - t as exponential, which fits a thresholded tail. On noise this removed every false split (raw weights: 2 of 8 at df &gt;= 60), and on blocks carried only by weight magnitudes it kept most of the power (NMI 0.31-0.43 against 0.28-0.32 raw). <code>"rank"</code> (normal scores of ranks) also removed the false splits but lost the weight-only blocks; <code>"raw"</code> keeps the old behaviour.</li>
+<li>
+<strong>No signal, no edges.</strong> With shrinkage intensity 1 every partial correlation is 0, and the top-k of zeros was an arbitrary tie order: the first genes became hubs joined to every other gene. Such data now give an edgeless network and a warning.</li>
+<li>
+<strong>Low-df guard (<code>null_reps</code>).</strong> With many genes per residual degree of freedom, each gene’s residuals live in a low-dimensional space and the correlation graph of pure noise is a geometric graph full of triangles: 500 noise genes on 10 df gave 20-30 blocks, and noise looked modular from about 25 genes per df. Above 10 genes per df the pipeline is now refitted to 3 matched noise datasets, and the network is called modular only if its gain over one block exceeds the noise maximum and the noise mean + 3 sd. The noise gains are returned in <code>null_calibration</code>, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows the gain the modularity call rests on. The noise is shrunk with the data’s own intensity (new <code>pcor_lambda</code> argument; the fit records <code>shrink_lambda</code>): noise alone estimates intensity 1 at these sizes, which empties its graph and made the first version of the guard vacuous (threshold 0 on STAD).</li>
+</ul></div>
+<div class="section level3">
 <h3 id="hierarchy-module-arcs-development-version">Hierarchy module arcs<a class="anchor" aria-label="anchor" href="#hierarchy-module-arcs-development-version"></a></h3>
 <ul><li>
 <code>plot_expression_hierarchy(arc_level = )</code> marks the modules of a chosen hierarchy level with arcs outside the circle, labelled <code>M&lt;id&gt;</code> as in <code>plot_block_network(level = )</code>. Level-0 arcs take the module colours of their genes. With <code>label_top</code>, the hub-gene labels move outside the arcs. <code>arc_labels = FALSE</code> drops the module labels. Requires rgraphtool 0.5.6.</li>

@@ -18,7 +18,9 @@ sample_module_posterior(
   level = 0L,
   certainty_threshold = 0.8,
   multiflip = TRUE,
-  nthreads = NULL
+  nthreads = NULL,
+  chains = 4L,
+  cores = NULL
 )
 ```
 
@@ -62,21 +64,55 @@ sample_module_posterior(
 
   Optional number of OpenMP/C++ threads.
 
+- chains:
+
+  Number of MCMC chains (default `4L`). Chain 1 starts from the fitted
+  partition, the others from independent fresh fits of the same model,
+  and all samples are pooled before modes are identified. A single chain
+  rarely leaves the mode it starts in, so one chain hides multimodality:
+  on real cohorts, 4 chains found 2-4 modes that no chain moved between.
+  Planted-partition, dynamics and layered fits use 1 chain.
+
+- cores:
+
+  Optional number of forked processes for the chains (see
+  [`rgraphtool::parallel_starts()`](https://diogro.github.io/rgraphtool/reference/parallel_starts.html)).
+
 ## Value
 
 An S3 object of class `"gensbm_posterior"` containing `consensus`,
 `marginals`, `gene_certainty`, `modes`, `primary_mode`, `mode_summary`,
-`n_modes`, `mode_weights`, `is_multimodal`, `uncertainty`,
-`posterior_entropy`, `nsamples`, `level`, `certainty_threshold`, and
-`network`.
+`mode_table`, `mode_agreement`, `module_robustness`, `chain_modes`,
+`chains`, `chains_mix`, `n_modes`, `mode_weights`, `is_multimodal`,
+`uncertainty`, `posterior_entropy`, `nsamples`, `level`,
+`certainty_threshold`, and `network`.
 
 ## Details
 
-Per-gene marginals, `max_prob` and `role` are conditional on the
-dominant partition mode (the mode with the largest posterior weight);
-genes that switch modules *between* modes can look certain within it.
-Check `is_multimodal` / `mode_table` before reading `role` as global
-certainty. Consensus labels (and the marginal columns and
+**Modes.** Partitions of real co-expression networks often have several
+posterior modes with similar description lengths: different groupings of
+the same genes that the data support about equally. `mode_table` lists
+them with their sample share, the chains that reached them, mean
+description length, within-mode entropy `S`, and an approximate evidence
+`log_evidence = -mean_dl + S`. `S` is an upper bound, and differences of
+a few tens of nats decide the evidence weights, so read them as a
+ranking, not as probabilities. `chains_mix` is `FALSE` when no chain
+visited more than one mode; sample shares then reflect where the chains
+started.
+
+**What holds across modes.** Rather than trusting one mode, check what
+every mode agrees on. `module_robustness` gives, for each module of the
+primary mode, its best Jaccard overlap with a block of each other mode
+(`robustness` is the mean): modules near 1 are found whatever the mode;
+low values mark modules that exist in one reading of the data only.
+`gene_certainty$cross_mode_stability` is the fraction of other modes in
+which a gene stays with the bulk of its module. `mode_agreement` holds
+the NMI between the modes' consensus partitions.
+
+Per-gene marginals, `max_prob` and `role` are conditional on the primary
+mode (the largest approximate evidence); genes that switch modules
+*between* modes can look certain within it. Read `role` together with
+`cross_mode_stability`. Consensus labels (and the marginal columns and
 `second_block`) are matched to `network$blocks` at `level` by maximum
 gene overlap, so block `k` refers to the same module as in the fitted
 network, its eigengene `ME<k>` and
@@ -103,5 +139,5 @@ post <- sample_module_posterior(net, nsamples = 20L, thin = 2L, burnin = 10L)
 post
 #> <gensbm_posterior: 1 samples, K = 1 mode, B = 1, core = 20, bridge = 0, mean certainty = 1.000>
 #>  mode M weight B uncertainty posterior_entropy description_length
-#>     1 1      1 1           0                 0           72.00561
+#>     1 1      1 1           0                 0           57.05578
 ```

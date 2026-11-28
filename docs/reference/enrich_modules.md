@@ -92,21 +92,21 @@ enr <- enrich_modules(net, example_expression$gene_sets)
 enr
 #> <gensbm_enrichment: 18 tested pairs across 4 modules & 8 gene sets (universe = 120, 5 with padj <= 0.05)>
 #>  module                      term overlap module_size set_size fold_enrichment
-#>      M3    Cell_Cycle_Checkpoints      20          24       20            5.00
-#>      M2 Oxidative_Phosphorylation      20          25       20            4.80
-#>      M4       Heat_Shock_Response      15          19       16            5.92
-#>      M1       Ribosome_Biogenesis      20          52       20            2.31
-#>      M1      Interferon_Signaling      18          52       18            2.31
-#>      M1         Random_Background       6          52       12            1.15
-#>      M3      Housekeeping_Control       3          24       12            1.25
-#>      M1         Master_Regulators       5          52       10            1.15
+#>      M2    Cell_Cycle_Checkpoints      20          24       20            5.00
+#>      M1 Oxidative_Phosphorylation      20          27       20            4.44
+#>      M4       Ribosome_Biogenesis      19          24       20            4.75
+#>      M3      Interferon_Signaling      18          45       18            2.67
+#>      M3       Heat_Shock_Response      16          45       16            2.67
+#>      M1         Master_Regulators       3          27       10            1.33
+#>      M2      Housekeeping_Control       3          24       12            1.25
+#>      M4      Housekeeping_Control       3          24       12            1.25
 #>    pvalue     padj
 #>  3.61e-19 1.15e-17
-#>  1.80e-18 2.89e-17
-#>  1.26e-14 1.35e-13
-#>  4.28e-09 3.42e-08
-#>  3.93e-08 2.51e-07
-#>  4.23e-01 1.00e+00
+#>  3.01e-17 4.82e-16
+#>  1.39e-16 1.48e-15
+#>  1.58e-09 1.26e-08
+#>  2.08e-08 1.33e-07
+#>  3.99e-01 1.00e+00
 #>  4.45e-01 1.00e+00
-#>  4.51e-01 1.00e+00
+#>  4.45e-01 1.00e+00
 ```

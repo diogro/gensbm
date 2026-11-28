@@ -54,6 +54,8 @@ diag(Om) <- rowSums(abs(Om)) + 0.35
 expr <- t(matrix(rnorm(M * N), M, N) %*% chol(solve(Om)))
 cv_res <- cv_expression_network(expr, k = 3L, method = "pcor_shrink",
                                 density = c(0.10, 0.25))
+#> Warning: pcor_shrink: every partial correlation is 0 (shrinkage intensity 1); the data hold no estimable correlation signal, so the network has no edges
+#> Warning: pcor_shrink: every partial correlation is 0 (shrinkage intensity 1); the data hold no estimable correlation signal, so the network has no edges
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot_cv(cv_res)
 }

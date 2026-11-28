@@ -85,6 +85,7 @@ modules, and the <code>B = 1</code> null model), and module eigengene extraction
 <span>  degree_corrected <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  degree_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"distributed"</span>, <span class="st">"uniform"</span><span class="op">)</span>,</span>
 <span>  weight_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"signed"</span>, <span class="st">"magnitude"</span>, <span class="st">"sign"</span>, <span class="st">"topology"</span>, <span class="st">"unweighted"</span><span class="op">)</span>,</span>
+<span>  weight_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"excess"</span>, <span class="st">"rank"</span>, <span class="st">"raw"</span><span class="op">)</span>,</span>
 <span>  density <span class="op">=</span> <span class="fl">0.02</span>,</span>
 <span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zscore"</span>, <span class="st">"nonparanormal"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  xdelta <span class="op">=</span> <span class="fl">0.001</span>,</span>
@@ -99,7 +100,9 @@ modules, and the <code>B = 1</code> null model), and module eigengene extraction
 <span>  nruns <span class="op">=</span> <span class="fl">5L</span>,</span>
 <span>  cores <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  polish <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"equilibrate"</span>, <span class="st">"anneal"</span>, <span class="st">"mcmc"</span>, <span class="st">"restarts"</span><span class="op">)</span>,</span>
-<span>  polish_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  polish_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  null_reps <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pcor_lambda <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -190,6 +193,20 @@ rewards splitting blocks by sign. It was the default before gensbm
 </ul></dd>
 
 
+<dt id="arg-weight-scale">weight_scale<a class="anchor" aria-label="anchor" href="#arg-weight-scale"></a></dt>
+<dd><p>What the weight models describe when
+<code>method = "pcor_shrink"</code> (see <code>R/weight-models.R</code>):</p><ul><li><p><code>"excess"</code> (default): <code>"magnitude"</code> and <code>"sign"</code> model the excess
+<code>|z| - t</code> over the selection threshold <code>t</code> as exponential, which fits a
+thresholded tail; <code>"signed"</code> models <code>z</code> as normal.</p></li>
+<li><p><code>"rank"</code>: normal scores of the weights' ranks. No false splits on noise,
+but it also loses the scale of <code>z</code> and with it most weight-only block
+structure.</p></li>
+<li><p><code>"raw"</code>: a normal on <code>z</code> or <code>|z|</code>. The thresholded, skewed weights fit a
+normal badly and splitting blocks pays as a mixture: pure noise split
+into 2 blocks at any sample size. Kept for comparison.</p></li>
+</ul></dd>
+
+
 <dt id="arg-density">density<a class="anchor" aria-label="anchor" href="#arg-density"></a></dt>
 <dd><p>Target upper-triangle edge density when <code>method = "pcor_shrink"</code>
 (default <code>0.02</code>).</p></dd>
@@ -272,6 +289,24 @@ total CPU use is <code>cores</code> x <code>nthreads</code>. Unavailable on Wind
 <dd><p>Optional named list of arguments forwarded to
 <code><a href="polish_network.html">polish_network()</a></code>.</p></dd>
 
+
+<dt id="arg-null-reps">null_reps<a class="anchor" aria-label="anchor" href="#arg-null-reps"></a></dt>
+<dd><p>Low-df guard for <code>method = "pcor_shrink"</code>: the number of
+matched pure-noise datasets (same genes, residual df and density) whose
+description-length gain over a single block the network must beat to be
+called modular: the gain must exceed both their maximum and their mean +
+3 sd. <code>NULL</code> (default) uses 3 when there are more than 10 genes per
+residual degree of freedom and 0 otherwise: with many genes per df the
+correlation graph of pure noise already looks modular (500 genes on 10 df
+gave 20-30 blocks). <code>0</code> turns it off. The noise gains and threshold are
+returned in <code>null_calibration</code>.</p></dd>
+
+
+<dt id="arg-pcor-lambda">pcor_lambda<a class="anchor" aria-label="anchor" href="#arg-pcor-lambda"></a></dt>
+<dd><p>Optional fixed shrinkage intensity in <code>[0, 1]</code> for
+<code>method = "pcor_shrink"</code> (<code>NULL</code> estimates it). The low-df guard uses it to
+shrink matched noise as hard as the data.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -279,7 +314,10 @@ total CPU use is <code>cores</code> x <code>nthreads</code>. Unavailable on Wind
 <code>block_structure</code>, <code>model</code>, <code>df_resid</code>, <code>n_genes</code>, <code>genes</code>, <code>edges</code>,
 <code>blocks</code>, <code>blocks_l1</code>, <code>graph</code>, <code>state</code>, <code>entropy</code>, <code>is_modular</code>,
 <code>model_comparison</code>, <code>fallback_from</code>, <code>weight_attr</code>, <code>weight_type</code>,
-<code>weight_params</code>, <code>weight_model</code> (the model used; under <code>"auto"</code> the one
+<code>dl_gap_vs_null</code> (description-length gain over a single block),
+<code>null_calibration</code> (the matched-noise gains, when the low-df guard ran),
+<code>shrink_lambda</code> (the pcor shrinkage intensity),
+<code>weight_params</code>, <code>weight_scale</code>, <code>weight_model</code> (the model used; under <code>"auto"</code> the one
 chosen), <code>weight_model_comparison</code> (description lengths of the weight
 models, comparable across them), <code>eigengenes</code>, <code>eigengene_input</code>, and
 <code>projection</code>.</p>
@@ -299,7 +337,8 @@ models, comparable across them), <code>eigengenes</code>, <code>eigengene_input<
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">expr</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Gene"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu">fit_expression_network</span><span class="op">(</span><span class="va">expr</span>, method <span class="op">=</span> <span class="st">"pcor_shrink"</span>, density <span class="op">=</span> <span class="fl">0.15</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">net</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_network (pcor_shrink, null): 20 genes, 28 edges, B0 = 1, df_resid = 24, DL = 29.02 [null: no modular structure]&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_network (pcor_shrink, null): 20 genes, 28 edges, B0 = 1, df_resid = 24, DL = 18.90 [null: no modular structure]&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   blocks gain 0.0 nats over one block</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

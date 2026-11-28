@@ -143,7 +143,8 @@ noise.</p>
 <span>  density <span class="op">=</span> <span class="fl">0.025</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">net</span></span>
-<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, pp_uniform): 120 genes, 178 edges, B0 = 4, df_resid = 237, DL = 782.35&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, pp_uniform): 120 genes, 178 edges, B0 = 4, df_resid = 237, DL = 782.35&gt;</span></span>
+<span><span class="co">#&gt;   blocks gain 73.5 nats over one block</span></span></code></pre></div>
 <p>The fit found 4 modules. Compare them with the planted ones:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>found <span class="op">=</span> <span class="va">net</span><span class="op">$</span><span class="va">blocks</span>, planted <span class="op">=</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">true_blocks</span><span class="op">)</span></span>
@@ -183,11 +184,10 @@ and in the pooled data:</p>
 model charges for every extra module in its description length. Here
 that charge is larger than the evidence these sparse edges give for a
 separate module, so merging it is the shorter description. Fitted on its
-own, each condition keeps the edges that hold module 5 together, and
-module 5 gets its own block. For each condition, the table gives the
-share of module-5 genes in the block that holds most of them
-(<code>together</code>), and the share of that block’s genes that belong
-to module 5 (<code>purity</code>):</p>
+own, each condition keeps the edges that hold module 5 together. For
+each condition, the table gives the share of module-5 genes in the block
+that holds most of them (<code>together</code>), and the share of that
+block’s genes that belong to module 5 (<code>purity</code>):</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">module5_recovery</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"control"</span>, <span class="st">"treated"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">k</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">keep</span> <span class="op">&lt;-</span> <span class="va">cond</span> <span class="op">==</span> <span class="va">k</span></span>
@@ -204,7 +204,12 @@ to module 5 (<code>purity</code>):</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">module5_recovery</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          control treated</span></span>
 <span><span class="co">#&gt; together    0.95    1.00</span></span>
-<span><span class="co">#&gt; purity      0.95    0.95</span></span></code></pre></div>
+<span><span class="co">#&gt; purity      0.95    0.55</span></span></code></pre></div>
+<p>In control, module 5 gets a block of its own. In treated, its genes
+stay together but share a block with other genes (the simulation also
+adds module 4-5 cross-talk under treatment). In each condition alone the
+module’s genes stay together; in the pooled data its defining edges
+cancel.</p>
 <p>The general lesson: when conditions rewire a module, a pooled network
 can hide it. Fit the conditions as layers (section 5), and test rewiring
 directly.</p>

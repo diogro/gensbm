@@ -155,12 +155,12 @@ expr <- rgraphtool::simulate_normal_dynamics(
 net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.25)
 cmp <- compare_expression_models(net)
 cmp
-#> <gensbm_model_comparison (DC, MAP, weighted (real-normal, discrete-binomial))>
+#> <gensbm_model_comparison (DC, MAP, weighted (real-exponential, discrete-binomial))>
 #>       model B description_length delta posterior_weight log_bf_vs_null
-#>        null 1             55.798     0              0.2              0
-#>  sbm_nested 1             55.798     0              0.2              0
-#>    sbm_flat 1             55.798     0              0.2              0
-#>          pp 1             55.798     0              0.2              0
-#>  pp_uniform 1             55.798     0              0.2              0
+#>        null 1             46.912     0              0.2              0
+#>  sbm_nested 1             46.912     0              0.2              0
+#>    sbm_flat 1             46.912     0              0.2              0
+#>          pp 1             46.912     0              0.2              0
+#>  pp_uniform 1             46.912     0              0.2              0
 #> Best model: null (no modular structure supported over B = 1 null)
 ```

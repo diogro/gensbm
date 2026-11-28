@@ -56,7 +56,8 @@ net <- fit_expression_network(
   density = 0.040
 )
 net
-#> <gensbm_network (pcor_shrink, pp_uniform): 120 genes, 286 edges, B0 = 5, df_resid = 236, DL = 730.48>
+#> <gensbm_network (pcor_shrink, pp_uniform): 120 genes, 286 edges, B0 = 5, df_resid = 236, DL = 749.15>
+#>   blocks gain 153.4 nats over one block
 ```
 
 Notice that `gensbm` cleanly recovers the five biological co-expression
@@ -99,10 +100,10 @@ ba
 #>   Roles: 5 assortative, 0 neutral, 0 disassortative, 0 isolated
 #>  module size edges_in edges_out stub_frac assort affinity     padj        role
 #>      M3   24       60         5     0.960  0.949     4.39 1.56e-57 assortative
-#>      M4   26       61         7     0.946  0.930     4.19 1.33e-55 assortative
-#>      M2   22       51         7     0.936  0.921     4.91 8.89e-55 assortative
-#>      M5   24       59         8     0.937  0.919     4.25 1.34e-54 assortative
-#>      M1   24       35        13     0.843  0.817     5.81 8.34e-44 assortative
+#>      M5   26       61         7     0.946  0.930     4.19 1.33e-55 assortative
+#>      M4   22       51         7     0.936  0.921     4.91 8.89e-55 assortative
+#>      M1   24       59         8     0.937  0.919     4.25 1.34e-54 assortative
+#>      M2   24       35        13     0.843  0.817     5.81 8.34e-44 assortative
 ```
 
 ``` r
@@ -130,16 +131,16 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 hubs <- hub_genes(net, top_n = 3L)
 head(hubs, 10L)
 #>      gene block      k_in     k_out   k_total k_in_frac deg_in deg_total
-#> 1  HSP70F     1 0.8966218 0.0000000 0.8966218 1.0000000      4         4
-#> 2  HSP70E     1 0.7849604 0.0000000 0.7849604 1.0000000      4         4
-#> 3  HSP70B     1 0.7719953 0.0000000 0.7719953 1.0000000      4         4
-#> 4    ISG5     2 1.1247267 0.0000000 1.1247267 1.0000000      7         7
-#> 5  STAT1D     2 1.0482096 0.1641789 1.2123885 0.8645823      6         7
-#> 6  STAT1G     2 1.0358709 0.1286633 1.1645341 0.8895153      7         8
+#> 1   NDUF4     1 0.9721976 0.0000000 0.9721976 1.0000000      5         5
+#> 2    COX3     1 0.9720776 0.0000000 0.9720776 1.0000000      5         5
+#> 3    COX6     1 0.9448602 0.0000000 0.9448602 1.0000000      5         5
+#> 4  HSP70F     2 0.8966218 0.0000000 0.8966218 1.0000000      4         4
+#> 5  HSP70E     2 0.7849604 0.0000000 0.7849604 1.0000000      4         4
+#> 6  HSP70B     2 0.7719953 0.0000000 0.7719953 1.0000000      4         4
 #> 7    CDK8     3 1.0415183 0.1187029 1.1602212 0.8976894      5         6
 #> 8    MCM7     3 1.0218114 0.0000000 1.0218114 1.0000000      5         5
 #> 9  RAD51G     3 1.0140836 0.0000000 1.0140836 1.0000000      6         6
-#> 10   RPL1     4 1.0420031 0.0000000 1.0420031 1.0000000      5         5
+#> 10   ISG5     4 1.1247267 0.0000000 1.1247267 1.0000000      7         7
 
 traits <- example_expression$col_data[, c(
   "growth_rate", "metabolic_score", "proliferation_index",
@@ -149,25 +150,25 @@ assoc <- correlate_eigengenes(net, traits = traits)
 assoc
 #> <gensbm_eigengene_traits (pearson): 5 modules x 5 traits (5 pairs with BH padj <= 0.05)>
 #>  module               trait        cor        pvalue          padj n_obs
-#>     ME4         growth_rate  0.9476053 6.055814e-120 1.513953e-118   240
-#>     ME1        stress_index  0.9290295 9.516735e-105 1.189592e-103   240
-#>     ME5     metabolic_score -0.9088027  2.527879e-92  2.106566e-91   240
+#>     ME5         growth_rate  0.9476053 6.055814e-120 1.513953e-118   240
+#>     ME2        stress_index  0.9290295 9.516735e-105 1.189592e-103   240
+#>     ME1     metabolic_score -0.9088027  2.527879e-92  2.106566e-91   240
 #>     ME3 proliferation_index -0.8970685  2.213407e-86  1.383380e-85   240
-#>     ME2  inflammation_score -0.5192648  5.678379e-18  2.839189e-17   240
+#>     ME4  inflammation_score -0.5192648  5.678379e-18  2.839189e-17   240
 #>     ME3     metabolic_score -0.1592774  1.349532e-02  5.616977e-02   240
 
 enr <- enrich_modules(net, example_expression$gene_sets)
 enr
 #> <gensbm_enrichment: 20 tested pairs across 5 modules & 8 gene sets (universe = 120, 5 with padj <= 0.05)>
 #>  module                      term overlap module_size set_size fold_enrichment
-#>      M5 Oxidative_Phosphorylation      20          24       20            5.00
+#>      M1 Oxidative_Phosphorylation      20          24       20            5.00
 #>      M3    Cell_Cycle_Checkpoints      20          24       20            5.00
-#>      M2      Interferon_Signaling      18          22       18            5.45
-#>      M4       Ribosome_Biogenesis      20          26       20            4.62
-#>      M1       Heat_Shock_Response      16          24       16            5.00
-#>      M1         Master_Regulators       4          24       10            2.00
-#>      M4         Master_Regulators       3          26       10            1.38
-#>      M2         Random_Background       3          22       12            1.36
+#>      M4      Interferon_Signaling      18          22       18            5.45
+#>      M5       Ribosome_Biogenesis      20          26       20            4.62
+#>      M2       Heat_Shock_Response      16          24       16            5.00
+#>      M2         Master_Regulators       4          24       10            2.00
+#>      M5         Master_Regulators       3          26       10            1.38
+#>      M4         Random_Background       3          22       12            1.36
 #>    pvalue     padj
 #>  3.61e-19 7.21e-18
 #>  3.61e-19 7.21e-18
@@ -199,11 +200,11 @@ at high significance, while negative-control gene sets
 mod_tbl <- as_data_frame(net, what = "modules")
 mod_tbl
 #>   block module size edges_in edges_incident assortativity top_hub       pve
-#> 1     1     M1   24       35             48     0.7291667  HSP70F 0.2045976
-#> 2     2     M2   22       51             58     0.8793103    ISG5 0.1800979
+#> 1     1     M1   24       59             67     0.8805970   NDUF4 0.2307456
+#> 2     2     M2   24       35             48     0.7291667  HSP70F 0.2045976
 #> 3     3     M3   24       60             65     0.9230769    CDK8 0.2192368
-#> 4     4     M4   26       61             68     0.8970588    RPL1 0.3039913
-#> 5     5     M5   24       59             67     0.8805970   NDUF4 0.2307456
+#> 4     4     M4   22       51             58     0.8793103    ISG5 0.1800979
+#> 5     5     M5   26       61             68     0.8970588    RPL1 0.3039913
 
 tmp_prefix <- tempfile("gensbm_wgcna_")
 export_cytoscape(net, tmp_prefix, format = "graphml")

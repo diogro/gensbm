@@ -78,7 +78,9 @@ module probabilities, Shannon entropy, and core vs. bridge classification.</p>
 <span>  level <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  certainty_threshold <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>  multiflip <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  nthreads <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  nthreads <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  chains <span class="op">=</span> <span class="fl">4L</span>,</span>
+<span>  cores <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -122,22 +124,53 @@ when calling <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_s
 <dt id="arg-nthreads">nthreads<a class="anchor" aria-label="anchor" href="#arg-nthreads"></a></dt>
 <dd><p>Optional number of OpenMP/C++ threads.</p></dd>
 
+
+<dt id="arg-chains">chains<a class="anchor" aria-label="anchor" href="#arg-chains"></a></dt>
+<dd><p>Number of MCMC chains (default <code>4L</code>). Chain 1 starts from the
+fitted partition, the others from independent fresh fits of the same
+model, and all samples are pooled before modes are identified. A single
+chain rarely leaves the mode it starts in, so one chain hides
+multimodality: on real cohorts, 4 chains found 2-4 modes that no chain
+moved between. Planted-partition, dynamics and layered fits use 1 chain.</p></dd>
+
+
+<dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
+<dd><p>Optional number of forked processes for the chains (see
+<code><a href="https://diogro.github.io/rgraphtool/reference/parallel_starts.html" class="external-link">rgraphtool::parallel_starts()</a></code>).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An S3 object of class <code>"gensbm_posterior"</code> containing <code>consensus</code>,
 <code>marginals</code>, <code>gene_certainty</code>, <code>modes</code>, <code>primary_mode</code>, <code>mode_summary</code>,
-<code>n_modes</code>, <code>mode_weights</code>, <code>is_multimodal</code>, <code>uncertainty</code>,
-<code>posterior_entropy</code>, <code>nsamples</code>, <code>level</code>, <code>certainty_threshold</code>, and
-<code>network</code>.</p>
+<code>mode_table</code>, <code>mode_agreement</code>, <code>module_robustness</code>, <code>chain_modes</code>,
+<code>chains</code>, <code>chains_mix</code>, <code>n_modes</code>, <code>mode_weights</code>, <code>is_multimodal</code>,
+<code>uncertainty</code>, <code>posterior_entropy</code>, <code>nsamples</code>, <code>level</code>,
+<code>certainty_threshold</code>, and <code>network</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Per-gene marginals, <code>max_prob</code> and <code>role</code> are conditional on the
-dominant partition mode (the mode with the largest posterior weight);
-genes that switch modules <em>between</em> modes can look certain within it.
-Check <code>is_multimodal</code> / <code>mode_table</code> before reading <code>role</code> as global
-certainty. Consensus labels (and the marginal columns and
+    <p><strong>Modes.</strong> Partitions of real co-expression networks often have several
+posterior modes with similar description lengths: different groupings of
+the same genes that the data support about equally. <code>mode_table</code> lists
+them with their sample share, the chains that reached them, mean
+description length, within-mode entropy <code>S</code>, and an approximate evidence
+<code>log_evidence = -mean_dl + S</code>. <code>S</code> is an upper bound, and differences of a
+few tens of nats decide the evidence weights, so read them as a ranking,
+not as probabilities. <code>chains_mix</code> is <code>FALSE</code> when no chain visited more
+than one mode; sample shares then reflect where the chains started.</p>
+<p><strong>What holds across modes.</strong> Rather than trusting one mode, check what
+every mode agrees on. <code>module_robustness</code> gives, for each module of the
+primary mode, its best Jaccard overlap with a block of each other mode
+(<code>robustness</code> is the mean): modules near 1 are found whatever the mode;
+low values mark modules that exist in one reading of the data only.
+<code>gene_certainty$cross_mode_stability</code> is the fraction of other modes in
+which a gene stays with the bulk of its module. <code>mode_agreement</code> holds the
+NMI between the modes' consensus partitions.</p>
+<p>Per-gene marginals, <code>max_prob</code> and <code>role</code> are conditional on the primary
+mode (the largest approximate evidence); genes that switch modules
+<em>between</em> modes can look certain within it. Read <code>role</code> together with
+<code>cross_mode_stability</code>. Consensus labels (and the marginal columns and
 <code>second_block</code>) are matched to <code>network$blocks</code> at <code>level</code> by maximum
 gene overlap, so block <code>k</code> refers to the same module as in the fitted
 network, its eigengene <code>ME&lt;k&gt;</code> and <code><a href="hub_genes.html">hub_genes()</a></code>; posterior blocks with
@@ -163,7 +196,7 @@ no counterpart get new labels above the network's.</p>
 <span class="r-in"><span><span class="va">post</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_posterior: 1 samples, K = 1 mode, B = 1, core = 20, bridge = 0, mean certainty = 1.000&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  mode M weight B uncertainty posterior_entropy description_length</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     1 1      1 1           0                 0           72.00561</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     1 1      1 1           0                 0           57.05578</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

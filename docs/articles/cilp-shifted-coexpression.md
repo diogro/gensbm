@@ -72,20 +72,36 @@ net_sim <- fit_expression_network(
   expr_sim, col_data = cd_sim, design = ~ condition + batch,
   method = "pcor_shrink", density = 0.08
 )
+net_sim
+#> <gensbm_network (pcor_shrink, null): 45 genes, 79 edges, B0 = 1, df_resid = 137, DL = 132.39 [null: no modular structure]>
+#>   blocks gain 0.0 nats over one block
+```
+
+Each simulated module is driven by one shared factor, so its genes are
+strongly *correlated* but only weakly *partially* correlated: with 15
+genes and correlation \\\rho\\, two genes’ partial correlation given the
+rest is \\\rho / (1 + 13\rho) \approx 0.07\\ at \\\rho = 0.72\\. A
+partial-correlation network therefore sees little block structure here,
+and the fit reports what it can support (1 block). That is a property of
+factor-driven modules, not a failure: CILP tests coordination within
+given blocks, so we test the planted modules directly.
+
+``` r
 
 dec_sim <- block_decoherence(
-  expr_sim, net_sim,
+  expr_sim, net_sim, blocks = rep(1:3, each = 15L),
   formula = ~ condition + batch,
   col_data = cd_sim,
   contrast = c("condition", "treated", "control"),
   strata = "condition"
 )
 dec_sim
-#> <gensbm_decoherence: 2 blocks (contrast = condition_treated_vs_control, mean shift = -0.044)>
-#>   Status: 0 decoherent, 0 hypercoherent, 2 mixed, 0 stable
-#>  module size assort blk_est blk_padj wk_ed st_ed status
-#>      M2   19  -0.14  -0.174    0.082     7     2  mixed
-#>      M1   26  -0.14   0.086    0.200     3     5  mixed
+#> <gensbm_decoherence: 3 blocks (contrast = condition_treated_vs_control, mean shift = +0.016)>
+#>   Status: 1 decoherent, 1 hypercoherent, 0 mixed, 1 stable
+#>  module size assort blk_est blk_padj wk_ed st_ed        status
+#>      M1   15   0.29  -0.524 6.21e-05    17     0    decoherent
+#>      M3   15   0.50   0.577 6.21e-05     0    13 hypercoherent
+#>      M2   15   0.38  -0.007 9.65e-01     0     0        stable
 ```
 
 ``` r
@@ -165,7 +181,8 @@ net_brca <- fit_expression_network(
   density = 0.03
 )
 net_brca
-#> <gensbm_network (pcor_shrink, sbm_flat): 150 genes, 335 edges, B0 = 2, df_resid = 193, DL = 1164.70>
+#> <gensbm_network (pcor_shrink, sbm_nested): 150 genes, 335 edges, B0 = 3, B1 = 1, df_resid = 193, DL = 1035.61>
+#>   blocks gain 35.1 nats over one block
 ```
 
 ### Block-pair shifted co-expression across modules
@@ -187,12 +204,15 @@ cilp_bp <- fit_cilp(
   scope = "block_pairs"
 )
 cilp_bp
-#> <gensbm_cilp (scope = block_pairs, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 3 tested features>
-#>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 3 stable
-#>        id n_pairs mean_product estimate    se   stat  padj direction
-#>        M1     127        0.255   -0.048 0.038 -1.269 0.453    stable
-#>  M1 -- M2     162        0.477   -0.057 0.055 -1.035 0.453    stable
-#>        M2      46        0.800    0.000 0.066  0.007 0.995    stable
+#> <gensbm_cilp (scope = block_pairs, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 6 tested features>
+#>   Shifts (padj <= 0.05): 1 decoherent (-), 0 hypercoherent (+), 5 stable
+#>        id n_pairs mean_product estimate    se   stat   padj  direction
+#>  M1 -- M2      56        0.113   -0.126 0.042 -3.037 0.0163 decoherent
+#>        M2      98        0.265   -0.104 0.049 -2.098 0.1120     stable
+#>  M2 -- M3      58        0.408   -0.112 0.071 -1.593 0.2240     stable
+#>        M1      98        0.713    0.092 0.063  1.448 0.2240     stable
+#>  M1 -- M3    2475        0.024    0.018 0.027  0.654 0.6160     stable
+#>        M3      25        0.825   -0.021 0.089 -0.232 0.8170     stable
 ```
 
 ``` r
@@ -227,11 +247,12 @@ dec_brca <- block_decoherence(
   strata = "sample_type"
 )
 dec_brca
-#> <gensbm_decoherence: 2 blocks (contrast = sample_typetumor, mean shift = -0.024)>
-#>   Status: 0 decoherent, 0 hypercoherent, 1 mixed, 1 stable
+#> <gensbm_decoherence: 3 blocks (contrast = sample_typetumor, mean shift = -0.011)>
+#>   Status: 0 decoherent, 0 hypercoherent, 2 mixed, 1 stable
 #>  module size assort blk_est blk_padj wk_ed st_ed status
-#>      M1   72  -0.03  -0.048    0.412    23    12  mixed
-#>      M2   78  -0.03   0.000    0.995     0     0 stable
+#>      M2   42   0.32  -0.104    0.112    17     6  mixed
+#>      M1   75   0.64   0.092    0.224     3     5  mixed
+#>      M3   33   0.36  -0.021    0.817     0     0 stable
 
 cilp_age <- fit_cilp(
   tcga_brca_example$expr, net_brca,
@@ -242,11 +263,12 @@ cilp_age <- fit_cilp(
   scope = "blocks"
 )
 cilp_age
-#> <gensbm_cilp (scope = blocks, contrast = age, SE = HC3, strata=sample_type): 2 tested features>
-#>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 2 stable
-#>  id size n_pairs mean_product estimate    se  stat padj direction
-#>  M1   72     127        0.255    0.001 0.001 0.873 0.55    stable
-#>  M2   78      46        0.800    0.001 0.002 0.598 0.55    stable
+#> <gensbm_cilp (scope = blocks, contrast = age, SE = HC3, strata=sample_type): 3 tested features>
+#>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 3 stable
+#>  id size n_pairs mean_product estimate    se  stat  padj direction
+#>  M3   33      25        0.825    0.004 0.003 1.507 0.216    stable
+#>  M2   42      98        0.265    0.002 0.002 1.467 0.216    stable
+#>  M1   75      98        0.713    0.000 0.002 0.083 0.934    stable
 ```
 
 ``` r
