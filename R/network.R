@@ -115,6 +115,116 @@ select_network_method <- function(n_genes, df_resid) {
   }
 }
 
+# Block structure of a pcor_shrink graph under one edge-weight model (see
+# R/weight-models.R). `entropy` is the fitted state's own description length;
+# `dl_total` adds the constant that makes all weight models encode the same
+# data, for comparing them.
+.fit_pcor_structure <- function(g, wm, blocks, nested, degree_corrected, degree_prior,
+                                nruns, cores, nthreads) {
+  N <- rgraphtool::graph_num_vertices(g)
+  spec <- .weight_model_spec(wm)
+  use_weighted <- !is.null(spec$weights)
+  w_prop <- spec$weights
+  w_type <- spec$types
+  w_params <- spec$params
+  # weighted minimizers take a property name or an edges x K matrix
+  w_arg <- if (length(w_prop) > 1L) {
+    do.call(cbind, lapply(w_prop, function(p) as.numeric(rgraphtool::graph_edge_property(g, p))))
+  } else {
+    w_prop
+  }
+  model_comparison <- NULL
+  blocks_l1 <- NULL
+
+  if (blocks %in% c("auto", "modular")) {
+    cand_models <- if (blocks == "auto") {
+      c("sbm_nested", "sbm_flat", "pp", "pp_uniform", "null")
+    } else {
+      c("pp", "pp_uniform", "null")
+    }
+    model_comparison <- compare_expression_models(
+      g,
+      models = cand_models,
+      weights = w_prop, types = w_type, params = w_params, weighted = use_weighted,
+      degree_corrected = degree_corrected, degree_prior = degree_prior,
+      method = "map", nruns = nruns, cores = cores, nthreads = nthreads
+    )
+    fit_state <- model_comparison$best_state
+    used_model <- model_comparison$best_model
+    is_modular <- model_comparison$is_modular
+    entropy <- model_comparison$summary$description_length[1L]
+    if (used_model == "sbm_nested") {
+      block_vec <- as.integer(rgraphtool::nested_project(fit_state, level = 0L))
+      blocks_l1 <- if (length(fit_state$levels) >= 2L) {
+        as.integer(rgraphtool::nested_project(fit_state, level = 1L))
+      } else {
+        NULL
+      }
+    } else if (used_model == "null") {
+      block_vec <- rep.int(1L, N)
+      blocks_l1 <- NULL
+    } else {
+      block_vec <- as.integer(fit_state$blocks)
+      blocks_l1 <- NULL
+    }
+  } else {
+    if (isTRUE(nested)) {
+      if (use_weighted) {
+        fit_state <- .best_of_runs(nruns, cores = cores, graph = g, fit_fun = function() rgraphtool::minimize_nested_weighted_blockmodel_dl(
+          g, weights = w_arg, types = w_type, params = w_params,
+          degree_corrected = degree_corrected, degree_prior = degree_prior,
+          nthreads = nthreads
+        ))
+      } else {
+        fit_state <- .best_of_runs(nruns, cores = cores, graph = g, fit_fun = function() rgraphtool::minimize_nested_blockmodel_dl(
+          g, degree_corrected = degree_corrected, degree_prior = degree_prior,
+          nthreads = nthreads
+        ))
+      }
+      block_vec <- as.integer(rgraphtool::nested_project(fit_state, level = 0L))
+      blocks_l1 <- if (length(fit_state$levels) >= 2L) {
+        as.integer(rgraphtool::nested_project(fit_state, level = 1L))
+      } else {
+        NULL
+      }
+      entropy <- fit_state$fit$description_length
+      used_model <- "sbm_nested"
+    } else {
+      if (use_weighted) {
+        fit_state <- .best_of_runs(nruns, cores = cores, graph = g, fit_fun = function() rgraphtool::minimize_weighted_blockmodel_dl(
+          g, weights = w_arg, types = w_type, params = w_params,
+          degree_corrected = degree_corrected, degree_prior = degree_prior,
+          nthreads = nthreads
+        ))
+      } else {
+        fit_state <- .best_of_runs(nruns, cores = cores, graph = g, fit_fun = function() rgraphtool::minimize_blockmodel_dl(
+          g, degree_corrected = degree_corrected, degree_prior = degree_prior,
+          nthreads = nthreads
+        ))
+      }
+      block_vec <- as.integer(fit_state$blocks)
+      blocks_l1 <- NULL
+      entropy <- fit_state$fit$description_length
+      used_model <- "sbm_flat"
+    }
+    null_dl <- .null_block_state(
+      g, weights = if (use_weighted) {
+        if (length(w_prop) > 1L) w_arg else as.numeric(rgraphtool::graph_edge_property(g, w_prop))
+      } else {
+        NULL
+      },
+      types = if (use_weighted) w_type else "real-normal", params = w_params,
+      degree_corrected = degree_corrected, degree_prior = degree_prior
+    )$dl
+    is_modular <- (length(unique(block_vec)) > 1L) && (entropy < null_dl)
+  }
+  list(fit_state = fit_state, used_model = used_model, is_modular = is_modular,
+       entropy = entropy, block_vec = block_vec, blocks_l1 = blocks_l1,
+       model_comparison = model_comparison, w_prop = w_prop, w_type = w_type,
+       w_params = w_params,
+       dl_total = entropy + .weight_model_offset(wm, g, degree_corrected, degree_prior))
+}
+
 #' Fit a regime-aware gene co-expression network and SBM hierarchy
 #'
 #' High-level entry point wrapping covariate orthogonalization, two-stage
@@ -156,15 +266,23 @@ select_network_method <- function(n_genes, df_resid) {
 #' @param degree_corrected Logical; whether to use degree-corrected block models
 #'   (default `TRUE`).
 #' @param degree_prior Degree sequence prior (`"distributed"` or `"uniform"`).
-#' @param weight_model Edge-weight likelihood mode when `method = "pcor_shrink"`:
-#'   `"signed"` (default, signed `atanh(pcor)` with `"real-normal"`),
-#'   `"magnitude"` (positive `abs(atanh(pcor))` with `"real-exponential"`), or
-#'   `"unweighted"` (topology only). The sign of partial correlations carries
-#'   module information that `"magnitude"` discards: on two 30-gene rings
-#'   (64 samples) the thresholded topology alone did not support the true
-#'   split, and `"magnitude"` returned a single block while `"signed"`
-#'   recovered the modules. `"magnitude"` avoids blocks that split purely by
-#'   edge sign.
+#' @param weight_model How edge weights (`z = atanh(pcor)`) enter the block
+#'   model when `method = "pcor_shrink"`. Each option is a hypothesis about
+#'   what the weights say about blocks, and all four encode the same data, so
+#'   their description lengths are comparable:
+#'   - `"auto"` (default) fits all four and keeps the shortest description
+#'     length; the comparison is returned as `weight_model_comparison`.
+#'   - `"topology"`: blocks shape only which edges exist; the weights follow one
+#'     global distribution. `"unweighted"` is an alias.
+#'   - `"magnitude"`: the magnitude `|z|` depends on blocks (one normal per
+#'     block pair); signs are edge-level and coded once for the whole graph,
+#'     e.g. a module mixing activating and repressing partners.
+#'   - `"sign"`: `|z|` and the sign probability both depend on blocks, e.g.
+#'     anti-correlated module pairs from broad shifts between modules.
+#'   - `"signed"`: one normal on `z` per block pair. A thresholded graph keeps
+#'     only large `|z|`, so `z` is bimodal and one normal per block pair
+#'     rewards splitting blocks by sign. It was the default before gensbm
+#'     0.11 and fitted worst in our comparisons (see NEWS).
 #' @param density Target upper-triangle edge density when `method = "pcor_shrink"`
 #'   (default `0.02`).
 #' @param transform Residual scaling/transformation (see
@@ -207,7 +325,10 @@ select_network_method <- function(n_genes, df_resid) {
 #'   `block_structure`, `model`, `df_resid`, `n_genes`, `genes`, `edges`,
 #'   `blocks`, `blocks_l1`, `graph`, `state`, `entropy`, `is_modular`,
 #'   `model_comparison`, `fallback_from`, `weight_attr`, `weight_type`,
-#'   `weight_model`, `eigengenes`, `eigengene_input`, and `projection`.
+#'   `weight_params`, `weight_model` (the model used; under `"auto"` the one
+#'   chosen), `weight_model_comparison` (description lengths of the weight
+#'   models, comparable across them), `eigengenes`, `eigengene_input`, and
+#'   `projection`.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -230,7 +351,8 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
                                    fallback = TRUE,
                                    degree_corrected = TRUE,
                                    degree_prior = c("distributed", "uniform"),
-                                   weight_model = c("signed", "magnitude", "unweighted"),
+                                   weight_model = c("auto", "signed", "magnitude", "sign",
+                                                    "topology", "unweighted"),
                                    density = 0.02,
                                    transform = c("zscore", "nonparanormal", "none"),
                                    xdelta = 1e-3, xl1 = NULL,
@@ -247,6 +369,7 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
   blocks <- match.arg(blocks)
   degree_prior <- match.arg(degree_prior)
   weight_model <- match.arg(weight_model)
+  if (weight_model == "unweighted") weight_model <- "topology"  # same partition
   transform <- match.arg(transform)
   polish <- match.arg(polish)
 
@@ -322,6 +445,8 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
   }
 
   model_comparison <- NULL
+  weight_model_comparison <- NULL
+  w_params <- "microcanonical"
   w_prop <- NULL
   w_type <- NULL
   if (method %in% c("mdl_cov", "shrink_cov")) {
@@ -385,106 +510,37 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
 
     g <- rgraphtool::graph_create(N, directed = FALSE)
     rgraphtool::graph_add_edges(
-      g, rc, properties = list(weight = w, z_pcor = zf, abs_z_pcor = abs_zf)
+      g, rc, properties = list(weight = w, z_pcor = zf, abs_z_pcor = abs_zf,
+                               sign_pos = as.numeric(zf > 0))
     )
 
-    use_weighted <- weight_model != "unweighted"
-    w_prop <- switch(
-      weight_model,
-      magnitude = "abs_z_pcor",
-      signed = "z_pcor",
-      unweighted = NULL
+    wm_set <- if (weight_model == "auto") .WEIGHT_MODELS else weight_model
+    wfits <- lapply(stats::setNames(wm_set, wm_set), function(wm) .fit_pcor_structure(
+      g, wm, blocks = blocks, nested = nested, degree_corrected = degree_corrected,
+      degree_prior = degree_prior, nruns = nruns, cores = cores, nthreads = nthreads))
+    dl_tot <- vapply(wfits, `[[`, numeric(1), "dl_total")
+    weight_model_comparison <- data.frame(
+      weight_model = wm_set,
+      model = vapply(wfits, `[[`, character(1), "used_model"),
+      B = vapply(wfits, function(f) length(unique(f$block_vec)), integer(1)),
+      description_length = unname(dl_tot),
+      delta = unname(dl_tot - min(dl_tot)),
+      stringsAsFactors = FALSE
     )
-    w_type <- switch(
-      weight_model,
-      magnitude = "real-exponential",
-      signed = "real-normal",
-      unweighted = NULL
-    )
-
-    if (blocks %in% c("auto", "modular")) {
-      cand_models <- if (blocks == "auto") {
-        c("sbm_nested", "sbm_flat", "pp", "pp_uniform", "null")
-      } else {
-        c("pp", "pp_uniform", "null")
-      }
-      model_comparison <- compare_expression_models(
-        g,
-        models = cand_models,
-        weights = w_prop, types = w_type, weighted = use_weighted,
-        degree_corrected = degree_corrected, degree_prior = degree_prior,
-        method = "map", nruns = nruns, cores = cores, nthreads = nthreads
-      )
-      fit_state <- model_comparison$best_state
-      used_model <- model_comparison$best_model
-      is_modular <- model_comparison$is_modular
-      entropy <- model_comparison$summary$description_length[1L]
-      if (used_model == "sbm_nested") {
-        block_vec <- as.integer(rgraphtool::nested_project(fit_state, level = 0L))
-        blocks_l1 <- if (length(fit_state$levels) >= 2L) {
-          as.integer(rgraphtool::nested_project(fit_state, level = 1L))
-        } else {
-          NULL
-        }
-      } else if (used_model == "null") {
-        block_vec <- rep.int(1L, N)
-        blocks_l1 <- NULL
-      } else {
-        block_vec <- as.integer(fit_state$blocks)
-        blocks_l1 <- NULL
-      }
-    } else {
-      if (isTRUE(nested)) {
-        if (use_weighted) {
-          fit_state <- .best_of_runs(nruns, cores = cores, graph = g, fit_fun = function() rgraphtool::minimize_nested_weighted_blockmodel_dl(
-            g, weights = w_prop, types = w_type,
-            degree_corrected = degree_corrected, degree_prior = degree_prior,
-            nthreads = nthreads
-          ))
-        } else {
-          fit_state <- .best_of_runs(nruns, cores = cores, graph = g, fit_fun = function() rgraphtool::minimize_nested_blockmodel_dl(
-            g, degree_corrected = degree_corrected, degree_prior = degree_prior,
-            nthreads = nthreads
-          ))
-        }
-        block_vec <- as.integer(rgraphtool::nested_project(fit_state, level = 0L))
-        blocks_l1 <- if (length(fit_state$levels) >= 2L) {
-          as.integer(rgraphtool::nested_project(fit_state, level = 1L))
-        } else {
-          NULL
-        }
-        entropy <- fit_state$fit$description_length
-        used_model <- "sbm_nested"
-      } else {
-        if (use_weighted) {
-          fit_state <- .best_of_runs(nruns, cores = cores, graph = g, fit_fun = function() rgraphtool::minimize_weighted_blockmodel_dl(
-            g, weights = w_prop, types = w_type,
-            degree_corrected = degree_corrected, degree_prior = degree_prior,
-            nthreads = nthreads
-          ))
-        } else {
-          fit_state <- .best_of_runs(nruns, cores = cores, graph = g, fit_fun = function() rgraphtool::minimize_blockmodel_dl(
-            g, degree_corrected = degree_corrected, degree_prior = degree_prior,
-            nthreads = nthreads
-          ))
-        }
-        block_vec <- as.integer(fit_state$blocks)
-        blocks_l1 <- NULL
-        entropy <- fit_state$fit$description_length
-        used_model <- "sbm_flat"
-      }
-      null_w <- if (use_weighted) {
-        as.numeric(rgraphtool::graph_edge_property(g, w_prop))
-      } else {
-        NULL
-      }
-      null_dl <- .null_block_state(
-        g, weights = null_w,
-        types = if (use_weighted) w_type else "real-normal",
-        degree_corrected = degree_corrected, degree_prior = degree_prior
-      )$dl
-      is_modular <- (length(unique(block_vec)) > 1L) && (entropy < null_dl)
-    }
+    weight_model_comparison <- weight_model_comparison[order(weight_model_comparison$delta), , drop = FALSE]
+    rownames(weight_model_comparison) <- NULL
+    chosen <- wfits[[which.min(dl_tot)]]
+    if (weight_model == "auto") weight_model <- wm_set[which.min(dl_tot)]
+    fit_state <- chosen$fit_state
+    used_model <- chosen$used_model
+    is_modular <- chosen$is_modular
+    entropy <- chosen$entropy
+    block_vec <- chosen$block_vec
+    blocks_l1 <- chosen$blocks_l1
+    model_comparison <- chosen$model_comparison
+    w_prop <- chosen$w_prop
+    w_type <- chosen$w_type
+    w_params <- chosen$w_params
 
     edges <- data.frame(
       from = as.integer(rc[, 1L]),
@@ -519,7 +575,9 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
       fallback_from = fallback_from,
       weight_attr = w_prop,
       weight_type = w_type,
+      weight_params = w_params,
       weight_model = if (method == "pcor_shrink") weight_model else "signed",
+      weight_model_comparison = weight_model_comparison,
       bs_samples = if (!is.null(rec)) rec$bs_samples else NULL,
       eigengenes = me,
       eigengene_input = eigengenes,

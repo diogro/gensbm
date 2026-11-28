@@ -134,7 +134,11 @@ not here.
       without rewiring.
     - Edges of genes measured in only one condition are reported, never
       tested.
-12. **Synthetic GMRFs in tests.** Build the off-diagonal of `Om` first, then
+12. **Compare weight models only on the same data.** Description lengths of
+    different edge-weight models are comparable only when each encodes every
+    weight in full. For example, a magnitude model must also code the signs
+    (`.weight_model_offset()` in `R/weight-models.R`).
+13. **Synthetic GMRFs in tests.** Build the off-diagonal of `Om` first, then
     set `diag(Om) <- rowSums(abs(Om)) + margin`. Adding to an existing identity
     diagonal inflates it and weakens partial correlations.
 

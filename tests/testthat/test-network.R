@@ -137,7 +137,7 @@ test_that("fit_expression_network aligns edge weights and is invariant to vertex
     weight_model = "magnitude", density = 0.20
   )
   expect_equal(net1$weight_attr, "abs_z_pcor")
-  expect_equal(net1$weight_type, "real-exponential")
+  expect_equal(net1$weight_type, "real-normal")
 
   cmp1 <- compare_expression_models(
     net1, models = c("pp", "pp_uniform", "null")
@@ -241,4 +241,40 @@ test_that("cores runs the starts in parallel without changing the result", {
   b <- fitit(2L)
   expect_identical(a$blocks, b$blocks)
   expect_equal(a$entropy, b$entropy)
+})
+
+test_that("weight_model = 'auto' compares weight models on the same data", {
+  data(example_expression)
+  set.seed(1L)
+  net <- fit_expression_network(example_expression$expr, col_data = example_expression$col_data,
+                                design = ~ batch + condition, method = "pcor_shrink",
+                                density = 0.025)
+  wmc <- net$weight_model_comparison
+  expect_setequal(wmc$weight_model, c("signed", "magnitude", "sign", "topology"))
+  expect_identical(net$weight_model, wmc$weight_model[1L])
+  expect_equal(wmc$delta[1L], 0)
+  # the signed normal fits a thresholded graph's bimodal z badly
+  expect_false(identical(net$weight_model, "signed"))
+  expect_gt(wmc$delta[wmc$weight_model == "signed"], 50)
+  expect_gt(block_assortativity(net)$global$assortativity, 0.5)
+
+  # the comparable totals add the codes that make every model encode the signs
+  z <- rgraphtool::graph_edge_property(net$graph, "z_pcor")
+  expect_equal(gensbm:::.weight_model_offset("magnitude", net$graph, TRUE, "distributed"),
+               log(length(z) + 1) + lchoose(length(z), sum(z > 0)))
+  expect_equal(gensbm:::.weight_model_offset("signed", net$graph, TRUE, "distributed"), 0)
+  # (continuous weights are coded as densities, so this code may be negative)
+  expect_true(is.finite(gensbm:::.weight_model_offset("topology", net$graph, TRUE, "distributed")))
+
+  # a single named weight model is still available, without the comparison table
+  set.seed(1L)
+  sg <- fit_expression_network(example_expression$expr, col_data = example_expression$col_data,
+                               design = ~ batch + condition, method = "pcor_shrink",
+                               density = 0.025, weight_model = "sign", nruns = 2L)
+  expect_identical(sg$weight_attr, c("abs_z_pcor", "sign_pos"))
+  expect_equal(nrow(sg$weight_model_comparison), 1L)
+  expect_s3_class(compare_expression_models(sg, models = c("pp", "null"), nruns = 1L),
+                  "gensbm_model_comparison")
+  expect_s3_class(compare_expression_weights(sg, candidates = "real-normal"),
+                  "rgraphtool_weight_model_comparison")
 })

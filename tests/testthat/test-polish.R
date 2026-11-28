@@ -105,7 +105,7 @@ test_that("polish_network improves a deliberately bad partition", {
   expr <- t(matrix(rnorm(M * N), M, N) %*% chol(solve(Om)))
   rownames(expr) <- paste0("G", seq_len(N))
   net <- fit_expression_network(expr, method = "pcor_shrink", blocks = "general",
-                                nested = FALSE, density = 0.12)
+                                nested = FALSE, density = 0.12, weight_model = "magnitude")
   # Replace the fitted partition with a random 6-block one.
   bad <- sample(rep_len(1:6, N))
   net$state <- rgraphtool::weighted_block_state(

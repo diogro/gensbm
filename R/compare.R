@@ -36,21 +36,40 @@
     return(list(graph = g, weights = NULL, types = NULL, weighted = FALSE))
   }
 
-  # A network fitted with weight_model = "unweighted" is compared unweighted
+  # A network fitted with a topology-only weight model is compared unweighted
   # unless the caller explicitly supplies weights.
   if (is.null(weights) && inherits(network, "gensbm_network") &&
-      identical(network$weight_model, "unweighted")) {
+      network$weight_model %in% c("unweighted", "topology")) {
     return(list(graph = g, weights = NULL, types = NULL, weighted = FALSE))
   }
 
   props <- rgraphtool::graph_edge_properties(g)
   resolved_type <- types
+  params_out <- NULL
+
+  if (is.character(weights) && length(weights) > 1L) {
+    # several covariates (e.g. |z| and sign): an edges x K matrix in graph order
+    w <- do.call(cbind, lapply(weights, function(p) as.numeric(rgraphtool::graph_edge_property(g, p))))
+    if (is.null(resolved_type)) {
+      stop("types must be given for several weight properties", call. = FALSE)
+    }
+    return(list(graph = g, weights = w, types = resolved_type, weighted = TRUE, params = NULL))
+  }
 
   if (is.null(weights)) {
     if (inherits(network, "gensbm_network") &&
+        length(network$weight_attr) > 1L &&
+        all(network$weight_attr %in% props)) {
+      w <- do.call(cbind, lapply(network$weight_attr,
+                                 function(p) as.numeric(rgraphtool::graph_edge_property(g, p))))
+      return(list(graph = g, weights = w,
+                  types = if (is.null(resolved_type)) network$weight_type else resolved_type,
+                  weighted = TRUE, params = network$weight_params))
+    } else if (inherits(network, "gensbm_network") &&
         !is.null(network$weight_attr) &&
         network$weight_attr %in% props) {
       w <- as.numeric(rgraphtool::graph_edge_property(g, network$weight_attr))
+      params_out <- network$weight_params
       if (is.null(resolved_type)) {
         resolved_type <- if (!is.null(network$weight_type)) {
           network$weight_type
@@ -111,7 +130,8 @@
     graph = g,
     weights = w,
     types = resolved_type,
-    weighted = !is.null(w) && length(w) > 0L
+    weighted = !is.null(w) && length(w) > 0L,
+    params = params_out
   )
 }
 
@@ -245,6 +265,8 @@ compare_expression_models <- function(network,
   w_vec <- ext$weights
   types_use <- ext$types
   use_weighted <- isTRUE(ext$weighted)
+  # covariate parameters stored on the network (e.g. the sign's binomial N = 1)
+  if (identical(params, "microcanonical") && !is.null(ext$params)) params <- ext$params
 
   if (rgraphtool::graph_num_edges(g) == 0L) {
     null_res <- .null_block_state(
@@ -484,6 +506,12 @@ compare_expression_weights <- function(network,
   method <- match.arg(method)
   evidence_method <- match.arg(evidence_method)
 
+  # one covariate at a time: for a network fitted with weight_model = "sign"
+  # (|z| and sign), compare distributions of the magnitude |z|
+  if (is.null(weights) && inherits(network, "gensbm_network") &&
+      length(network$weight_attr) > 1L) {
+    weights <- network$weight_attr[1L]
+  }
   ext <- .extract_graph_and_weights(network, weights = weights, weighted = TRUE)
   if (rgraphtool::graph_num_edges(ext$graph) == 0L || !isTRUE(ext$weighted)) {
     stop("compare_expression_weights() requires a non-empty weighted graph", call. = FALSE)

@@ -15,7 +15,7 @@ fit_expression_network(
   fallback = TRUE,
   degree_corrected = TRUE,
   degree_prior = c("distributed", "uniform"),
-  weight_model = c("signed", "magnitude", "unweighted"),
+  weight_model = c("auto", "signed", "magnitude", "sign", "topology", "unweighted"),
   density = 0.02,
   transform = c("zscore", "nonparanormal", "none"),
   xdelta = 0.001,
@@ -77,15 +77,25 @@ collapses to \code{0} edges (default \code{TRUE}).}
 
 \item{degree_prior}{Degree sequence prior (\code{"distributed"} or \code{"uniform"}).}
 
-\item{weight_model}{Edge-weight likelihood mode when \code{method = "pcor_shrink"}:
-\code{"signed"} (default, signed \code{atanh(pcor)} with \code{"real-normal"}),
-\code{"magnitude"} (positive \code{abs(atanh(pcor))} with \code{"real-exponential"}), or
-\code{"unweighted"} (topology only). The sign of partial correlations carries
-module information that \code{"magnitude"} discards: on two 30-gene rings
-(64 samples) the thresholded topology alone did not support the true
-split, and \code{"magnitude"} returned a single block while \code{"signed"}
-recovered the modules. \code{"magnitude"} avoids blocks that split purely by
-edge sign.}
+\item{weight_model}{How edge weights (\code{z = atanh(pcor)}) enter the block
+model when \code{method = "pcor_shrink"}. Each option is a hypothesis about
+what the weights say about blocks, and all four encode the same data, so
+their description lengths are comparable:
+\itemize{
+\item \code{"auto"} (default) fits all four and keeps the shortest description
+length; the comparison is returned as \code{weight_model_comparison}.
+\item \code{"topology"}: blocks shape only which edges exist; the weights follow one
+global distribution. \code{"unweighted"} is an alias.
+\item \code{"magnitude"}: the magnitude \verb{|z|} depends on blocks (one normal per
+block pair); signs are edge-level and coded once for the whole graph,
+e.g. a module mixing activating and repressing partners.
+\item \code{"sign"}: \verb{|z|} and the sign probability both depend on blocks, e.g.
+anti-correlated module pairs from broad shifts between modules.
+\item \code{"signed"}: one normal on \code{z} per block pair. A thresholded graph keeps
+only large \verb{|z|}, so \code{z} is bimodal and one normal per block pair
+rewards splitting blocks by sign. It was the default before gensbm
+0.11 and fitted worst in our comparisons (see NEWS).
+}}
 
 \item{density}{Target upper-triangle edge density when \code{method = "pcor_shrink"}
 (default \code{0.02}).}
@@ -145,7 +155,10 @@ An S3 object of class \code{"gensbm_network"} containing \code{method},
 \code{block_structure}, \code{model}, \code{df_resid}, \code{n_genes}, \code{genes}, \code{edges},
 \code{blocks}, \code{blocks_l1}, \code{graph}, \code{state}, \code{entropy}, \code{is_modular},
 \code{model_comparison}, \code{fallback_from}, \code{weight_attr}, \code{weight_type},
-\code{weight_model}, \code{eigengenes}, \code{eigengene_input}, and \code{projection}.
+\code{weight_params}, \code{weight_model} (the model used; under \code{"auto"} the one
+chosen), \code{weight_model_comparison} (description lengths of the weight
+models, comparable across them), \code{eigengenes}, \code{eigengene_input}, and
+\code{projection}.
 }
 \description{
 High-level entry point wrapping covariate orthogonalization, two-stage

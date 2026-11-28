@@ -1,5 +1,82 @@
 # gensbm (development version)
 
+## Decision: how edge-weight signs enter the block model (`weight_model = "auto"`)
+
+This changes the default, and the reasoning matters for the paper.
+
+**The question.** The sign of a partial correlation has two biological
+readings:
+
+* **Edge-level (regulation).** A module can mix activating and repressing
+  partners. Sign varies within modules, and only the magnitude should depend
+  on blocks.
+* **Block-level (broad shifts).** Shifts between modules make module pairs
+  anti-correlated. Sign then depends on the block pair.
+
+Which one holds is an empirical question about the data. It shouldn't be fixed
+in advance.
+
+**Why the old default failed.** `weight_model = "signed"` modelled
+z = atanh(pcor) with one normal distribution per block pair.
+
+* A thresholded graph keeps only large |z|, so the kept z are bimodal:
+  positive and negative mass, nothing near zero.
+* One normal per block pair fits that badly. The model then rewards splitting
+  blocks by sign, regardless of the biology.
+* This was hidden until rgraphtool's weight-informed spectral starts
+  (rgraphtool 0.5.3) let the search reach that optimum. On
+  `example_expression`, the signed model's best partition had 27 nats less
+  description length than the module partition the old search returned. It
+  matched the simulated modules at NMI 0.10, against 0.77 before.
+* The older claim that `"signed"` recovers modules where `"magnitude"` does
+  not was partly a search artifact. Also, `"magnitude"` dropped the signs, so
+  its description length was never comparable with `"signed"`'s.
+
+**What `"auto"` does.** It fits four hypotheses. Each encodes the same data,
+every signed weight, so their description lengths can be compared directly.
+`"auto"` keeps the shortest, and `weight_model_comparison` reports all four.
+
+* `"topology"`: blocks shape only which edges exist; the weights follow one
+  global distribution. Its weight code is the best block-independent code,
+  plus log 3 for choosing it.
+* `"magnitude"`: a normal model of |z| per block pair. It used an exponential,
+  whose mode at 0 doesn't fit thresholded weights. Signs are coded once for
+  the whole graph (sign as edge-level).
+* `"sign"`: |z| and a sign probability per block pair (sign as block-level).
+* `"signed"`: the old default.
+
+**Evidence.** Simulations used Gaussian networks of three 30-gene modules (600
+samples, partial correlations about 0.3), turned into graphs by
+`fit_expression_network(method = "pcor_shrink")`, with flat SBMs and best of 3
+runs. Each cell gives how far behind the best model it is (nats), wins out of
+3 replicates, and NMI with the true modules:
+
+| Data | signed | magnitude | sign | topology |
+|---|---|---|---|---|
+| signs mixed within modules | +102, 0/3, 0.93 | +9, 1/3, 0.66 | +12, 0/3, 0.63 | +2, 2/3, 0.95 |
+| negative edges between modules 1 and 2 | +38, 0/3, 0.79 | +20, 0/3, 0.62 | 0, 3/3, 0.62 | +68, 0/3, 0.66 |
+| positive edges only | +10, 1/3, 0.71 | +17, 0/3, 0.54 | +15, 0/3, 0.66 | +10, 2/3, 0.91 |
+
+* **Each mechanism is identified.** Edge-level signs favour `"topology"` or
+  `"magnitude"`, and the modules then come from topology. Block-level signs
+  favour `"sign"`, which wins every replicate while `"topology"` loses by 68
+  nats.
+* **`example_expression`** (single fit), which has mixed-sign modules:
+  * `"magnitude"` wins with the PP block model (NMI 0.78, assortativity 1);
+  * `"sign"` is 1.0 nat behind and `"topology"` 3.4 nats behind;
+  * `"signed"` is 195 nats behind.
+
+**Caveats.**
+
+* When weights may shape blocks, partitions can partly follow edge strength,
+  which tracks degree in these simulations (NMI 0.54-0.66). `"topology"`
+  avoids that when the weights don't really differ between blocks.
+* The simulations used flat SBMs; `"auto"` also compares nested SBMs and PP.
+* `"auto"` costs four structure fits.
+* The `select_network_method()` sample-size cut-offs and the expCovar
+  benchmarks predate this change and need rerunning.
+* `"unweighted"` is now an alias for `"topology"` (same partition).
+
 * `method = "mdl_cov"` halves PseudoNormal's pseudo-likelihood (rgraphtool's
   new `pl_weight = 0.5`, the composite-likelihood correction).
   * The pseudo-likelihood counts each edge's evidence in both endpoint
