@@ -86,10 +86,7 @@
 
 .as_nested_hierarchy_state <- function(network) {
   st <- network$state
-  if (inherits(st, "rgraphtool_nested_block_state") ||
-      inherits(st, "rgraphtool_nested_weighted_block_state") ||
-      inherits(st, "rgraphtool_nested_layered_block_state") ||
-      inherits(st, "rgraphtool_nested_ranked_block_state")) {
+  if (rgraphtool::is_nested_state(st)) {
     return(st)
   }
   if (inherits(st, "rgraphtool_dynamics_block_state")) {

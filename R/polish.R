@@ -1,32 +1,6 @@
 # SBM partition polishing (equilibration, annealing, MCMC sweeps, multi-start restarts).
 
-.state_description_length <- function(state) {
-  if (inherits(state, "rgraphtool_nested_weighted_block_state")) {
-    return(rgraphtool::nested_weighted_description_length(state))
-  }
-  if (inherits(state, "rgraphtool_weighted_block_state")) {
-    return(rgraphtool::weighted_description_length(state))
-  }
-  if (inherits(state, "rgraphtool_nested_layered_block_state")) {
-    return(rgraphtool::nested_layered_description_length(state))
-  }
-  if (inherits(state, "rgraphtool_layered_block_state")) {
-    return(rgraphtool::layered_description_length(state))
-  }
-  if (inherits(state, "rgraphtool_pp_block_state")) {
-    return(rgraphtool::pp_description_length(state))
-  }
-  if (inherits(state, "rgraphtool_nested_block_state")) {
-    return(rgraphtool::nested_description_length(state))
-  }
-  if (inherits(state, "rgraphtool_block_state")) {
-    return(rgraphtool::block_description_length(state))
-  }
-  if (inherits(state, "rgraphtool_dynamics_block_state")) {
-    return(rgraphtool::dynamics_description_length(state))
-  }
-  stop("Unsupported rgraphtool block state class for polishing", call. = FALSE)
-}
+.state_description_length <- function(state) rgraphtool::description_length(state)
 
 .compact_bs_levels <- function(bs) {
   u_prev <- sort(unique(as.integer(bs[[1L]])))
@@ -81,24 +55,15 @@
 }
 
 .extract_polished_blocks <- function(state) {
-  if (inherits(state, "rgraphtool_nested_block_state") ||
-      inherits(state, "rgraphtool_nested_weighted_block_state") ||
-      inherits(state, "rgraphtool_nested_layered_block_state") ||
-      inherits(state, "rgraphtool_nested_ranked_block_state")) {
-    b0 <- as.integer(rgraphtool::nested_project(state, level = 0L))
-    b1 <- if (length(state$levels) >= 2L) {
-      as.integer(rgraphtool::nested_project(state, level = 1L))
-    } else {
-      NULL
-    }
-    return(list(blocks = b0, blocks_l1 = b1))
+  depth <- if (rgraphtool::is_nested_state(state)) {
+    length(state$levels)
+  } else if (inherits(state, "rgraphtool_dynamics_block_state")) {
+    length(state$bs)
+  } else {
+    1L
   }
-  if (inherits(state, "rgraphtool_dynamics_block_state")) {
-    b0 <- .project_bs_level(state$bs, level = 0L)
-    b1 <- if (length(state$bs) >= 2L) .project_bs_level(state$bs, level = 1L) else NULL
-    return(list(blocks = b0, blocks_l1 = b1))
-  }
-  list(blocks = as.integer(rgraphtool::block_membership(state)), blocks_l1 = NULL)
+  list(blocks = as.integer(rgraphtool::state_blocks(state, 0L)),
+       blocks_l1 = if (depth >= 2L) as.integer(rgraphtool::state_blocks(state, 1L)) else NULL)
 }
 
 .normalize_polish_history <- function(hist_raw) {

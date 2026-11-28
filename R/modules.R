@@ -34,21 +34,11 @@
   if (inherits(blocks, "rgraphtool_dynamics_reconstruction")) {
     return(.project_bs_level(blocks$state$bs, level = level))
   }
-  if (inherits(blocks, "rgraphtool_dynamics_block_state")) {
-    return(.project_bs_level(blocks$bs, level = level))
-  }
-  if (inherits(blocks, "rgraphtool_nested_block_state") ||
-      inherits(blocks, "rgraphtool_nested_weighted_block_state") ||
-      inherits(blocks, "rgraphtool_nested_layered_block_state") ||
-      inherits(blocks, "rgraphtool_nested_ranked_block_state")) {
-    return(as.integer(rgraphtool::nested_project(blocks, level = level)))
-  }
-  if (inherits(blocks, "rgraphtool_block_state") ||
-      inherits(blocks, "rgraphtool_weighted_block_state") ||
-      inherits(blocks, "rgraphtool_layered_block_state") ||
-      inherits(blocks, "rgraphtool_pp_block_state") ||
-      inherits(blocks, "rgraphtool_ranked_block_state")) {
-    return(as.integer(rgraphtool::block_membership(blocks)))
+  if (rgraphtool::is_block_state(blocks)) {
+    # flat states have one level; `level` only applies to hierarchies
+    hier <- rgraphtool::is_nested_state(blocks) ||
+      inherits(blocks, "rgraphtool_dynamics_block_state")
+    return(as.integer(rgraphtool::state_blocks(blocks, if (hier) level else 0L)))
   }
   as.integer(blocks)
 }

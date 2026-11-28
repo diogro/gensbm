@@ -173,6 +173,12 @@ These change numerical results.
 
 ## Bug fixes
 
+* `method = "mdl_cov"` returned no edges on clear GMRF structure (two 8-gene
+  chains, even at M = 400). The greedy reconstruction could not pay the
+  weight prior's one-time entry cost for the first edge. With the
+  `rgraphtool` fix it recovers 13 of 14 chain edges at M = 100 and all 14 at
+  M = 400. `method = "auto"` picks `mdl_cov` when `df_resid >= 120`, so its
+  results change there too.
 * `plot_gene_network(engine = "base")` and `plot_rewiring(type = "hierarchy")`
   coloured edges in the wrong order (`rgraphtool` stores edges in canonical
   order). Colours are now read from graph edge properties.

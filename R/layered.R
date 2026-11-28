@@ -1036,16 +1036,11 @@ fit_layered_expression_network <- function(expr, condition = NULL, col_data = NU
     entropy <- fit_state$fit$description_length
   }
 
-  if (inherits(fit_state, "rgraphtool_nested_layered_block_state")) {
-    block_vec <- as.integer(rgraphtool::nested_project(fit_state, level = 0L))
-    blocks_l1 <- if (length(fit_state$levels) >= 2L) {
-      as.integer(rgraphtool::nested_project(fit_state, level = 1L))
-    } else {
-      NULL
-    }
+  block_vec <- as.integer(rgraphtool::state_blocks(fit_state, 0L))
+  blocks_l1 <- if (rgraphtool::is_nested_state(fit_state) && length(fit_state$levels) >= 2L) {
+    as.integer(rgraphtool::state_blocks(fit_state, 1L))
   } else {
-    block_vec <- as.integer(fit_state$blocks)
-    blocks_l1 <- NULL
+    NULL
   }
 
   me_list <- .layered_eigengenes(lg, block_vec, min_size = min_module_size)

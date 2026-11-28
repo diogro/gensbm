@@ -421,6 +421,14 @@ scale and structure.
       `z_summary` and tiers; best-match p-value Bonferroni-corrected.
 - [x] Posterior consensus labels aligned to `network$blocks`.
 - [ ] Paired designs in CILP (donor-level dependence ignored by HC3).
+- [x] Layered model normalisation and weight units (`rgraphtool`): given
+      per-layer vertex sets (`present`, exact normalisation), weight
+      hyperprior pooled over layers (conserved-vs-rewired no longer depends
+      on weight units).
+- [x] Conditions measuring different genes:
+      `build_layered_expression_graph(genes = "union")`, shared-gene views
+      for every between-condition test, `"new"` / `"dropped"` edges
+      (calibrated: `null_union` scenario).
 - [ ] `differential_edges()` / hubs / rewiring for dynamics-estimated
       (`mdl_cov` / `shrink_cov`) layers: no selection-replay null yet.
 - [x] Investigated `weight_model = "magnitude"` returning $B = 1$: not a
@@ -429,8 +437,12 @@ scale and structure.
       recovers modules (B = 3, DL 372 vs null 413) because true edges share a
       sign. `"signed"` is now the default, with best-of-`nruns = 5L` SBM fits
       (single signed runs hit a poor optimum in 1 of 6 seeds).
-- [ ] `mdl_cov` / `shrink_cov` return 0 edges on two 8-gene GMRF chains even
-      at M = 400 (also before Milestone 9).
+- [x] `mdl_cov` returned 0 edges on two 8-gene GMRF chains even at M = 400:
+      graph-tool's quantized weight prior charges a one-time ~170-nat entry
+      cost for the first edge, which trapped the greedy reconstruction at
+      E = 0. Fixed in `rgraphtool` (first edge judged without the entry cost,
+      empty-graph fallback): now 13/14 (M = 100) and 14/14 (M = 400) true
+      edges. `shrink_cov` was unaffected.
 
 ### Phase 4 — Scale (5k–20k genes)
 
@@ -454,5 +466,6 @@ scale and structure.
       that can fail.
 - [ ] "Get started" vignette (`gensbm.Rmd`); NEWS 0.8.0 entry; DESCRIPTION
       description update.
-- [ ] `rgraphtool` S3 generics (`description_length()`, `state_blocks()`)
-      replacing class checks in `gensbm`.
+- [x] `rgraphtool` S3 generics (`description_length()`, `state_blocks()`,
+      `is_nested_state()`, `is_block_state()`) replacing class checks in
+      `gensbm`.

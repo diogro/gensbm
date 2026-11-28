@@ -6,16 +6,7 @@
   } else if (inherits(blocks, "gensbm_network") ||
              inherits(blocks, "gensbm_layered_network") ||
              inherits(blocks, "rgraphtool_dynamics_reconstruction") ||
-             inherits(blocks, "rgraphtool_dynamics_block_state") ||
-             inherits(blocks, "rgraphtool_nested_block_state") ||
-             inherits(blocks, "rgraphtool_nested_weighted_block_state") ||
-             inherits(blocks, "rgraphtool_nested_layered_block_state") ||
-             inherits(blocks, "rgraphtool_nested_ranked_block_state") ||
-             inherits(blocks, "rgraphtool_block_state") ||
-             inherits(blocks, "rgraphtool_weighted_block_state") ||
-             inherits(blocks, "rgraphtool_layered_block_state") ||
-             inherits(blocks, "rgraphtool_pp_block_state") ||
-             inherits(blocks, "rgraphtool_ranked_block_state")) {
+             rgraphtool::is_block_state(blocks)) {
     raw <- .resolve_block_vector(blocks, level = level)
   } else {
     raw <- blocks
@@ -86,18 +77,8 @@
   layer_used <- NULL
   directed <- FALSE
 
-  is_rgt_state <- inherits(network, "rgraphtool_block_state") ||
-    inherits(network, "rgraphtool_nested_block_state") ||
-    inherits(network, "rgraphtool_weighted_block_state") ||
-    inherits(network, "rgraphtool_nested_weighted_block_state") ||
-    inherits(network, "rgraphtool_pp_block_state") ||
-    inherits(network, "rgraphtool_layered_block_state") ||
-    inherits(network, "rgraphtool_nested_layered_block_state") ||
-    inherits(network, "rgraphtool_ranked_block_state") ||
-    inherits(network, "rgraphtool_nested_ranked_block_state") ||
-    inherits(network, "rgraphtool_dynamics_block_state") ||
-    inherits(network, "rgraphtool_dynamics_reconstruction") ||
-    inherits(network, "rgraphtool_modularity_state")
+  is_rgt_state <- rgraphtool::is_block_state(network) ||
+    inherits(network, "rgraphtool_dynamics_reconstruction")
 
   if (inherits(network, "gensbm_network")) {
     g <- network$graph
