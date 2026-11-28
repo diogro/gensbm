@@ -113,3 +113,98 @@ test_that("SummarizedExperiment adapter works across preprocessing helpers", {
   flt <- filter_expression_genes(se, nuisance = ~ batch, top_n = 8L)
   expect_equal(nrow(flt$expr), 8L)
 })
+
+test_that("design variables with missing values stop with a clear message", {
+  set.seed(1L)
+  expr <- matrix(rnorm(5 * 12), 5, 12, dimnames = list(paste0("G", 1:5), paste0("S", 1:12)))
+  cd <- data.frame(batch = rep(c("a", "b"), 6L), age = c(NA, 30:40),
+                   row.names = colnames(expr))
+  expect_error(project_fixed_effects(expr, ~ batch + age, col_data = cd),
+               "missing values in col_data: age")
+})
+
+test_that("col_data rows are aligned to sample names", {
+  set.seed(2L)
+  expr <- matrix(rnorm(6 * 16), 6, 16, dimnames = list(paste0("G", 1:6), paste0("S", 1:16)))
+  expr[, 1:8] <- expr[, 1:8] + 3
+  cd <- data.frame(batch = rep(c("a", "b"), each = 8L), row.names = colnames(expr))
+  cd_rev <- cd[rev(rownames(cd)), , drop = FALSE]
+  p1 <- project_fixed_effects(expr, ~ batch, col_data = cd)
+  p2 <- project_fixed_effects(expr, ~ batch, col_data = cd_rev)
+  expect_equal(p2$raw_residuals, p1$raw_residuals)
+
+  cd_bad <- cd
+  rownames(cd_bad) <- paste0("X", 1:16)
+  expect_error(project_fixed_effects(expr, ~ batch, col_data = cd_bad), "do not match")
+})
+
+test_that("Gaussian entry points warn on count-like input and reject constant genes", {
+  set.seed(3L)
+  cnt <- matrix(rpois(10 * 30, 200), 10, 30, dimnames = list(paste0("G", 1:10), NULL))
+  expect_warning(fit_expression_network(cnt, method = "pcor_shrink", blocks = "modular"),
+                 "looks like raw counts")
+
+  expr <- matrix(rnorm(10 * 30), 10, 30, dimnames = list(paste0("G", 1:10), NULL))
+  expr[4L, ] <- 2
+  expect_error(fit_expression_network(expr, method = "shrink_cov"), "zero variance.*G4")
+
+  flt <- filter_expression_genes(expr)
+  expect_false("G4" %in% rownames(flt$expr))
+})
+
+test_that("missing named assays are an error, not a silent fallback", {
+  skip_if_not_installed("SummarizedExperiment")
+  se <- SummarizedExperiment::SummarizedExperiment(
+    assays = list(logcounts = matrix(rnorm(40), 4, 10))
+  )
+  expect_error(project_fixed_effects(se, ~ 1, assay = "vts"), "assay 'vts' not found")
+  expect_error(aggregate_pseudobulk(se, sample_id = rep(1:2, 5)), "assay 'counts' not found")
+})
+
+test_that("pseudobulk uses full library sizes and aligns donors across cell types", {
+  set.seed(4L)
+  n_cells <- 120L
+  cnt <- matrix(rpois(30 * n_cells, 5), 30, n_cells,
+                dimnames = list(paste0("G", 1:30), paste0("c", seq_len(n_cells))))
+  cnt[1L, ] <- cnt[1L, ] + 200L  # one dominant gene
+  donor <- sample(c("D3", "D1", "D2"), n_cells, replace = TRUE)
+  ctype <- sample(c("T", "B"), n_cells, replace = TRUE)
+  pb <- aggregate_pseudobulk(cnt, sample_id = donor, cell_type = ctype, min_cells = 1L)
+  expect_equal(colnames(pb$by_cell_type$T), c("D1", "D2", "D3"))
+  expect_equal(colnames(pb$by_cell_type$B), c("D1", "D2", "D3"))
+
+  # log1p_cpm in prepare_expression: library size includes filtered genes
+  m <- matrix(c(rep(1000, 4), rep(10, 4), rep(0, 4)), 3, 4, byrow = TRUE,
+              dimnames = list(c("hi", "mid", "off"), paste0("S", 1:4)))
+  m["mid", ] <- c(10, 12, 8, 11)
+  m["hi", ] <- c(1000, 900, 1100, 1050)
+  pe <- prepare_expression(m, min_samples = 1L, min_expr = 0, normalize = "log1p_cpm")
+  lib <- colSums(m)
+  expect_equal(unname(pe$expr["mid", ]), unname(log2(1 + m["mid", ] / lib * 1e6)))
+})
+
+test_that("projected residuals do not depend on the orthonormal basis", {
+  set.seed(5L)
+  M <- 40L
+  cd <- data.frame(b = factor(rep(c("x", "y", "z", "w"), each = 10L)))
+  X <- model.matrix(~ b, cd)
+  expr <- matrix(rnorm(8 * M), 8, M) + matrix(rnorm(8 * 4, sd = 2), 8, 4) %*% t(X)
+  for (tr in c("zscore", "nonparanormal", "none")) {
+    p <- project_fixed_effects(expr, X, transform = tr)
+    # an alternative basis of the same residual space
+    Rot <- qr.Q(qr(matrix(rnorm(p$df_resid^2), p$df_resid)))
+    Z2 <- if (tr == "nonparanormal") {
+      gensbm:::.transform_rows(expr, "nonparanormal") %*% (p$Q %*% Rot)
+    } else {
+      expr %*% (p$Q %*% Rot)
+    }
+    if (tr != "none") Z2 <- gensbm:::.scale_rows_known_mean(Z2, p$df_resid)
+    expect_equal(tcrossprod(p$residuals), tcrossprod(Z2), ignore_attr = TRUE,
+                 tolerance = 1e-10)
+  }
+  # zscore residual correlations equal exact lm residual correlations
+  p <- project_fixed_effects(expr, X, transform = "zscore")
+  E_lm <- t(stats::lm.fit(X, t(expr))$residuals)
+  expect_equal(cov2cor(tcrossprod(p$residuals)), cor(t(E_lm)),
+               ignore_attr = TRUE, tolerance = 1e-10)
+})

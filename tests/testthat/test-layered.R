@@ -172,3 +172,43 @@ test_that("compare_condition_networks supports 3 layers, posterior evidence, Sum
     expect_equal(lg_se$layer_names, c("C1", "C2"))
   }
 })
+
+test_that("module_rewiring reports NA Jaccard for blocks without edges", {
+  set.seed(21L)
+  N <- 12L
+  M <- 40L
+  Om <- diag(1, N)
+  for (i in 1:5) Om[i, i + 1L] <- Om[i + 1L, i] <- -0.45
+  diag(Om) <- rowSums(abs(Om)) + 0.35
+  mk <- function() {
+    e <- t(matrix(rnorm(M * N), M, N) %*% chol(solve(Om)))
+    rownames(e) <- paste0("G", seq_len(N))
+    e
+  }
+  lg <- build_layered_expression_graph(list(a = mk(), b = mk()), density = 0.1)
+  # Put two genes that share no edge in any layer into their own block.
+  ue <- lg$union_edges
+  linked <- paste(pmin(ue$from, ue$to), pmax(ue$from, ue$to))
+  cand <- t(combn(7:12, 2L))
+  free <- cand[!paste(cand[, 1L], cand[, 2L]) %in% linked, , drop = FALSE]
+  skip_if(nrow(free) == 0L, "no edge-free gene pair in fixture")
+  blk <- rep(1L, N)
+  blk[setdiff(7:12, free[1L, ])] <- 3L
+  blk[free[1L, ]] <- 2L
+  rw <- module_rewiring(lg, blocks = blk)
+  expect_true(is.na(rw$mean_jaccard[rw$block == 2L]))
+  na_rows <- which(is.na(rw$mean_jaccard))
+  expect_equal(na_rows, seq(nrow(rw) - length(na_rows) + 1L, nrow(rw)))  # NAs sort last
+})
+
+test_that("layered top_n keeps the highest residual-variance genes", {
+  set.seed(31L)
+  mk <- function() {
+    e <- matrix(rnorm(20 * 30), 20, 30, dimnames = list(paste0("G", 1:20), NULL))
+    e[1:5, ] <- e[1:5, ] * 10
+    e
+  }
+  lg <- build_layered_expression_graph(list(a = mk(), b = mk()), top_n = 5L,
+                                       density = 0.2)
+  expect_setequal(lg$genes, paste0("G", 1:5))
+})

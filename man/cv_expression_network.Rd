@@ -41,7 +41,9 @@ out inside each training fold without test leakage.}
 
 \item{nested}{Logical; whether \code{"general"} SBMs are hierarchical.}
 
-\item{k}{Number of cross-validation folds (default \code{5L}).}
+\item{k}{Number of cross-validation folds (default \code{5L}). When \code{design} is a
+formula, folds are stratified by its categorical variables so every level
+appears in every training fold when possible.}
 
 \item{density}{Optional numeric vector of edge densities to tune when
 \code{method = "pcor_shrink"} (defaults to \code{c(0.01, 0.02, 0.05)}).}
@@ -50,7 +52,9 @@ out inside each training fold without test leakage.}
 \code{"shrink_cov"} (defaults to \code{c(0.1, 0.25, 0.5)}) or \code{"mdl_cov"} (\code{1.0}).}
 
 \item{transform}{Row scaling/transformation (\code{"zscore"}, \code{"nonparanormal"},
-or \code{"none"}).}
+or \code{"none"}). Test folds are scaled with training statistics only; with
+\code{"nonparanormal"}, test values are mapped through each gene's training
+marginal distribution.}
 
 \item{ridge_lambda}{Ridge penalty factor for held-out node-wise prediction
 (default \code{1e-2}).}

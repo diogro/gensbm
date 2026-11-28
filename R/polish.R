@@ -241,7 +241,11 @@
 #' @param verbose Logical; print C++ equilibration/annealing progress.
 #' @return The updated `"gensbm_network"` or `"gensbm_layered_network"` object
 #'   with refreshed `blocks`, `blocks_l1`, `state`, `entropy`, `is_modular`, and
-#'   a `polish` summary list.
+#'   a `polish` summary list. Stored posterior samples (`bs_samples`) are
+#'   cleared, so [sample_module_posterior()] draws fresh samples. For a dynamics
+#'   network polished with `joint = FALSE`, `entropy` keeps the joint dynamics
+#'   description length and the SBM description lengths are reported in
+#'   `polish$dl_before` / `polish$dl_after`.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -362,10 +366,20 @@ polish_network <- function(network,
         stringsAsFactors = FALSE
       )
       network$graph <- best_rec$graph
+      if (nrow(network$edges) > 0L &&
+          !("weight" %in% rgraphtool::graph_edge_properties(network$graph))) {
+        rgraphtool::graph_set_edge_property(
+          network$graph, "weight",
+          .align_edge_weights_to_graph(network$graph, network$edges$from,
+                                       network$edges$to, network$edges$weight)
+        )
+      }
     }
+    # Posterior samples drawn before polishing describe the old partition.
+    network$bs_samples <- NULL
     network$is_modular <- (nrow(network$edges) > 0L) && (length(unique(blk$blocks)) > 1L)
     if (!is.null(expr) && inherits(network, "gensbm_network")) {
-      mat_e <- .extract_expr_input(expr)$expr
+      mat_e <- .eigengene_input_matrix(network, .extract_expr_input(expr)$expr)
       network$eigengenes <- module_eigengenes(mat_e, blk$blocks, min_size = min_module_size)
     }
     network$polish <- list(
@@ -436,7 +450,12 @@ polish_network <- function(network,
   network$state <- best_state
   network$blocks <- blk$blocks
   network$blocks_l1 <- blk$blocks_l1
-  network$entropy <- best_dl
+  # For a dynamics fit polished on its extracted graph (joint = FALSE), best_dl
+  # is a weighted-SBM DL on a different scale from the joint dynamics DL stored
+  # in `entropy`; keep `entropy` and report the SBM DLs in `network$polish`.
+  if (!is_dyn) network$entropy <- best_dl
+  # Posterior samples drawn before polishing describe the old partition.
+  network$bs_samples <- NULL
   if (inherits(network, "gensbm_network")) {
     if (identical(network$model, "null") && length(unique(blk$blocks)) > 1L &&
         best_dl < dl_before - 1e-8) {
@@ -444,7 +463,7 @@ polish_network <- function(network,
     }
     network$is_modular <- (nrow(network$edges) > 0L) && (length(unique(blk$blocks)) > 1L)
     if (!is.null(expr)) {
-      mat_e <- .extract_expr_input(expr)$expr
+      mat_e <- .eigengene_input_matrix(network, .extract_expr_input(expr)$expr)
       network$eigengenes <- module_eigengenes(mat_e, blk$blocks, min_size = min_module_size)
     }
   } else if (inherits(network, "gensbm_layered_network")) {
@@ -453,7 +472,7 @@ polish_network <- function(network,
     names(me_list) <- lg$layer_names
     for (l in seq_len(lg$n_layers)) {
       me_list[[l]] <- module_eigengenes(
-        lg$raw_matrices[[l]], blk$blocks, min_size = min_module_size
+        .layer_eigengene_matrix(lg, l), blk$blocks, min_size = min_module_size
       )
     }
     network$eigengenes <- me_list

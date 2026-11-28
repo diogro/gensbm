@@ -81,3 +81,27 @@ test_that("correlate_eigengenes associates modules with numeric and binary trait
   expect_lt(assoc$padj["ME2", "cond"], 1e-3)
   expect_equal(nrow(assoc$table), 6L)
 })
+
+test_that("module_eigengenes tolerates a block of constant genes", {
+  set.seed(3L)
+  expr <- matrix(rnorm(9 * 20), 9, 20)
+  expr[7:9, ] <- 5
+  me <- module_eigengenes(expr, rep(1:3, each = 3L))
+  expect_equal(ncol(me$eigengenes), 3L)
+  expect_true(all(is.finite(me$eigengenes)))
+})
+
+test_that("correlate_eigengenes aligns trait rows and keeps trait names", {
+  set.seed(4L)
+  me <- matrix(rnorm(40), 20, 2, dimnames = list(paste0("S", 1:20), c("ME1", "ME2")))
+  tr <- data.frame(`my trait` = me[, 1] + rnorm(20, sd = 0.1), check.names = FALSE,
+                   row.names = rownames(me))
+  res <- correlate_eigengenes(me, tr)
+  res_perm <- correlate_eigengenes(me, tr[rev(rownames(tr)), , drop = FALSE])
+  expect_true("my trait" %in% colnames(res$cor))
+  expect_equal(res_perm$cor, res$cor)
+  expect_gt(res$cor["ME1", "my trait"], 0.9)
+  bad <- tr
+  rownames(bad) <- paste0("X", 1:20)
+  expect_error(correlate_eigengenes(me, bad), "do not match")
+})

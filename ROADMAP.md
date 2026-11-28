@@ -312,3 +312,110 @@ conditions, environmental gradients, or genetic variation using the **CILP**
     individual-level module coherence trajectories against continuous predictors
     (`type = "trajectory"`), and decoherent edge/module overlays on
     `plot_expression_hierarchy()` (`type = "hierarchy"`).
+
+---
+
+## Milestone 9 (`v0.10.0`) — Correctness, Calibration & Scale Hardening
+
+A five-way code review (2026-11-27) found the package passes `R CMD check`
+cleanly, but has silent statistical bugs that the current tests cannot catch.
+This milestone fixes them in dependency order: contained bugs first, then a
+shared input-validation layer, then a single consistent residual
+representation (which changes numerical outputs), then null calibration, then
+scale and structure.
+
+### Phase 0 — Contained bug fixes (each with a regression test)
+
+- [x] Edge-ordering (pitfall #1): base-engine `plot_gene_network()` edge
+      colours; `plot_rewiring(type = "hierarchy")` overlay colours; numeric
+      `weights` vectors in `compare_expression_models()`.
+- [x] `compare_expression_models()`: unweighted $B = 1$ null ignores
+      `degree_prior`; an unweighted fit is silently re-weighted with
+      `abs_z_pcor`.
+- [x] Contrast resolution in `R/de.R` (pitfall #5): prefix matching over all
+      `col_data` columns (`"sample"` → `sample_typetumor`).
+- [x] `summarize_de_by_block()`: `phyper(max(0, n - 1))` gives p < 1 for
+      blocks with no hits; silent zero matches on default rownames.
+- [x] `block_decoherence()`: `blocks =` override mislabels modules.
+- [x] `polish_network()` leaves stale `bs_samples`; `joint = FALSE` on a
+      dynamics fit overwrites `entropy` with a different DL.
+- [x] Constant-gene crashes: `module_eigengenes()` (`if (NA < 0)`),
+      `residualize_expression_dataset()` (row mismatch).
+- [x] `correlate_eigengenes()` mangles trait names (`check.names`) and never
+      aligns trait rows to samples.
+- [x] `module_rewiring()` scores blocks with no edges in either layer as
+      `mean_jaccard = 1`.
+- [x] Infra: require `rgraphtool (>= 0.5.1)` (the version with layered PP
+      models); fix the documented test command; remove machine-specific
+      paths from `DEVELOPMENT.md`; README export to `tempdir()`.
+- [ ] Pin `Remotes: diogro/rgraphtool@<tag>` once `rgraphtool` 0.5.1 is
+      tagged.
+
+### Phase 1 — One input-validation layer (`R/containers.R`)
+
+- [x] NA covariates in `col_data` stop with a message naming the columns
+      (currently "subscript out of bounds").
+- [x] Align `col_data` / metadata / trait rows to sample names everywhere
+      (containers, `correlate_eigengenes()`, dataset cache).
+- [x] A missing named `assay` is an error, not a fallback to assay 1.
+- [x] Warn on count-like input reaching Gaussian models (DGEList, SE `counts`).
+- [x] Drop / reject zero-variance genes before `shrink_cov`.
+- [x] `aggregate_pseudobulk()`: library sizes from all genes; align
+      `by_cell_type` columns by donor.
+- [ ] `aggregate_pseudobulk()`: `paste(sample, cell_type, sep = "__")` group
+      keys can collide.
+
+### Phase 2 — One consistent residual representation (changes outputs)
+
+- [x] Apply `nonparanormal` before projection and scale rows after projection
+      without re-centring, so results are invariant to the QR basis.
+      `pcor_shrink` / `shrink_cov` use sample-space residuals
+      (`rgraphtool::shrinkage_covariance(center = FALSE)`); `mdl_cov` uses the
+      Gram backend with a known zero mean for $N \le 4000$.
+- [ ] `mdl_cov` with $N > 4000$ still uses the sample-matrix backend, whose
+      per-gene sum term depends on the basis (needs a zero-mean option in
+      `rgraphtool`).
+- [x] `df_resid = M - 1` when no design (single and layered paths).
+- [x] Module eigengenes on sample-space residuals by default.
+- [x] Layered `top_n` ranks genes by pre-transform residual variance.
+- [x] CV: map test folds through training marginals; stratify folds by design
+      factors.
+
+### Phase 3 — Null calibration
+
+- [ ] Null-simulation harness (many seeds; uniform p, FDR and lfsr control).
+- [ ] `differential_edges()`: permutation null and a common shrinkage
+      intensity across layers; "gained"/"lost" gated on significance.
+- [ ] `differential_hubs()` / `module_rewiring()`: robust to unequal group
+      sizes; one network estimator for all layers under `method = "auto"`.
+- [ ] `block_eb` lfsr includes uncertainty in the block mean.
+- [ ] `direct_vs_propagated_de()` ridge SE; "unconditioned" class for
+      isolated genes.
+- [ ] CILP: drop strata with fewer than 3 samples; decoherent / hypercoherent
+      labels account for the sign of the baseline correlation.
+- [ ] `c(var, num, den)` contrasts evaluated on the full `col_data`.
+- [ ] Enrichment BH family fixed before filtering; ID-mismatch warning.
+- [ ] Preservation permutation null; best-match p-value corrected.
+- [ ] Posterior consensus labels aligned to `network$blocks`.
+- [ ] Investigate `weight_model = "magnitude"` returning $B = 1$ on clear
+      ring-of-modules data, and `mdl_cov` / `shrink_cov` returning 0 edges on
+      two 8-gene GMRF chains at $M = 400$ (also before Milestone 9).
+
+### Phase 4 — Scale (5k–20k genes)
+
+- [ ] 20k-gene benchmark.
+- [ ] Partial sorts / threshold-based edge extraction instead of full
+      $N \times N$ index and `order()` passes.
+- [ ] Chunked CILP products with per-chunk HC3.
+- [ ] Vectorised neighbour/degree loops (`hub_genes`, CV, DE, rewiring).
+
+### Phase 5 — Structure
+
+- [ ] Shared helpers: partial correlation, hierarchical BB FDR, strata
+      parsing, block labelling.
+- [ ] Tests split by module with shared `helper-*.R` fixtures; polish tests
+      that can fail.
+- [ ] "Get started" vignette (`gensbm.Rmd`); NEWS 0.8.0 entry; DESCRIPTION
+      description update.
+- [ ] `rgraphtool` S3 generics (`description_length()`, `state_blocks()`)
+      replacing class checks in `gensbm`.

@@ -10,9 +10,8 @@
     if (is.null(assay)) {
       pref <- intersect(c("counts", "vst", "logcounts", "normcounts"), anames)
       assay_sel <- if (length(pref) > 0L) pref[1L] else 1L
-    } else if (is.character(assay) && length(assay) == 1L && !(assay %in% anames)) {
-      assay_sel <- 1L
     } else {
+      .check_assay_name(assay, anames)
       assay_sel <- assay
     }
     mat <- SummarizedExperiment::assay(expr, assay_sel)
@@ -101,10 +100,17 @@ prepare_expression <- function(expr,
     thresh <- max(thresh, as.integer(ceiling(min_prop * M)))
   }
 
-  if (isTRUE(raw$is_sparse)) {
+  # Library sizes come from all genes, before low-expression filtering.
+  lib_all <- if (isTRUE(raw$is_sparse)) {
     if (!requireNamespace("Matrix", quietly = TRUE)) {
       stop("Package 'Matrix' is required for sparse Matrix inputs", call. = FALSE)
     }
+    as.numeric(Matrix::colSums(mat))
+  } else {
+    colSums(mat)
+  }
+
+  if (isTRUE(raw$is_sparse)) {
     n_det <- Matrix::rowSums(mat > min_expr)
     rm_m <- Matrix::rowMeans(mat)
     r_var <- Matrix::rowSums(mat^2) - M * rm_m^2
@@ -128,7 +134,7 @@ prepare_expression <- function(expr,
   }
 
   if (normalize == "log1p_cpm") {
-    lib <- colSums(mat_sub)
+    lib <- lib_all
     lib[lib <= 0] <- 1
     cpm <- sweep(pmax(mat_sub, 0), 2L, lib / 1e6, "/")
     mat_sub <- log2(1 + cpm)
@@ -475,8 +481,12 @@ aggregate_pseudobulk <- function(counts,
   by_ct <- NULL
   if (!is.null(ct)) {
     ct_levels <- unique(pb_cd$cell_type)
+    # Columns of every per-cell-type matrix are sorted by sample (donor) ID so
+    # that the same donor sits in the same column position across cell types
+    # (when the donor passed `min_cells` in each of them).
     by_ct <- lapply(stats::setNames(ct_levels, ct_levels), function(ctl) {
       idx_ct <- which(pb_cd$cell_type == ctl)
+      idx_ct <- idx_ct[order(as.character(pb_cd$sample_id[idx_ct]))]
       sub_m <- pb_mat[, idx_ct, drop = FALSE]
       colnames(sub_m) <- pb_cd$sample_id[idx_ct]
       sub_m

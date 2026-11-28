@@ -15,8 +15,13 @@
 #' @param assay Optional assay name or index when `expr` is a
 #'   `SummarizedExperiment`.
 #' @param transform Residual scaling/transformation: `"zscore"` (default,
-#'   scales each gene by residual SD), `"nonparanormal"` (rank-Gaussian copula),
-#'   or `"none"` (raw projected residuals).
+#'   scales each gene's projected residuals to unit residual variance),
+#'   `"nonparanormal"` (rank-Gaussian copula applied to each gene *before*
+#'   projection, then scaled like `"zscore"`), or `"none"` (raw projected
+#'   residuals). Residuals are never re-centred after projection: they already
+#'   have zero mean when the design contains an intercept, and re-centring the
+#'   rotated coordinates `Z` would make results depend on the arbitrary choice
+#'   of basis `Q`.
 #' @return An S3 object of class `"gensbm_projection"` containing
 #'   `residuals`, `raw_residuals`, `beta`, `resid_var`, `r2_fixed`, `df_resid`,
 #'   `rank`, `Q`, `design_matrix`, and `transform`.
@@ -64,7 +69,16 @@ project_fixed_effects <- function(expr, design, col_data = NULL, assay = NULL,
   tot_ss <- rowSums((mat - rowMeans(mat))^2)
   r2_fixed <- ifelse(tot_ss > 0, pmax(0, 1 - rss / tot_ss), 0)
 
-  Z <- .transform_rows(Z_raw, transform = transform)
+  # Rank transforms act on samples, so they are applied before projection.
+  # Scaling after projection uses the exact residual df and no re-centring,
+  # which keeps Z %*% t(Z) (and hence every downstream estimate) invariant to
+  # the choice of orthonormal basis Q.
+  Z <- if (transform == "nonparanormal") {
+    .transform_rows(mat, transform = "nonparanormal") %*% Q
+  } else {
+    Z_raw
+  }
+  if (transform != "none") Z <- .scale_rows_known_mean(Z, df_resid)
   rownames(Z) <- rownames(mat)
   rownames(Z_raw) <- rownames(mat)
 
@@ -183,7 +197,9 @@ filter_expression_genes <- function(expr, col_data = NULL,
     stats_df$padj <- padj
   }
 
-  keep <- stats_df$var_resid >= min_var
+  # Zero-variance genes are always dropped: they carry no co-expression signal
+  # and break covariance shrinkage downstream.
+  keep <- stats_df$var_resid >= min_var & stats_df$var_resid > 1e-12
   if (has_signal) {
     keep <- keep & !is.na(stats_df$padj) & (stats_df$padj <= max_padj)
   }

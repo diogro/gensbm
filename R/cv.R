@@ -147,6 +147,75 @@
   )
 }
 
+# Count-like input is already reported once by cv_expression_network().
+.muffle_count_warning <- function(expr) {
+  withCallingHandlers(expr, warning = function(w) {
+    if (grepl("looks like raw counts", conditionMessage(w), fixed = TRUE)) {
+      invokeRestart("muffleWarning")
+    }
+  })
+}
+
+# Sample strata for fold assignment: the interaction of the categorical
+# (factor / character / logical) design variables, or NULL.
+.design_strata <- function(design, col_data, M) {
+  if (!inherits(design, "formula") || !is.data.frame(col_data)) return(NULL)
+  vars <- intersect(all.vars(design), names(col_data))
+  cat_vars <- vars[vapply(vars, function(v) {
+    x <- col_data[[v]]
+    is.factor(x) || is.character(x) || is.logical(x)
+  }, logical(1))]
+  if (length(cat_vars) == 0L) return(NULL)
+  interaction(col_data[cat_vars], drop = TRUE)
+}
+
+# Assign samples to k folds, spreading each stratum evenly across folds so
+# that every design level appears in every training set when possible.
+.stratified_folds <- function(M, k, strata = NULL) {
+  folds <- integer(M)
+  if (is.null(strata)) {
+    folds[sample.int(M)] <- rep(seq_len(k), length.out = M)
+    return(folds)
+  }
+  offset <- 0L
+  for (idx in split(seq_len(M), strata)) {
+    if (length(idx) == 0L) next
+    idx <- idx[sample.int(length(idx))]
+    folds[idx] <- ((seq_along(idx) - 1L + offset) %% k) + 1L
+    offset <- offset + length(idx)
+  }
+  folds
+}
+
+# Map test values through each gene's training marginal: the training values
+# get the usual rank-Gaussian scores, and test values are placed by their
+# (mid-)rank among the training values, so test folds are never ranked on
+# their own.
+.nonparanormal_train_test <- function(E_tr, E_te) {
+  n_tr <- ncol(E_tr)
+  Z_tr <- matrix(0, nrow(E_tr), n_tr, dimnames = dimnames(E_tr))
+  Z_te <- matrix(0, nrow(E_te), ncol(E_te), dimnames = dimnames(E_te))
+  for (i in seq_len(nrow(E_tr))) {
+    x_tr <- E_tr[i, ]
+    z_tr <- stats::qnorm(rank(x_tr, ties.method = "average") / (n_tr + 1))
+    srt <- sort(x_tr)
+    below <- findInterval(E_te[i, ], srt, left.open = TRUE)
+    at_or_below <- findInterval(E_te[i, ], srt)
+    r_te <- (below + at_or_below) / 2 + 0.5
+    z_te <- stats::qnorm(pmin(pmax(r_te, 0.5), n_tr + 0.5) / (n_tr + 1))
+    mu <- mean(z_tr)
+    s <- stats::sd(z_tr)
+    if (!is.finite(s) || s <= 1e-12) s <- 1
+    Z_tr[i, ] <- (z_tr - mu) / s
+    Z_te[i, ] <- (z_te - mu) / s
+  }
+  list(Z_tr = Z_tr, Z_te = Z_te)
+}
+
+# Build one CV fold. The network is fitted on the raw training samples with
+# the training design (`fit_mat`, `fit_design`), so the projection uses the
+# exact training df. Held-out evaluation uses sample-space residuals scaled
+# with training statistics only.
 .prepare_cv_fold <- function(mat, col_data, design, tr_idx, te_idx, transform) {
   if (is.null(design)) {
     M_tr_raw <- mat[, tr_idx, drop = FALSE]
@@ -158,13 +227,15 @@
       Z_tr <- M_tr_c / sd_tr
       Z_te <- (M_te_raw - mu) / sd_tr
     } else if (transform == "nonparanormal") {
-      Z_tr <- .transform_rows(M_tr_raw, "nonparanormal")
-      Z_te <- .transform_rows(M_te_raw, "nonparanormal")
+      np <- .nonparanormal_train_test(M_tr_raw, M_te_raw)
+      Z_tr <- np$Z_tr
+      Z_te <- np$Z_te
     } else {
       Z_tr <- M_tr_raw
       Z_te <- M_te_raw
     }
-    return(list(Z_tr_fit = Z_tr, Z_tr_eval = Z_tr, Z_te_eval = Z_te))
+    return(list(fit_mat = M_tr_raw, fit_design = NULL,
+                Z_tr_eval = Z_tr, Z_te_eval = Z_te))
   }
 
   X <- .build_design_matrix(design, col_data, ncol(mat))
@@ -193,14 +264,16 @@
     Z_tr_eval <- E_tr_c / sd_e
     Z_te_eval <- (E_te - mu_e) / sd_e
   } else if (transform == "nonparanormal") {
-    Z_tr_eval <- .transform_rows(E_tr, "nonparanormal")
-    Z_te_eval <- .transform_rows(E_te, "nonparanormal")
+    np <- .nonparanormal_train_test(E_tr, E_te)
+    Z_tr_eval <- np$Z_tr
+    Z_te_eval <- np$Z_te
   } else {
     Z_tr_eval <- E_tr
     Z_te_eval <- E_te
   }
 
-  list(Z_tr_fit = proj_tr$residuals, Z_tr_eval = Z_tr_eval, Z_te_eval = Z_te_eval)
+  list(fit_mat = mat[, tr_idx, drop = FALSE], fit_design = X_tr_clean,
+       Z_tr_eval = Z_tr_eval, Z_te_eval = Z_te_eval)
 }
 
 #' Cross-validate co-expression network prediction and module stability
@@ -223,13 +296,17 @@
 #' @param blocks Community block structure (`"auto"`, `"general"`, or
 #'   `"modular"`).
 #' @param nested Logical; whether `"general"` SBMs are hierarchical.
-#' @param k Number of cross-validation folds (default `5L`).
+#' @param k Number of cross-validation folds (default `5L`). When `design` is a
+#'   formula, folds are stratified by its categorical variables so every level
+#'   appears in every training fold when possible.
 #' @param density Optional numeric vector of edge densities to tune when
 #'   `method = "pcor_shrink"` (defaults to `c(0.01, 0.02, 0.05)`).
 #' @param xl1 Optional numeric vector of L1 penalties to tune when `method` is
 #'   `"shrink_cov"` (defaults to `c(0.1, 0.25, 0.5)`) or `"mdl_cov"` (`1.0`).
 #' @param transform Row scaling/transformation (`"zscore"`, `"nonparanormal"`,
-#'   or `"none"`).
+#'   or `"none"`). Test folds are scaled with training statistics only; with
+#'   `"nonparanormal"`, test values are mapped through each gene's training
+#'   marginal distribution.
 #' @param ridge_lambda Ridge penalty factor for held-out node-wise prediction
 #'   (default `1e-2`).
 #' @param seed Optional integer seed for reproducible fold assignment.
@@ -274,6 +351,7 @@ cv_expression_network <- function(expr, col_data = NULL, design = NULL,
   inp <- .extract_expr_input(expr, col_data = col_data, assay = assay)
   mat <- inp$expr
   col_data <- inp$col_data
+  .warn_if_count_like(mat, "cv_expression_network")
   N <- nrow(mat)
   M <- ncol(mat)
   genes <- if (!is.null(rownames(mat))) rownames(mat) else paste0("G", seq_len(N))
@@ -303,9 +381,7 @@ cv_expression_network <- function(expr, col_data = NULL, design = NULL,
   if (!is.null(seed)) {
     set.seed(as.integer(seed))
   }
-  perm <- sample.int(M)
-  folds <- integer(M)
-  folds[perm] <- rep(seq_len(k), length.out = M)
+  folds <- .stratified_folds(M, k, .design_strata(design, col_data, M))
 
   # Precompute leakage-free fold matrices once
   fold_data <- vector("list", k)
@@ -332,17 +408,19 @@ cv_expression_network <- function(expr, col_data = NULL, design = NULL,
     for (f in seq_len(k)) {
       fd <- fold_data[[f]]
       if (method == "pcor_shrink") {
-        net <- fit_expression_network(
-          fd$Z_tr_fit, method = "pcor_shrink", blocks = blocks, nested = nested,
-          density = pval, transform = "none", fallback = FALSE,
+        net <- .muffle_count_warning(fit_expression_network(
+          fd$fit_mat, design = fd$fit_design, method = "pcor_shrink",
+          blocks = blocks, nested = nested,
+          density = pval, transform = transform, fallback = FALSE,
           nthreads = nthreads, ...
-        )
+        ))
       } else {
-        net <- fit_expression_network(
-          fd$Z_tr_fit, method = method, blocks = blocks, nested = nested,
-          xl1 = pval, transform = "none", fallback = FALSE,
+        net <- .muffle_count_warning(fit_expression_network(
+          fd$fit_mat, design = fd$fit_design, method = method,
+          blocks = blocks, nested = nested,
+          xl1 = pval, transform = transform, fallback = FALSE,
           nthreads = nthreads, ...
-        )
+        ))
       }
       ev <- .eval_heldout_graph(
         fd$Z_tr_eval, fd$Z_te_eval, net$edges, ridge_lambda = ridge_lambda

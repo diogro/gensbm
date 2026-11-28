@@ -954,9 +954,8 @@ residualize_expression_dataset <- function(raw_obj,
   metadata <- raw$metadata
   if (is.null(rownames(counts))) rownames(counts) <- paste0("G", seq_len(nrow(counts)))
   if (is.null(colnames(counts))) colnames(counts) <- paste0("S", seq_len(ncol(counts)))
-  if (is.null(rownames(metadata)) || !identical(rownames(metadata), colnames(counts))) {
-    rownames(metadata) <- colnames(counts)
-  }
+  metadata <- .align_metadata_to_samples(metadata, colnames(counts), what = "metadata",
+                                         on_mismatch = "relabel")
 
   raw_n_genes <- nrow(counts)
   raw_n_samples <- ncol(counts)
@@ -1048,7 +1047,9 @@ residualize_expression_dataset <- function(raw_obj,
 
   if (n_outliers == 0L && identical(dim(design_clean), dim(design_1)) &&
       identical(colnames(design_clean), colnames(design_1))) {
-    vst_clean <- vst_1
+    # Reuse the first-pass VST, restricted to genes that survived the
+    # zero-variance filter on the cleaned counts.
+    vst_clean <- vst_1[rownames(cnt_clean), , drop = FALSE]
   } else {
     vst_clean <- .run_vst_for_dataset(cnt_clean, meta_clean, design_clean)
   }

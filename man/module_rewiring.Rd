@@ -16,7 +16,8 @@ module_rewiring(network, blocks = NULL, level = 0L)
 }
 \value{
 A \code{data.frame} ordered from most rewired (lowest \code{mean_jaccard},
-highest \code{max_delta_z}) to most conserved.
+highest \code{max_delta_z}) to most conserved. Blocks with no within-block
+edges in any layer have \code{mean_jaccard = NA} (undefined) and sort last.
 }
 \description{
 Computes per-module cross-condition internal edge Jaccard overlap, shared

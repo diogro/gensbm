@@ -27,8 +27,13 @@ when omitted.}
 \code{SummarizedExperiment}.}
 
 \item{transform}{Residual scaling/transformation: \code{"zscore"} (default,
-scales each gene by residual SD), \code{"nonparanormal"} (rank-Gaussian copula),
-or \code{"none"} (raw projected residuals).}
+scales each gene's projected residuals to unit residual variance),
+\code{"nonparanormal"} (rank-Gaussian copula applied to each gene \emph{before}
+projection, then scaled like \code{"zscore"}), or \code{"none"} (raw projected
+residuals). Residuals are never re-centred after projection: they already
+have zero mean when the design contains an intercept, and re-centring the
+rotated coordinates \code{Z} would make results depend on the arbitrary choice
+of basis \code{Q}.}
 }
 \value{
 An S3 object of class \code{"gensbm_projection"} containing

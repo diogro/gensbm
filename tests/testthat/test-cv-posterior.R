@@ -132,3 +132,25 @@ test_that("sample_module_posterior quantifies gene certainty across single and l
   expect_false(post_empty$is_multimodal)
   expect_equal(post_empty$gene_certainty$max_prob, rep(1, 12L))
 })
+
+test_that("CV nonparanormal maps test folds through training marginals", {
+  set.seed(8L)
+  E_tr <- matrix(rnorm(3 * 20), 3, 20)
+  np <- gensbm:::.nonparanormal_train_test(E_tr, E_tr[, 1:5, drop = FALSE])
+  expect_equal(np$Z_te, np$Z_tr[, 1:5], ignore_attr = TRUE)
+  # a test value beyond the training range maps half a rank past the extreme
+  np2 <- gensbm:::.nonparanormal_train_test(E_tr, matrix(c(100, -100), 3, 2, byrow = TRUE))
+  expect_true(all(is.finite(np2$Z_te)))
+  expect_true(all(np2$Z_te[, 1] > apply(np$Z_tr, 1L, max)))
+  expect_true(all(np2$Z_te[, 2] < apply(np$Z_tr, 1L, min)))
+})
+
+test_that("CV folds are stratified by categorical design variables", {
+  set.seed(9L)
+  cd <- data.frame(batch = factor(rep(c("a", "b"), c(30L, 6L))), age = rnorm(36))
+  st <- gensbm:::.design_strata(~ batch + age, cd, 36L)
+  folds <- gensbm:::.stratified_folds(36L, 3L, st)
+  tab <- table(folds, cd$batch)
+  expect_true(all(tab[, "b"] == 2L))
+  expect_true(all(tab[, "a"] == 10L))
+})

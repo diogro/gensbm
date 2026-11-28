@@ -1,10 +1,12 @@
 # Multilayer differential co-expression inference and rewiring attribution.
 
-.compute_pcor_matrix <- function(Z) {
+# Shrinkage partial correlations from sample-space residuals `R` (genes x
+# samples, zero-mean rows when the design has an intercept).
+.compute_pcor_matrix <- function(R) {
   if (requireNamespace("corpcor", quietly = TRUE)) {
-    pcor_mat <- unclass(corpcor::pcor.shrink(t(Z), verbose = FALSE))
+    pcor_mat <- unclass(corpcor::pcor.shrink(t(R), verbose = FALSE))
   } else {
-    cov_sh <- rgraphtool::shrinkage_covariance(Z, target = "diagonal")$cov
+    cov_sh <- rgraphtool::shrinkage_covariance(R, target = "diagonal", center = FALSE)$cov
     prec <- solve(cov_sh)
     d_inv <- 1 / sqrt(pmax(diag(prec), 1e-12))
     pcor_mat <- -prec * tcrossprod(d_inv)
@@ -86,10 +88,10 @@
   out
 }
 
+# Residualize one layer (see .residualize()); returns Z, R, E and df.
 .project_layer_nuisance <- function(mat, design, col_data, transform) {
   if (is.null(design)) {
-    Z <- .transform_rows(mat, transform = transform)
-    return(list(residuals = Z, df_resid = ncol(Z)))
+    return(.residualize(mat, design = NULL, transform = transform))
   }
   X <- .build_design_matrix(design, col_data, ncol(mat))
   # Drop constant zero-variance columns (except an intercept column) within a condition
@@ -103,11 +105,16 @@
   }
   X_clean <- X[, keep_cols, drop = FALSE]
   if (ncol(X_clean) == 0L) {
-    Z <- .transform_rows(mat, transform = transform)
-    return(list(residuals = Z, df_resid = ncol(Z)))
+    return(.residualize(mat, design = NULL, transform = transform))
   }
-  proj <- project_fixed_effects(mat, design = X_clean, transform = transform)
-  list(residuals = proj$residuals, df_resid = proj$df_resid)
+  .residualize(mat, design = X_clean, transform = transform)
+}
+
+# Per-layer expression used for module eigengenes: design-residualized when
+# available (graphs built before residual matrices were stored fall back to
+# the raw layer matrix).
+.layer_eigengene_matrix <- function(lg, l) {
+  if (!is.null(lg$residual_matrices)) lg$residual_matrices[[l]] else lg$raw_matrices[[l]]
 }
 
 #' Build an aligned multilayer co-expression graph across conditions or cohorts
@@ -208,25 +215,35 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
 
   raw_mats <- vector("list", C)
   z_list <- vector("list", C)
+  r_list <- vector("list", C)
+  e_list <- vector("list", C)
   df_vec <- integer(C)
-  names(raw_mats) <- names(z_list) <- names(df_vec) <- layer_names
+  names(raw_mats) <- names(z_list) <- names(r_list) <- names(e_list) <-
+    names(df_vec) <- layer_names
 
   for (l in seq_len(C)) {
     mat_l <- layers_in[[l]]$expr[common_genes, , drop = FALSE]
+    .warn_if_count_like(mat_l, "build_layered_expression_graph")
     proj_l <- .project_layer_nuisance(
       mat_l, design = design_list[[l]], col_data = layers_in[[l]]$col_data,
       transform = transform
     )
+    .check_zero_variance_rows(proj_l$E, rownames(mat_l),
+                              what = sprintf("layer '%s'", layer_names[l]))
     raw_mats[[l]] <- mat_l
-    z_list[[l]] <- proj_l$residuals
-    df_vec[l] <- proj_l$df_resid
+    z_list[[l]] <- proj_l$Z
+    r_list[[l]] <- proj_l$R
+    e_list[[l]] <- proj_l$E
+    df_vec[l] <- proj_l$df
   }
 
   if (!is.null(top_n)) {
     top_n <- as.integer(top_n)
     if (top_n < length(common_genes)) {
-      var_mat <- vapply(z_list, function(Z) {
-        apply(Z, 1L, stats::var)
+      # Rank by residual variance on the original (untransformed) scale; the
+      # scaled residuals all have unit variance.
+      var_mat <- vapply(seq_len(C), function(l) {
+        rowSums(e_list[[l]]^2) / df_vec[l]
       }, numeric(length(common_genes)))
       mean_var <- rowMeans(var_mat)
       sel <- common_genes[order(mean_var, decreasing = TRUE)[seq_len(top_n)]]
@@ -234,6 +251,8 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
       for (l in seq_len(C)) {
         raw_mats[[l]] <- raw_mats[[l]][sel, , drop = FALSE]
         z_list[[l]] <- z_list[[l]][sel, , drop = FALSE]
+        r_list[[l]] <- r_list[[l]][sel, , drop = FALSE]
+        e_list[[l]] <- e_list[[l]][sel, , drop = FALSE]
       }
     }
   }
@@ -253,8 +272,8 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
   used_methods <- character(C)
 
   for (l in seq_len(C)) {
-    Z_l <- z_list[[l]]
-    pcor_l <- .compute_pcor_matrix(Z_l)
+    res_l <- list(Z = z_list[[l]], R = r_list[[l]], df = df_vec[l])
+    pcor_l <- .compute_pcor_matrix(r_list[[l]])
     z_full_l <- atanh(pmin(pmax(pcor_l, -0.999), 0.999))
     pcor_list[[l]] <- pcor_l
     zmat_list[[l]] <- z_full_l
@@ -263,7 +282,7 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
     rec_l <- NULL
     if (m_l %in% c("mdl_cov", "shrink_cov")) {
       rec_l <- .run_dynamics_fit(
-        Z_l, kind = m_l, nested = TRUE, xdelta = xdelta, xl1 = xl1,
+        res_l, kind = m_l, nested = TRUE, xdelta = xdelta, xl1 = xl1,
         refresh_every = refresh_every, merge_split = merge_split,
         niter = niter, nsamples = 0L
       )
@@ -272,7 +291,7 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
           message("gensbm: layer '", layer_names[l], "' mdl_cov returned 0 edges; falling back to 'shrink_cov'.")
           m_l <- "shrink_cov"
           rec_l <- .run_dynamics_fit(
-            Z_l, kind = "shrink_cov", nested = TRUE, xdelta = xdelta, xl1 = NULL,
+            res_l, kind = "shrink_cov", nested = TRUE, xdelta = xdelta, xl1 = NULL,
             refresh_every = refresh_every, merge_split = merge_split,
             niter = niter, nsamples = 0L
           )
@@ -428,6 +447,7 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
       pairwise_jaccard = pw_jacc,
       pairwise_z_cor = pw_zcor,
       residuals = z_list,
+      residual_matrices = e_list,
       raw_matrices = raw_mats
     ),
     class = "gensbm_layered_graph"
@@ -802,7 +822,7 @@ fit_layered_expression_network <- function(expr, condition = NULL, col_data = NU
   names(me_list) <- lg$layer_names
   for (l in seq_len(lg$n_layers)) {
     me_list[[l]] <- module_eigengenes(
-      lg$raw_matrices[[l]], block_vec, min_size = min_module_size
+      .layer_eigengene_matrix(lg, l), block_vec, min_size = min_module_size
     )
   }
 
@@ -899,7 +919,8 @@ print.gensbm_layered_network <- function(x, ...) {
 #'   `"gensbm_layered_graph"`.
 #' @param level Hierarchy level (`0L` = finest).
 #' @return A `data.frame` ordered from most rewired (lowest `mean_jaccard`,
-#'   highest `max_delta_z`) to most conserved.
+#'   highest `max_delta_z`) to most conserved. Blocks with no within-block
+#'   edges in any layer have `mean_jaccard = NA` (undefined) and sort last.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -974,14 +995,16 @@ module_rewiring <- function(network, blocks = NULL, level = 0L) {
     zcor <- numeric(0)
     for (a in seq_len(C - 1L)) {
       for (c_idx in (a + 1L):C) {
+        # A block with no within-block edges in either layer has an undefined
+        # (0/0) Jaccard index: report NA rather than "fully conserved".
         if (length(in_ue) == 0L) {
-          jacc <- c(jacc, 1)
+          jacc <- c(jacc, NA_real_)
           next
         }
         pa <- ue$present[in_ue, a]
         pb <- ue$present[in_ue, c_idx]
         uni <- sum(pa | pb)
-        jacc <- c(jacc, if (uni > 0L) sum(pa & pb) / uni else 1)
+        jacc <- c(jacc, if (uni > 0L) sum(pa & pb) / uni else NA_real_)
         if (length(in_ue) >= 3L && any(pa | pb)) {
           idx_sub <- in_ue[pa | pb]
           if (length(idx_sub) >= 3L) {
@@ -998,7 +1021,7 @@ module_rewiring <- function(network, blocks = NULL, level = 0L) {
     row <- data.frame(
       block = b,
       size = n_b,
-      mean_jaccard = if (length(jacc) > 0L) mean(jacc) else NA_real_,
+      mean_jaccard = if (any(is.finite(jacc))) mean(jacc, na.rm = TRUE) else NA_real_,
       mean_z_cor = if (length(zcor) > 0L) mean(zcor) else NA_real_,
       max_delta_density = max(dens) - min(dens),
       max_delta_z = max(mean_z) - min(mean_z),

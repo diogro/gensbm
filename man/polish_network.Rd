@@ -93,7 +93,11 @@ when refreshing eigengenes (default \code{2L}).}
 \value{
 The updated \code{"gensbm_network"} or \code{"gensbm_layered_network"} object
 with refreshed \code{blocks}, \code{blocks_l1}, \code{state}, \code{entropy}, \code{is_modular}, and
-a \code{polish} summary list.
+a \code{polish} summary list. Stored posterior samples (\code{bs_samples}) are
+cleared, so \code{\link[=sample_module_posterior]{sample_module_posterior()}} draws fresh samples. For a dynamics
+network polished with \code{joint = FALSE}, \code{entropy} keeps the joint dynamics
+description length and the SBM description lengths are reported in
+\code{polish$dl_before} / \code{polish$dl_after}.
 }
 \description{
 Refines the fitted stochastic block model partition on complex or rugged

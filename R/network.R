@@ -40,13 +40,32 @@ select_network_method <- function(n_genes, df_resid) {
   )
 }
 
-.run_dynamics_fit <- function(Z, kind, nested, xdelta, xl1, refresh_every,
+# Largest N for which mdl_cov uses the exact Gram (sufficient-statistic)
+# backend with a known zero mean; matches rgraphtool's own Gram threshold.
+.gram_max_genes <- 4000L
+
+# `res` is a .residualize() result (or a plain matrix, treated as zero-mean
+# observations in columns).
+.run_dynamics_fit <- function(res, kind, nested, xdelta, xl1, refresh_every,
                               merge_split, niter, nsamples) {
+  if (is.matrix(res)) res <- list(Z = res, R = res, df = ncol(res))
+  Z <- res$Z
+  N <- nrow(Z)
   if (kind == "mdl_cov") {
-    st <- rgraphtool::pseudo_normal_block_state(
-      Z, positive = TRUE, nested = isTRUE(nested),
-      xdelta = xdelta, tdelta = c(xdelta, xdelta)
-    )
+    st <- if (N <= .gram_max_genes) {
+      # Residuals have known zero mean: pass the uncentred Gram matrix with
+      # the exact residual df, which is invariant to the projection basis.
+      rgraphtool::pseudo_normal_block_state(
+        cov = tcrossprod(Z) / res$df, n_eff = res$df, mean = numeric(N),
+        positive = TRUE, nested = isTRUE(nested),
+        xdelta = xdelta, tdelta = c(xdelta, xdelta)
+      )
+    } else {
+      rgraphtool::pseudo_normal_block_state(
+        Z, positive = TRUE, nested = isTRUE(nested),
+        xdelta = xdelta, tdelta = c(xdelta, xdelta)
+      )
+    }
     rgraphtool::reconstruct_dynamics(
       st, niter = as.integer(niter), nsamples = as.integer(nsamples),
       sbm = TRUE, xdist = TRUE, tdist = TRUE,
@@ -54,9 +73,11 @@ select_network_method <- function(n_genes, df_resid) {
       refresh_every = as.integer(refresh_every), merge_split = isTRUE(merge_split)
     )
   } else {
-    sh <- rgraphtool::shrinkage_covariance(Z, target = "diagonal")
+    # Shrink the zero-mean residual second moment in sample space, rescaled
+    # to the exact residual df.
+    sh <- rgraphtool::shrinkage_covariance(res$R, target = "diagonal", center = FALSE)
     st <- rgraphtool::pseudo_normal_block_state(
-      cov = sh$cov, n_eff = sh$n_obs,
+      cov = sh$cov * (ncol(res$R) / res$df), n_eff = res$df, mean = numeric(N),
       positive = TRUE, nested = isTRUE(nested),
       xdelta = xdelta, tdelta = c(xdelta, xdelta)
     )
@@ -109,8 +130,10 @@ select_network_method <- function(n_genes, df_resid) {
 #'   with `"real-normal"`), or `"unweighted"` (topology only).
 #' @param density Target upper-triangle edge density when `method = "pcor_shrink"`
 #'   (default `0.02`).
-#' @param transform Row scaling/transformation applied to input residuals:
-#'   `"zscore"` (default), `"nonparanormal"`, or `"none"`.
+#' @param transform Residual scaling/transformation (see
+#'   [project_fixed_effects()]): `"zscore"` (default), `"nonparanormal"`, or
+#'   `"none"`. Without a `design`, an intercept-only design is projected out,
+#'   so one residual degree of freedom is spent on each gene's mean.
 #' @param xdelta Quantization precision for edge weights in `PseudoNormal`
 #'   (default `1e-3`).
 #' @param xl1 Optional L1 weight penalty (`NULL` uses `1.0` for `"mdl_cov"`
@@ -125,6 +148,10 @@ select_network_method <- function(n_genes, df_resid) {
 #'   current `rgraphtool` setting unchanged).
 #' @param min_module_size Minimum module size passed to [module_eigengenes()]
 #'   (default `2L`).
+#' @param eigengenes Expression used for module eigengenes: `"residuals"`
+#'   (default) uses the sample-space residuals after projecting out `design`,
+#'   so eigengenes carry no nuisance (e.g. batch) signal; `"raw"` uses the
+#'   input matrix.
 #' @param polish Optional post-fit SBM refinement via [polish_network()]:
 #'   `"none"` (default), `"equilibrate"`, `"anneal"`, `"mcmc"`, or `"restarts"`.
 #' @param polish_args Optional named list of arguments forwarded to
@@ -133,7 +160,7 @@ select_network_method <- function(n_genes, df_resid) {
 #'   `block_structure`, `model`, `df_resid`, `n_genes`, `genes`, `edges`,
 #'   `blocks`, `blocks_l1`, `graph`, `state`, `entropy`, `is_modular`,
 #'   `model_comparison`, `fallback_from`, `weight_attr`, `weight_type`,
-#'   `eigengenes`, and `projection`.
+#'   `weight_model`, `eigengenes`, `eigengene_input`, and `projection`.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -163,9 +190,11 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
                                    refresh_every = 3L, merge_split = TRUE,
                                    niter = 25L, nsamples = 0L,
                                    nthreads = NULL, min_module_size = 2L,
+                                   eigengenes = c("residuals", "raw"),
                                    polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
                                    polish_args = list()) {
   method <- match.arg(method)
+  eigengenes <- match.arg(eigengenes)
   blocks <- match.arg(blocks)
   degree_prior <- match.arg(degree_prior)
   weight_model <- match.arg(weight_model)
@@ -178,16 +207,26 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
   N <- nrow(mat)
   genes <- if (!is.null(rownames(mat))) rownames(mat) else paste0("G", seq_len(N))
   rownames(mat) <- genes
+  .warn_if_count_like(mat, "fit_expression_network")
 
-  proj <- NULL
-  if (!is.null(design)) {
-    proj <- project_fixed_effects(mat, design = design, col_data = col_data,
-                                  transform = transform)
-    Z <- proj$residuals
+  if (isTRUE(inp$projected) && is.null(design)) {
+    # Already-residualized coordinates (gensbm_dataset "projected" assay):
+    # columns are orthonormal-basis coordinates with known zero mean.
+    if (transform == "nonparanormal") {
+      warning("transform = 'nonparanormal' is not defined on projected coordinates; using 'zscore'",
+              call. = FALSE)
+      transform <- "zscore"
+    }
+    Zp <- if (transform == "none") mat else .scale_rows_known_mean(mat, ncol(mat))
+    res <- list(Z = Zp, R = Zp, E = mat, df = ncol(mat), proj = NULL)
   } else {
-    Z <- .transform_rows(mat, transform = transform)
+    res <- .residualize(mat, design = design, col_data = col_data,
+                        transform = transform)
   }
-  df_resid <- ncol(Z)
+  proj <- res$proj
+  Z <- res$Z
+  .check_zero_variance_rows(res$E, genes)
+  df_resid <- res$df
 
   method_requested <- method
   fallback_from <- NULL
@@ -205,7 +244,7 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
 
     dyn_nested <- if (blocks == "general") isTRUE(nested) else TRUE
     rec <- .run_dynamics_fit(
-      Z, kind = method, nested = dyn_nested, xdelta = xdelta, xl1 = xl1,
+      res, kind = method, nested = dyn_nested, xdelta = xdelta, xl1 = xl1,
       refresh_every = refresh_every, merge_split = merge_split,
       niter = niter, nsamples = nsamples
     )
@@ -217,7 +256,7 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
         fallback_from <- c(fallback_from, "mdl_cov")
         method <- "shrink_cov"
         rec <- .run_dynamics_fit(
-          Z, kind = "shrink_cov", nested = dyn_nested, xdelta = xdelta, xl1 = NULL,
+          res, kind = "shrink_cov", nested = dyn_nested, xdelta = xdelta, xl1 = NULL,
           refresh_every = refresh_every, merge_split = merge_split,
           niter = niter, nsamples = nsamples
         )
@@ -246,11 +285,17 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
       stringsAsFactors = FALSE
     )
     g <- rec$graph
+    if (nrow(edges) > 0L &&
+        !("weight" %in% rgraphtool::graph_edge_properties(g))) {
+      rgraphtool::graph_set_edge_property(
+        g, "weight",
+        .align_edge_weights_to_graph(g, edges$from, edges$to, edges$weight)
+      )
+    }
+    if (nrow(edges) > 0L) w_prop <- "weight"
 
     if (blocks == "modular" && nrow(edges) > 0L) {
-      w_aligned <- .align_edge_weights_to_graph(
-        g, edges$from, edges$to, edges$weight
-      )
+      w_aligned <- as.numeric(rgraphtool::graph_edge_property(g, "weight"))
       w_type <- "real-normal"
       model_comparison <- compare_expression_models(
         g,
@@ -279,15 +324,7 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
       w_type <- "real-normal"
     }
   } else {
-    if (requireNamespace("corpcor", quietly = TRUE)) {
-      pcor_mat <- unclass(corpcor::pcor.shrink(t(Z), verbose = FALSE))
-    } else {
-      cov_sh <- rgraphtool::shrinkage_covariance(Z, target = "diagonal")$cov
-      prec <- solve(cov_sh)
-      d_inv <- 1 / sqrt(pmax(diag(prec), 1e-12))
-      pcor_mat <- -prec * tcrossprod(d_inv)
-    }
-    diag(pcor_mat) <- 0
+    pcor_mat <- .compute_pcor_matrix(res$R)
     ut <- which(upper.tri(pcor_mat))
     vals <- pcor_mat[ut]
     k_keep <- max(1L, min(length(vals), as.integer(round(density * length(vals)))))
@@ -412,7 +449,8 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
     )
   }
 
-  me <- module_eigengenes(mat, block_vec, min_size = min_module_size)
+  me <- module_eigengenes(if (eigengenes == "residuals") res$E else mat,
+                          block_vec, min_size = min_module_size)
 
   out <- structure(
     list(
@@ -433,8 +471,10 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
       fallback_from = fallback_from,
       weight_attr = w_prop,
       weight_type = w_type,
+      weight_model = if (method == "pcor_shrink") weight_model else "signed",
       bs_samples = if (!is.null(rec)) rec$bs_samples else NULL,
       eigengenes = me,
+      eigengene_input = eigengenes,
       projection = proj
     ),
     class = "gensbm_network"

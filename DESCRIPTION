@@ -28,7 +28,7 @@ Depends: R (>= 4.1.0)
 Imports:
     graphics,
     grDevices,
-    rgraphtool (>= 0.5.0),
+    rgraphtool (>= 0.5.1),
     stats,
     utils
 Suggests:

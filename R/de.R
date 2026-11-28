@@ -5,6 +5,10 @@
   inp <- .extract_expr_input(expr, col_data = col_data, assay = assay)
   mat <- inp$expr
   cd <- inp$col_data
+  caller <- sys.call(-1L)
+  .warn_if_count_like(
+    mat, if (is.null(caller)) "gensbm" else deparse(caller[[1L]])[1L]
+  )
   genes <- network$genes
 
   if (!is.null(rownames(mat)) && all(genes %in% rownames(mat))) {
@@ -48,8 +52,14 @@
     if (contrast %in% X_nms) {
       c_vec[match(contrast, X_nms)] <- 1
       c_name <- contrast
-    } else if (!is.null(col_data) && contrast %in% names(col_data)) {
-      hits <- which(startsWith(X_nms, contrast))
+    } else if (is_formula && !is.null(col_data) &&
+               contrast %in% names(col_data) &&
+               contrast %in% all.vars(design)) {
+      # Map a variable name to its main-effect design columns through the
+      # model.matrix `assign` attribute, never by column-name prefix (a prefix
+      # match lets e.g. "sample" capture "sample_typetumor").
+      term_lab <- attr(stats::terms(design), "term.labels")
+      hits <- which(attr(X, "assign") == match(contrast, term_lab))
       if (length(hits) == 1L) {
         c_vec[hits] <- 1
         c_name <- X_nms[hits]
@@ -59,6 +69,11 @@
           contrast, length(hits)
         ), call. = FALSE)
       }
+    } else if (!is.null(col_data) && contrast %in% names(col_data)) {
+      stop(sprintf(
+        "Contrast '%s' is a col_data column but not a variable in the design; design columns are: %s",
+        contrast, paste(X_nms, collapse = ", ")
+      ), call. = FALSE)
     } else {
       stop(sprintf("Contrast column '%s' not found in design matrix", contrast),
            call. = FALSE)
@@ -77,10 +92,22 @@
            call. = FALSE)
     }
     if (is_formula) {
-      df2 <- col_data[c(1L, 1L), , drop = FALSE]
-      df2[[var]] <- factor(c(num, den), levels = lvls)
-      X2 <- stats::model.matrix(design, data = df2)
-      c_vec <- as.numeric(X2[1L, ] - X2[2L, ])
+      # Average contrast over the observed samples: set `var` to `num`, then to
+      # `den`, for every sample and difference the design matrices. This keeps
+      # other covariates at their observed values (interactions are averaged,
+      # not evaluated at one sample) and keeps factor levels and data-dependent
+      # bases (scale(), poly()) intact.
+      cd_num <- col_data
+      cd_den <- col_data
+      cd_num[[var]] <- factor(rep(num, nrow(col_data)), levels = lvls)
+      cd_den[[var]] <- factor(rep(den, nrow(col_data)), levels = lvls)
+      X_num <- .build_design_matrix(design, cd_num, n_samples)
+      X_den <- .build_design_matrix(design, cd_den, n_samples)
+      if (!identical(colnames(X_num), X_nms) || !identical(colnames(X_den), X_nms)) {
+        stop(sprintf("Could not resolve contrast (%s: %s vs %s): design columns changed",
+                     var, num, den), call. = FALSE)
+      }
+      c_vec <- as.numeric(colMeans(X_num - X_den))
     } else {
       cn_num <- paste0(var, num)
       cn_den <- paste0(var, den)
@@ -885,7 +912,7 @@ summarize_de_by_block <- function(de_table,
                                   padj_col = NULL,
                                   padj_threshold = 0.05) {
   .assert_gensbm_network_obj(network)
-  if (inherits(de_table, "gensbm_de")) {
+  if (inherits(de_table, c("gensbm_de", "gensbm_block_de"))) {
     de_table <- de_table$genes
   }
   df <- as.data.frame(de_table)
@@ -928,6 +955,10 @@ summarize_de_by_block <- function(de_table,
   stat_vec <- if (!is.null(sc)) as.numeric(df[[sc]]) else abs(lfc)
 
   idx_match <- match(network$genes, genes_in)
+  if (!any(!is.na(idx_match))) {
+    stop("No de_table genes match network$genes; supply `gene_col` or set ",
+         "rownames(de_table) to gene identifiers", call. = FALSE)
+  }
   b_vec <- .resolve_block_vector(network, level = level)
   u_blk <- sort(unique(b_vec))
 
@@ -951,7 +982,7 @@ summarize_de_by_block <- function(de_table,
       top_g <- network$genes[idx_g[m_b][top_i]]
       enr_p <- if (tot_sig > 0L && tot_matched > 0L) {
         stats::phyper(
-          q = max(0L, n_sig_b - 1L),
+          q = n_sig_b - 1L,  # P(X >= n_sig_b); equals 1 when n_sig_b = 0
           m = tot_sig,
           n = tot_matched - tot_sig,
           k = n_m,

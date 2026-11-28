@@ -26,6 +26,7 @@ fit_expression_network(
   nsamples = 0L,
   nthreads = NULL,
   min_module_size = 2L,
+  eigengenes = c("residuals", "raw"),
   polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
   polish_args = list()
 )
@@ -75,8 +76,10 @@ with \code{"real-normal"}), or \code{"unweighted"} (topology only).}
 \item{density}{Target upper-triangle edge density when \code{method = "pcor_shrink"}
 (default \code{0.02}).}
 
-\item{transform}{Row scaling/transformation applied to input residuals:
-\code{"zscore"} (default), \code{"nonparanormal"}, or \code{"none"}.}
+\item{transform}{Residual scaling/transformation (see
+\code{\link[=project_fixed_effects]{project_fixed_effects()}}): \code{"zscore"} (default), \code{"nonparanormal"}, or
+\code{"none"}. Without a \code{design}, an intercept-only design is projected out,
+so one residual degree of freedom is spent on each gene's mean.}
 
 \item{xdelta}{Quantization precision for edge weights in \code{PseudoNormal}
 (default \code{1e-3}).}
@@ -100,6 +103,11 @@ current \code{rgraphtool} setting unchanged).}
 \item{min_module_size}{Minimum module size passed to \code{\link[=module_eigengenes]{module_eigengenes()}}
 (default \code{2L}).}
 
+\item{eigengenes}{Expression used for module eigengenes: \code{"residuals"}
+(default) uses the sample-space residuals after projecting out \code{design},
+so eigengenes carry no nuisance (e.g. batch) signal; \code{"raw"} uses the
+input matrix.}
+
 \item{polish}{Optional post-fit SBM refinement via \code{\link[=polish_network]{polish_network()}}:
 \code{"none"} (default), \code{"equilibrate"}, \code{"anneal"}, \code{"mcmc"}, or \code{"restarts"}.}
 
@@ -111,7 +119,7 @@ An S3 object of class \code{"gensbm_network"} containing \code{method},
 \code{block_structure}, \code{model}, \code{df_resid}, \code{n_genes}, \code{genes}, \code{edges},
 \code{blocks}, \code{blocks_l1}, \code{graph}, \code{state}, \code{entropy}, \code{is_modular},
 \code{model_comparison}, \code{fallback_from}, \code{weight_attr}, \code{weight_type},
-\code{eigengenes}, and \code{projection}.
+\code{weight_model}, \code{eigengenes}, \code{eigengene_input}, and \code{projection}.
 }
 \description{
 High-level entry point wrapping covariate orthogonalization, two-stage

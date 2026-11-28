@@ -163,3 +163,43 @@ test_that("polish_network supports equilibrate, anneal, mcmc, restarts across si
   expect_equal(lnet$polish$method, "equilibrate")
   expect_lte(lnet$polish$dl_after, lnet$polish$dl_before + 1e-6)
 })
+
+test_that("polish_network clears stale posterior samples", {
+  set.seed(9L)
+  N <- 16L
+  M <- 40L
+  Om <- matrix(0, N, N)
+  for (i in 1:7) Om[i, i + 1L] <- Om[i + 1L, i] <- -0.45
+  for (i in 9:15) Om[i, i + 1L] <- Om[i + 1L, i] <- -0.45
+  diag(Om) <- rowSums(abs(Om)) + 0.2
+  expr <- t(matrix(rnorm(M * N), M, N) %*% chol(solve(Om)))
+  net <- fit_expression_network(expr, method = "pcor_shrink", blocks = "general",
+                                nested = FALSE, density = 0.2)
+  net$bs_samples <- list(list(rep(1L, N)), list(rep(2L, N)))
+  pol <- polish_network(net, method = "mcmc", niter = 3L)
+  expect_null(pol$bs_samples)
+})
+
+test_that("residualize_expression_dataset handles constant genes and permuted metadata", {
+  set.seed(77L)
+  N <- 30L
+  M <- 24L
+  cnt <- matrix(rpois(N * M, lambda = 150), N, M,
+                dimnames = list(paste0("ENSG", sprintf("%011d", seq_len(N))),
+                                paste0("Sample", seq_len(M))))
+  cnt[5L, ] <- 200L  # constant but well expressed: passes CPM filters
+  batch <- rep(c("B1", "B2"), each = M / 2L)
+  meta <- data.frame(gtex.smcenter = batch, gtex.smrin = seq(6, 9, length.out = M),
+                     row.names = colnames(cnt), stringsAsFactors = FALSE)
+  meta_perm <- meta[rev(seq_len(M)), , drop = FALSE]
+
+  args <- list(id = "TEST_CONST", group = "GTEx", tissue = "test",
+               remove_outliers = FALSE, min_max_cpm = 1, min_mean_cpm = 1,
+               annotate_genes = FALSE)
+  ds <- do.call(residualize_expression_dataset,
+                c(list(list(counts = cnt, metadata = meta)), args))
+  ds_p <- do.call(residualize_expression_dataset,
+                  c(list(list(counts = cnt, metadata = meta_perm)), args))
+  expect_equal(nrow(ds$projected), ds$n_genes)
+  expect_equal(ds_p$projected, ds$projected)
+})

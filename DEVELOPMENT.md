@@ -6,18 +6,17 @@ Guide for building, testing, documenting, extending, and releasing `gensbm`.
 
 - **R**: `R >= 4.1.0`.
 - **Core dependency**: Local or installed [`rgraphtool`](https://github.com/diogro/rgraphtool)
-  (`>= 0.5.0`) built with C++23 support.
+  (`>= 0.5.1`) built with C++23 support.
 - **Recommended dev tools**: `roxygen2`, `testthat (>= 3.0.0)`, `devtools`,
   `pkgdown`, `knitr`, `rmarkdown`, `ggplot2`, `corpcor`.
 - **Optional Bioconductor / QC packages** (only needed for optional adapters and
   online dataset downloads): `SummarizedExperiment`, `DESeq2`, `edgeR`,
   `recount3`, `ExpressionAtlas`, `rrcov`, `AnnotationDbi`, `org.Hs.eg.db`.
-- If packages live in a custom user library (e.g.
-  `/dados/home/melo/R/x86_64-pc-linux-gnu-library/4.5`), set `R_LIBS_USER`
-  explicitly when invoking `R` or `Rscript`:
+- If packages live in a custom user library, set `R_LIBS_USER` explicitly
+  when invoking `R` or `Rscript`:
 
 ```bash
-export R_LIBS_USER=/dados/home/melo/R/x86_64-pc-linux-gnu-library/4.5
+export R_LIBS_USER=<path-to-your-R-library>
 ```
 
 ## 2. Repository Layout
@@ -54,15 +53,15 @@ R CMD INSTALL --library="$R_LIBS_USER" .
 
 ### Run tests
 
-Always ensure `gensbm` is loaded (either via `library(gensbm)` before
-`test_dir()` or via `testthat::test_local()`):
+Use `testthat::test_local()`, which loads the package source with internal
+helpers visible (tests call some unexported functions):
 
 ```bash
 # Single test file (e.g., assortativity, de, cilp)
-Rscript -e 'library(gensbm); testthat::test_dir("tests/testthat", filter = "^cilp$", stop_on_failure = TRUE)'
+Rscript -e 'testthat::test_local(filter = "cilp", stop_on_failure = TRUE)'
 
 # Full test suite
-Rscript -e 'library(gensbm); testthat::test_dir("tests/testthat", stop_on_failure = TRUE)'
+Rscript -e 'testthat::test_local(stop_on_failure = TRUE)'
 ```
 
 ### Build tarball and run full `R CMD check`
@@ -73,7 +72,7 @@ working tree, and `cd` back before deleting the temporary folder:
 ```bash
 mkdir -p /tmp/gensbm_check && (
   cd /tmp/gensbm_check &&
-  R CMD build /home/melo/projects/gensbm &&
+  R CMD build <path-to-gensbm> &&
   R CMD check --no-manual gensbm_*.tar.gz
 ) && rm -rf /tmp/gensbm_check
 ```

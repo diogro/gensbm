@@ -675,7 +675,12 @@ plot_gene_network <- function(network,
   }
 
   if (engine == "base") {
-    w_e <- if (nrow(sub$edges) > 0L) sub$edges$weight else numeric(0)
+    # Read weights from the graph (canonical edge order), not sub$edges.
+    w_e <- if (rgraphtool::graph_num_edges(sub$graph) > 0L) {
+      as.numeric(rgraphtool::graph_edge_property(sub$graph, "weight"))
+    } else {
+      numeric(0)
+    }
     e_col <- if (length(w_e) > 0L) {
       ifelse(w_e >= 0,
              grDevices::adjustcolor("#2563EB", 0.45),

@@ -1,3 +1,105 @@
+# gensbm (development version)
+
+Correctness fixes from the Milestone 9 review. Several change results that were
+previously wrong without any error or warning.
+
+## Breaking changes: one residual representation
+
+These change numerical results.
+
+* Results no longer depend on the arbitrary orthonormal basis `Q` used by
+  `project_fixed_effects()`. Before, `transform = "zscore"` re-centred the
+  rotated residual coordinates, and `"nonparanormal"` ranked them, so gene-gene
+  correlations shifted by up to about 0.1 with the choice of basis. Now:
+  * `"nonparanormal"` is applied to samples before projection.
+  * Scaling after projection uses the exact residual df, with no re-centring.
+* The network estimators read basis-free statistics:
+  * `pcor_shrink` and `shrink_cov` use sample-space residuals.
+  * `mdl_cov` uses the Gram backend with a known zero mean (for up to 4000
+    genes).
+* Without a `design`, an intercept-only design is projected out, so `df_resid`
+  is `M - 1`, not `M`, in `fit_expression_network()` and
+  `build_layered_expression_graph()`. `net$projection` is now always present.
+* Module eigengenes are computed on the design residuals by default, so they no
+  longer carry the nuisance signal (e.g. batch) that the network was fitted
+  without. This affects:
+  * `fit_expression_network(eigengenes = "residuals")`; use
+    `eigengenes = "raw"` for the old behaviour.
+  * Layered fits.
+  * `polish_network()`.
+* `build_layered_expression_graph(top_n = )` ranks genes by residual variance
+  on the original scale. Before, it ranked by the variance of z-scored values,
+  which made the selection effectively random.
+* `cv_expression_network()`:
+  * Fits each training fold on the raw training samples with the training
+    design.
+  * Maps test folds through the training marginals under `"nonparanormal"`.
+  * Stratifies folds by the design's categorical variables.
+* `module_preservation()` evaluates the test cohort on sample-space residuals.
+
+## Bug fixes
+
+* `plot_gene_network(engine = "base")` and `plot_rewiring(type = "hierarchy")`
+  coloured edges in the wrong order (`rgraphtool` stores edges in canonical
+  order). Colours are now read from graph edge properties.
+* `compare_expression_models()`:
+  * The unweighted $B = 1$ null now honours `degree_prior`.
+  * A network fitted with `weight_model = "unweighted"` is no longer silently
+    re-weighted.
+  * Numeric `weights` vectors are read in `network$edges` row order and
+    aligned to the graph.
+* Dynamics fits (`mdl_cov`, `shrink_cov`) store their couplings as a `"weight"`
+  edge property and record `weight_attr`.
+* `differential_expression()` and the other DE functions:
+  * A contrast given as a variable name is resolved through the design terms,
+    so `"sample"` no longer matches `sample_typetumor`.
+  * `c(var, num, den)` contrasts are averaged over the observed samples rather
+    than evaluated at the first sample's covariates. They now work with
+    character covariates, `scale()` and `poly()`.
+* `summarize_de_by_block()`:
+  * The enrichment p-value is now 1 for blocks with no hits.
+  * It errors when no genes match.
+  * It accepts `gensbm_block_de` input.
+* `block_decoherence()` uses the partition the CILP fit used, so module names
+  and assortativity are correct with a `blocks =` override.
+* `polish_network()`:
+  * Clears stale `bs_samples`.
+  * No longer overwrites a dynamics fit's `entropy` with an SBM description
+    length when `joint = FALSE`.
+* `module_eigengenes()` no longer errors on a block of constant genes.
+* `correlate_eigengenes()` aligns trait rows to the eigengene samples and keeps
+  trait names as given.
+* `module_rewiring()` reports `mean_jaccard = NA` (sorted last) for blocks with
+  no within-block edges, instead of 1 (fully conserved).
+* `residualize_expression_dataset()`:
+  * No longer errors when a gene has constant counts.
+  * Reorders metadata whose row names are a permutation of the sample names,
+    instead of relabelling it.
+
+## Input validation
+
+* `col_data` rows are aligned to `colnames(expr)` by name. Mismatched named
+  rows are an error. Default or integer-like row names are assumed to be in
+  sample order.
+* Design variables with `NA` values now stop with a message naming them. This
+  used to fail with "subscript out of bounds".
+* A named `assay` that is missing from a `SummarizedExperiment` is an error.
+  It used to fall back to the first assay.
+* `fit_expression_network()`, `build_layered_expression_graph()`,
+  `cv_expression_network()` and the DE/CILP functions warn when the input
+  looks like raw counts.
+* `fit_expression_network()` and `build_layered_expression_graph()` reject
+  genes with zero residual variance. `filter_expression_genes()` always drops
+  them.
+* `prepare_expression(normalize = "log1p_cpm")` computes library sizes from
+  all genes, before filtering.
+* `aggregate_pseudobulk()` sorts `by_cell_type` columns by sample ID.
+
+## Infrastructure
+
+* Requires `rgraphtool (>= 0.5.1)`, the first version with the layered
+  planted-partition models and `shrinkage_covariance(center = FALSE)`.
+
 # gensbm 0.9.0
 
 Milestones 7 & 8 plus per-block assortativity and a curated paired TCGA-BRCA

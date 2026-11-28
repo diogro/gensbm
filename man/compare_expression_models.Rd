@@ -35,7 +35,10 @@ compare_expression_models(
 
 \item{weights}{Optional numeric edge-weight vector or edge property name.
 When \code{NULL} and \code{weighted = TRUE}, prefers \code{network$weight_attr} (or
-\code{"abs_z_pcor"}, \code{"z_pcor"}, \code{"weight"} in that order).}
+\code{"abs_z_pcor"}, \code{"z_pcor"}, \code{"weight"} in that order); a network fitted
+with \code{weight_model = "unweighted"} is compared unweighted. A numeric
+vector is read in \code{network$edges} row order for a \code{gensbm_network}, and
+in \code{\link[rgraphtool:graph_edges]{rgraphtool::graph_edges()}} order for an \code{rgraphtool_graph}.}
 
 \item{types}{Optional edge covariate likelihood type passed to \code{rgraphtool}.
 When \code{NULL} (default), inferred from the selected weight attribute

@@ -224,3 +224,52 @@ test_that("ggplot2 diagnostic and rewiring plots build without errors", {
                 label_top = 4L, output = out_png, width = 8, height = 4)
   expect_true(file.exists(out_png) && file.info(out_png)$size > 0)
 })
+
+test_that("base-engine plot_gene_network colours edges in canonical graph order", {
+  expr <- .plot_test_fixture()
+  net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.3)
+  # pcor_shrink stores edges by |pcor|, not in rgraphtool's canonical order
+  captured <- NULL
+  local_mocked_bindings(
+    plot_graph = function(g, ..., edge_color) {
+      captured <<- list(graph = g, edge_color = edge_color)
+      invisible(NULL)
+    },
+    .package = "rgraphtool"
+  )
+  plot_gene_network(net, engine = "base")
+  w_graph <- rgraphtool::graph_edge_property(captured$graph, "weight")
+  expect_length(captured$edge_color, length(w_graph))
+  blue <- grDevices::adjustcolor("#2563EB", 0.45)
+  expect_equal(captured$edge_color == blue, w_graph >= 0)
+})
+
+test_that("plot_rewiring hierarchy overlay colours each edge by its own status", {
+  lst <- .layered_plot_fixture()
+  lnet <- fit_layered_expression_network(lst, density = 0.25)
+  de <- differential_edges(lnet)
+  de <- de[de$from != de$to, , drop = FALSE]
+  skip_if(length(unique(de$status)) < 2L, "fixture produced a single edge status")
+
+  captured <- list()
+  local_mocked_bindings(
+    plot_expression_hierarchy = function(network, edge_col = NULL, ...) {
+      captured[[length(captured) + 1L]] <<- list(graph = network$graph, edge_col = edge_col)
+      graphics::plot.new()
+      invisible(NULL)
+    }
+  )
+  pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  plot_rewiring(lnet, type = "hierarchy", separate = FALSE)
+
+  cap <- captured[[1L]]
+  ed <- rgraphtool::graph_edges(cap$graph)
+  key_g <- paste(pmin(ed[, 1L], ed[, 2L]), pmax(ed[, 1L], ed[, 2L]))
+  key_d <- paste(pmin(de$from, de$to), pmax(de$from, de$to))
+  status_g <- de$status[match(key_g, key_d)]
+  # Each status maps to exactly one colour, and each colour to one status.
+  tab <- unique(data.frame(status = status_g, col = cap$edge_col))
+  expect_equal(anyDuplicated(tab$status), 0L)
+  expect_equal(anyDuplicated(tab$col), 0L)
+})

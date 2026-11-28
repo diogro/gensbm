@@ -107,7 +107,11 @@ module_eigengenes <- function(expr, blocks, level = 0L, min_size = 2L,
     sv <- svd(t(sub_mat), nu = 1L, nv = 0L)
     pc1 <- as.numeric(sv$u[, 1L]) * sv$d[1L]
     avg_expr <- colMeans(sub_mat)
-    if (stats::cor(pc1, avg_expr) < 0) pc1 <- -pc1
+    # Align the sign with the block's mean expression. The correlation is NA
+    # when either vector is constant (e.g. all genes in the block constant),
+    # in which case the sign is left as is.
+    sgn <- suppressWarnings(stats::cor(pc1, avg_expr))
+    if (is.finite(sgn) && sgn < 0) pc1 <- -pc1
     s_pc <- stats::sd(pc1)
     if (!is.na(s_pc) && s_pc > 0) pc1 <- (pc1 - mean(pc1)) / s_pc
     me_mat[, i] <- pc1
@@ -125,6 +129,21 @@ module_eigengenes <- function(expr, blocks, level = 0L, min_size = 2L,
     pve = pve,
     block_sizes = sizes
   )
+}
+
+# Expression matrix to recompute a fitted network's eigengenes from `mat`
+# (genes x samples): the design-residualized matrix when the network was fitted
+# with eigengenes = "residuals", otherwise `mat` itself. Projecting an already
+# residualized matrix again is a no-op.
+.eigengene_input_matrix <- function(network, mat) {
+  proj <- network$projection
+  if (identical(network$eigengene_input, "raw") || is.null(proj) ||
+      is.null(proj$Q) || nrow(proj$Q) != ncol(mat)) {
+    return(mat)
+  }
+  E <- (mat %*% proj$Q) %*% t(proj$Q)
+  dimnames(E) <- dimnames(mat)
+  E
 }
 
 #' Rank hub genes per SBM module by intramodular connectivity
@@ -297,6 +316,11 @@ correlate_eigengenes <- function(eigengenes, traits,
     stop(sprintf("traits has %d rows, expected %d matching eigengenes", nrow(traits_df), M),
          call. = FALSE)
   }
+  # Align trait rows to the eigengene samples by name when both are named.
+  if (!is.null(rownames(me_mat)) && !is.null(dim(traits))) {
+    traits_df <- .align_metadata_to_samples(as.data.frame(traits_df, check.names = FALSE),
+                                            rownames(me_mat), what = "traits")
+  }
 
   kept_cols <- list()
   skipped <- character(0)
@@ -325,7 +349,8 @@ correlate_eigengenes <- function(eigengenes, traits,
     stop("No numeric or binary trait columns available to correlate", call. = FALSE)
   }
 
-  tr_mat <- as.matrix(as.data.frame(kept_cols, stringsAsFactors = FALSE))
+  tr_mat <- do.call(cbind, kept_cols)
+  colnames(tr_mat) <- names(kept_cols)
   T_n <- ncol(tr_mat)
   mod_names <- colnames(me_mat)
   tr_names <- colnames(tr_mat)

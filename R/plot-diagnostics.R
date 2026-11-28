@@ -287,20 +287,33 @@ plot_cv <- function(cv, show_stability = TRUE, title = NULL) {
   edge_status
 }
 
-.subset_rewiring_hierarchy_network <- function(network, nst_base, de_sub) {
+# Build the overlay graph for the rewiring hierarchy. `edge_col` is aligned to
+# the rows of `de_sub`; it is attached as an edge property so it follows
+# rgraphtool's canonical edge reordering, and the aligned colours are returned
+# in `$edge_col` (graph order) for plotting.
+.subset_rewiring_hierarchy_network <- function(network, nst_base, de_sub,
+                                               edge_col = NULL) {
   g_sub <- rgraphtool::graph_create(network$n_genes, directed = FALSE)
+  col_out <- character(0)
   if (nrow(de_sub) > 0L) {
     keep <- (de_sub$from != de_sub$to) & !is.na(de_sub$from) & !is.na(de_sub$to)
     if (any(keep)) {
       rc <- cbind(as.integer(de_sub$from[keep]), as.integer(de_sub$to[keep]))
-      rgraphtool::graph_add_edges(g_sub, rc)
+      if (is.null(edge_col)) {
+        rgraphtool::graph_add_edges(g_sub, rc)
+      } else {
+        rgraphtool::graph_add_edges(
+          g_sub, rc, properties = list(edge_col = as.character(edge_col)[keep])
+        )
+        col_out <- as.character(rgraphtool::graph_edge_property(g_sub, "edge_col"))
+      }
     }
   }
   st_sub <- rgraphtool::nested_block_state(g_sub, nst_base$levels)
   net_sub <- network
   net_sub$graph <- g_sub
   net_sub$state <- st_sub
-  net_sub
+  list(network = net_sub, edge_col = col_out)
 }
 
 #' Visualize condition-specific co-expression rewiring diagnostics
@@ -423,7 +436,10 @@ plot_rewiring <- function(network,
       } else {
         e_col <- character(0)
       }
-      net_sub <- .subset_rewiring_hierarchy_network(network, nst_base, de_plot)
+      sub_ov <- .subset_rewiring_hierarchy_network(network, nst_base, de_plot,
+                                                   edge_col = e_col)
+      net_sub <- sub_ov$network
+      e_col <- sub_ov$edge_col
       ttl <- if (is.null(title)) {
         if (is.null(edge_status)) {
           "Condition Rewiring Hierarchy"
@@ -486,8 +502,12 @@ plot_rewiring <- function(network,
       names(lays) <- panel_statuses
       for (st in panel_statuses) {
         de_st <- de[de$status == st, , drop = FALSE]
-        net_st <- .subset_rewiring_hierarchy_network(network, nst_base, de_st)
-        e_col_st <- if (nrow(de_st) > 0L) rep.int(unname(status_cols[st]), nrow(de_st)) else character(0)
+        sub_st <- .subset_rewiring_hierarchy_network(
+          network, nst_base, de_st,
+          edge_col = rep.int(unname(status_cols[st]), nrow(de_st))
+        )
+        net_st <- sub_st$network
+        e_col_st <- sub_st$edge_col
         panel_ttl <- sprintf("%s (n = %d)", st, nrow(de_st))
         lays[[st]] <- do.call(
           plot_expression_hierarchy,

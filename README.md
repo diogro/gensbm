@@ -60,7 +60,7 @@ lnet <- fit_layered_expression_network(
 )
 rew <- module_rewiring(lnet)
 plot(lnet, type = "rewiring")
-export_cytoscape(net, "coexpression_net", format = "graphml")
+export_cytoscape(net, file.path(tempdir(), "coexpression_net"), format = "graphml")
 ```
 
 All entry points accept plain numeric matrices (`genes x samples`),

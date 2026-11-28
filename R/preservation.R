@@ -99,11 +99,9 @@ module_preservation <- function(net_ref,
   }
   mat_c <- mat_t[common, , drop = FALSE]
 
-  if (!is.null(design)) {
-    Z_t <- project_fixed_effects(mat_c, design = design, col_data = cd_t)$residuals
-  } else {
-    Z_t <- .transform_rows(mat_c, transform = "zscore")
-  }
+  # Sample-space, design-residualized, unit-variance test expression (columns
+  # stay samples, so held-out splits and eigengenes are well defined).
+  Z_t <- .residualize(mat_c, design = design, col_data = cd_t, transform = "zscore")$R
 
   if (is.null(net_test)) {
     dots <- list(...)

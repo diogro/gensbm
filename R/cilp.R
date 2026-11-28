@@ -686,6 +686,7 @@ fit_cilp <- function(expr,
       padj_matrix = padj_mat,
       padj_method = padj_method,
       network = network,
+      partition = cp$blocks,
       level = as.integer(level)
     ),
     class = "gensbm_cilp"
@@ -805,7 +806,17 @@ block_decoherence <- function(x,
   }
 
   lvl <- if (!is.null(cilp_blk)) cilp_blk$level else cilp_ed$level
-  ba <- block_assortativity(network, level = lvl)
+  # Use the same partition the CILP fit used (it may be a `blocks =` override
+  # rather than the network's own partition), so block IDs, module names and
+  # assortativity all refer to the same gene sets.
+  part <- if (!is.null(cilp_blk)) cilp_blk$partition else cilp_ed$partition
+  if (!is.null(part)) {
+    ba <- block_assortativity(network, blocks = part$block[part$index], level = lvl)
+    mod_name_of <- function(b) part$module[match(b, part$block)]
+  } else {
+    ba <- block_assortativity(network, level = lvl)
+    mod_name_of <- function(b) paste0("M", b)
+  }
   ba_m <- ba$modules
 
   if (!is.null(cilp_blk)) {
@@ -820,7 +831,7 @@ block_decoherence <- function(x,
   rows <- vector("list", length(mods))
   for (k in seq_along(mods)) {
     b <- mods[k]
-    m_nm <- paste0("M", b)
+    m_nm <- mod_name_of(b)
 
     if (!is.null(cilp_blk)) {
       ib <- match(b, cilp_blk$results$block)

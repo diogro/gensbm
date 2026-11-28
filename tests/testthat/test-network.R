@@ -189,3 +189,41 @@ test_that("fit_expression_network aligns edge weights and is invariant to vertex
   expect_null(net_unwt$weight_type)
   expect_false(net_unwt$model_comparison$weighted)
 })
+
+test_that("network inference is a function of the design residuals only", {
+  set.seed(6L)
+  N <- 16L
+  M <- 48L
+  cd <- data.frame(batch = factor(rep(c("a", "b", "c"), each = 16L)))
+  Om <- diag(1, N)
+  for (i in 1:7) Om[i, i + 1L] <- Om[i + 1L, i] <- -0.4
+  for (i in 9:15) Om[i, i + 1L] <- Om[i + 1L, i] <- -0.4
+  diag(Om) <- rowSums(abs(Om)) + 0.4
+  expr <- t(matrix(rnorm(M * N), M, N) %*% chol(solve(Om)))
+  expr <- expr + outer(rnorm(N, sd = 3), as.numeric(cd$batch))  # strong batch effect
+  rownames(expr) <- paste0("G", seq_len(N))
+  X <- model.matrix(~ batch, cd)
+  E_lm <- t(stats::lm.fit(X, t(expr))$residuals)
+  dimnames(E_lm) <- dimnames(expr)
+
+  net_d <- fit_expression_network(expr, design = ~ batch, col_data = cd,
+                                  method = "pcor_shrink", blocks = "modular",
+                                  density = 0.15)
+  net_r <- fit_expression_network(E_lm, method = "pcor_shrink", blocks = "modular",
+                                  density = 0.15)
+  key <- function(e) sort(paste(pmin(e$from, e$to), pmax(e$from, e$to)))
+  expect_equal(key(net_d$edges), key(net_r$edges))
+  expect_equal(net_d$df_resid, M - 3L)
+  expect_equal(net_r$df_resid, M - 1L)  # no design: one df for the mean
+
+  # eigengenes carry no batch signal by default; "raw" keeps it
+  me <- net_d$eigengenes$eigengenes
+  r2 <- apply(me, 2L, function(v) summary(stats::lm(v ~ cd$batch))$r.squared)
+  expect_true(all(r2 < 1e-10))
+  net_raw <- fit_expression_network(expr, design = ~ batch, col_data = cd,
+                                    method = "pcor_shrink", blocks = "modular",
+                                    density = 0.15, eigengenes = "raw")
+  r2_raw <- apply(net_raw$eigengenes$eigengenes, 2L,
+                  function(v) summary(stats::lm(v ~ cd$batch))$r.squared)
+  expect_gt(max(r2_raw), 0.5)
+})

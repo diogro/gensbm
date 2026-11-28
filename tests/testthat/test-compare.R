@@ -144,3 +144,31 @@ test_that("compare_expression_models handles empty graphs gracefully", {
   expect_false(cmp_empty$is_modular)
   expect_equal(cmp_empty$log_bf_vs_null, 0)
 })
+
+test_that("unweighted B = 1 null uses the requested degree prior", {
+  g <- rgraphtool::graph_create(10L, directed = FALSE)
+  rgraphtool::graph_add_edges(g, rbind(t(combn(1:5, 2L)), t(combn(6:10, 2L)), c(5L, 6L)))
+  dl_dist <- gensbm:::.null_block_state(g, degree_prior = "distributed")$dl
+  dl_unif <- gensbm:::.null_block_state(g, degree_prior = "uniform")$dl
+  st <- rgraphtool::block_state(g, blocks = rep(1L, 10L))
+  expect_equal(dl_unif, rgraphtool::block_description_length(st, degree_prior = "uniform"))
+  expect_false(isTRUE(all.equal(dl_dist, dl_unif)))
+})
+
+test_that("compare_expression_models keeps unweighted fits unweighted", {
+  expr <- .make_modular_expr(n_per = 8L, n_blk = 2L, M = 60L, seed = 5L)
+  net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.15,
+                                weight_model = "unweighted", blocks = "modular")
+  cmp <- compare_expression_models(net, models = c("pp", "null"))
+  expect_false(cmp$weighted)
+})
+
+test_that("numeric weights are read in network$edges order, not graph order", {
+  expr <- .make_modular_expr(n_per = 8L, n_blk = 2L, M = 60L, seed = 7L)
+  net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.15,
+                                blocks = "modular")
+  ex_prop <- gensbm:::.extract_graph_and_weights(net, weights = "abs_z_pcor")
+  ex_num <- gensbm:::.extract_graph_and_weights(net, weights = abs(net$edges$z_pcor))
+  expect_equal(ex_num$weights, ex_prop$weights)
+  expect_error(gensbm:::.extract_graph_and_weights(net, weights = 1:3), "one value per row")
+})

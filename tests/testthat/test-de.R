@@ -249,3 +249,60 @@ test_that("Network DE works end-to-end on real tcga_brca_example and renders all
   on.exit(grDevices::dev.off(), add = TRUE)
   expect_no_error(plot_network_de(dde, type = "hierarchy", label_top = 8L))
 })
+
+test_that("contrast names resolve through design terms, not column-name prefixes", {
+  cd <- data.frame(
+    sample = paste0("id", 1:20),
+    sample_type = factor(rep(c("normal", "tumor"), each = 10L)),
+    age = seq(40, 78, by = 2),
+    stringsAsFactors = FALSE
+  )
+  # "sample" is a col_data column but not a design variable: must not
+  # silently resolve to sample_typetumor
+  expect_error(
+    gensbm:::.resolve_contrast_vector(~ sample_type + age, cd, 20L, contrast = "sample"),
+    "not a variable in the design"
+  )
+  lm_ok <- gensbm:::.resolve_contrast_vector(~ sample_type + age, cd, 20L,
+                                             contrast = "sample_type")
+  expect_equal(lm_ok$name, "sample_typetumor")
+})
+
+test_that("c(var, num, den) contrasts average over observed covariates", {
+  set.seed(1L)
+  cd <- data.frame(
+    grp = factor(rep(c("a", "b"), each = 15L)),
+    age = runif(30L, 20, 80),
+    site = rep(c("x", "y", "z"), length.out = 30L),  # character covariate
+    stringsAsFactors = FALSE
+  )
+  lm_i <- gensbm:::.resolve_contrast_vector(~ grp * age + site, cd, 30L,
+                                            contrast = c("grp", "b", "a"))
+  X <- lm_i$X
+  expect_equal(unname(lm_i$c_vec[colnames(X) == "grpb"]), 1)
+  expect_equal(unname(lm_i$c_vec[colnames(X) == "grpb:age"]), mean(cd$age))
+  expect_true(all(lm_i$c_vec[!colnames(X) %in% c("grpb", "grpb:age")] == 0))
+
+  # data-dependent bases are evaluated on the full data, not a 2-row copy
+  lm_s <- gensbm:::.resolve_contrast_vector(~ grp + scale(age), cd, 30L,
+                                            contrast = c("grp", "b", "a"))
+  expect_equal(unname(lm_s$c_vec[colnames(lm_s$X) == "grpb"]), 1)
+})
+
+test_that("summarize_de_by_block gives p = 1 to blocks without hits and errors on no matches", {
+  genes <- paste0("G", 1:12)
+  g <- rgraphtool::graph_create(12L, directed = FALSE)
+  net <- structure(
+    list(genes = genes, n_genes = 12L, blocks = rep(1:3, each = 4L), graph = g,
+         edges = data.frame(from = integer(0), to = integer(0)),
+         state = list(blocks = rep(1:3, each = 4L))),
+    class = "gensbm_network"
+  )
+  tbl <- data.frame(gene = genes, effect = rnorm(12),
+                    padj = c(rep(0.001, 4L), rep(0.9, 8L)))
+  out <- summarize_de_by_block(tbl, net)
+  expect_equal(out$enrichment_pvalue[out$n_sig == 0L], c(1, 1))
+
+  tbl_bad <- data.frame(effect = rnorm(12), padj = runif(12))  # default rownames
+  expect_error(summarize_de_by_block(tbl_bad, net), "No de_table genes match")
+})

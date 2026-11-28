@@ -36,6 +36,13 @@
     return(list(graph = g, weights = NULL, types = NULL, weighted = FALSE))
   }
 
+  # A network fitted with weight_model = "unweighted" is compared unweighted
+  # unless the caller explicitly supplies weights.
+  if (is.null(weights) && inherits(network, "gensbm_network") &&
+      identical(network$weight_model, "unweighted")) {
+    return(list(graph = g, weights = NULL, types = NULL, weighted = FALSE))
+  }
+
   props <- rgraphtool::graph_edge_properties(g)
   resolved_type <- types
 
@@ -83,6 +90,20 @@
     }
   } else {
     w <- as.numeric(weights)
+    if (inherits(network, "gensbm_network")) {
+      # Numeric vectors are read in `network$edges` row order (the table users
+      # see); rgraphtool stores edges in canonical (source, target) order.
+      if (length(w) != nrow(network$edges)) {
+        stop("Numeric `weights` must have one value per row of network$edges (",
+             nrow(network$edges), "), got ", length(w), call. = FALSE)
+      }
+      w <- .align_edge_weights_to_graph(
+        g, network$edges$from, network$edges$to, w
+      )
+    } else if (length(w) != rgraphtool::graph_num_edges(g)) {
+      stop("Numeric `weights` must have one value per graph edge, in ",
+           "rgraphtool::graph_edges() order", call. = FALSE)
+    }
     if (is.null(resolved_type)) resolved_type <- "real-normal"
   }
 
@@ -111,7 +132,7 @@
     st <- rgraphtool::block_state(
       graph, blocks = b_null, degree_corrected = degree_corrected
     )
-    dl <- rgraphtool::block_description_length(st)
+    dl <- rgraphtool::block_description_length(st, degree_prior = degree_prior)
   }
   list(state = st, dl = dl)
 }
@@ -129,7 +150,10 @@
 #'   `c("sbm_nested", "sbm_flat", "pp", "pp_uniform", "null")`.
 #' @param weights Optional numeric edge-weight vector or edge property name.
 #'   When `NULL` and `weighted = TRUE`, prefers `network$weight_attr` (or
-#'   `"abs_z_pcor"`, `"z_pcor"`, `"weight"` in that order).
+#'   `"abs_z_pcor"`, `"z_pcor"`, `"weight"` in that order); a network fitted
+#'   with `weight_model = "unweighted"` is compared unweighted. A numeric
+#'   vector is read in `network$edges` row order for a `gensbm_network`, and
+#'   in [rgraphtool::graph_edges()] order for an `rgraphtool_graph`.
 #' @param types Optional edge covariate likelihood type passed to `rgraphtool`.
 #'   When `NULL` (default), inferred from the selected weight attribute
 #'   (`"real-exponential"` for `"abs_z_pcor"`, otherwise `"real-normal"`).

@@ -213,3 +213,18 @@ test_that("CILP works end-to-end on real tcga_brca_example and renders all plots
   on.exit(grDevices::dev.off(), add = TRUE)
   expect_no_error(plot(dec, type = "hierarchy", label_top = 8L))
 })
+
+test_that("block_decoherence keeps a blocks= override's labels and gene sets", {
+  fx <- .simulate_cilp_fixture()
+  # Character labels whose sorted order differs from the network's block IDs:
+  # network block 1 (decoherent) = "zeta", block 3 (hypercoherent) = "alpha".
+  lab <- c("zeta", "mid", "alpha")[fx$network$blocks]
+  fit_blk <- fit_cilp(fx$expr, fx$network, ~ condition + batch, fx$col_data,
+                      blocks = lab, strata = "condition", scope = "blocks")
+  dec <- block_decoherence(fit_blk)
+  st <- stats::setNames(dec$modules$decoherence_status, dec$modules$module)
+  expect_setequal(names(st), c("zeta", "mid", "alpha"))
+  expect_equal(unname(st[["zeta"]]), "decoherent")
+  expect_equal(unname(st[["alpha"]]), "hypercoherent")
+  expect_equal(dec$modules$size, rep(15L, 3L))
+})
