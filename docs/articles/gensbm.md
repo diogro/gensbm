@@ -81,6 +81,70 @@ table(found = net$blocks, planted = example_expression$true_blocks)
 #>     4  0  1  1 23 20
 ```
 
+Planted modules 4 and 5 end up in one found module. This is how the
+example data were built, not a search failure. Module 5 is held together
+mainly by strong edges that change sign between the conditions: positive
+partial correlations in control become negative in treated, and the
+reverse. This fit pools both conditions, so those edges cancel. Here are
+the 20 strongest module-5 pairs in control, measured in each condition
+and in the pooled data:
+
+``` r
+
+cond <- example_expression$col_data$condition
+m5 <- which(example_expression$true_blocks == 5)
+module5_pcor <- function(keep) {
+  proj <- project_fixed_effects(prep$expr[, keep], ~ batch,
+                                col_data = example_expression$col_data[keep, ])
+  pc <- rgraphtool::shrink_pcor(proj$residuals, matrix = TRUE)$matrix
+  pc[m5, m5][upper.tri(diag(length(m5)))]
+}
+control <- module5_pcor(cond == "control")
+treated <- module5_pcor(cond == "treated")
+pooled <- module5_pcor(rep(TRUE, length(cond)))
+top <- order(abs(control), decreasing = TRUE)[1:20]
+round(c(sign_flipped = mean(sign(control[top]) != sign(treated[top])),
+        abs_control = mean(abs(control[top])),
+        abs_treated = mean(abs(treated[top])),
+        abs_pooled = mean(abs(pooled[top]))), 2)
+#> sign_flipped  abs_control  abs_treated   abs_pooled 
+#>         1.00         0.20         0.22         0.04
+```
+
+In the pooled data, module 5 keeps only a few weak edges. The block
+model charges for every extra module in its description length. Here
+that charge is larger than the evidence these sparse edges give for a
+separate module, so merging it is the shorter description. Fitted on its
+own, each condition keeps the edges that hold module 5 together, and
+module 5 gets its own block. For each condition, the table gives the
+share of module-5 genes in the block that holds most of them
+(`together`), and the share of that block’s genes that belong to module
+5 (`purity`):
+
+``` r
+
+module5_recovery <- sapply(c("control", "treated"), function(k) {
+  keep <- cond == k
+  set.seed(1)
+  fit_k <- fit_expression_network(prep$expr[, keep],
+                                  col_data = example_expression$col_data[keep, ],
+                                  design = ~ batch, method = "pcor_shrink",
+                                  density = 0.025)
+  b5 <- fit_k$blocks[m5]
+  main_block <- as.integer(names(which.max(table(b5))))
+  c(together = mean(b5 == main_block),
+    purity = mean(example_expression$true_blocks[fit_k$blocks == main_block] == 5))
+})
+round(module5_recovery, 2)
+#>          control treated
+#> together    0.95    1.00
+#> purity      0.95    0.95
+```
+
+The general lesson: when conditions rewire a module, a pooled network
+can hide it. Fit the conditions as layers (section 5), and test rewiring
+directly.
+
 ## 3. Describe the modules
 
 Hub genes rank genes by within-module connectivity. Eigengene-trait
@@ -125,9 +189,12 @@ head(enr$table[, c("module", "term", "overlap", "fold_enrichment", "padj")])
 
 ## 4. Plot the network
 
+The arcs outside the circle mark the modules (`arc_level = 0L`; use `1L`
+for the level above):
+
 ``` r
 
-plot(net, type = "hierarchy", label_top = 8L)
+plot(net, type = "hierarchy", label_top = 8L, arc_level = 0L)
 ```
 
 ![](gensbm_files/figure-html/plot-hierarchy-1.png)

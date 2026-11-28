@@ -153,13 +153,68 @@ noise.</p>
 <span><span class="co">#&gt;     2  2 24  0  0  1</span></span>
 <span><span class="co">#&gt;     3  0  0 24  0  0</span></span>
 <span><span class="co">#&gt;     4  0  1  1 23 20</span></span></code></pre></div>
+<p>Planted modules 4 and 5 end up in one found module. This is how the
+example data were built, not a search failure. Module 5 is held together
+mainly by strong edges that change sign between the conditions: positive
+partial correlations in control become negative in treated, and the
+reverse. This fit pools both conditions, so those edges cancel. Here are
+the 20 strongest module-5 pairs in control, measured in each condition
+and in the pooled data:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cond</span> <span class="op">&lt;-</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span><span class="op">$</span><span class="va">condition</span></span>
+<span><span class="va">m5</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">example_expression</span><span class="op">$</span><span class="va">true_blocks</span> <span class="op">==</span> <span class="fl">5</span><span class="op">)</span></span>
+<span><span class="va">module5_pcor</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">keep</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">proj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/project_fixed_effects.html">project_fixed_effects</a></span><span class="op">(</span><span class="va">prep</span><span class="op">$</span><span class="va">expr</span><span class="op">[</span>, <span class="va">keep</span><span class="op">]</span>, <span class="op">~</span> <span class="va">batch</span>,</span>
+<span>                                col_data <span class="op">=</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span><span class="op">[</span><span class="va">keep</span>, <span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="va">pc</span> <span class="op">&lt;-</span> <span class="fu">rgraphtool</span><span class="fu">::</span><span class="fu"><a href="https://diogro.github.io/rgraphtool/reference/shrink_pcor.html" class="external-link">shrink_pcor</a></span><span class="op">(</span><span class="va">proj</span><span class="op">$</span><span class="va">residuals</span>, matrix <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">matrix</span></span>
+<span>  <span class="va">pc</span><span class="op">[</span><span class="va">m5</span>, <span class="va">m5</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/lower.tri.html" class="external-link">upper.tri</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">m5</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">control</span> <span class="op">&lt;-</span> <span class="fu">module5_pcor</span><span class="op">(</span><span class="va">cond</span> <span class="op">==</span> <span class="st">"control"</span><span class="op">)</span></span>
+<span><span class="va">treated</span> <span class="op">&lt;-</span> <span class="fu">module5_pcor</span><span class="op">(</span><span class="va">cond</span> <span class="op">==</span> <span class="st">"treated"</span><span class="op">)</span></span>
+<span><span class="va">pooled</span> <span class="op">&lt;-</span> <span class="fu">module5_pcor</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">cond</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">top</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">control</span><span class="op">)</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">20</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>sign_flipped <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sign.html" class="external-link">sign</a></span><span class="op">(</span><span class="va">control</span><span class="op">[</span><span class="va">top</span><span class="op">]</span><span class="op">)</span> <span class="op">!=</span> <span class="fu"><a href="https://rdrr.io/r/base/sign.html" class="external-link">sign</a></span><span class="op">(</span><span class="va">treated</span><span class="op">[</span><span class="va">top</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>        abs_control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">control</span><span class="op">[</span><span class="va">top</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>        abs_treated <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">treated</span><span class="op">[</span><span class="va">top</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>        abs_pooled <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pooled</span><span class="op">[</span><span class="va">top</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt; sign_flipped  abs_control  abs_treated   abs_pooled </span></span>
+<span><span class="co">#&gt;         1.00         0.20         0.22         0.04</span></span></code></pre></div>
+<p>In the pooled data, module 5 keeps only a few weak edges. The block
+model charges for every extra module in its description length. Here
+that charge is larger than the evidence these sparse edges give for a
+separate module, so merging it is the shorter description. Fitted on its
+own, each condition keeps the edges that hold module 5 together, and
+module 5 gets its own block. For each condition, the table gives the
+share of module-5 genes in the block that holds most of them
+(<code>together</code>), and the share of that block’s genes that belong
+to module 5 (<code>purity</code>):</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">module5_recovery</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"control"</span>, <span class="st">"treated"</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">k</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">keep</span> <span class="op">&lt;-</span> <span class="va">cond</span> <span class="op">==</span> <span class="va">k</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span>  <span class="va">fit_k</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span><span class="va">prep</span><span class="op">$</span><span class="va">expr</span><span class="op">[</span>, <span class="va">keep</span><span class="op">]</span>,</span>
+<span>                                  col_data <span class="op">=</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span><span class="op">[</span><span class="va">keep</span>, <span class="op">]</span>,</span>
+<span>                                  design <span class="op">=</span> <span class="op">~</span> <span class="va">batch</span>, method <span class="op">=</span> <span class="st">"pcor_shrink"</span>,</span>
+<span>                                  density <span class="op">=</span> <span class="fl">0.025</span><span class="op">)</span></span>
+<span>  <span class="va">b5</span> <span class="op">&lt;-</span> <span class="va">fit_k</span><span class="op">$</span><span class="va">blocks</span><span class="op">[</span><span class="va">m5</span><span class="op">]</span></span>
+<span>  <span class="va">main_block</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">b5</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>together <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">b5</span> <span class="op">==</span> <span class="va">main_block</span><span class="op">)</span>,</span>
+<span>    purity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">example_expression</span><span class="op">$</span><span class="va">true_blocks</span><span class="op">[</span><span class="va">fit_k</span><span class="op">$</span><span class="va">blocks</span> <span class="op">==</span> <span class="va">main_block</span><span class="op">]</span> <span class="op">==</span> <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">module5_recovery</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt;          control treated</span></span>
+<span><span class="co">#&gt; together    0.95    1.00</span></span>
+<span><span class="co">#&gt; purity      0.95    0.95</span></span></code></pre></div>
+<p>The general lesson: when conditions rewire a module, a pooled network
+can hide it. Fit the conditions as layers (section 5), and test rewiring
+directly.</p>
 </div>
 <div class="section level2">
 <h2 id="describe-the-modules">3. Describe the modules<a class="anchor" aria-label="anchor" href="#describe-the-modules"></a>
 </h2>
 <p>Hub genes rank genes by within-module connectivity. Eigengene-trait
 correlations test each module against sample traits.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/hub_genes.html">hub_genes</a></span><span class="op">(</span><span class="va">net</span>, top_n <span class="op">=</span> <span class="fl">3L</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     gene block      k_in k_out   k_total k_in_frac deg_in deg_total</span></span>
 <span><span class="co">#&gt; 1   RPL1     1 1.0434774     0 1.0434774         1      5         5</span></span>
@@ -179,7 +234,7 @@ correlations test each module against sample traits.</p>
 <span><span class="co">#&gt; 5    ME2  growth_rate -0.05377379  4.069285e-01  6.510856e-01   240</span></span>
 <span><span class="co">#&gt; 6    ME4  growth_rate -0.02299046  7.230736e-01  7.921381e-01   240</span></span></code></pre></div>
 <p>Gene-set enrichment adjusts over every (module, gene set) pair:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">enr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrich_modules.html">enrich_modules</a></span><span class="op">(</span><span class="va">net</span>, <span class="va">example_expression</span><span class="op">$</span><span class="va">gene_sets</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">enr</span><span class="op">$</span><span class="va">table</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"module"</span>, <span class="st">"term"</span>, <span class="st">"overlap"</span>, <span class="st">"fold_enrichment"</span>, <span class="st">"padj"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   module                      term overlap fold_enrichment         padj</span></span>
@@ -193,10 +248,13 @@ correlations test each module against sample traits.</p>
 <div class="section level2">
 <h2 id="plot-the-network">4. Plot the network<a class="anchor" aria-label="anchor" href="#plot-the-network"></a>
 </h2>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">8L</span><span class="op">)</span></span></code></pre></div>
+<p>The arcs outside the circle mark the modules
+(<code>arc_level = 0L</code>; use <code>1L</code> for the level
+above):</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">8L</span>, arc_level <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
 <p><img src="gensbm_files/figure-html/plot-hierarchy-1.png" class="r-plt" alt="" width="624"></p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
@@ -208,7 +266,7 @@ correlations test each module against sample traits.</p>
 <p>A layered network fits each condition separately, using one shared
 shrinkage intensity so that conditions of different sizes stay
 comparable. It then tests for rewiring against a permutation null.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">lnet</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_layered_expression_network.html">fit_layered_expression_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">prep</span><span class="op">$</span><span class="va">expr</span>,</span>
@@ -229,7 +287,7 @@ comparable. It then tests for rewiring against a permutation null.</p>
 <div class="section level2">
 <h2 id="export">6. Export<a class="anchor" aria-label="anchor" href="#export"></a>
 </h2>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/export_cytoscape.html">export_cytoscape</a></span><span class="op">(</span><span class="va">net</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"coexpression_net"</span><span class="op">)</span>, format <span class="op">=</span> <span class="st">"graphml"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">basename</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "coexpression_net.graphml"</span></span></code></pre></div>

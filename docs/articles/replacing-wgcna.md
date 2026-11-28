@@ -66,7 +66,7 @@ modules along with module eigengenes and intramodular hub rankings.
 
 ``` r
 
-plot(net, type = "hierarchy", label_top = 10L)
+plot(net, type = "hierarchy", label_top = 10L, arc_level = 0L)
 ```
 
 ![](replacing-wgcna_files/figure-html/plots-1.png)

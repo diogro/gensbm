@@ -57,9 +57,14 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="gensbm-development-version">gensbm (development version)<a class="anchor" aria-label="anchor" href="#gensbm-development-version"></a></h2>
 <div class="section level3">
+<h3 id="hierarchy-module-arcs-development-version">Hierarchy module arcs<a class="anchor" aria-label="anchor" href="#hierarchy-module-arcs-development-version"></a></h3>
+<ul><li>
+<code>plot_expression_hierarchy(arc_level = )</code> marks the modules of a chosen hierarchy level with arcs outside the circle, labelled <code>M&lt;id&gt;</code> as in <code>plot_block_network(level = )</code>. Level-0 arcs take the module colours of their genes. With <code>label_top</code>, the hub-gene labels move outside the arcs. <code>arc_labels = FALSE</code> drops the module labels. Requires rgraphtool 0.5.6.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="plot-colours-development-version">Plot colours<a class="anchor" aria-label="anchor" href="#plot-colours-development-version"></a></h3>
 <ul><li>Hierarchy plots draw the tree in graph-tool’s light blue (<code>#729fcf</code> at alpha 0.6). It was firebrick. The new <code>tree_col</code> argument of <code><a href="../reference/plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code> sets it.</li>
-<li>Condition-rewiring hierarchy overlays draw the tree in light grey (<code>#d3d7cf</code>), clear of the edge-status colours.</li>
+<li>Condition-rewiring hierarchy overlays draw the tree in light grey (<code>#d3d7cf</code>), clear of the edge-status colours. Conserved edges are now dark slate (<code>#475569</code>), so they stand apart from the tree.</li>
 <li>Edge colours follow the network’s <code>weight_model</code>, showing the part of the weights the block model used:
 <ul><li>
 <code>"signed"</code>: a red-grey-blue diverging scale, since sign and size are one continuous weight.</li>

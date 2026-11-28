@@ -55,7 +55,7 @@ traits <- example_expression$col_data[, c(
 assoc <- correlate_eigengenes(net, traits = traits)
 enr <- enrich_modules(net, example_expression$gene_sets)
 
-plot(net, type = "hierarchy", label_top = 8L)
+plot(net, type = "hierarchy", label_top = 8L, arc_level = 0L)
 plot(net, type = "blocks")
 plot(assoc)
 plot(enr)

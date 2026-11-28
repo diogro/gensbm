@@ -278,7 +278,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ``` r
 
-plot_cilp(dec_brca, type = "hierarchy", label_top = 12L)
+plot_cilp(dec_brca, type = "hierarchy", label_top = 12L, arc_level = 0L)
 ```
 
 ![](cilp-shifted-coexpression_files/figure-html/brca-cilp-hier-1.png)

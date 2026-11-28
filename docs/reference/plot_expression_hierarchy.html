@@ -91,6 +91,8 @@ gene attribute, and top hub genes can be labeled around the perimeter.</p>
 <span>  tree_col <span class="op">=</span> <span class="st">"#729fcf"</span>,</span>
 <span>  label_top <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  label_cex <span class="op">=</span> <span class="fl">0.65</span>,</span>
+<span>  arc_level <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  arc_labels <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  main <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  output <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  width <span class="op">=</span> <span class="fl">7</span>,</span>
@@ -179,6 +181,19 @@ the perimeter (<code>0L</code> suppresses labels).</p></dd>
 
 <dt id="arg-label-cex">label_cex<a class="anchor" aria-label="anchor" href="#arg-label-cex"></a></dt>
 <dd><p>Text size multiplier for perimeter gene labels.</p></dd>
+
+
+<dt id="arg-arc-level">arc_level<a class="anchor" aria-label="anchor" href="#arg-arc-level"></a></dt>
+<dd><p>Hierarchy level whose modules are marked by arcs outside
+the circle (<code>0L</code> = finest, as in <code><a href="plot_block_network.html">plot_block_network()</a></code>). <code>NULL</code> (default)
+draws no arcs. Level-0 arcs repeat the module colours of the vertices;
+coarser levels alternate two greys.</p></dd>
+
+
+<dt id="arg-arc-labels">arc_labels<a class="anchor" aria-label="anchor" href="#arg-arc-labels"></a></dt>
+<dd><p><code>TRUE</code> (default) labels each arc <code>M&lt;id&gt;</code>, matching
+<code><a href="plot_block_network.html">plot_block_network()</a></code> at the same level; <code>FALSE</code> draws no labels, and a
+vector with one value per gene labels each arc with its genes' value.</p></dd>
 
 
 <dt id="arg-main">main<a class="anchor" aria-label="anchor" href="#arg-main"></a></dt>

@@ -2,6 +2,15 @@
 
 ## gensbm (development version)
 
+### Hierarchy module arcs
+
+- `plot_expression_hierarchy(arc_level = )` marks the modules of a
+  chosen hierarchy level with arcs outside the circle, labelled `M<id>`
+  as in `plot_block_network(level = )`. Level-0 arcs take the module
+  colours of their genes. With `label_top`, the hub-gene labels move
+  outside the arcs. `arc_labels = FALSE` drops the module labels.
+  Requires rgraphtool 0.5.6.
+
 ### Plot colours
 
 - Hierarchy plots draw the tree in graph-tool’s light blue (`#729fcf` at
@@ -9,7 +18,8 @@
   [`plot_expression_hierarchy()`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md)
   sets it.
 - Condition-rewiring hierarchy overlays draw the tree in light grey
-  (`#d3d7cf`), clear of the edge-status colours.
+  (`#d3d7cf`), clear of the edge-status colours. Conserved edges are now
+  dark slate (`#475569`), so they stand apart from the tree.
 - Edge colours follow the network’s `weight_model`, showing the part of
   the weights the block model used:
   - `"signed"`: a red-grey-blue diverging scale, since sign and size are

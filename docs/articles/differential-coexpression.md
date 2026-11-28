@@ -171,7 +171,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 ``` r
 
 
-plot_rewiring(lnet, type = "hierarchy", label_top = 8L)
+plot_rewiring(lnet, type = "hierarchy", label_top = 8L, arc_level = 0L)
 ```
 
 ![](differential-coexpression_files/figure-html/rewiring-plots-3.png)
@@ -182,14 +182,14 @@ plot_rewiring(lnet, type = "hierarchy", label_top = 8L)
 # Focus only on condition-specific edge changes (overlayed) or split by status
 plot_rewiring(lnet, type = "hierarchy",
               edge_status = c("gained", "lost", "rewired", "sign_flipped"),
-              label_top = 8L)
+              label_top = 8L, arc_level = 0L)
 ```
 
 ![](differential-coexpression_files/figure-html/rewiring-plots-4.png)
 
 ``` r
 
-plot_rewiring(lnet, type = "hierarchy", separate = TRUE, ncol = 3L, label_top = 8L)
+plot_rewiring(lnet, type = "hierarchy", separate = TRUE, ncol = 3L, label_top = 8L, arc_level = 0L)
 ```
 
 ![](differential-coexpression_files/figure-html/rewiring-plots-5.png)

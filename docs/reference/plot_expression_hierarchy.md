@@ -29,6 +29,8 @@ plot_expression_hierarchy(
   tree_col = "#729fcf",
   label_top = 0L,
   label_cex = 0.65,
+  arc_level = NULL,
+  arc_labels = TRUE,
   main = NULL,
   output = NULL,
   width = 7,
@@ -121,6 +123,21 @@ plot_expression_hierarchy(
 - label_cex:
 
   Text size multiplier for perimeter gene labels.
+
+- arc_level:
+
+  Hierarchy level whose modules are marked by arcs outside the circle
+  (`0L` = finest, as in
+  [`plot_block_network()`](https://diogro.github.io/gensbm/reference/plot_block_network.md)).
+  `NULL` (default) draws no arcs. Level-0 arcs repeat the module colours
+  of the vertices; coarser levels alternate two greys.
+
+- arc_labels:
+
+  `TRUE` (default) labels each arc `M<id>`, matching
+  [`plot_block_network()`](https://diogro.github.io/gensbm/reference/plot_block_network.md)
+  at the same level; `FALSE` draws no labels, and a vector with one
+  value per gene labels each arc with its genes' value.
 
 - main:
 

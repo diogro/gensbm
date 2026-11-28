@@ -321,7 +321,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ``` r
 
-plot_network_de(dde_brca, type = "hierarchy", label_top = 12L)
+plot_network_de(dde_brca, type = "hierarchy", label_top = 12L, arc_level = 0L)
 ```
 
 ![](network-differential-expression_files/figure-html/brca-hier-1.png)

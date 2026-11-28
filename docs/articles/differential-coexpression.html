@@ -250,17 +250,17 @@ heat-shock module (negative <code>mean_z_cor</code>,
 <p><img src="differential-coexpression_files/figure-html/rewiring-plots-1.png" class="r-plt" alt="" width="624"><img src="differential-coexpression_files/figure-html/rewiring-plots-2.png" class="r-plt" alt="" width="624"></p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
-<span><span class="fu"><a href="../reference/plot_rewiring.html">plot_rewiring</a></span><span class="op">(</span><span class="va">lnet</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">8L</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/plot_rewiring.html">plot_rewiring</a></span><span class="op">(</span><span class="va">lnet</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">8L</span>, arc_level <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
 <p><img src="differential-coexpression_files/figure-html/rewiring-plots-3.png" class="r-plt" alt="" width="624"></p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="co"># Focus only on condition-specific edge changes (overlayed) or split by status</span></span>
 <span><span class="fu"><a href="../reference/plot_rewiring.html">plot_rewiring</a></span><span class="op">(</span><span class="va">lnet</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>,</span>
 <span>              edge_status <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gained"</span>, <span class="st">"lost"</span>, <span class="st">"rewired"</span>, <span class="st">"sign_flipped"</span><span class="op">)</span>,</span>
-<span>              label_top <span class="op">=</span> <span class="fl">8L</span><span class="op">)</span></span></code></pre></div>
+<span>              label_top <span class="op">=</span> <span class="fl">8L</span>, arc_level <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
 <p><img src="differential-coexpression_files/figure-html/rewiring-plots-4.png" class="r-plt" alt="" width="624"></p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_rewiring.html">plot_rewiring</a></span><span class="op">(</span><span class="va">lnet</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, separate <span class="op">=</span> <span class="cn">TRUE</span>, ncol <span class="op">=</span> <span class="fl">3L</span>, label_top <span class="op">=</span> <span class="fl">8L</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_rewiring.html">plot_rewiring</a></span><span class="op">(</span><span class="va">lnet</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, separate <span class="op">=</span> <span class="cn">TRUE</span>, ncol <span class="op">=</span> <span class="fl">3L</span>, label_top <span class="op">=</span> <span class="fl">8L</span>, arc_level <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
 <p><img src="differential-coexpression_files/figure-html/rewiring-plots-5.png" class="r-plt" alt="" width="624"></p>
 </div>
 <div class="section level2">
