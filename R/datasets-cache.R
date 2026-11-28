@@ -44,26 +44,29 @@
 )
 
 .CONTROL_FEATURE_FILTERS <- list(
-  disease = c("normal", "control", "", NA_character_,
-              "non inflammatory bowel disease control"),
-  treatment = c("normal", "control", "CTL", "", NA_character_),
+  disease = c("normal", "control", "non inflammatory bowel disease control"),
+  treatment = c("normal", "control", "CTL"),
   tcga.cgc_sample_sample_type = c("Solid Tissue Normal"),
   diagnosis = c("Control", "control"),
   Healthy = c("Healthy"),
   source_name = c("normal_skin", "healthy children without bacterial colonization"),
-  condition = c("Control", ""),
+  condition = c("Control"),
   PTSD = c("No"),
   ptsd = c("Never"),
-  infections.agent = c("n/a", ""),
+  infections.agent = c("n/a"),
   disease.state = c("healthy"),
   cancer.type = c("HC"),
-  group = c("Control", NA_character_),
+  group = c("Control"),
   time = c("Convalescent")
 )
 
-.REPLICATE_CANDIDATE_COLS <- c(
-  "technical_replicate_group", "wells.replicate", "individual", "sample"
-)
+.REPLICATE_CANDIDATE_COLS <- c("technical_replicate_group", "wells.replicate")
+
+# Columns identifying the individual a sample came from. Several samples per
+# individual are biological repeats (timepoints, tissues, treatments), not
+# technical replicates, so they are never summed.
+.INDIVIDUAL_COLS <- c("individual", "donor", "donor_id", "subject", "subject_id",
+                      "patient", "patient_id", "participant", "gtex.subjid")
 
 .GTEX_CATEGORICAL_COVS <- c(
   "gtex.sex", "gtex.age", "gtex.dthhrdy", "gtex.smcenter",
@@ -448,13 +451,10 @@ download_expression_dataset <- function(id,
   filtered_meta <- metadata
   for (col in names(feature_filters)) {
     if (!(col %in% colnames(filtered_meta))) next
+    # Missing or empty labels are never taken to mean "control".
     vals <- as.character(filtered_meta[[col]])
+    vals[!is.na(vals) & trimws(vals) == ""] <- NA_character_
     allowed <- feature_filters[[col]]
-    if (any(is.na(allowed)) && any(is.na(vals))) {
-      vals[is.na(vals)] <- "control"
-      allowed <- unique(c(allowed[!is.na(allowed)], "control"))
-      filtered_meta[[col]] <- vals
-    }
     non_na_vals <- vals[!is.na(vals)]
     if (length(non_na_vals) == 0L) next
     tb <- table(non_na_vals)
@@ -465,6 +465,10 @@ download_expression_dataset <- function(id,
     if (sum(keep) >= min_samples) {
       filtered_counts <- filtered_counts[, keep, drop = FALSE]
       filtered_meta <- filtered_meta[keep, , drop = FALSE]
+    } else if (sum(keep) < length(vals)) {
+      warning(sprintf(
+        "Only %d '%s' samples labelled '%s' (fewer than %d): not restricting to controls on '%s'.",
+        sum(keep), col, control_label, min_samples, col), call. = FALSE)
     }
   }
   list(counts = filtered_counts, metadata = filtered_meta)
@@ -481,6 +485,17 @@ download_expression_dataset <- function(id,
     v <- as.character(metadata[[col]])
     !anyNA(v) && all(nzchar(v)) && anyDuplicated(v) > 0L && length(unique(v)) >= 10L
   }, candidates)
+
+  ind_cols <- intersect(.INDIVIDUAL_COLS, colnames(metadata))
+  for (col in ind_cols) {
+    v <- as.character(metadata[[col]])
+    if (anyDuplicated(v[!is.na(v)])) {
+      warning(sprintf(
+        "Column '%s' has several samples per individual (%d samples, %d individuals). They are kept as separate samples, not summed; account for the dependence downstream (e.g. fit_cilp(cluster = ), or aggregate_pseudobulk()).",
+        col, length(v), length(unique(v))), call. = FALSE)
+      break
+    }
+  }
 
   rep_col <- ""
   if (length(valid_candidates) > 0L) {
@@ -529,45 +544,6 @@ download_expression_dataset <- function(id,
   list(metadata = metadata[, keep_cols, drop = FALSE], redundant_features = to_remove)
 }
 
-.remove_large_factors <- function(metadata, columns_to_ignore = character(), max_levels = 20L) {
-  reserved <- c(columns_to_ignore, "lib.size", "norm.factors", "group")
-  cols_to_check <- setdiff(colnames(metadata), reserved)
-  dropped <- character()
-  for (col in cols_to_check) {
-    n_coef <- length(unique(metadata[[col]])) - 1L
-    if (n_coef > max_levels || n_coef <= 0L) dropped <- c(dropped, col)
-  }
-  keep_cols <- setdiff(cols_to_check, dropped)
-  list(metadata = metadata[, keep_cols, drop = FALSE], large_factors = dropped)
-}
-
-.select_metadata_columns <- function(metadata, crap_cols = .CRAP_METADATA_COLS) {
-  if (ncol(metadata) == 0L) {
-    return(list(metadata = metadata, resulting_columns = character(),
-                removed_columns = character()))
-  }
-  cols <- colnames(metadata)
-  tcga_regex <- paste(.TCGA_DROP_PATTERNS, collapse = "|")
-  is_tcga_drop <- grepl(tcga_regex, cols)
-  is_crap <- cols %in% crap_cols
-  n <- nrow(metadata)
-  is_bad_dist <- vapply(cols, function(nm) {
-    v <- as.character(metadata[[nm]])
-    v[is.na(v)] <- ""
-    if (mean(v == "") > 0.10) return(TRUE)
-    n_uniq <- length(unique(v))
-    if (n_uniq <= 1L || n_uniq >= 20L) return(TRUE)
-    tb <- table(v)
-    if (max(tb) > 0.75 * n) return(TRUE)
-    if (sum(tb <= 2L) >= 3L) return(TRUE)
-    FALSE
-  }, logical(1))
-  drop_mask <- is_tcga_drop | is_crap | is_bad_dist
-  sel <- metadata[, !drop_mask, drop = FALSE]
-  list(metadata = sel, resulting_columns = colnames(sel),
-       removed_columns = cols[drop_mask])
-}
-
 .is_valid_categorical_cov <- function(v, is_tcga = FALSE, max_missing = 0.10, max_dom = 0.98) {
   vc <- trimws(as.character(v))
   is_miss <- is.na(vc) | vc == ""
@@ -589,86 +565,168 @@ download_expression_dataset <- function(id,
   !is.na(s) && s > 1e-12
 }
 
+# Columns that describe the biology a study is about. They are never used as
+# nuisance covariates by the automatic selection (pass them in `covariates`
+# to regress them out deliberately): projecting out the condition removes the
+# co-expression it drives.
+.CONDITION_COL_PATTERN <- paste0(
+  "(^|[._ ])(disease|condition|treatment|treated|genotype|phenotype|diagnosis|",
+  "status|case|control|group|infection|exposure|stimulus|stimulation|drug|dose|",
+  "strain|cell[._ ]?type|tumou?r|cancer|stage|grade|subtype|response|outcome)([._ ]|$)"
+)
+
+.is_missing_label <- function(v) {
+  vc <- trimws(as.character(v))
+  is.na(vc) | vc == "" | tolower(vc) %in% c("na", "n/a", "nan", "not reported", "not available")
+}
+
+# Pool factor levels with at most `min_level_n` samples into "other", so one
+# rare level does not cost a design column (or remove the whole factor).
+.pool_rare_levels <- function(v, min_level_n = 2L) {
+  vc <- trimws(as.character(v))
+  miss <- .is_missing_label(vc)
+  tb <- table(vc[!miss])
+  rare <- names(tb)[tb <= min_level_n]
+  if (length(rare) >= 1L && length(rare) < length(tb)) vc[vc %in% rare] <- "other"
+  vc[miss] <- NA_character_
+  vc
+}
+
 .select_study_covariates <- function(metadata, group = "",
                                      columns_to_ignore = character(),
-                                     max_missing = 0.10) {
+                                     max_missing = 0.10,
+                                     max_levels = 20L,
+                                     max_dom = 0.98,
+                                     max_design_frac = 0.25) {
+  empty_audit <- list(redundant_features = character(), dropped_columns = character(),
+                      condition_columns = character(), budget_dropped = character())
   if (ncol(metadata) == 0L) {
     return(list(metadata = metadata, categorical_cols = character(),
-                continuous_cols = character(),
-                audit = list(redundant_features = character(), dropped_columns = character())))
+                continuous_cols = character(), audit = empty_audit))
   }
   reserved <- c(columns_to_ignore, "lib.size", "norm.factors", "group", "sample_id")
   n <- nrow(metadata)
+  cand_cat <- cand_cont <- cond_cols <- character()
+  curated <- identical(group, "GTEx") || identical(group, "TCGA")
 
-  if (identical(group, "GTEx") || identical(group, "TCGA")) {
+  if (curated) {
+    # Curated lists for the two consortia.
     is_tcga <- identical(group, "TCGA")
-    cand_cat <- setdiff(if (is_tcga) .TCGA_CATEGORICAL_COVS else .GTEX_CATEGORICAL_COVS, reserved)
-    cand_cont <- setdiff(if (is_tcga) .TCGA_CONTINUOUS_COVS else .GTEX_CONTINUOUS_COVS, reserved)
-
-    kept_cat <- character()
-    for (col in intersect(cand_cat, colnames(metadata))) {
-      if (!.is_valid_categorical_cov(metadata[[col]], is_tcga = is_tcga, max_missing = max_missing)) {
-        next
-      }
-      if (is_tcga && identical(col, "tcga.cgc_case_batch_number")) {
-        vc <- trimws(as.character(metadata[[col]]))
-        nonmiss <- vc[!is.na(vc) & vc != "" & tolower(vc) != "not reported"]
-        tb <- table(nonmiss)
-        max_batches <- min(10L, max(2L, floor(n / 8L)))
-        if (length(tb) > max_batches || sum(tb <= 2L) >= 3L) next
-      }
-      kept_cat <- c(kept_cat, col)
-    }
-
-    red <- if (length(kept_cat) >= 2L) {
-      .remove_redundant_features(metadata[, kept_cat, drop = FALSE])
-    } else {
-      list(metadata = metadata[, kept_cat, drop = FALSE], redundant_features = character())
-    }
-    kept_cat <- colnames(red$metadata)
-
-    kept_cont <- character()
-    for (col in intersect(cand_cont, colnames(metadata))) {
-      if (.is_valid_continuous_cov(metadata[[col]], max_missing = max_missing)) {
-        kept_cont <- c(kept_cont, col)
-      }
-    }
-
-    kept_all <- c(kept_cat, kept_cont)
-    out_df <- metadata[, kept_all, drop = FALSE]
-    for (col in kept_cont) {
-      out_df[[col]] <- suppressWarnings(as.numeric(as.character(out_df[[col]])))
-    }
-    return(list(
-      metadata = out_df,
-      categorical_cols = kept_cat,
-      continuous_cols = kept_cont,
-      audit = list(redundant_features = red$redundant_features,
-                   dropped_columns = setdiff(colnames(metadata), kept_all))
-    ))
-  }
-
-  meta <- metadata[, vapply(metadata, function(x) length(unique(x)) > 1L, logical(1)), drop = FALSE]
-  red <- .remove_redundant_features(meta)
-  lg <- .remove_large_factors(red$metadata, columns_to_ignore = columns_to_ignore)
-  sel <- .select_metadata_columns(lg$metadata)
-  sel_df <- sel$metadata
-  is_cont <- if (ncol(sel_df) == 0L) {
-    logical()
+    cc <- setdiff(if (is_tcga) .TCGA_CATEGORICAL_COVS else .GTEX_CATEGORICAL_COVS, reserved)
+    ct <- setdiff(if (is_tcga) .TCGA_CONTINUOUS_COVS else .GTEX_CONTINUOUS_COVS, reserved)
+    cand_cat <- Filter(function(col) .is_valid_categorical_cov(metadata[[col]], is_tcga = is_tcga,
+                                                               max_missing = max_missing,
+                                                               max_dom = max_dom),
+                       intersect(cc, colnames(metadata)))
+    cand_cont <- Filter(function(col) .is_valid_continuous_cov(metadata[[col]], max_missing),
+                        intersect(ct, colnames(metadata)))
   } else {
-    vapply(colnames(sel_df), function(col) {
-      v <- sel_df[[col]]
-      is.double(v) && !all(floor(v[is.finite(v)]) == v[is.finite(v)]) &&
-        length(unique(v[is.finite(v)])) >= 10L && mean(!is.finite(v)) <= max_missing
-    }, logical(1))
+    # General studies: technical-looking columns only.
+    cols <- setdiff(colnames(metadata), reserved)
+    tcga_regex <- paste(.TCGA_DROP_PATTERNS, collapse = "|")
+    cols <- cols[!(cols %in% .CRAP_METADATA_COLS | grepl(tcga_regex, cols))]
+    is_cond <- grepl(.CONDITION_COL_PATTERN, cols, ignore.case = TRUE)
+    cond_cols <- cols[is_cond]
+    for (col in cols[!is_cond]) {
+      v <- metadata[[col]]
+      miss <- .is_missing_label(v)
+      if (mean(miss) > max_missing) next
+      num <- suppressWarnings(as.numeric(as.character(v[!miss])))
+      if (length(num) && all(is.finite(num)) && length(unique(num)) >= 10L) {
+        # numeric with many values, whether stored as numbers or text
+        if (.is_valid_continuous_cov(v, max_missing)) cand_cont <- c(cand_cont, col)
+      } else if (.is_valid_categorical_cov(.pool_rare_levels(v), max_missing = max_missing,
+                                           max_dom = max_dom)) {
+        cand_cat <- c(cand_cat, col)
+      }
+    }
   }
+
+  # Rare levels pooled; factors with too many levels (identifiers, free text)
+  # dropped; exact duplicates removed.
+  out <- metadata[, character(), drop = FALSE]
+  kept_cat <- character()
+  for (col in cand_cat) {
+    vp <- .pool_rare_levels(metadata[[col]])
+    k <- length(unique(vp[!is.na(vp)]))
+    # curated batch columns may have many levels: only the df budget limits them
+    if (k < 2L || (!curated && k - 1L > max_levels)) next
+    out[[col]] <- vp
+    kept_cat <- c(kept_cat, col)
+  }
+  red <- if (length(kept_cat) >= 2L) {
+    .remove_redundant_features(out[, kept_cat, drop = FALSE])
+  } else {
+    list(metadata = out, redundant_features = character())
+  }
+  kept_cat <- setdiff(kept_cat, red$redundant_features)
+  for (col in cand_cont) out[[col]] <- suppressWarnings(as.numeric(as.character(metadata[[col]])))
+  kept_cont <- cand_cont
+
+  # Degrees-of-freedom budget: a nuisance design using more than
+  # `max_design_frac` of the samples leaves too little for the network. Drop the
+  # factors with the most levels first.
+  cost <- function(cat, cont) {
+    sum(vapply(cat, function(col) length(unique(out[[col]][!is.na(out[[col]])])) - 1L,
+               integer(1))) + length(cont)
+  }
+  budget <- max(1L, floor(max_design_frac * n))
+  budget_dropped <- character()
+  while (cost(kept_cat, kept_cont) > budget && length(kept_cat)) {
+    lv <- vapply(kept_cat, function(col) length(unique(out[[col]][!is.na(out[[col]])])), integer(1))
+    worst <- kept_cat[which.max(lv)]
+    kept_cat <- setdiff(kept_cat, worst)
+    budget_dropped <- c(budget_dropped, worst)
+  }
+  while (cost(kept_cat, kept_cont) > budget && length(kept_cont)) {
+    budget_dropped <- c(budget_dropped, utils::tail(kept_cont, 1L))
+    kept_cont <- utils::head(kept_cont, -1L)
+  }
+  if (length(budget_dropped)) {
+    warning(sprintf(
+      "Nuisance design would use more than %.0f%% of the %d samples; not adjusting for: %s. Pass `covariates` to choose the design yourself.",
+      100 * max_design_frac, n, paste(budget_dropped, collapse = ", ")), call. = FALSE)
+  }
+
+  kept_all <- c(kept_cat, kept_cont)
   list(
-    metadata = sel_df,
-    categorical_cols = colnames(sel_df)[!is_cont],
-    continuous_cols = colnames(sel_df)[is_cont],
+    metadata = out[, kept_all, drop = FALSE],
+    categorical_cols = kept_cat,
+    continuous_cols = kept_cont,
     audit = list(redundant_features = red$redundant_features,
-                 dropped_columns = c(lg$large_factors, sel$removed_columns))
+                 dropped_columns = setdiff(colnames(metadata), c(kept_all, cond_cols)),
+                 condition_columns = cond_cols,
+                 budget_dropped = budget_dropped)
   )
+}
+
+# Covariates named by the caller: keep those passing the same validity checks
+# as the curated GTEx / TCGA lists (missingness, a single level, a dominant
+# level), drop exact duplicates, and coerce the continuous ones to numeric.
+.select_given_covariates <- function(metadata, categorical, continuous, max_missing = 0.10) {
+  absent <- setdiff(c(categorical, continuous), colnames(metadata))
+  if (length(absent)) {
+    stop("covariates not found in the metadata: ", paste(absent, collapse = ", "), call. = FALSE)
+  }
+  kept_cat <- Filter(function(col) .is_valid_categorical_cov(metadata[[col]], max_missing = max_missing),
+                     categorical)
+  kept_cont <- Filter(function(col) .is_valid_continuous_cov(metadata[[col]], max_missing = max_missing),
+                      continuous)
+  red <- if (length(kept_cat) >= 2L) {
+    .remove_redundant_features(metadata[, kept_cat, drop = FALSE])
+  } else {
+    list(metadata = metadata[, kept_cat, drop = FALSE], redundant_features = character())
+  }
+  kept_cat <- colnames(red$metadata)
+  dropped <- setdiff(c(categorical, continuous), c(kept_cat, kept_cont))
+  if (length(dropped)) {
+    message("covariates dropped (too much missing data, one level, a dominant level or ",
+            "duplicate): ", paste(dropped, collapse = ", "))
+  }
+  out <- metadata[, c(kept_cat, kept_cont), drop = FALSE]
+  for (col in kept_cont) out[[col]] <- suppressWarnings(as.numeric(as.character(out[[col]])))
+  list(metadata = out, categorical_cols = kept_cat, continuous_cols = kept_cont,
+       audit = list(redundant_features = red$redundant_features, dropped_columns = dropped))
 }
 
 .make_design_matrix <- function(metadata, columns_to_ignore = character(),
@@ -708,14 +766,20 @@ download_expression_dataset <- function(id,
 }
 
 .run_vst_for_dataset <- function(counts, metadata, design) {
+  log_cpm <- function(m) {
+    lib <- colSums(m)
+    lib[lib <= 0] <- 1
+    out <- log2(1 + sweep(pmax(m, 0), 2L, lib / 1e6, "/"))
+    dimnames(out) <- dimnames(counts)
+    attr(out, "normalization") <- "log2_cpm"
+    out
+  }
   if (!requireNamespace("DESeq2", quietly = TRUE) ||
       !requireNamespace("SummarizedExperiment", quietly = TRUE)) {
-    lib <- colSums(counts)
-    lib[lib <= 0] <- 1
-    cpm <- sweep(pmax(counts, 0), 2L, lib / 1e6, "/")
-    mat <- log2(1 + cpm)
-    dimnames(mat) <- dimnames(counts)
-    return(mat)
+    warning("DESeq2 / SummarizedExperiment not installed: using log2(1 + CPM) instead of ",
+            "the DESeq2 variance-stabilizing transformation; results differ from a VST cache.",
+            call. = FALSE)
+    return(log_cpm(counts))
   }
   col_df <- as.data.frame(metadata, stringsAsFactors = FALSE)
   if (ncol(col_df) == 0L) {
@@ -735,11 +799,9 @@ download_expression_dataset <- function(id,
       error = function(e) NULL
     )
     if (is.null(vsd)) {
-      lib <- colSums(cnt_int)
-      lib[lib <= 0] <- 1
-      mat <- log2(1 + sweep(pmax(cnt_int, 0), 2L, lib / 1e6, "/"))
-      dimnames(mat) <- dimnames(counts)
-      return(mat)
+      warning("DESeq2 variance-stabilizing transformation failed: using log2(1 + CPM).",
+              call. = FALSE)
+      return(log_cpm(cnt_int))
     }
   } else {
     nsub_use <- min(1000L, nrow(dds))
@@ -753,6 +815,7 @@ download_expression_dataset <- function(id,
   mat <- as.matrix(SummarizedExperiment::assay(vsd))
   storage.mode(mat) <- "double"
   dimnames(mat) <- dimnames(counts)
+  attr(mat, "normalization") <- "vst"
   mat
 }
 
@@ -798,6 +861,10 @@ download_expression_dataset <- function(id,
     }
   }
 
+  if (method == "rpca" && !requireNamespace("rrcov", quietly = TRUE)) {
+    warning("rrcov not installed: using the MAD PCA outlier check instead of robust PCA ",
+            "(outlier_method = \"rpca\").", call. = FALSE)
+  }
   qc <- detect_sample_outliers(resids, n_pcs = 5L, z_threshold = 3.5)
   keep <- !(colnames(resids) %in% qc$outliers)
   if (sum(keep) < min_keep) return(rep(TRUE, n))
@@ -887,6 +954,22 @@ download_expression_dataset <- function(id,
 #' QR fixed-effect orthogonal projection via [project_fixed_effects()], and
 #' optional Ensembl-to-symbol gene annotation.
 #'
+#' Automatic nuisance covariates (when `covariates = NULL`): GTEx and TCGA use
+#' curated column lists. Other studies use every metadata column that looks
+#' technical. Columns whose names describe the biology (disease, condition,
+#' treatment, genotype, cell type, ...) are never regressed out; they are
+#' listed in `qc$condition_columns`. Numeric columns with 10 or more distinct
+#' values, including numbers stored as text, are continuous. Factor levels
+#' with 2 or fewer samples are pooled into "other". A factor is dropped when
+#' more than 10% of samples are missing, it has one level, one level holds
+#' more than 98% of samples, or it has more than 20 levels (identifiers, free
+#' text). If the design would use more than a quarter of the samples, the
+#' factors with the most levels are dropped, with a warning
+#' (`qc$budget_dropped`). Samples are summed only over explicit technical
+#' replicate columns; several samples per individual are kept, with a warning.
+#' Automatic selection cannot know a study's design: check `qc` and pass
+#' `covariates` when it matters.
+#'
 #' The returned `"gensbm_dataset"` object can be passed directly into
 #' [fit_expression_network()], [cv_expression_network()], or
 #' [detect_sample_outliers()].
@@ -915,11 +998,29 @@ download_expression_dataset <- function(id,
 #' @param drop_mt Logical; whether to exclude human mitochondrial genes (default
 #'   `TRUE`).
 #' @param annotate_genes Logical; whether to map Ensembl IDs to HGNC symbols via
-#'   `org.Hs.eg.db` when available (default `TRUE`).
+#'   `org.Hs.eg.db` when available (default `TRUE`). Or a function taking the
+#'   gene IDs and returning `list(ensembl_id, ensembl_id_raw, symbol)`, for
+#'   other organisms.
+#' @param covariates Optional character vector of metadata columns to use as
+#'   the nuisance design, instead of the automatic selection. Columns still
+#'   pass the validity checks (at most 10% missing, two or more levels, no
+#'   level above 98%); exact duplicates are dropped.
+#' @param continuous_covariates Subset of `covariates` treated as continuous
+#'   (standardized); the rest are factors.
+#' @param min_mean_count Minimum mean raw count required to retain a gene
+#'   (default `0`, off).
+#' @param max_low_cpm_prop Maximum fraction of samples in which a gene may have
+#'   CPM below `min_max_cpm` (default `1`, off).
+#' @param drop_genes Optional gene IDs to remove, or a function taking the gene
+#'   IDs and returning one logical per gene (`TRUE` = drop); e.g. mitochondrial
+#'   genes of another organism.
 #' @return An S3 object of class `"gensbm_dataset"` containing `projected`
 #'   (`N x df_resid`), `vst`, `residuals`, `counts`, `design`, `metadata`,
 #'   `genes`, `df_resid`, `n_genes`, `n_samples`, `n_outliers_removed`, `pca`,
-#'   and `qc`.
+#'   and `qc`. `qc` records the methods actually used (`normalization`, `cpm`,
+#'   `outlier_method`, `covariate_selection`) and `design_columns`: missing
+#'   optional packages change them, with a warning (log2 CPM without DESeq2,
+#'   library-size CPM without edgeR, MAD outliers without rrcov).
 #' @export
 #' @examples
 #' set.seed(1)
@@ -946,8 +1047,26 @@ residualize_expression_dataset <- function(raw_obj,
                                            min_max_cpm = 1,
                                            min_mean_cpm = 5,
                                            drop_mt = TRUE,
-                                           annotate_genes = TRUE) {
+                                           annotate_genes = TRUE,
+                                           covariates = NULL,
+                                           continuous_covariates = character(),
+                                           min_mean_count = 0,
+                                           max_low_cpm_prop = 1,
+                                           drop_genes = NULL) {
   outlier_method <- match.arg(outlier_method)
+  if (!is.null(covariates) && !is.character(covariates)) {
+    stop("covariates must be NULL or a character vector of metadata columns", call. = FALSE)
+  }
+  if (length(setdiff(continuous_covariates, covariates))) {
+    stop("continuous_covariates must be a subset of covariates", call. = FALSE)
+  }
+  select_covs <- function(meta) {
+    if (is.null(covariates)) {
+      return(.select_study_covariates(meta, group = group, columns_to_ignore = cols_ignore))
+    }
+    .select_given_covariates(meta, setdiff(covariates, continuous_covariates),
+                             continuous_covariates)
+  }
   raw <- .coerce_raw_study_input(raw_obj, id = id)
   id <- raw$id
   counts <- raw$counts
@@ -981,8 +1100,13 @@ residualize_expression_dataset <- function(raw_obj,
   nz <- rowSums(cnt) > 0
   if (any(!nz)) cnt <- cnt[nz, , drop = FALSE]
 
+  has_edger <- requireNamespace("edgeR", quietly = TRUE)
+  if (!has_edger) {
+    warning("edgeR not installed: gene filters use library-size CPM instead of TMM CPM.",
+            call. = FALSE)
+  }
   compute_cpm <- function(m) {
-    if (requireNamespace("edgeR", quietly = TRUE)) {
+    if (has_edger) {
       dge <- edgeR::DGEList(counts = m)
       dge <- edgeR::calcNormFactors(dge)
       return(edgeR::cpm(dge))
@@ -993,29 +1117,44 @@ residualize_expression_dataset <- function(raw_obj,
   }
 
   cpm_mat <- compute_cpm(cnt)
-  keep_g <- (apply(cpm_mat, 1L, max) >= min_max_cpm) & (rowMeans(cpm_mat) >= min_mean_cpm)
+  keep_g <- (apply(cpm_mat, 1L, max) >= min_max_cpm) & (rowMeans(cpm_mat) >= min_mean_cpm) &
+    (rowMeans(cnt) >= min_mean_count) & (rowMeans(cpm_mat < min_max_cpm) <= max_low_cpm_prop)
   if (isTRUE(drop_mt)) {
     keep_g <- keep_g & !(.strip_ensembl_version(rownames(cnt)) %in% .MT_GENE_IDS)
+  }
+  if (!is.null(drop_genes)) {
+    drop_g <- if (is.function(drop_genes)) as.logical(drop_genes(rownames(cnt))) else
+      rownames(cnt) %in% drop_genes
+    if (length(drop_g) != nrow(cnt) || anyNA(drop_g)) {
+      stop("drop_genes must be gene IDs or a function returning one logical per gene",
+           call. = FALSE)
+    }
+    keep_g <- keep_g & !drop_g
   }
   cnt <- cnt[keep_g, , drop = FALSE]
   if (nrow(cnt) < 2L) {
     stop("Fewer than 2 genes passed expression filtering in ", id, call. = FALSE)
   }
 
-  if (id == "BLOOD" && nrow(cnt) > 3L) {
-    cnt <- cnt[-order(apply(cnt, 1L, max), decreasing = TRUE)[1:3], , drop = FALSE]
-  } else if (id == "STOMACH" && nrow(cnt) > 1L) {
+  if (identical(group, "GTEx") && id == "BLOOD") {
+    # hemoglobin genes (HBB, HBA1, HBA2) dominate whole-blood libraries
+    hb <- .strip_ensembl_version(rownames(cnt)) %in%
+      c("ENSG00000244734", "ENSG00000206172", "ENSG00000188536")
+    cnt <- cnt[!hb, , drop = FALSE]
+  } else if (identical(group, "GTEx") && id == "STOMACH" && nrow(cnt) > 1L) {
+    # one gene dominates GTEx stomach libraries (as in the original expVar cache)
     cnt <- cnt[-which.max(apply(cnt, 1L, max)), , drop = FALSE]
   }
 
   mean_cpm <- rowMeans(compute_cpm(cnt))
-  cov_sel <- .select_study_covariates(meta, group = group, columns_to_ignore = cols_ignore)
+  cov_sel <- select_covs(meta)
   meta_1 <- cov_sel$metadata
   cont_1 <- cov_sel$continuous_cols
 
   design_1 <- .make_design_matrix(meta_1, columns_to_ignore = cols_ignore,
                                   continuous_cols = cont_1)
   vst_1 <- .run_vst_for_dataset(cnt, meta_1, design_1)
+  norm_method <- attr(vst_1, "normalization") %||% "vst"
   resids_1 <- .ols_residuals(vst_1, design_1)
 
   keep_samples <- if (isTRUE(remove_outliers)) {
@@ -1034,7 +1173,8 @@ residualize_expression_dataset <- function(raw_obj,
   }
   meta_sub <- meta[keep_samples, , drop = FALSE]
   if (n_outliers > 0L) {
-    cov_clean <- .select_study_covariates(meta_sub, group = group, columns_to_ignore = cols_ignore)
+    cov_clean <- select_covs(meta_sub)
+    cov_sel <- cov_clean
     meta_clean <- cov_clean$metadata
     cont_clean <- cov_clean$continuous_cols
   } else {
@@ -1052,12 +1192,16 @@ residualize_expression_dataset <- function(raw_obj,
     vst_clean <- vst_1[rownames(cnt_clean), , drop = FALSE]
   } else {
     vst_clean <- .run_vst_for_dataset(cnt_clean, meta_clean, design_clean)
+    norm_method <- attr(vst_clean, "normalization") %||% "vst"
   }
+  attr(vst_clean, "normalization") <- NULL
 
   residuals_clean <- .ols_residuals(vst_clean, design_clean)
 
   proj <- project_fixed_effects(vst_clean, design = design_clean, transform = "none")
-  annot <- if (isTRUE(annotate_genes)) {
+  annot <- if (is.function(annotate_genes)) {
+    annotate_genes(rownames(cnt_clean))
+  } else if (isTRUE(annotate_genes)) {
     .annotate_human_genes(rownames(cnt_clean))
   } else {
     list(ensembl_id = .strip_ensembl_version(rownames(cnt_clean)),
@@ -1108,7 +1252,15 @@ residualize_expression_dataset <- function(raw_obj,
         covariates_kept = colnames(meta_clean),
         categorical_covariates = cat_clean,
         continuous_covariates = cont_clean,
-        replicate_col = rep_res$replicate_col
+        replicate_col = rep_res$replicate_col,
+        normalization = norm_method,
+        cpm = if (has_edger) "tmm" else "library_size",
+        outlier_method = if (!isTRUE(remove_outliers)) "none" else if (
+          outlier_method == "rpca" && requireNamespace("rrcov", quietly = TRUE)) "rpca" else "mad",
+        covariate_selection = if (is.null(covariates)) "heuristic" else "given",
+        condition_columns = cov_sel$audit$condition_columns %||% character(),
+        budget_dropped = cov_sel$audit$budget_dropped %||% character(),
+        design_columns = ncol(design_clean)
       ),
       created_at = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")
     ),

@@ -18,7 +18,12 @@ residualize_expression_dataset(
   min_max_cpm = 1,
   min_mean_cpm = 5,
   drop_mt = TRUE,
-  annotate_genes = TRUE
+  annotate_genes = TRUE,
+  covariates = NULL,
+  continuous_covariates = character(),
+  min_mean_count = 0,
+  max_low_cpm_prop = 1,
+  drop_genes = NULL
 )
 }
 \arguments{
@@ -59,13 +64,36 @@ thin-SVD scores when installed) or \code{"mad"} (\code{\link[=detect_sample_outl
 \code{TRUE}).}
 
 \item{annotate_genes}{Logical; whether to map Ensembl IDs to HGNC symbols via
-\code{org.Hs.eg.db} when available (default \code{TRUE}).}
+\code{org.Hs.eg.db} when available (default \code{TRUE}). Or a function taking the
+gene IDs and returning \code{list(ensembl_id, ensembl_id_raw, symbol)}, for
+other organisms.}
+
+\item{covariates}{Optional character vector of metadata columns to use as
+the nuisance design, instead of the automatic selection. Columns still
+pass the validity checks (at most 10\% missing, two or more levels, no
+level above 98\%); exact duplicates are dropped.}
+
+\item{continuous_covariates}{Subset of \code{covariates} treated as continuous
+(standardized); the rest are factors.}
+
+\item{min_mean_count}{Minimum mean raw count required to retain a gene
+(default \code{0}, off).}
+
+\item{max_low_cpm_prop}{Maximum fraction of samples in which a gene may have
+CPM below \code{min_max_cpm} (default \code{1}, off).}
+
+\item{drop_genes}{Optional gene IDs to remove, or a function taking the gene
+IDs and returning one logical per gene (\code{TRUE} = drop); e.g. mitochondrial
+genes of another organism.}
 }
 \value{
 An S3 object of class \code{"gensbm_dataset"} containing \code{projected}
 (\verb{N x df_resid}), \code{vst}, \code{residuals}, \code{counts}, \code{design}, \code{metadata},
 \code{genes}, \code{df_resid}, \code{n_genes}, \code{n_samples}, \code{n_outliers_removed}, \code{pca},
-and \code{qc}.
+and \code{qc}. \code{qc} records the methods actually used (\code{normalization}, \code{cpm},
+\code{outlier_method}, \code{covariate_selection}) and \code{design_columns}: missing
+optional packages change them, with a warning (log2 CPM without DESeq2,
+library-size CPM without edgeR, MAD outliers without rrcov).
 }
 \description{
 Runs the end-to-end preprocessing pipeline used by \code{expVar2} / \code{gensbm}:
@@ -77,6 +105,22 @@ QR fixed-effect orthogonal projection via \code{\link[=project_fixed_effects]{pr
 optional Ensembl-to-symbol gene annotation.
 }
 \details{
+Automatic nuisance covariates (when \code{covariates = NULL}): GTEx and TCGA use
+curated column lists. Other studies use every metadata column that looks
+technical. Columns whose names describe the biology (disease, condition,
+treatment, genotype, cell type, ...) are never regressed out; they are
+listed in \code{qc$condition_columns}. Numeric columns with 10 or more distinct
+values, including numbers stored as text, are continuous. Factor levels
+with 2 or fewer samples are pooled into "other". A factor is dropped when
+more than 10\% of samples are missing, it has one level, one level holds
+more than 98\% of samples, or it has more than 20 levels (identifiers, free
+text). If the design would use more than a quarter of the samples, the
+factors with the most levels are dropped, with a warning
+(\code{qc$budget_dropped}). Samples are summed only over explicit technical
+replicate columns; several samples per individual are kept, with a warning.
+Automatic selection cannot know a study's design: check \code{qc} and pass
+\code{covariates} when it matters.
+
 The returned \code{"gensbm_dataset"} object can be passed directly into
 \code{\link[=fit_expression_network]{fit_expression_network()}}, \code{\link[=cv_expression_network]{cv_expression_network()}}, or
 \code{\link[=detect_sample_outliers]{detect_sample_outliers()}}.

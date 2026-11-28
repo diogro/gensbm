@@ -1,3 +1,44 @@
+# gensbm (development version)
+
+* `residualize_expression_dataset()` no longer falls back silently when an
+  optional package is missing. It warns, and records the method actually used
+  in `qc` (`normalization`, `cpm`, `outlier_method`). The fallbacks are:
+  * without DESeq2, log2(1 + CPM) instead of VST;
+  * without edgeR, library-size CPM instead of TMM;
+  * without rrcov, MAD outliers instead of robust PCA.
+* `residualize_expression_dataset()` gains arguments for cohorts the automatic
+  covariate rules don't fit, such as non-human data:
+  * `covariates` and `continuous_covariates`: a given nuisance design (still
+    checked for missingness, a single level or a dominant level);
+  * `min_mean_count` and `max_low_cpm_prop`: extra gene filters;
+  * `drop_genes`: gene IDs, or a function;
+  * `annotate_genes`: may now be a function.
+* `qc` also records `covariate_selection` and `design_columns`.
+* Automatic nuisance-covariate selection was rewritten. It used to regress
+  out biology and drop the covariates that matter. Cached datasets other than
+  GTEx and TCGA change.
+  * Continuous covariates (RIN, age, ...) were always dropped outside
+    GTEx/TCGA: any column with 20 or more distinct values was discarded before
+    continuous detection ran. Numeric columns with 10 or more values, including
+    numbers stored as text, are now continuous.
+  * Columns describing the biology (disease, condition, treatment, genotype,
+    cell type, ...) are no longer regressed out; they are listed in
+    `qc$condition_columns`.
+  * Rare factor levels (2 or fewer samples) are pooled into "other", instead of
+    dropping the whole factor. One dominance rule applies everywhere: a level
+    above 98% (it was 75% outside GTEx/TCGA, which dropped e.g. 80/20 sex).
+  * A degrees-of-freedom budget replaces the TCGA batch cap: if the design would
+    use more than a quarter of the samples, the factors with the most levels are
+    dropped, with a warning (`qc$budget_dropped`).
+* Several samples per `individual` (or `sample`) were summed as technical
+  replicates, which merged timepoints and tissues of a donor. Only explicit
+  technical-replicate columns are summed now; repeated individuals are kept,
+  with a warning.
+* The control-sample filter no longer counts missing labels as controls. It
+  warns when it skips a column for having too few controls.
+* GTEx BLOOD drops the hemoglobin genes by ID, not the three most expressed
+  genes. The BLOOD and STOMACH rules apply only to GTEx.
+
 # gensbm 0.10.0
 
 Correctness fixes from the Milestone 9 review. Several change results that were

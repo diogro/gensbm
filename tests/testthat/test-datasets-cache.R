@@ -1,3 +1,11 @@
+# Muffle only the expected "optional package missing" fallback warnings, so
+# these tests run quietly with or without DESeq2 / edgeR / rrcov installed.
+quiet_fallbacks <- function(expr, pattern = "not installed|transformation failed") {
+  withCallingHandlers(expr, warning = function(w) {
+    if (grepl(pattern, conditionMessage(w))) invokeRestart("muffleWarning")
+  })
+}
+
 test_that("expression_dataset_catalog reads bundled human studies cleanly", {
   cat_all <- expression_dataset_catalog()
   expect_true(is.data.frame(cat_all))
@@ -36,7 +44,7 @@ test_that("residualize_expression_dataset filters, VST-normalizes, removes outli
     stringsAsFactors = FALSE
   )
 
-  ds <- residualize_expression_dataset(
+  ds <- quiet_fallbacks(residualize_expression_dataset(
     list(counts = cnt, metadata = meta),
     id = "TEST_GTEX",
     group = "GTEx",
@@ -45,7 +53,7 @@ test_that("residualize_expression_dataset filters, VST-normalizes, removes outli
     min_max_cpm = 1,
     min_mean_cpm = 5,
     annotate_genes = FALSE
-  )
+  ))
   expect_s3_class(ds, "gensbm_dataset")
   expect_false("ENSG00000198888" %in% rownames(ds$projected))
   expect_false(rownames(cnt)[1L] %in% rownames(ds$projected))
@@ -68,10 +76,10 @@ test_that("residualize_expression_dataset filters, VST-normalizes, removes outli
     preset = "curated", name = "Offline test", stringsAsFactors = FALSE
   ), cat_path, row.names = FALSE)
 
-  cache_res <- build_expression_cache(
+  cache_res <- quiet_fallbacks(build_expression_cache(
     ids = "TEST_GTEX", cache_dir = tmp_dir, catalog_path = cat_path,
     keep_raw = FALSE, outlier_method = "mad", annotate_genes = FALSE
-  )
+  ))
   expect_equal(length(cache_res$failed), 0L)
   expect_false(file.exists(file.path(tmp_dir, "raw", "TEST_GTEX.rds")))
 
@@ -104,10 +112,96 @@ test_that("residualize_expression_dataset handles constant genes and permuted me
   args <- list(id = "TEST_CONST", group = "GTEx", tissue = "test",
                remove_outliers = FALSE, min_max_cpm = 1, min_mean_cpm = 1,
                annotate_genes = FALSE)
-  ds <- do.call(residualize_expression_dataset,
-                c(list(list(counts = cnt, metadata = meta)), args))
-  ds_p <- do.call(residualize_expression_dataset,
-                  c(list(list(counts = cnt, metadata = meta_perm)), args))
+  ds <- quiet_fallbacks(do.call(residualize_expression_dataset,
+                                c(list(list(counts = cnt, metadata = meta)), args)))
+  ds_p <- quiet_fallbacks(do.call(residualize_expression_dataset,
+                                  c(list(list(counts = cnt, metadata = meta_perm)), args)))
   expect_equal(nrow(ds$projected), ds$n_genes)
   expect_equal(ds_p$projected, ds$projected)
+})
+
+test_that("residualize_expression_dataset takes given covariates, extra filters and gene hooks", {
+  set.seed(3)
+  n <- 30
+  cnt <- matrix(rpois(60 * n, lambda = 60), 60, n,
+                dimnames = list(c(paste0("FBgn", 1:58), "mt:CoI", "mt:ND1"), paste0("S", 1:n)))
+  cnt[1:5, ] <- rpois(5 * n, 2)  # low-count genes
+  meta <- data.frame(plate = rep(c("p1", "p2", "p3"), length.out = n),
+                     sv1 = rnorm(n), constant = "a", junk = rep(c("x", "y"), length.out = n),
+                     row.names = colnames(cnt))
+  ds <- quiet_fallbacks(residualize_expression_dataset(
+    list(counts = cnt, metadata = meta), id = "FLY", remove_outliers = FALSE,
+    min_max_cpm = 0, min_mean_cpm = 0, min_mean_count = 10, drop_mt = FALSE,
+    covariates = c("plate", "sv1", "constant"), continuous_covariates = "sv1",
+    drop_genes = function(g) grepl("^mt:", g),
+    annotate_genes = function(g) list(ensembl_id = g, ensembl_id_raw = g, symbol = toupper(g))))
+  expect_false(any(grepl("^mt:", rownames(ds$counts))))
+  expect_false(any(rownames(ds$counts) %in% paste0("FBgn", 1:5)))
+  expect_setequal(colnames(ds$metadata), c("plate", "sv1"))  # constant dropped, junk never used
+  expect_equal(ds$qc$covariate_selection, "given")
+  expect_equal(ds$qc$continuous_covariates, "sv1")
+  expect_equal(ds$genes$symbol, toupper(rownames(ds$counts)))
+  expect_equal(ds$df_resid, n - ds$qc$design_columns)
+  expect_error(quiet_fallbacks(residualize_expression_dataset(
+    list(counts = cnt, metadata = meta), covariates = "nope", remove_outliers = FALSE)),
+    "not found")
+  expect_error(residualize_expression_dataset(list(counts = cnt, metadata = meta),
+                                              covariates = "plate", continuous_covariates = "sv1"),
+               "subset")
+})
+
+test_that("missing optional packages are reported, never silent", {
+  skip_if(requireNamespace("DESeq2", quietly = TRUE), "DESeq2 installed")
+  cnt <- matrix(rpois(40 * 24, 80), 40, 24, dimnames = list(paste0("G", 1:40), paste0("S", 1:24)))
+  expect_warning(
+    ds <- quiet_fallbacks(
+      residualize_expression_dataset(list(counts = cnt), id = "D", remove_outliers = FALSE,
+                                     min_max_cpm = 0, min_mean_cpm = 0, drop_mt = FALSE,
+                                     annotate_genes = FALSE),
+      pattern = "edgeR not installed"),
+    "log2")
+  expect_equal(ds$qc$normalization, "log2_cpm")
+})
+
+test_that("automatic covariate selection keeps technical covariates and leaves biology alone", {
+  set.seed(1)
+  n <- 60
+  meta <- data.frame(
+    rin = round(runif(n, 5, 9), 2), age = sample(20:80, n, TRUE),
+    age_txt = as.character(sample(20:80, n, TRUE)),
+    batch = rep(c("b1", "b2", "b3", "b4"), c(29, 28, 2, 1)),
+    sex = rep(c("F", "M"), c(48, 12)), disease = rep(c("case", "healthy"), each = 30),
+    sample_name = paste0("x", 1:n), stringsAsFactors = FALSE)
+  s <- .select_study_covariates(meta)
+  expect_setequal(s$continuous_cols, c("rin", "age", "age_txt"))
+  expect_setequal(s$categorical_cols, c("batch", "sex"))
+  expect_identical(s$audit$condition_columns, "disease")
+  expect_false("sample_name" %in% colnames(s$metadata))
+  expect_setequal(unique(s$metadata$batch), c("b1", "b2", "other"))  # b3, b4 pooled
+  expect_type(s$metadata$age_txt, "double")
+
+  # the design is capped at a quarter of the samples, dropping the widest factor
+  meta2 <- data.frame(plate = rep(paste0("p", 1:10), each = 3), lane = rep(c("l1", "l2"), 15))
+  expect_warning(s2 <- .select_study_covariates(meta2), "not adjusting for: plate")
+  expect_identical(s2$categorical_cols, "lane")
+})
+
+test_that("repeated individuals are not summed and NA is not a control label", {
+  cnt <- matrix(rpois(5 * 60, 50), 5, dimnames = list(NULL, paste0("S", 1:60)))
+  md <- data.frame(individual = rep(paste0("D", 1:20), each = 3), row.names = colnames(cnt))
+  expect_warning(r <- .sum_technical_replicates(cnt, md), "several samples per individual")
+  expect_equal(ncol(r$counts), 60L)
+  md2 <- data.frame(technical_replicate_group = rep(paste0("L", 1:30), each = 2),
+                    row.names = colnames(cnt))
+  expect_equal(ncol(.sum_technical_replicates(cnt, md2)$counts), 30L)
+
+  meta <- data.frame(disease = c(rep("control", 12), rep(NA, 10), rep("asthma", 8)),
+                     row.names = paste0("S", 1:30))
+  cnt3 <- matrix(1, 2, 30, dimnames = list(NULL, rownames(meta)))
+  f <- .filter_control_samples(cnt3, meta)
+  expect_equal(ncol(f$counts), 12L)
+  expect_warning(.filter_control_samples(cnt3[, 13:30], meta[13:30, , drop = FALSE]), NA)
+  few <- meta[c(1:5, 23:30), , drop = FALSE]
+  expect_warning(f2 <- .filter_control_samples(cnt3[, rownames(few)], few), "not restricting")
+  expect_equal(ncol(f2$counts), 13L)
 })
