@@ -159,3 +159,24 @@ test_that("CV folds are stratified by categorical design variables", {
   expect_true(all(tab[, "b"] == 2L))
   expect_true(all(tab[, "a"] == 10L))
 })
+
+test_that("multi-chain posterior pools chains and reports what holds across modes", {
+  data(example_expression)
+  set.seed(1)
+  net <- fit_expression_network(example_expression$expr, col_data = example_expression$col_data,
+                                design = ~ batch, method = "pcor_shrink", density = 0.025,
+                                blocks = "general", nruns = 2L)
+  post <- sample_module_posterior(net, nsamples = 15L, thin = 2L, burnin = 10L, chains = 3L)
+  expect_equal(post$chains, 3L)
+  expect_equal(sum(post$chain_modes), post$nsamples)
+  expect_equal(nrow(post$mode_table), post$n_modes)
+  expect_equal(sum(post$mode_table$sample_share), 1)
+  expect_equal(sum(post$mode_table$evidence_weight), 1)
+  expect_true(all(post$gene_certainty$cross_mode_stability >= 0 &
+                    post$gene_certainty$cross_mode_stability <= 1))
+  expect_setequal(post$module_robustness$module, unique(post$consensus))
+  expect_equal(sum(post$module_robustness$size), net$n_genes)
+  one <- sample_module_posterior(net, nsamples = 15L, thin = 2L, burnin = 10L, chains = 1L)
+  expect_equal(one$chains, 1L)
+  expect_false(one$chains_mix)
+})

@@ -21,6 +21,48 @@
   map
 }
 
+# A fresh minimization of the same model as `network$state` (same graph,
+# weights, degree correction and prior), as an independent posterior chain
+# start. NULL for state types it cannot refit (planted partition, dynamics,
+# layered): those use a single chain.
+.fresh_posterior_start <- function(network) {
+  st <- network$state
+  g <- network$graph
+  if (is.null(st) || is.null(g)) return(NULL)
+  dc <- if (is.null(st$degree_corrected)) TRUE else isTRUE(st$degree_corrected)
+  dp <- if (is.null(st$degree_prior)) "distributed" else st$degree_prior
+  if (inherits(st, "rgraphtool_nested_weighted_block_state")) {
+    rgraphtool::minimize_nested_weighted_blockmodel_dl(
+      g, weights = st$weights, types = st$types, params = st$params,
+      degree_corrected = dc, degree_prior = dp)
+  } else if (inherits(st, "rgraphtool_weighted_block_state")) {
+    rgraphtool::minimize_weighted_blockmodel_dl(
+      g, weights = st$weights, types = st$types, params = st$params,
+      degree_corrected = dc, degree_prior = dp)
+  } else if (inherits(st, "rgraphtool_nested_block_state")) {
+    rgraphtool::minimize_nested_blockmodel_dl(g, degree_corrected = dc, degree_prior = dp)
+  } else if (inherits(st, "rgraphtool_block_state")) {
+    rgraphtool::minimize_blockmodel_dl(g, degree_corrected = dc, degree_prior = dp)
+  } else {
+    NULL
+  }
+}
+
+.partition_nmi <- function(x, y) {
+  t <- table(x, y) / length(x)
+  px <- rowSums(t); py <- colSums(t)
+  hx <- -sum(px[px > 0] * log(px[px > 0])); hy <- -sum(py[py > 0] * log(py[py > 0]))
+  if (hx == 0 || hy == 0) return(NA_real_)
+  nz <- t > 0
+  2 * sum(t[nz] * log(t[nz] / outer(px, py)[nz])) / (hx + hy)
+}
+
+# Flat consensus labels of a partition mode (level 0 of a nested mode).
+.mode_consensus_flat <- function(mode) {
+  cr <- rgraphtool::mode_consensus(mode)
+  as.integer(if (is.list(cr)) cr[[1L]] else cr)
+}
+
 #' Sample posterior module partitions and quantify gene membership certainty
 #'
 #' Draws or reuses MCMC posterior block partitions for a fitted `"gensbm_network"`
@@ -41,20 +83,49 @@
 #' @param multiflip Logical; whether to use merge-split / multiflip MCMC moves
 #'   when calling [rgraphtool::sample_posterior()] (default `TRUE`).
 #' @param nthreads Optional number of OpenMP/C++ threads.
-#' @details Per-gene marginals, `max_prob` and `role` are conditional on the
-#'   dominant partition mode (the mode with the largest posterior weight);
-#'   genes that switch modules *between* modes can look certain within it.
-#'   Check `is_multimodal` / `mode_table` before reading `role` as global
-#'   certainty. Consensus labels (and the marginal columns and
+#' @param chains Number of MCMC chains (default `4L`). Chain 1 starts from the
+#'   fitted partition, the others from independent fresh fits of the same
+#'   model, and all samples are pooled before modes are identified. A single
+#'   chain rarely leaves the mode it starts in, so one chain hides
+#'   multimodality: on real cohorts, 4 chains found 2-4 modes that no chain
+#'   moved between. Planted-partition, dynamics and layered fits use 1 chain.
+#' @param cores Optional number of forked processes for the chains (see
+#'   [rgraphtool::parallel_starts()]).
+#' @details
+#' **Modes.** Partitions of real co-expression networks often have several
+#' posterior modes with similar description lengths: different groupings of
+#' the same genes that the data support about equally. `mode_table` lists
+#' them with their sample share, the chains that reached them, mean
+#' description length, within-mode entropy `S`, and an approximate evidence
+#' `log_evidence = -mean_dl + S`. `S` is an upper bound, and differences of a
+#' few tens of nats decide the evidence weights, so read them as a ranking,
+#' not as probabilities. `chains_mix` is `FALSE` when no chain visited more
+#' than one mode; sample shares then reflect where the chains started.
+#'
+#' **What holds across modes.** Rather than trusting one mode, check what
+#' every mode agrees on. `module_robustness` gives, for each module of the
+#' primary mode, its best Jaccard overlap with a block of each other mode
+#' (`robustness` is the mean; modes with under 5% of the samples are left
+#' out as transient): modules near 1 are found whatever the mode;
+#' low values mark modules that exist in one reading of the data only.
+#' `gene_certainty$cross_mode_stability` is the fraction of other modes in
+#' which a gene stays with the bulk of its module. `mode_agreement` holds the
+#' NMI between the modes' consensus partitions.
+#'
+#' Per-gene marginals, `max_prob` and `role` are conditional on the primary
+#' mode (the largest approximate evidence); genes that switch modules
+#' *between* modes can look certain within it. Read `role` together with
+#' `cross_mode_stability`. Consensus labels (and the marginal columns and
 #'   `second_block`) are matched to `network$blocks` at `level` by maximum
 #'   gene overlap, so block `k` refers to the same module as in the fitted
 #'   network, its eigengene `ME<k>` and [hub_genes()]; posterior blocks with
 #'   no counterpart get new labels above the network's.
 #' @return An S3 object of class `"gensbm_posterior"` containing `consensus`,
 #'   `marginals`, `gene_certainty`, `modes`, `primary_mode`, `mode_summary`,
-#'   `n_modes`, `mode_weights`, `is_multimodal`, `uncertainty`,
-#'   `posterior_entropy`, `nsamples`, `level`, `certainty_threshold`, and
-#'   `network`.
+#'   `mode_table`, `mode_agreement`, `module_robustness`, `chain_modes`,
+#'   `chains`, `chains_mix`, `n_modes`, `mode_weights`, `is_multimodal`,
+#'   `uncertainty`, `posterior_entropy`, `nsamples`, `level`,
+#'   `certainty_threshold`, and `network`.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -75,7 +146,8 @@
 sample_module_posterior <- function(network, nsamples = 100L, thin = 5L,
                                     burnin = 50L, level = 0L,
                                     certainty_threshold = 0.8,
-                                    multiflip = TRUE, nthreads = NULL) {
+                                    multiflip = TRUE, nthreads = NULL,
+                                    chains = 4L, cores = NULL) {
   if (!inherits(network, "gensbm_network") &&
       !inherits(network, "gensbm_layered_network")) {
     stop("network must be a gensbm_network or gensbm_layered_network object",
@@ -116,6 +188,7 @@ sample_module_posterior <- function(network, nsamples = 100L, thin = 5L,
       second_block = rep(NA_integer_, N),
       second_prob = rep(0, N),
       role = rep.int("core", N),
+      cross_mode_stability = rep(1, N),
       stringsAsFactors = FALSE
     )
     mtbl <- data.frame(
@@ -146,6 +219,8 @@ sample_module_posterior <- function(network, nsamples = 100L, thin = 5L,
     ))
   }
 
+  chain_id <- NULL
+  sample_dl <- NULL
   if (inherits(network, "gensbm_network") &&
       !is.null(network$bs_samples) &&
       length(network$bs_samples) >= 2L) {
@@ -159,12 +234,26 @@ sample_module_posterior <- function(network, nsamples = 100L, thin = 5L,
     raw_samples <- rec_p$bs_samples
     is_nested <- is.list(raw_samples[[1L]])
   } else {
-    sp <- rgraphtool::sample_posterior(
-      network$state, nsamples = nsamples, thin = thin,
-      burnin = burnin, multiflip = isTRUE(multiflip)
-    )
-    raw_samples <- sp$samples
-    is_nested <- isTRUE(sp$nested)
+    chains <- max(1L, as.integer(chains))
+    starts <- list(network$state)
+    if (chains > 1L) {
+      fresh <- tryCatch(
+        rgraphtool::parallel_starts(chains - 1L, function(i) .fresh_posterior_start(network),
+                                    cores = .gensbm_cores(cores), graph = network$graph),
+        error = function(e) NULL)
+      if (is.null(fresh) || any(vapply(fresh, is.null, logical(1)))) {
+        message("sample_module_posterior: this fit type cannot be restarted; using 1 chain")
+      } else {
+        starts <- c(starts, fresh)
+      }
+    }
+    sps <- rgraphtool::parallel_starts(length(starts), function(i) rgraphtool::sample_posterior(
+      starts[[i]], nsamples = nsamples, thin = thin, burnin = burnin, multiflip = isTRUE(multiflip)),
+      cores = .gensbm_cores(cores), graph = network$graph)
+    raw_samples <- unlist(lapply(sps, `[[`, "samples"), recursive = FALSE)
+    chain_id <- rep(seq_along(sps), times = vapply(sps, function(z) length(z$samples), integer(1)))
+    sample_dl <- unlist(lapply(sps, function(z) as.numeric(z$entropies)))
+    is_nested <- isTRUE(sps[[1L]]$nested)
   }
 
   if (isTRUE(is_nested) && level > 0L) {
@@ -179,7 +268,29 @@ sample_module_posterior <- function(network, nsamples = 100L, thin = 5L,
   }
 
   mc <- rgraphtool::mode_cluster_state(cluster_samples, nested = cluster_nested)
-  best_idx <- which.max(mc$weights)
+  if (is.null(chain_id)) chain_id <- rep.int(1L, length(cluster_samples))
+  K <- length(mc$modes)
+  mode_of <- as.integer(mc$clusters)
+  mstat <- rgraphtool::mode_summary(mc)
+  share <- tabulate(mode_of, nbins = K) / length(mode_of)
+  n_chains_mode <- vapply(seq_len(K), function(k) length(unique(chain_id[mode_of == k])), integer(1))
+  mean_dl <- if (!is.null(sample_dl) && length(sample_dl) == length(mode_of)) {
+    vapply(seq_len(K), function(k) mean(sample_dl[mode_of == k]), numeric(1))
+  } else {
+    rep(NA_real_, K)
+  }
+  log_ev <- -mean_dl + mstat$posterior_entropy
+  ev_w <- if (all(is.finite(log_ev))) exp(log_ev - max(log_ev)) / sum(exp(log_ev - max(log_ev))) else share
+  mode_table <- data.frame(mode = seq_len(K), n_samples = tabulate(mode_of, nbins = K),
+                           sample_share = share, chains = n_chains_mode, B = mstat$B,
+                           mean_dl = mean_dl, entropy = mstat$posterior_entropy,
+                           log_evidence = log_ev, evidence_weight = ev_w,
+                           uncertainty = mstat$uncertainty)
+  chain_modes <- table(chain = chain_id, mode = mode_of)
+  n_ch <- length(unique(chain_id))
+  chains_mix <- n_ch > 1L && any(rowSums(unclass(chain_modes) > 0) > 1L)
+  # primary mode: largest approximate evidence (sample share without DLs)
+  best_idx <- which.max(ev_w)
   best_mode <- mc$modes[[best_idx]]
 
   marg <- rgraphtool::mode_marginals(best_mode, probability = TRUE, level = 0L)
@@ -236,8 +347,45 @@ sample_module_posterior <- function(network, nsamples = 100L, thin = 5L,
     stringsAsFactors = FALSE
   )
 
+  # What holds across modes: each primary-mode module's best Jaccard with a
+  # block of every other mode, and per gene the fraction of other modes in
+  # which it stays with the bulk of its module (its module's core genes, or
+  # all members when none is core).
+  cons_modes <- lapply(mc$modes, .mode_consensus_flat)
+  cons_primary <- cons_modes[[best_idx]]
+  # modes with under 5% of the samples are transient, not readings of the data
+  others <- setdiff(which(share >= 0.05), best_idx)
+  mode_agreement <- matrix(NA_real_, K, K, dimnames = list(seq_len(K), seq_len(K)))
+  for (a in seq_len(K)) for (b in seq_len(K)) mode_agreement[a, b] <- .partition_nmi(cons_modes[[a]], cons_modes[[b]])
+  mods <- sort(unique(cons_primary))
+  stay <- matrix(NA_real_, N, length(others))
+  rob <- matrix(NA_real_, length(mods), length(others))
+  for (j in seq_along(others)) {
+    ck <- cons_modes[[others[j]]]
+    for (mi in seq_along(mods)) {
+      mem <- which(cons_primary == mods[mi])
+      core_mem <- mem[role[mem] == "core"]
+      if (!length(core_mem)) core_mem <- mem
+      target <- as.integer(names(which.max(table(ck[core_mem]))))
+      stay[mem, j] <- as.numeric(ck[mem] == target)
+      rob[mi, j] <- max(vapply(unique(ck), function(bk) {
+        other <- which(ck == bk)
+        length(intersect(mem, other)) / length(union(mem, other))
+      }, numeric(1)))
+    }
+  }
+  gc_df$cross_mode_stability <- if (length(others)) rowMeans(stay) else rep(1, N)
+  # module labels as in `consensus` (aligned to the network's blocks)
+  mod_lab <- vapply(mods, function(m) cons[which(cons_primary == m)[1L]], integer(1))
+  module_robustness <- data.frame(
+    module = mod_lab, size = as.integer(table(factor(cons_primary, levels = mods))),
+    robustness = if (length(others)) rowMeans(rob) else rep(1, length(mods)),
+    min_jaccard = if (length(others)) apply(rob, 1, min) else rep(1, length(mods)))
+  module_robustness <- module_robustness[order(-module_robustness$robustness), , drop = FALSE]
+  rownames(module_robustness) <- NULL
+
   mtbl <- rgraphtool::mode_summary(mc)
-  is_mm <- (mc$K > 1L) && (max(mc$weights) < 0.95)
+  is_mm <- (K > 1L) && (max(share) < 0.95)
   unc <- rgraphtool::mode_uncertainty(best_mode)
   pent <- rgraphtool::mode_entropy(mc)
 
@@ -249,6 +397,12 @@ sample_module_posterior <- function(network, nsamples = 100L, thin = 5L,
       modes = mc,
       primary_mode = best_mode,
       mode_summary = mtbl,
+      mode_table = mode_table,
+      mode_agreement = mode_agreement,
+      module_robustness = module_robustness,
+      chain_modes = chain_modes,
+      chains = n_ch,
+      chains_mix = chains_mix,
       n_modes = mc$K,
       mode_weights = mc$weights,
       is_multimodal = is_mm,
@@ -275,6 +429,20 @@ print.gensbm_posterior <- function(x, ...) {
     length(unique(x$consensus)), n_core, n_bridge,
     mean(x$gene_certainty$max_prob)
   ))
-  print(x$mode_summary, row.names = FALSE)
+  if (!is.null(x$mode_table)) {
+    print(x$mode_table, row.names = FALSE, digits = 4)
+    if (x$n_modes > 1L) {
+      if (!isTRUE(x$chains_mix)) {
+        cat(sprintf("  %d chains, none moved between modes: sample shares reflect the starts, and evidence weights are approximate.\n",
+                    x$chains))
+      }
+      mr <- x$module_robustness
+      cat(sprintf("  modules found in every substantial mode (mean Jaccard >= 0.8): %d of %d; genes stable across modes (>= 0.8): %d of %d\n",
+                  sum(mr$robustness >= 0.8), nrow(mr), sum(x$gene_certainty$cross_mode_stability >= 0.8),
+                  nrow(x$gene_certainty)))
+    }
+  } else {
+    print(x$mode_summary, row.names = FALSE)
+  }
   invisible(x)
 }

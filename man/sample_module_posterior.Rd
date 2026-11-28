@@ -12,7 +12,9 @@ sample_module_posterior(
   level = 0L,
   certainty_threshold = 0.8,
   multiflip = TRUE,
-  nthreads = NULL
+  nthreads = NULL,
+  chains = 4L,
+  cores = NULL
 )
 }
 \arguments{
@@ -36,13 +38,24 @@ gene to be labeled \code{"core"} rather than \code{"bridge"} (default \code{0.8}
 when calling \code{\link[rgraphtool:sample_posterior]{rgraphtool::sample_posterior()}} (default \code{TRUE}).}
 
 \item{nthreads}{Optional number of OpenMP/C++ threads.}
+
+\item{chains}{Number of MCMC chains (default \code{4L}). Chain 1 starts from the
+fitted partition, the others from independent fresh fits of the same
+model, and all samples are pooled before modes are identified. A single
+chain rarely leaves the mode it starts in, so one chain hides
+multimodality: on real cohorts, 4 chains found 2-4 modes that no chain
+moved between. Planted-partition, dynamics and layered fits use 1 chain.}
+
+\item{cores}{Optional number of forked processes for the chains (see
+\code{\link[rgraphtool:parallel_starts]{rgraphtool::parallel_starts()}}).}
 }
 \value{
 An S3 object of class \code{"gensbm_posterior"} containing \code{consensus},
 \code{marginals}, \code{gene_certainty}, \code{modes}, \code{primary_mode}, \code{mode_summary},
-\code{n_modes}, \code{mode_weights}, \code{is_multimodal}, \code{uncertainty},
-\code{posterior_entropy}, \code{nsamples}, \code{level}, \code{certainty_threshold}, and
-\code{network}.
+\code{mode_table}, \code{mode_agreement}, \code{module_robustness}, \code{chain_modes},
+\code{chains}, \code{chains_mix}, \code{n_modes}, \code{mode_weights}, \code{is_multimodal},
+\code{uncertainty}, \code{posterior_entropy}, \code{nsamples}, \code{level},
+\code{certainty_threshold}, and \code{network}.
 }
 \description{
 Draws or reuses MCMC posterior block partitions for a fitted \code{"gensbm_network"}
@@ -51,11 +64,29 @@ via \code{\link[rgraphtool:mode_cluster_state]{rgraphtool::mode_cluster_state()}
 module probabilities, Shannon entropy, and core vs. bridge classification.
 }
 \details{
-Per-gene marginals, \code{max_prob} and \code{role} are conditional on the
-dominant partition mode (the mode with the largest posterior weight);
-genes that switch modules \emph{between} modes can look certain within it.
-Check \code{is_multimodal} / \code{mode_table} before reading \code{role} as global
-certainty. Consensus labels (and the marginal columns and
+\strong{Modes.} Partitions of real co-expression networks often have several
+posterior modes with similar description lengths: different groupings of
+the same genes that the data support about equally. \code{mode_table} lists
+them with their sample share, the chains that reached them, mean
+description length, within-mode entropy \code{S}, and an approximate evidence
+\code{log_evidence = -mean_dl + S}. \code{S} is an upper bound, and differences of a
+few tens of nats decide the evidence weights, so read them as a ranking,
+not as probabilities. \code{chains_mix} is \code{FALSE} when no chain visited more
+than one mode; sample shares then reflect where the chains started.
+
+\strong{What holds across modes.} Rather than trusting one mode, check what
+every mode agrees on. \code{module_robustness} gives, for each module of the
+primary mode, its best Jaccard overlap with a block of each other mode
+(\code{robustness} is the mean): modules near 1 are found whatever the mode;
+low values mark modules that exist in one reading of the data only.
+\code{gene_certainty$cross_mode_stability} is the fraction of other modes in
+which a gene stays with the bulk of its module. \code{mode_agreement} holds the
+NMI between the modes' consensus partitions.
+
+Per-gene marginals, \code{max_prob} and \code{role} are conditional on the primary
+mode (the largest approximate evidence); genes that switch modules
+\emph{between} modes can look certain within it. Read \code{role} together with
+\code{cross_mode_stability}. Consensus labels (and the marginal columns and
 \code{second_block}) are matched to \code{network$blocks} at \code{level} by maximum
 gene overlap, so block \code{k} refers to the same module as in the fitted
 network, its eigengene \verb{ME<k>} and \code{\link[=hub_genes]{hub_genes()}}; posterior blocks with

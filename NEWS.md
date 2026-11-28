@@ -1,5 +1,27 @@
 # gensbm (development version)
 
+## Posterior modes: several chains, and what holds across them
+
+`sample_module_posterior()` ran one MCMC chain from the fitted partition. On
+1000-gene networks of real cohorts (LIVER, BLOOD, DMEL head), independent fits
+differed by 55-136 nats, and 4 chains found 2-4 posterior modes that no chain
+ever moved between: one chain hid the multimodality.
+
+* `chains = 4` (default) starts chains from independent fits of the same
+  model, pools their samples and clusters them into modes. `cores` runs them
+  in parallel.
+* `mode_table` lists each mode's sample share, the chains that reached it,
+  mean description length, within-mode entropy and an approximate evidence
+  (a ranking, not probabilities). `chain_modes` and `chains_mix` show whether
+  chains moved between modes.
+* What holds across modes: `module_robustness` (each module's best Jaccard
+  overlap with a block of every other substantial mode),
+  `gene_certainty$cross_mode_stability`, and `mode_agreement` (NMI between
+  mode consensus partitions). `print()` reports how many modules are found in
+  every mode. On LIVER none of 8 modules was (best mean Jaccard 0.53); on
+  DMEL head one module of 699 genes was (0.89). Report robust modules, not
+  one partition.
+
 ## What real signal looks like: false modules on noise
 
 `pcor_shrink` networks of pure noise were called modular. Three causes, three
