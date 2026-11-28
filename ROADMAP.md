@@ -548,26 +548,57 @@ The central empirical question, answered before any C++ is written: are
 modules identifiable on the correlation scale where the `pcor_shrink` ones
 were not?
 
-- [ ] R prototype of the block-factor model on 1000 genes: EM for loadings
+- [x] R prototype of the block-factor model on 1000 genes: EM for loadings
       and factor correlations given a partition, plus a simple partition
       search; several independent starts.
-- [ ] Run on DMEL head, GTEx liver and blood, and on the Phase A simulators;
+- [x] Run on DMEL head, GTEx liver and blood, and on the Phase A simulators;
       measure module robustness across starts the same way as
       `sample_module_posterior()`.
-- [ ] General factor check: fit with and without an explicit general factor
+- [x] General factor check (an explicit general factor was unstable and
+      unnecessary: with `Theta` free it shows as correlation among block
+      factors): fit with and without an explicit general factor
       (every gene loads on it, plus its own block's factor: a bifactor
       model), and compare module robustness on liver and blood. A factor
       that correlates everything adds a dense background to every gene pair;
       if that is what smears the modules, robustness improves once it is
       modelled. The result decides whether Phase D needs the general factor
       as its own term or the nested hierarchy is enough.
-- [ ] Decision:
+- [x] Decision (below):
   - robust modules on real cohorts: build the block-factor state
     (milestone 11, Phase D);
   - not robust, but the misspecified simulators point to multi-membership
     or gradients: skip to sparse loadings (milestone 11, Phase E);
   - robust nowhere: stop and report that gene-level functional modules are
     not identifiable in these data; keep factor-level summaries only.
+
+**Phase B result (2026-11-28; `tools/prototypes/block-factor*.R`).** The
+prototype has an exact Woodbury likelihood, EM with classification moves, a
+divisive path for B, a data-augmentation Gibbs sampler, and robustness
+measured between 4 chains started from randomized paths (pooled mode
+clustering lumped chains with different B into one mode, so it is not
+used). On simulated truth it recovers factor modules exactly, finds no
+structure in noise (also at 20 genes per df), and partly recovers
+overlapping membership; like the SBM, it cuts a gradient into blocks that
+chains agree on (between-chain NMI 0.92), so robustness does not prove
+discreteness. On 1000 genes:
+
+| cohort (df) | B per chain | fine level: robust modules (>= 5 genes) | 10 factor groups | 20 factor groups |
+|---|---|---|---|---|
+| DMEL head HS (1126) | 60-89 | 7 of 74, 9% of genes | 3 robust, 68% of genes | 7 robust, 78% |
+| BLOOD (694) | 100 (cap) | 28 of 71, 39% | 3 robust, 55% | 6 robust, 37% |
+| LIVER (193) | 72-98 | 13 of 63, 16% | 1 robust (7 genes) | 3 robust (22 genes) |
+
+(Factor groups: average linkage on `1 - Theta` per chain.) The pcor SBM
+posterior on the same genes had 0 robust modules in LIVER, 0-1 in BLOOD, and
+1 of ~700 genes in DMEL head. Allowing a second loading, 87-96% of genes
+took one: the loadings are dense, not sparse.
+
+**Decision: go for Phase D with the nested hierarchy as its core.**
+Groups of correlated factors (functional programs) reproduce across
+independent fits in DMEL head and BLOOD; the fine blocks under them mostly
+do not. Report robustness per level. Phase E (sparse loadings) is
+deprioritized: the data show dense loadings. LIVER (193 df) is robust at no
+level; low df per gene may support only a few programs.
 
 #### Phase C — Regulatory layer: diagnose before changing defaults
 
@@ -609,9 +640,16 @@ free).
       Woodbury identity in O(N df + B^2 df + B^3), with rank-one updates when
       one gene moves. Positive definite by construction (`Theta` positive
       definite, `|lambda_i| < 1`).
-- [ ] Parsimony from a nested hierarchy (factors of factors), which fits a
-      global factor naturally; zeros in `Theta` chosen by MDL as a secondary
-      mechanism (real data rarely have uncorrelated block pairs).
+- [ ] Nested hierarchy over factors as the core, not an add-on (phase B:
+      the robust structure is at the level of factor groups): each level
+      groups the factors of the level below, `Theta` structured by the
+      groups, robustness reported per level. Zeros in `Theta` chosen by MDL
+      as a secondary mechanism (real data rarely have uncorrelated block
+      pairs). Fits a global factor naturally.
+- [ ] B is large and unsettled at the fine level (60-100 per 1000 genes, and
+      variable between chains): the proper MDL, with loadings integrated
+      out, must decide it; the BIC-style prototype penalty is likely too
+      weak.
 - [ ] Loadings integrated out or under a per-block hierarchical prior, not
       free parameters: with more genes than df, noise has large leading
       eigenvalues that free loadings can fit.
@@ -627,7 +665,11 @@ free).
       misspecified truth), one block on noise at every genes-to-df ratio,
       robust modules on the Phase B cohorts.
 
-#### Phase E — Gene-level functional network: sparse loadings
+#### Phase E — Gene-level functional network: sparse loadings (deprioritized)
+
+Phase B found dense loadings (87-96% of genes take a second factor), so this
+phase waits until Phase D shows a need for it.
+
 
 The sparse network from correlations: a bipartite gene-by-factor graph,
 where each gene connects to the few factors it loads on. Genes may belong to
