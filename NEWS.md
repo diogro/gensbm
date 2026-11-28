@@ -1,5 +1,17 @@
 # gensbm (development version)
 
+* `method = "mdl_cov"` halves PseudoNormal's pseudo-likelihood (rgraphtool's
+  new `pl_weight = 0.5`, the composite-likelihood correction).
+  * The pseudo-likelihood counts each edge's evidence in both endpoint
+    conditionals. Together with the cheap quantized weight prior, that
+    admitted about 7.5% of null pairs at any sample size.
+  * On GMRF chains, false edges went from 13-143 to 0. Recall is unchanged
+    when samples outnumber genes: 1.00 at 40 x 1000 and 100 x 400, 0.94 at
+    200 x 150.
+  * When genes outnumber samples the corrected fit can return no edges (as
+    at 200 x 60), and the `auto` guardrail falls back to `shrink_cov`, then
+    `pcor_shrink`.
+  * Requires rgraphtool >= 0.5.2.
 * `method = "shrink_cov"` no longer returns 0 edges. It shrank the residual
   covariance (Ledoit-Wolf style, intensity 0.4-0.9 at the sample sizes where
   it is used) and then fed it to PseudoNormal as the exact second moment of

@@ -56,6 +56,10 @@ select_network_method <- function(n_genes, df_resid) {
   cores
 }
 
+# Composite-likelihood weight on mdl_cov's pseudo-likelihood (see
+# .run_dynamics_fit()).
+.mdl_pl_weight <- 0.5
+
 # Largest N for which mdl_cov uses the exact Gram (sufficient-statistic)
 # backend with a known zero mean; matches rgraphtool's own Gram threshold.
 .gram_max_genes <- 4000L
@@ -70,17 +74,23 @@ select_network_method <- function(n_genes, df_resid) {
   # Both kinds fit PseudoNormal to the exact zero-mean residuals: the Gram
   # matrix with the residual df (basis-free) for up to .gram_max_genes genes,
   # else the residual coordinates with the per-gene mean pinned at 0.
+  # mdl_cov halves the pseudo-likelihood (composite-likelihood weight): the
+  # pseudo-likelihood counts each edge's evidence twice, and with the cheap
+  # quantized weight prior that admitted ~7.5% of null pairs at any M.
+  # shrink_cov's continuous prior charges every edge in full, so it keeps the
+  # full weight (halving it there loses most true edges).
+  pl_w <- if (kind == "mdl_cov") .mdl_pl_weight else 1
   st <- if (N <= .gram_max_genes) {
     rgraphtool::pseudo_normal_block_state(
       cov = tcrossprod(Z) / res$df, n_eff = res$df, mean = numeric(N),
       positive = TRUE, nested = isTRUE(nested),
-      xdelta = xdelta, tdelta = c(xdelta, xdelta)
+      xdelta = xdelta, tdelta = c(xdelta, xdelta), pl_weight = pl_w
     )
   } else {
     rgraphtool::pseudo_normal_block_state(
       Z, positive = TRUE, nested = isTRUE(nested),
       theta = c(0, 0), theta_range = list(c(-200, 200), c(0, 0)),
-      xdelta = xdelta, tdelta = c(xdelta, xdelta)
+      xdelta = xdelta, tdelta = c(xdelta, xdelta), pl_weight = pl_w
     )
   }
   if (kind == "mdl_cov") {
@@ -126,8 +136,11 @@ select_network_method <- function(n_genes, df_resid) {
 #'   is `TRUE`), `"mdl_cov"`, `"shrink_cov"`, or `"pcor_shrink"`. Both
 #'   `"mdl_cov"` and `"shrink_cov"` reconstruct a PseudoNormal network from the
 #'   exact residual second moments. `"mdl_cov"` puts quantized MDL priors on
-#'   the edge weights. `"shrink_cov"` puts continuous Laplace (L1) priors on
-#'   them, which gives fewer edges at higher precision. `"pcor_shrink"`
+#'   the edge weights and halves the pseudo-likelihood, the composite-
+#'   likelihood correction for counting each edge's evidence in both endpoint
+#'   conditionals. `"shrink_cov"` puts continuous Laplace (L1) priors on the
+#'   weights at full pseudo-likelihood weight, which gives fewer edges at
+#'   higher precision. `"pcor_shrink"`
 #'   thresholds shrinkage partial correlations at `density`.
 #' @param blocks Community block structure: `"auto"` (default, compares general
 #'   SBMs, assortative planted-partition modules, and the `B = 1` null model
