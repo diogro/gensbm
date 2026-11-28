@@ -225,6 +225,8 @@
 #'   pre-polish and post-polish states (default `TRUE`).
 #' @param nruns Number of multi-start runs when `method = "restarts"` (default
 #'   `3L`).
+#' @param cores Number of worker processes running the `restarts` in
+#'   parallel (see [fit_expression_network()]).
 #' @param joint Logical; for `"mdl_cov"` / `"shrink_cov"` dynamics states,
 #'   whether to re-run coupled network+block reconstruction via
 #'   [rgraphtool::reconstruct_dynamics()] (`TRUE`) or polish blocks on the
@@ -272,6 +274,7 @@ polish_network <- function(network,
                            quench_niter = 15L,
                            keep_best = TRUE,
                            nruns = 3L,
+                           cores = NULL,
                            joint = FALSE,
                            history = FALSE,
                            mcmc_args = list(),
@@ -403,19 +406,22 @@ polish_network <- function(network,
 
   if (method == "restarts") {
     all_hist <- list()
-    for (r in seq_len(nruns)) {
+    run_res <- rgraphtool::parallel_starts(nruns, function(r) {
       start_st <- if (r == 1L) {
         work_state
       } else {
         rgraphtool::mcmc_sweep(work_state, beta = 0.25, niter = 10L,
                                multiflip = TRUE)$state
       }
-      res_r <- .run_single_polish_pass(
+      .run_single_polish_pass(
         start_st, method = "anneal", beta = beta, beta_range = beta_range,
         niter = niter, wait = wait, nbreaks = nbreaks, max_niter = max_niter,
         multiflip = multiflip, quench = quench, quench_niter = quench_niter,
         history = history, mcmc_args = mcmc_args, verbose = verbose
       )
+    }, cores = .gensbm_cores(cores), graph = work_state$graph)
+    for (r in seq_len(nruns)) {
+      res_r <- run_res[[r]]
       tot_iter <- tot_iter + res_r$niter
       tot_moves <- tot_moves + res_r$nmoves
       tot_att <- tot_att + res_r$nattempts

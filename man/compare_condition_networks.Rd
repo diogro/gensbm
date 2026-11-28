@@ -21,6 +21,7 @@ compare_condition_networks(
   method = c("map", "posterior"),
   evidence_method = c("variational", "importance"),
   nruns = 5L,
+  cores = NULL,
   nsamples = 200L,
   thin = 5L,
   burnin = NULL,
@@ -66,6 +67,9 @@ models in \code{\link[rgraphtool:compare_layered_models]{rgraphtool::compare_lay
 number of independent minimizations per model; the conserved-vs-rewired
 call compares the best of each, and a single run can land in a poor
 local optimum that flips the call.}
+
+\item{cores}{Number of worker processes running the \code{nruns} starts in
+parallel (see \code{\link[=fit_expression_network]{fit_expression_network()}}).}
 
 \item{...}{Additional arguments forwarded to \code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}}
 when \code{network} is raw expression data.}

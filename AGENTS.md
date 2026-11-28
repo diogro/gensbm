@@ -21,7 +21,10 @@ not here.
   If a helper does not depend on genes or samples, consider putting it
   upstream.
 - **Imports.** Only `graphics`, `grDevices`, `rgraphtool`, `stats`, `tools`
-  and `utils` may appear in `Imports`. Bioconductor and plotting packages
+  and `utils` may appear in `Imports`. For parallel starts use
+  `rgraphtool::parallel_starts()` (it handles seeds, forked workers and
+  re-attaching graphs to returned states) rather than calling `parallel`
+  directly. Bioconductor and plotting packages
   (`SummarizedExperiment`, `DESeq2`, `edgeR`, `recount3`, `ExpressionAtlas`,
   `rrcov`, `AnnotationDbi`, `org.Hs.eg.db`, `ggplot2`) stay in `Suggests`, used
   behind `requireNamespace(..., quietly = TRUE)`.

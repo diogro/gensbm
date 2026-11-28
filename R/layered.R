@@ -510,6 +510,8 @@ print.gensbm_layered_graph <- function(x, ...) {
 #' @param method Comparison criterion: `"map"` (description length) or
 #'   `"posterior"` (marginal likelihood via `model_evidence()`).
 #' @param evidence_method Evidence estimator when `method = "posterior"`.
+#' @param cores Number of worker processes running the `nruns` starts in
+#'   parallel (see [fit_expression_network()]).
 #' @param nruns,nsamples,thin,burnin,mle,B_min,B_max,refine,nthreads Passed to
 #'   [rgraphtool::compare_layered_models()]. `nruns` (default `5L`) is the
 #'   number of independent minimizations per model; the conserved-vs-rewired
@@ -550,6 +552,7 @@ compare_condition_networks <- function(network,
                                        method = c("map", "posterior"),
                                        evidence_method = c("variational", "importance"),
                                        nruns = 5L,
+                                       cores = NULL,
                                        nsamples = 200L,
                                        thin = 5L,
                                        burnin = NULL,
@@ -599,6 +602,7 @@ compare_condition_networks <- function(network,
     method = method,
     evidence_method = evidence_method,
     nruns = as.integer(nruns),
+    cores = .gensbm_cores(cores),
     nsamples = as.integer(nsamples),
     thin = as.integer(thin),
     burnin = burnin,

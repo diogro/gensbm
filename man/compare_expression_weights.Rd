@@ -13,7 +13,8 @@ compare_expression_weights(
   degree_prior = c("distributed", "uniform"),
   method = c("map", "posterior"),
   evidence_method = c("variational", "importance"),
-  nruns = 1L,
+  nruns = 5L,
+  cores = NULL,
   nsamples = 200L,
   thin = 5L,
   burnin = NULL,
@@ -43,7 +44,10 @@ weighted SBMs.}
 
 \item{evidence_method}{Evidence estimator when \code{method = "posterior"}.}
 
-\item{nruns}{Number of greedy restarts per candidate.}
+\item{nruns}{Number of greedy restarts per candidate (default \code{5L}).}
+
+\item{cores}{Number of worker processes running the \code{nruns} starts in
+parallel (see \code{\link[=fit_expression_network]{fit_expression_network()}}).}
 
 \item{nsamples, thin, burnin, mle}{Posterior evidence sampling parameters.}
 

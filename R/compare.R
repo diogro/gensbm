@@ -168,6 +168,8 @@
 #'   (`"variational"` or `"importance"`).
 #' @param nruns Number of greedy restarts per model class (default `5L`); the
 #'   best run is kept.
+#' @param cores Number of worker processes running the `nruns` starts in
+#'   parallel (see [fit_expression_network()]).
 #' @param nsamples Posterior MCMC samples when `method = "posterior"`.
 #' @param thin Thinning interval when `method = "posterior"`.
 #' @param burnin Burn-in sweeps when `method = "posterior"`.
@@ -209,6 +211,7 @@ compare_expression_models <- function(network,
                                       method = c("map", "posterior"),
                                       evidence_method = c("variational", "importance"),
                                       nruns = 5L,
+                                      cores = NULL,
                                       nsamples = 200L,
                                       thin = 5L,
                                       burnin = NULL,
@@ -292,7 +295,8 @@ compare_expression_models <- function(network,
         g, models = non_null, degree_corrected = degree_corrected,
         degree_prior = degree_prior, weights = w_vec, types = types_use,
         params = params, method = method, evidence_method = evidence_method,
-        nruns = as.integer(nruns), nsamples = as.integer(nsamples),
+        nruns = as.integer(nruns), cores = .gensbm_cores(cores),
+        nsamples = as.integer(nsamples),
         thin = as.integer(thin), burnin = burnin, mle = isTRUE(mle),
         B_min = B_min, B_max = B_max, refine = isTRUE(refine)
       )
@@ -301,6 +305,7 @@ compare_expression_models <- function(network,
         g, models = non_null, degree_corrected = degree_corrected,
         degree_prior = degree_prior, method = method,
         evidence_method = evidence_method, nruns = as.integer(nruns),
+        cores = .gensbm_cores(cores),
         nsamples = as.integer(nsamples), thin = as.integer(thin),
         burnin = burnin, mle = isTRUE(mle),
         B_min = B_min, B_max = B_max, refine = isTRUE(refine)
@@ -437,7 +442,9 @@ print.gensbm_model_comparison <- function(x, ...) {
 #' @param degree_prior Degree sequence prior (`"distributed"` or `"uniform"`).
 #' @param method Comparison criterion (`"map"` or `"posterior"`).
 #' @param evidence_method Evidence estimator when `method = "posterior"`.
-#' @param nruns Number of greedy restarts per candidate.
+#' @param nruns Number of greedy restarts per candidate (default `5L`).
+#' @param cores Number of worker processes running the `nruns` starts in
+#'   parallel (see [fit_expression_network()]).
 #' @param nsamples,thin,burnin,mle Posterior evidence sampling parameters.
 #' @param B_min,B_max Minimum and maximum number of blocks.
 #' @param refine Logical; whether to run local merge-split refinement.
@@ -464,7 +471,8 @@ compare_expression_weights <- function(network,
                                        degree_prior = c("distributed", "uniform"),
                                        method = c("map", "posterior"),
                                        evidence_method = c("variational", "importance"),
-                                       nruns = 1L,
+                                       nruns = 5L,
+                                       cores = NULL,
                                        nsamples = 200L,
                                        thin = 5L,
                                        burnin = NULL,
@@ -491,6 +499,7 @@ compare_expression_weights <- function(network,
     method = method,
     evidence_method = evidence_method,
     nruns = as.integer(nruns),
+    cores = .gensbm_cores(cores),
     nsamples = as.integer(nsamples),
     thin = as.integer(thin),
     burnin = burnin,

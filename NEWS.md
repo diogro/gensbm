@@ -24,6 +24,15 @@ These change numerical results.
   of `nruns = 5L` SBM minimizations (they used to run one). With one run and
   `weight_model = "signed"`, one seed in six stopped at 3 modules with
   assortativity 0.14 instead of 4 modules at 0.98. Fits take about 2x longer.
+* New `cores` argument (default `getOption("gensbm.cores")`) runs the
+  `nruns` independent starts in parallel worker processes, through
+  `rgraphtool::parallel_starts()`. Results are identical for any `cores`. It
+  is available in:
+  * `fit_expression_network()`
+  * `compare_expression_models()`
+  * `compare_expression_weights()` (now `nruns = 5L` by default)
+  * `compare_condition_networks()`
+  * `polish_network(method = "restarts")`
 * `fit_expression_network(weight_model = )` now defaults to `"signed"`.
   `"magnitude"` discards the sign of partial correlations. On two 30-gene
   rings it returned a single block where `"signed"` recovered the modules,

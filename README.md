@@ -102,6 +102,10 @@ for a walkthrough.
   variance are not read as changes in coordination. Paired or repeated
   samples, such as tumour/normal pairs from one donor, are treated as
   independent.
+- **Multiple starts in parallel.** SBM fits keep the best of `nruns` starts
+  (default 5). Run them in parallel with `cores = 4` (or
+  `options(gensbm.cores = 4)`); results are identical for any `cores`.
+  Total CPU use is `cores` x `nthreads`.
 - **Large networks.** Partial correlations are computed without dense
   gene x gene matrices, so 20,000 genes fit in modest memory. Keep `density`
   at an average degree of a few tens of edges per gene.

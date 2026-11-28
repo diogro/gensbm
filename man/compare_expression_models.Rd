@@ -16,6 +16,7 @@ compare_expression_models(
   method = c("map", "posterior"),
   evidence_method = c("variational", "importance"),
   nruns = 5L,
+  cores = NULL,
   nsamples = 200L,
   thin = 5L,
   burnin = NULL,
@@ -61,6 +62,9 @@ When \code{NULL} (default), inferred from the selected weight attribute
 
 \item{nruns}{Number of greedy restarts per model class (default \code{5L}); the
 best run is kept.}
+
+\item{cores}{Number of worker processes running the \code{nruns} starts in
+parallel (see \code{\link[=fit_expression_network]{fit_expression_network()}}).}
 
 \item{nsamples}{Posterior MCMC samples when \code{method = "posterior"}.}
 

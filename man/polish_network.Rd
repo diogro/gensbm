@@ -18,6 +18,7 @@ polish_network(
   quench_niter = 15L,
   keep_best = TRUE,
   nruns = 3L,
+  cores = NULL,
   joint = FALSE,
   history = FALSE,
   mcmc_args = list(),
@@ -68,6 +69,9 @@ pre-polish and post-polish states (default \code{TRUE}).}
 
 \item{nruns}{Number of multi-start runs when \code{method = "restarts"} (default
 \code{3L}).}
+
+\item{cores}{Number of worker processes running the \code{restarts} in
+parallel (see \code{\link[=fit_expression_network]{fit_expression_network()}}).}
 
 \item{joint}{Logical; for \code{"mdl_cov"} / \code{"shrink_cov"} dynamics states,
 whether to re-run coupled network+block reconstruction via

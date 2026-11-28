@@ -227,3 +227,18 @@ test_that("network inference is a function of the design residuals only", {
                   function(v) summary(stats::lm(v ~ cd$batch))$r.squared)
   expect_gt(max(r2_raw), 0.5)
 })
+
+test_that("cores runs the starts in parallel without changing the result", {
+  skip_on_os("windows")
+  data(example_expression)
+  fitit <- function(cores) {
+    set.seed(3)
+    fit_expression_network(example_expression$expr, col_data = example_expression$col_data,
+                           design = ~ batch, method = "pcor_shrink", density = 0.025,
+                           nruns = 4L, cores = cores)
+  }
+  a <- fitit(1L)
+  b <- fitit(2L)
+  expect_identical(a$blocks, b$blocks)
+  expect_equal(a$entropy, b$entropy)
+})
