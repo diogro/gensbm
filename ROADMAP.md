@@ -471,3 +471,213 @@ scale and structure.
 - [x] `rgraphtool` S3 generics (`description_length()`, `state_blocks()`,
       `is_nested_state()`, `is_block_state()`) replacing class checks in
       `gensbm`.
+
+---
+
+## Milestones 10-12 — Threshold-free regulatory and functional networks
+
+Two network types from the same residuals `Z`, each answering its own
+question. They are complementary layers, not competing models.
+
+- **Regulatory network (conditional).** Sparse direct effects: two genes are
+  linked when they depend on each other given every other gene (partial
+  correlation, Gaussian graphical model). Captures wiring.
+- **Functional network (marginal).** How genes co-vary, whatever the cause:
+  shared drivers, cell-type composition, pathway programs. Captures modules,
+  including non-assortative relations (anti-correlated block pairs,
+  core-periphery structure).
+
+Design rules for both:
+
+- **No thresholds.** No density, top-k or soft-power parameter decides which
+  relations exist; the description length does. A candidate set is allowed
+  only when results are shown not to change when it doubles.
+- **Few parameters.** Prefer models whose parameter count grows with the
+  number of blocks or factors, not with the number of gene pairs.
+- **Must beat noise** (AGENTS.md rule 13), at every genes-to-df ratio.
+- **Report what holds across posterior modes**, not one partition. Every new
+  state type needs posterior sampling, not only a greedy fit.
+- **Say when there is no answer.** In regimes where a layer cannot be
+  estimated (few df for the regulatory layer), return none; never fall back
+  to a thresholded estimate.
+
+**Why** (benchmarks of 2026-11-28):
+
+- `pcor_shrink` needs a density threshold, and its modules were not
+  identifiable on real cohorts: on 1000-gene GTEx liver no module survived
+  across four posterior modes, though every gene looked confident within its
+  mode.
+- Partial correlation removes the shared factor that defines a co-expression
+  module: in a one-factor block of `p` genes with correlation rho, the
+  pairwise partial correlation is rho / (1 + (p - 2) rho), about 0.07 for
+  15 genes at rho = 0.72. The CILP simulation's three strong modules showed
+  as one block.
+- `mdl_cov` is threshold-free but gave one block on 4855 DMEL head genes,
+  and took 13-30 minutes per fit there.
+
+**End target:** one latent-variable graphical model of `Z`, whose precision
+is a sparse part (regulation) minus a low-rank, block-structured part
+(functional factors). One likelihood, both layers fitted jointly. Milestones
+10 and 11 build and test the two parts; milestone 12 joins them.
+
+**Prerequisite:** resolve the forked-worker deadlock seen in the WGCNA
+benchmark (`cores > 1` with `nthreads > 1`; not reproduced in isolation).
+
+### Milestone 10 (`v0.11.0`) — Harness, go/no-go, regulatory diagnosis
+
+#### Phase A — Ground truth and calibration harness
+
+- [ ] Simulators with known truth, in `tools/calibration/`:
+  - sparse GGM whose precision has SBM structure (regulatory truth);
+  - block-factor covariance with assortative, disassortative and
+    core-periphery block correlations and gene loadings (functional truth);
+  - both at once: factor-driven modules plus sparse residual regulation;
+  - pure noise across genes-to-df ratios (1 to 50).
+- [ ] Misspecified truth, so models are not only tested on their own
+      assumptions: genes loading on several factors, a global factor shared
+      by all genes, continuous gradients (no blocks), heavy tails.
+- [ ] Metrics: edge precision and recall, partition NMI, module robustness
+      across posterior modes, false structure on noise (zero beyond the
+      matched-noise threshold), runtime and memory at 1k, 5k and 20k genes.
+- [ ] Acceptance tables written by the scripts; later phases are judged on
+      the same numbers.
+
+#### Phase B — Go/no-go for correlation-scale modules (R prototype)
+
+The central empirical question, answered before any C++ is written: are
+modules identifiable on the correlation scale where the `pcor_shrink` ones
+were not?
+
+- [ ] R prototype of the block-factor model on 1000 genes: EM for loadings
+      and factor correlations given a partition, plus a simple partition
+      search; several independent starts.
+- [ ] Run on DMEL head, GTEx liver and blood, and on the Phase A simulators;
+      measure module robustness across starts the same way as
+      `sample_module_posterior()`.
+- [ ] General factor check: fit with and without an explicit general factor
+      (every gene loads on it, plus its own block's factor: a bifactor
+      model), and compare module robustness on liver and blood. A factor
+      that correlates everything adds a dense background to every gene pair;
+      if that is what smears the modules, robustness improves once it is
+      modelled. The result decides whether Phase D needs the general factor
+      as its own term or the nested hierarchy is enough.
+- [ ] Decision:
+  - robust modules on real cohorts: build the block-factor state
+    (milestone 11, Phase D);
+  - not robust, but the misspecified simulators point to multi-membership
+    or gradients: skip to sparse loadings (milestone 11, Phase E);
+  - robust nowhere: stop and report that gene-level functional modules are
+    not identifiable in these data; keep factor-level summaries only.
+
+#### Phase C — Regulatory layer: diagnose before changing defaults
+
+- [ ] The one-block result at ~5000 genes (`mdl_cov` and `shrink_cov`):
+      decide on the regulatory simulator whether it is a failure (prior
+      balance on very sparse graphs) or honest (modules undetectable at mean
+      degree 3-4). Both outcomes are acceptable; only a failure is fixed.
+- [ ] The pseudo-likelihood and its 0.5 composite weight: check edge
+      calibration against the full Gaussian likelihood on small problems,
+      and replace the fixed weight if it does not hold across N and df.
+- [ ] Scale: profile the 13-30 minute fits at 5k genes; lift the Gram
+      backend limit (4000 genes). Candidate screening with `shrink_pcor()`
+      top-k only if the fitted network is unchanged when k doubles.
+- [ ] Regime statement: the df below which no regulatory network is
+      returned, from the noise and simulator results.
+- [ ] Multi-chain posterior for dynamics states, with module robustness.
+- [ ] `mdl_cov` becomes the default conditional estimator only after the
+      items above; `pcor_shrink`'s density stays as an exploratory option.
+
+### Milestone 11 (`v0.12.0`) — Functional layer
+
+Built according to the Phase B decision.
+
+#### Phase D — Block-factor (block covariance) state
+
+No graph: the correlation of genes `i` and `j` depends on their blocks and
+two gene loadings,
+
+    cor(i, j) = lambda_i * lambda_j * Theta[b_i, b_j]    (i != j)
+
+so each gene is `lambda_i` times its block's latent factor plus noise, and
+`Theta` is the correlation matrix of the block factors. The covariance
+analogue of a degree-corrected SBM: `lambda` plays the degree, `Theta` the
+block-pair rates. Non-assortative by construction (off-diagonal `Theta` is
+free).
+
+- [ ] Likelihood without N x N matrices: the model covariance is diagonal
+      plus rank `B`, so the Gaussian likelihood of `Z` follows from the
+      Woodbury identity in O(N df + B^2 df + B^3), with rank-one updates when
+      one gene moves. Positive definite by construction (`Theta` positive
+      definite, `|lambda_i| < 1`).
+- [ ] Parsimony from a nested hierarchy (factors of factors), which fits a
+      global factor naturally; zeros in `Theta` chosen by MDL as a secondary
+      mechanism (real data rarely have uncorrelated block pairs).
+- [ ] Loadings integrated out or under a per-block hierarchical prior, not
+      free parameters: with more genes than df, noise has large leading
+      eigenvalues that free loadings can fit.
+- [ ] Sign of loadings, decided like `weight_model = "auto"`: fit with
+      `lambda` free in sign (anti-correlated genes share a block) and with
+      `lambda > 0` (they separate), and keep the shorter description.
+- [ ] Greedy and merge-split moves plus MCMC, so the multi-chain robustness
+      check applies.
+- [ ] Placement: a domain-agnostic Gaussian block-factor state in
+      `rgraphtool`; `fit_expression_network(method = "block_cov")` in
+      `gensbm`, block factors as eigengenes.
+- [ ] Acceptance: Phase A tables (including disassortative and
+      misspecified truth), one block on noise at every genes-to-df ratio,
+      robust modules on the Phase B cohorts.
+
+#### Phase E — Gene-level functional network: sparse loadings
+
+The sparse network from correlations: a bipartite gene-by-factor graph,
+where each gene connects to the few factors it loads on. Genes may belong to
+several modules; a gene pair is functionally related when it shares a
+factor. Parameters grow with the number of gene-factor edges, chosen by MDL.
+
+- [ ] Extend the block-factor state (or build directly, per the Phase B
+      decision) so a gene can load on more than one factor, each extra
+      loading paid for in description length.
+- [ ] SBM prior on the bipartite gene-factor graph (reuse the bipartite
+      state), so factors group into higher-level programs.
+- [ ] Acceptance: multi-membership simulator; no extra loadings on the
+      single-membership and noise simulators.
+- Not planned: a covariance graph (zeros in the covariance matrix) selected
+  by MDL. It is the direct marginal analogue of `mdl_cov`, but its
+  likelihood is non-convex and has no cheap pseudo-likelihood; sparse
+  loadings give a sparse marginal network with far fewer parameters.
+
+### Milestone 12 (`v0.13.0`) — Joint model and downstream use
+
+#### Phase F — Joining the layers
+
+- [ ] Sequential approximation first: fit the functional layer, then
+      `mdl_cov` on the residuals with the factors removed. Documented as an
+      approximation: it ignores factor uncertainty, spends df on the
+      factors, and its edges are conditional on the factors too.
+- [ ] Joint model: precision = sparse (regulation) - low-rank
+      block-structured (functional), one Gaussian likelihood of `Z`. Needs
+      the full likelihood for the sparse part; a pseudo-likelihood is never
+      mixed with a likelihood.
+- [ ] One `gensbm` object holding both layers; plots: `Theta` or the
+      loadings as a block matrix, regulatory edges on the functional
+      hierarchy (module arcs).
+
+#### Phase G — Downstream integration
+
+- [ ] CILP on functional blocks: CILP tests coordination on the correlation
+      scale, so its blocks should come from the functional layer.
+- [ ] Conditions: functional layer per condition with a shared partition vs
+      independent partitions (`Theta` or loadings changing is functional
+      rewiring), the analogue of `edge_covariates` vs `independent_layers`.
+- [ ] Enrichment, preservation and eigengenes on functional blocks.
+- [ ] Benchmarks and vignettes on the threshold-free estimators; density
+      thresholds out of the defaults.
+
+### Order and open questions
+
+A, then B and C in parallel. B's decision selects D or E. F and G last.
+
+- Identifiability of factor signs: fix one convention per block.
+- Cost of partition moves at 20k genes: incremental Woodbury updates.
+- Heavy tails and outliers under a Gaussian likelihood: nonparanormal or
+  rank transforms before projection (AGENTS.md rule 1).
