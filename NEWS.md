@@ -1,4 +1,4 @@
-# gensbm (development version)
+# gensbm 0.10.0
 
 Correctness fixes from the Milestone 9 review. Several change results that were
 previously wrong without any error or warning.
