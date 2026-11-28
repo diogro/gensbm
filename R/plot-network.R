@@ -51,6 +51,97 @@
   data.frame(from = u[keep], to = v[keep], weight = w[keep], stringsAsFactors = FALSE)
 }
 
+# Edge colour scales that follow the weight model the partition was fitted
+# with, so the colours show what the block model actually used:
+#   "signed"    normal on the signed z: one diverging scale (red - grey - blue),
+#               sign and size on one continuum.
+#   "magnitude" normal on |z|, the signs only a global code: viridis on |w|.
+#   "sign"      |z| plus a block-level sign model: two hues (sign is a category),
+#               each darkening with |w|.
+#   "topology"  weights not used: one neutral grey.
+# Without a weight model (other estimators, layered fits) non-negative weights
+# get viridis and signed weights the diverging scale. `palette` forces a
+# sequential palette over a range symmetric around zero.
+# Returns colours / values / limits for ggplot2::scale_colour_gradientn(), the
+# transform applied to the weights before mapping, and a legend title.
+.edge_colour_scale <- function(w, weight_model = NULL, palette = NULL,
+                               pos_col = "#2563EB", neg_col = "#DC2626") {
+  w <- as.numeric(w)
+  fin <- w[is.finite(w)]
+  m <- max(abs(fin), 1e-12)
+  if (!is.null(palette)) {
+    return(list(scheme = "palette", colours = grDevices::hcl.colors(256L, palette)[seq_len(230L)],
+                values = NULL, limits = c(-m, m), transform = identity, name = "Edge weight"))
+  }
+  wm <- if (is.null(weight_model) || !nzchar(weight_model)) "" else as.character(weight_model)[1L]
+  if (wm == "unweighted") wm <- "topology"
+  if (wm == "") wm <- if (length(fin) == 0L || all(fin >= 0)) "nonneg" else "signed"
+  if (wm == "signed" && length(fin) > 0L && all(fin >= 0)) wm <- "nonneg"
+  shade <- function(col, to, f) {
+    a <- grDevices::col2rgb(col)[, 1L] / 255
+    b <- grDevices::col2rgb(to)[, 1L] / 255
+    grDevices::rgb(t((1 - f) * a + f * b))
+  }
+  switch(wm,
+    signed = list(scheme = "signed", colours = rev(grDevices::hcl.colors(9L, "Blue-Red 3")),
+                  values = NULL, limits = c(-m, m), transform = identity,
+                  name = "Edge weight"),
+    magnitude = ,
+    nonneg = list(scheme = wm, colours = grDevices::hcl.colors(256L, "viridis")[seq_len(230L)],
+                  values = NULL, limits = c(0, m), transform = if (wm == "magnitude") abs else identity,
+                  name = if (wm == "magnitude") "|Edge weight|" else "Edge weight"),
+    sign = list(scheme = "sign",
+                colours = c(shade(neg_col, "black", 0.45), shade(neg_col, "white", 0.45),
+                            shade(pos_col, "white", 0.45), shade(pos_col, "black", 0.45)),
+                values = c(0, 0.4999, 0.5001, 1), limits = c(-m, m), transform = identity,
+                name = "Edge weight"),
+    topology = list(scheme = "topology", colours = "#6B7280", values = NULL,
+                    limits = NULL, transform = identity, name = NULL),
+    stop("unknown weight model: ", wm, call. = FALSE))
+}
+
+# Edge widths proportional to |weight| over `range` (linear from the smallest
+# to the largest |weight|). Under "topology" the weights did not enter the
+# partition, so every edge gets the middle width, as do unweighted graphs.
+.edge_widths <- function(w, weight_model = NULL, range = c(0.4, 2)) {
+  if (length(w) == 0L) return(numeric(0))
+  a <- abs(as.numeric(w))
+  fin <- a[is.finite(a)]
+  mid <- mean(range)
+  if (identical(weight_model, "topology") || identical(weight_model, "unweighted") ||
+      length(fin) == 0L || diff(base::range(fin)) <= 1e-12 * max(fin, 1)) {
+    return(rep(mid, length(a)))
+  }
+  lo <- min(fin); hi <- max(fin)
+  out <- range[1L] + (pmin(pmax(a, lo), hi) - lo) / (hi - lo) * diff(range)
+  out[!is.finite(out)] <- mid
+  out
+}
+
+# Map weights to hex colours through an .edge_colour_scale() spec (base engine).
+.edge_scale_colours <- function(w, scale, alpha = 0.5) {
+  if (length(w) == 0L) return(character(0))
+  if (length(scale$colours) == 1L) return(rep(grDevices::adjustcolor(scale$colours, alpha), length(w)))
+  x <- scale$transform(as.numeric(w))
+  lim <- scale$limits
+  t01 <- (pmin(pmax(x, lim[1L]), lim[2L]) - lim[1L]) / (lim[2L] - lim[1L])
+  t01[!is.finite(t01)] <- 0.5
+  k <- length(scale$colours)
+  pos <- if (is.null(scale$values)) seq(0, 1, length.out = k) else scale$values
+  rgbm <- grDevices::col2rgb(scale$colours) / 255
+  ch <- vapply(1:3, function(i) stats::approx(pos, rgbm[i, ], xout = t01, ties = "ordered")$y,
+               numeric(length(t01)))
+  grDevices::adjustcolor(grDevices::rgb(matrix(ch, ncol = 3L)), alpha)
+}
+
+# The same scale as a ggplot2 colour scale (replacing any existing one quietly).
+.add_edge_colour_scale <- function(p, scale) {
+  suppressMessages(p + ggplot2::scale_colour_gradientn(
+    colours = scale$colours, values = scale$values, limits = scale$limits,
+    oob = function(x, range = c(0, 1), ...) pmin(pmax(x, range[1L]), range[2L]),
+    name = scale$name))
+}
+
 .extract_edge_weights_for_plot <- function(network) {
   g <- network$graph
   ed <- rgraphtool::graph_edges(g)
@@ -176,8 +267,22 @@
 #' Wraps [rgraphtool::plot_hierarchy()] for fitted `"gensbm_network"` or
 #' `"gensbm_layered_network"` objects (across nested SBMs, flat/PP models,
 #' `mdl_cov`/`shrink_cov` block hierarchies, and multilayer SBMs). Edges are
-#' colored by partial-correlation sign by default, vertices by module or custom
+#' coloured to match the weight model (see Details), vertices by module or custom
 #' gene attribute, and top hub genes can be labeled around the perimeter.
+#'
+#' @details
+#' Edge colours follow the `weight_model` the partition was fitted with, so they
+#' show the part of the weights the block model used:
+#' * `"signed"`: one diverging scale, red (negative) through grey to blue
+#'   (positive), since sign and size form one continuous weight.
+#' * `"magnitude"`: viridis on `|weight|`; the signs carry no block structure.
+#' * `"sign"`: two hues, `neg_col` and `pos_col`, each darker for larger
+#'   `|weight|`, since the sign is modelled per block pair.
+#' * `"topology"`: a single grey; the weights did not enter the partition.
+#'
+#' Networks without a weight model (other estimators, layered fits) get viridis
+#' when every weight is non-negative and the diverging scale otherwise.
+#' [plot_gene_network()] and [plot_block_network()] use the same scales.
 #'
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
 #' @param vertex_attr Optional vector of length `N` (numeric or discrete, or
@@ -185,8 +290,17 @@
 #'   genes are colored by module.
 #' @param palette Palette name passed to [rgraphtool::map_colors()] when
 #'   `vertex_attr` is numeric (default `"Viridis"`).
-#' @param pos_col,neg_col Colors for positive and negative partial-correlation
-#'   edges when `edge_col = NULL`.
+#' @param pos_col,neg_col Hues for positive and negative edges under the
+#'   `"sign"` weight model (see Details).
+#' @param edge_palette `NULL` (default) colours edges to match the network's
+#'   `weight_model` (see Details). A [grDevices::hcl.colors()] palette name
+#'   instead maps the weights onto that palette over a range symmetric around
+#'   zero.
+#' @param edge_lwd Edge line widths. `NULL` (default) scales them with
+#'   `|weight|` (a constant under `weight_model = "topology"`); a number or a
+#'   vector over the edges sets them.
+#' @param tree_col Colour of the hierarchy tree (default `"#729fcf"`, the
+#'   light blue graph-tool uses).
 #' @param edge_col Optional explicit edge color vector or scalar overriding
 #'   sign-based coloring.
 #' @param beta Edge bundling strength in `[0, 1]` (default `0.8`).
@@ -215,12 +329,15 @@
 plot_expression_hierarchy <- function(network,
                                       vertex_attr = NULL,
                                       palette = "Viridis",
-                                      pos_col = grDevices::adjustcolor("#2563EB", 0.35),
-                                      neg_col = grDevices::adjustcolor("#DC2626", 0.35),
+                                      pos_col = "#2563EB",
+                                      neg_col = "#DC2626",
                                       edge_col = NULL,
+                                      edge_palette = NULL,
+                                      edge_lwd = NULL,
                                       beta = 0.8,
                                       vertex_cex = 0.7,
                                       show_tree = TRUE,
+                                      tree_col = "#729fcf",
                                       label_top = 0L,
                                       label_cex = 0.65,
                                       main = NULL,
@@ -248,12 +365,16 @@ plot_expression_hierarchy <- function(network,
     }
   }
 
+  w_edge <- .extract_edge_weights_for_plot(network)
+  e_lwd <- if (!is.null(edge_lwd)) edge_lwd else if (is.null(w_edge)) 0.8 else
+    .edge_widths(w_edge, network$weight_model, range = c(0.35, 2.2))
   if (is.null(edge_col)) {
-    w_edge <- .extract_edge_weights_for_plot(network)
     if (is.null(w_edge)) {
       e_col <- grDevices::adjustcolor("grey35", 0.3)
     } else {
-      e_col <- ifelse(w_edge >= 0, pos_col, neg_col)
+      sc <- .edge_colour_scale(w_edge, network$weight_model, palette = edge_palette,
+                               pos_col = pos_col, neg_col = neg_col)
+      e_col <- .edge_scale_colours(w_edge, sc, alpha = if (sc$scheme == "topology") 0.3 else 0.45)
     }
   } else {
     e_col <- edge_col
@@ -272,8 +393,10 @@ plot_expression_hierarchy <- function(network,
       beta = beta,
       vertex_col = v_col,
       edge_col = e_col,
+      edge_lwd = e_lwd,
       vertex_cex = vertex_cex,
       show_tree = show_tree,
+      tree_col = tree_col,
       main = main,
       ...
     )
@@ -480,9 +603,8 @@ plot_block_network <- function(network,
       1
     }
     e_col <- if (nrow(edge_df) > 0L) {
-      ifelse(edge_df$mean_weight >= 0,
-             grDevices::adjustcolor("#2563EB", 0.55),
-             grDevices::adjustcolor("#DC2626", 0.55))
+      .edge_scale_colours(edge_df$mean_weight,
+                          .edge_colour_scale(edge_df$mean_weight, network$weight_model), alpha = 0.7)
     } else {
       "#64748B"
     }
@@ -505,17 +627,25 @@ plot_block_network <- function(network,
   x <- y <- xend <- yend <- count <- mean_weight <- fill_val <- size <- label <- NULL
   p <- ggplot2::ggplot()
   if (nrow(edf) > 0L) {
-    p <- p + ggplot2::geom_segment(
-      data = edf,
-      mapping = ggplot2::aes(x = x, y = y, xend = xend, yend = yend,
-                             linewidth = count, colour = mean_weight),
-      alpha = 0.72
-    ) +
-      ggplot2::scale_linewidth_continuous(range = c(0.6, 3.0), name = "Edges") +
-      ggplot2::scale_colour_gradient2(
-        low = "#DC2626", mid = "#94A3B8", high = "#2563EB", midpoint = 0,
-        name = "Mean weight"
+    sc_blk <- .edge_colour_scale(edf$mean_weight, network$weight_model)
+    if (sc_blk$scheme == "topology") {
+      p <- p + ggplot2::geom_segment(
+        data = edf,
+        mapping = ggplot2::aes(x = x, y = y, xend = xend, yend = yend, linewidth = count),
+        colour = sc_blk$colours, alpha = 0.6
       )
+    } else {
+      edf$mean_weight <- sc_blk$transform(edf$mean_weight)
+      p <- p + ggplot2::geom_segment(
+        data = edf,
+        mapping = ggplot2::aes(x = x, y = y, xend = xend, yend = yend,
+                               linewidth = count, colour = mean_weight),
+        alpha = 0.72
+      )
+      sc_blk$name <- paste("Mean", tolower(sc_blk$name))
+      p <- .add_edge_colour_scale(p, sc_blk)
+    }
+    p <- p + ggplot2::scale_linewidth_continuous(range = c(0.6, 3.0), name = "Edges")
   }
 
   p <- p + ggplot2::geom_point(
@@ -675,9 +805,7 @@ plot_gene_network <- function(network,
       numeric(0)
     }
     e_col <- if (length(w_e) > 0L) {
-      ifelse(w_e >= 0,
-             grDevices::adjustcolor("#2563EB", 0.45),
-             grDevices::adjustcolor("#DC2626", 0.45))
+      .edge_scale_colours(w_e, .edge_colour_scale(w_e, network$weight_model), alpha = 0.6)
     } else {
       "#64748B"
     }
@@ -691,6 +819,7 @@ plot_gene_network <- function(network,
       vertex_halo_size = v_siz * 1.6,
       vertex_label = vlab,
       edge_color = e_col,
+      edge_lwd = if (length(w_e) > 0L) .edge_widths(w_e, network$weight_model, c(0.5, 2.6)) else 1,
       main = main, output = output, width = width, height = height, dpi = dpi,
       ...
     )
@@ -698,10 +827,14 @@ plot_gene_network <- function(network,
                           hubs = sub$genes[is_hub])))
   }
 
-  e_arg <- if (rgraphtool::graph_num_edges(sub$graph) > 0L) {
-    as.numeric(rgraphtool::graph_edge_property(sub$graph, "weight"))
-  } else {
-    "#64748B"
+  sc_gene <- NULL
+  e_arg <- "#64748B"
+  e_lwd_gg <- 0.5
+  if (rgraphtool::graph_num_edges(sub$graph) > 0L) {
+    w_g <- as.numeric(rgraphtool::graph_edge_property(sub$graph, "weight"))
+    sc_gene <- .edge_colour_scale(w_g, network$weight_model)
+    e_arg <- if (sc_gene$scheme == "topology") sc_gene$colours else sc_gene$transform(w_g)
+    e_lwd_gg <- .edge_widths(w_g, network$weight_model, c(0.2, 1.3))
   }
   p <- rgraphtool::ggplot_graph(
     sub$graph, pos = pos,
@@ -709,11 +842,13 @@ plot_gene_network <- function(network,
     vertex_size = k_sub,
     vertex_label = vlab,
     edge_color = e_arg,
+    edge_lwd = e_lwd_gg,
     palette = palette,
     color_label = clab,
     size_label = "k_in",
     main = main
   )
+  if (!is.null(sc_gene) && sc_gene$scheme != "topology") p <- .add_edge_colour_scale(p, sc_gene)
   if (any(is_hub)) {
     hub_df <- data.frame(x = pos[is_hub, 1L], y = pos[is_hub, 2L])
     x <- y <- NULL

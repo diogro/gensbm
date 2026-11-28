@@ -1,5 +1,31 @@
 # gensbm (development version)
 
+## Plot colours
+
+* Hierarchy plots draw the tree in graph-tool's light blue (`#729fcf` at alpha
+  0.6). It was firebrick. The new `tree_col` argument of
+  `plot_expression_hierarchy()` sets it.
+* Condition-rewiring hierarchy overlays draw the tree in light grey
+  (`#d3d7cf`), clear of the edge-status colours.
+* Edge colours follow the network's `weight_model`, showing the part of the
+  weights the block model used:
+  * `"signed"`: a red-grey-blue diverging scale, since sign and size are one
+    continuous weight.
+  * `"magnitude"`: viridis on `|weight|`, since signs carry no block structure.
+  * `"sign"`: two hues (`neg_col`, `pos_col`), each darker for larger
+    `|weight|`, since the sign is modelled per block pair.
+  * `"topology"`: one grey, since weights did not enter the partition.
+
+  Networks without a weight model get viridis when every weight is
+  non-negative and the diverging scale otherwise. The scales apply to
+  `plot_expression_hierarchy()`, `plot_gene_network()` and
+  `plot_block_network()`, in both the base and ggplot engines. A palette name
+  in `edge_palette` overrides them.
+* Edge widths scale with `|weight|` in the same plots (constant under
+  `"topology"`). Thin edges are drawn first. `plot_expression_hierarchy()`
+  gains `edge_lwd` to set them. `plot_block_network()` keeps widths by edge
+  count. Requires rgraphtool 0.5.4.
+
 ## Decision: how edge-weight signs enter the block model (`weight_model = "auto"`)
 
 This changes the default, and the reasoning matters for the paper.

@@ -11,12 +11,15 @@ plot_expression_hierarchy(
   network,
   vertex_attr = NULL,
   palette = "Viridis",
-  pos_col = grDevices::adjustcolor("#2563EB", 0.35),
-  neg_col = grDevices::adjustcolor("#DC2626", 0.35),
+  pos_col = "#2563EB",
+  neg_col = "#DC2626",
   edge_col = NULL,
+  edge_palette = NULL,
+  edge_lwd = NULL,
   beta = 0.8,
   vertex_cex = 0.7,
   show_tree = TRUE,
+  tree_col = "#729fcf",
   label_top = 0L,
   label_cex = 0.65,
   main = NULL,
@@ -44,17 +47,29 @@ genes are colored by module.}
 \item{palette}{Palette name passed to \code{\link[rgraphtool:map_colors]{rgraphtool::map_colors()}} when
 \code{vertex_attr} is numeric (default \code{"Viridis"}).}
 
-\item{pos_col, neg_col}{Colors for positive and negative partial-correlation
-edges when \code{edge_col = NULL}.}
+\item{pos_col, neg_col}{Hues for positive and negative edges under the
+\code{"sign"} weight model (see Details).}
 
 \item{edge_col}{Optional explicit edge color vector or scalar overriding
 sign-based coloring.}
+
+\item{edge_palette}{\code{NULL} (default) colours edges to match the network's
+\code{weight_model} (see Details). A \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}} palette name
+instead maps the weights onto that palette over a range symmetric around
+zero.}
+
+\item{edge_lwd}{Edge line widths. \code{NULL} (default) scales them with
+\verb{|weight|} (a constant under \code{weight_model = "topology"}); a number or a
+vector over the edges sets them.}
 
 \item{beta}{Edge bundling strength in \verb{[0, 1]} (default \code{0.8}).}
 
 \item{vertex_cex}{Vertex point size passed to \code{\link[rgraphtool:plot_hierarchy]{rgraphtool::plot_hierarchy()}}.}
 
 \item{show_tree}{Logical; whether to draw the overlaid SBM dendrogram tree.}
+
+\item{tree_col}{Colour of the hierarchy tree (default \code{"#729fcf"}, the
+light blue graph-tool uses).}
 
 \item{label_top}{Integer number of top hub genes (by \code{k_in}) to label around
 the perimeter (\code{0L} suppresses labels).}
@@ -75,8 +90,24 @@ The hierarchy layout coordinates invisibly.
 Wraps \code{\link[rgraphtool:plot_hierarchy]{rgraphtool::plot_hierarchy()}} for fitted \code{"gensbm_network"} or
 \code{"gensbm_layered_network"} objects (across nested SBMs, flat/PP models,
 \code{mdl_cov}/\code{shrink_cov} block hierarchies, and multilayer SBMs). Edges are
-colored by partial-correlation sign by default, vertices by module or custom
+coloured to match the weight model (see Details), vertices by module or custom
 gene attribute, and top hub genes can be labeled around the perimeter.
+}
+\details{
+Edge colours follow the \code{weight_model} the partition was fitted with, so they
+show the part of the weights the block model used:
+\itemize{
+\item \code{"signed"}: one diverging scale, red (negative) through grey to blue
+(positive), since sign and size form one continuous weight.
+\item \code{"magnitude"}: viridis on \verb{|weight|}; the signs carry no block structure.
+\item \code{"sign"}: two hues, \code{neg_col} and \code{pos_col}, each darker for larger
+\verb{|weight|}, since the sign is modelled per block pair.
+\item \code{"topology"}: a single grey; the weights did not enter the partition.
+}
+
+Networks without a weight model (other estimators, layered fits) get viridis
+when every weight is non-negative and the diverging scale otherwise.
+\code{\link[=plot_gene_network]{plot_gene_network()}} and \code{\link[=plot_block_network]{plot_block_network()}} use the same scales.
 }
 \examples{
 set.seed(42)

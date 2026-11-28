@@ -424,6 +424,8 @@ plot_rewiring <- function(network,
     dots <- list(...)
     export_names <- c("output", "width", "height", "dpi")
     plot_dots <- dots[setdiff(names(dots), export_names)]
+    # light grey tree (Tango Aluminium), clear of the edge-status colours
+    if (is.null(plot_dots$tree_col)) plot_dots$tree_col <- "#d3d7cf"
     out_file <- dots$output
     out_w <- if (!is.null(dots$width)) dots$width else 7
     out_h <- if (!is.null(dots$height)) dots$height else 7

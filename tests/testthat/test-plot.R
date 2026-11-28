@@ -240,8 +240,9 @@ test_that("base-engine plot_gene_network colours edges in canonical graph order"
   plot_gene_network(net, engine = "base")
   w_graph <- rgraphtool::graph_edge_property(captured$graph, "weight")
   expect_length(captured$edge_color, length(w_graph))
-  blue <- grDevices::adjustcolor("#2563EB", 0.45)
-  expect_equal(captured$edge_color == blue, w_graph >= 0)
+  # viridis by weight, so a misaligned colour vector would not match
+  expect_identical(captured$edge_color, gensbm:::.edge_scale_colours(w_graph, gensbm:::.edge_colour_scale(w_graph, net$weight_model), alpha = 0.6))
+  expect_false(isTRUE(all.equal(captured$edge_color, rev(captured$edge_color))))
 })
 
 test_that("plot_rewiring hierarchy overlay colours each edge by its own status", {
@@ -272,4 +273,33 @@ test_that("plot_rewiring hierarchy overlay colours each edge by its own status",
   tab <- unique(data.frame(status = status_g, col = cap$edge_col))
   expect_equal(anyDuplicated(tab$status), 0L)
   expect_equal(anyDuplicated(tab$col), 0L)
+})
+
+test_that("edge colour scales follow the weight model", {
+  w <- c(-0.4, -0.1, 0.1, 0.4)
+  cols <- function(wm) .edge_scale_colours(w, .edge_colour_scale(w, wm), alpha = 1)
+  # magnitude: sign ignored
+  expect_identical(cols("magnitude")[1:2], rev(cols("magnitude")[3:4]))
+  # topology: one colour
+  expect_length(unique(cols("topology")), 1L)
+  # sign: two hues, red for negative, blue for positive, darker with |w|
+  rgb_s <- grDevices::col2rgb(cols("sign"))
+  expect_true(all(rgb_s["red", 1:2] > rgb_s["blue", 1:2]))
+  expect_true(all(rgb_s["blue", 3:4] > rgb_s["red", 3:4]))
+  expect_lt(sum(rgb_s[, 4]), sum(rgb_s[, 3]))
+  expect_lt(sum(rgb_s[, 1]), sum(rgb_s[, 2]))
+  # signed: diverging, distinct for each weight; non-negative weights fall back to viridis
+  expect_length(unique(cols("signed")), 4L)
+  expect_identical(.edge_colour_scale(abs(w), "signed")$scheme, "nonneg")
+  expect_identical(.edge_colour_scale(w, NULL)$scheme, "signed")
+})
+
+test_that("edge widths scale with |weight| except under topology", {
+  w <- c(-0.4, -0.1, 0.1, 0.25)
+  lw <- .edge_widths(w, "signed", range = c(0.5, 2))
+  expect_equal(range(lw), c(0.5, 2))
+  expect_equal(lw[2], lw[3])
+  expect_equal(order(abs(w)), order(lw))
+  expect_true(all(.edge_widths(w, "topology", c(0.5, 2)) == 1.25))
+  expect_true(all(.edge_widths(rep(0.3, 3), "magnitude", c(0.5, 2)) == 1.25))
 })
