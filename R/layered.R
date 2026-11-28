@@ -109,9 +109,22 @@
   if (!is.null(lg$residual_matrices)) lg$residual_matrices[[l]] else lg$raw_matrices[[l]]
 }
 
+# Module eigengenes of every layer for a partition of lg$genes; each layer
+# uses the genes it measures.
+.layered_eigengenes <- function(lg, blocks, min_size = 2L) {
+  me_list <- vector("list", lg$n_layers)
+  names(me_list) <- lg$layer_names
+  for (l in seq_len(lg$n_layers)) {
+    me_list[[l]] <- module_eigengenes(
+      .layer_eigengene_matrix(lg, l), blocks[.layer_gene_index(lg, l)], min_size = min_size
+    )
+  }
+  me_list
+}
+
 #' Build an aligned multilayer co-expression graph across conditions or cohorts
 #'
-#' Harmonizes shared genes across two or more conditions/cohorts, projects out
+#' Harmonizes genes across two or more conditions/cohorts, projects out
 #' optional nuisance covariates per layer, estimates each condition's network
 #' (`"pcor_shrink"`, `"shrink_cov"`, `"mdl_cov"`, or `"auto"`), and constructs
 #' an aligned undirected multilayer `rgraphtool` graph with `"layer"` and
@@ -132,8 +145,8 @@
 #'   `"mdl_cov"`, or `"shrink_cov"`.
 #' @param density Target upper-triangle edge density per layer when using
 #'   `"pcor_shrink"` (default `0.02`).
-#' @param top_n Optional cap on shared genes ranked by mean across-layer
-#'   residual variance.
+#' @param top_n Optional cap on genes ranked by mean across-layer residual
+#'   variance (averaged over the layers measuring each gene).
 #' @param transform Row scaling/transformation applied per layer: `"zscore"`
 #'   (default), `"nonparanormal"`, or `"none"`.
 #' @param fallback Logical; whether `"auto"` falls back on 0-edge collapse
@@ -144,10 +157,30 @@
 #' @param shrinkage Partial-correlation shrinkage across layers: `"common"`
 #'   (default) uses one intensity estimated from the pooled layers, so
 #'   conditions of different size are shrunk equally and their partial
-#'   correlations are comparable; `"per_layer"` estimates one per layer.
+#'   correlations are comparable; `"per_layer"` estimates one per layer. With
+#'   `genes = "union"` the common intensity is estimated on the genes measured
+#'   in every layer.
+#' @param genes Which genes enter the graph: `"intersect"` (default) keeps
+#'   the genes measured in every condition; `"union"` keeps every gene
+#'   measured in any condition (see Details).
 #' @details With `method = "auto"`, one estimator is chosen for all layers from
 #'   the smallest layer's residual df, so every layer is estimated the same
 #'   way.
+#'
+#'   With `genes = "union"`, each condition's network is estimated on the genes
+#'   measured in that condition, and the graph has one vertex per gene in the
+#'   union. `gene_present` (genes x layers) records where each gene was
+#'   measured; it is passed as the known per-layer vertex set to the
+#'   independent-layers fits (see [rgraphtool::layered_block_state()]), so a
+#'   gene's absence from a condition is not read as loss of all its edges.
+#'   Partial correlations condition on all genes of a layer, so for shared
+#'   pairs they differ between conditions partly because the gene sets differ.
+#'   The between-condition analyses ([compare_condition_networks()],
+#'   [differential_edges()], [differential_hubs()], [module_rewiring()])
+#'   therefore re-estimate the compared layers on their shared genes. Edges of
+#'   genes measured in only one condition are reported separately rather than
+#'   tested. Union-edge `weight` and `z` are `NA` in layers that do not measure
+#'   both genes.
 #' @return An S3 object of class `"gensbm_layered_graph"`.
 #' @export
 #' @examples
@@ -174,10 +207,12 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
                                            xdelta = 1e-3, xl1 = NULL,
                                            refresh_every = 3L, merge_split = TRUE,
                                            niter = 25L, nthreads = NULL,
-                                           shrinkage = c("common", "per_layer")) {
+                                           shrinkage = c("common", "per_layer"),
+                                           genes = c("intersect", "union")) {
   method <- match.arg(method)
   transform <- match.arg(transform)
   shrinkage <- match.arg(shrinkage)
+  genes_mode <- match.arg(genes)
 
   layers_in <- .split_layered_inputs(
     expr, condition = condition, col_data = col_data, assay = assay
@@ -185,26 +220,38 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
   layer_names <- names(layers_in)
   C <- length(layers_in)
 
-  # Harmonize shared genes across all layers
+  # Gene sets: the shared genes, or (union) every gene measured in any layer
   rn_list <- lapply(layers_in, function(x) rownames(x$expr))
   if (all(vapply(rn_list, is.null, logical(1)))) {
+    if (genes_mode == "union") {
+      stop("genes = 'union' needs gene names (rownames) on every layer matrix",
+           call. = FALSE)
+    }
     nrows <- vapply(layers_in, function(x) nrow(x$expr), integer(1))
     if (length(unique(nrows)) != 1L) {
       stop("Unnamed expression matrices across layers must have identical nrow()",
            call. = FALSE)
     }
-    common_genes <- paste0("G", seq_len(nrows[1L]))
+    all_genes <- paste0("G", seq_len(nrows[1L]))
     for (l in seq_len(C)) {
-      rownames(layers_in[[l]]$expr) <- common_genes
+      rownames(layers_in[[l]]$expr) <- all_genes
     }
+    rn_list <- rep(list(all_genes), C)
   } else {
     if (any(vapply(rn_list, is.null, logical(1)))) {
       stop("Either all or none of the layer matrices must have rownames", call. = FALSE)
     }
-    common_genes <- Reduce(intersect, rn_list)
+    for (l in seq_len(C)) {
+      if (anyDuplicated(rn_list[[l]])) {
+        stop(sprintf("Layer '%s' has duplicated gene names", layer_names[l]), call. = FALSE)
+      }
+    }
+    all_genes <- if (genes_mode == "union") unique(unlist(rn_list, use.names = FALSE)) else
+      Reduce(intersect, rn_list)
   }
-  if (length(common_genes) < 4L) {
-    stop("At least 4 shared genes across all conditions are required", call. = FALSE)
+  n_shared <- length(Reduce(intersect, rn_list))
+  if (n_shared < 4L) {
+    stop("At least 4 genes measured in all conditions are required", call. = FALSE)
   }
 
   design_list <- if (is.list(design) && !inherits(design, "formula") &&
@@ -214,16 +261,14 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
     replicate(C, design, simplify = FALSE)
   }
 
-  raw_mats <- vector("list", C)
-  z_list <- vector("list", C)
-  r_list <- vector("list", C)
-  e_list <- vector("list", C)
+  raw_mats <- z_list <- r_list <- e_list <- gidx <- vector("list", C)
   df_vec <- integer(C)
   names(raw_mats) <- names(z_list) <- names(r_list) <- names(e_list) <-
-    names(df_vec) <- layer_names
+    names(gidx) <- names(df_vec) <- layer_names
 
   for (l in seq_len(C)) {
-    mat_l <- layers_in[[l]]$expr[common_genes, , drop = FALSE]
+    genes_l <- all_genes[all_genes %in% rn_list[[l]]]
+    mat_l <- layers_in[[l]]$expr[genes_l, , drop = FALSE]
     .warn_if_count_like(mat_l, "build_layered_expression_graph")
     proj_l <- .project_layer_nuisance(
       mat_l, design = design_list[[l]], col_data = layers_in[[l]]$col_data,
@@ -236,33 +281,43 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
     r_list[[l]] <- proj_l$R
     e_list[[l]] <- proj_l$E
     df_vec[l] <- proj_l$df
+    gidx[[l]] <- match(genes_l, all_genes)
   }
 
   if (!is.null(top_n)) {
     top_n <- as.integer(top_n)
-    if (top_n < length(common_genes)) {
-      # Rank by residual variance on the original (untransformed) scale; the
-      # scaled residuals all have unit variance.
-      var_mat <- vapply(seq_len(C), function(l) {
-        rowSums(e_list[[l]]^2) / df_vec[l]
-      }, numeric(length(common_genes)))
-      mean_var <- rowMeans(var_mat)
-      sel <- common_genes[order(mean_var, decreasing = TRUE)[seq_len(top_n)]]
-      common_genes <- sel
+    if (top_n < length(all_genes)) {
+      # Rank by residual variance on the original (untransformed) scale (the
+      # scaled residuals all have unit variance), averaged over the layers
+      # where each gene is measured.
+      var_sum <- n_meas <- numeric(length(all_genes))
       for (l in seq_len(C)) {
-        raw_mats[[l]] <- raw_mats[[l]][sel, , drop = FALSE]
-        z_list[[l]] <- z_list[[l]][sel, , drop = FALSE]
-        r_list[[l]] <- r_list[[l]][sel, , drop = FALSE]
-        e_list[[l]] <- e_list[[l]][sel, , drop = FALSE]
+        v_l <- rowSums(e_list[[l]]^2) / df_vec[l]
+        var_sum[gidx[[l]]] <- var_sum[gidx[[l]]] + v_l
+        n_meas[gidx[[l]]] <- n_meas[gidx[[l]]] + 1
+      }
+      sel <- order(var_sum / n_meas, decreasing = TRUE)[seq_len(top_n)]
+      for (l in seq_len(C)) {
+        # rows in the order of `sel`, so shared genes keep residual row i = gene i
+        rows <- match(sel, gidx[[l]])
+        rows <- rows[!is.na(rows)]
+        raw_mats[[l]] <- raw_mats[[l]][rows, , drop = FALSE]
+        z_list[[l]] <- z_list[[l]][rows, , drop = FALSE]
+        r_list[[l]] <- r_list[[l]][rows, , drop = FALSE]
+        e_list[[l]] <- e_list[[l]][rows, , drop = FALSE]
+        gidx[[l]] <- match(gidx[[l]][rows], sel)
+      }
+      all_genes <- all_genes[sel]
+      n_shared <- sum(tabulate(unlist(gidx), nbins = length(all_genes)) == C)
+      if (n_shared < 4L) {
+        stop("top_n keeps fewer than 4 genes measured in all conditions", call. = FALSE)
       }
     }
   }
 
-  N <- length(common_genes)
-  lam_common <- if (shrinkage == "common") .pooled_shrinkage_lambda(r_list) else NULL
-  lam_vec <- rep(NA_real_, C)
   # One estimator for every layer: comparing layers estimated differently
   # (e.g. pcor_shrink vs shrink_cov) would compare estimators, not biology.
+  N <- length(all_genes)
   method_all <- if (method == "auto") select_network_method(N, min(df_vec))$method else method
   if (!is.null(nthreads)) {
     old_nt <- rgraphtool::rgraphtool_num_threads()
@@ -270,19 +325,69 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
     on.exit(rgraphtool::rgraphtool_set_num_threads(old_nt), add = TRUE)
   }
 
+  .assemble_layered_graph(
+    genes = all_genes, layer_names = layer_names, gidx = gidx,
+    z_list = z_list, r_list = r_list, e_list = e_list, raw_mats = raw_mats,
+    df_vec = df_vec, method_all = method_all, auto = (method == "auto"),
+    density = density, shrinkage = shrinkage, fallback = fallback,
+    dyn = list(xdelta = xdelta, xl1 = xl1, refresh_every = refresh_every,
+               merge_split = merge_split, niter = niter),
+    genes_mode = genes_mode
+  )
+}
+
+# Common shrinkage intensity for layers that may measure different genes: it
+# is estimated on the genes measured in every layer, so all conditions are
+# shrunk equally.
+.common_lambda_shared <- function(r_list, gidx) {
+  shared <- Reduce(intersect, gidx)
+  .pooled_shrinkage_lambda(lapply(seq_along(r_list), function(l) {
+    r_list[[l]][match(shared, gidx[[l]]), , drop = FALSE]
+  }))
+}
+
+# Estimate each layer's network on its own genes and assemble the aligned
+# multilayer graph over `genes`. `gidx[[l]]` maps layer l's residual rows to
+# positions in `genes`. `edges_fixed`, when given, supplies each layer's edges
+# (data.frames with global from, to, weight) instead of estimating them.
+.assemble_layered_graph <- function(genes, layer_names, gidx, z_list, r_list, e_list,
+                                    raw_mats, df_vec, method_all, auto = FALSE,
+                                    density, shrinkage, fallback = TRUE, dyn,
+                                    genes_mode = "intersect", lambda = NULL,
+                                    edges_fixed = NULL) {
+  C <- length(layer_names)
+  N <- length(genes)
+  present_genes <- matrix(FALSE, N, C, dimnames = list(genes, layer_names))
+  for (l in seq_len(C)) present_genes[gidx[[l]], l] <- TRUE
+
+  lam_common <- if (!is.null(lambda)) {
+    lambda
+  } else if (shrinkage == "common") {
+    .common_lambda_shared(r_list, gidx)
+  } else {
+    NULL
+  }
+  lam_vec <- rep(NA_real_, C)
+
   # Partial correlations are never stored as N x N matrices: each layer's
-  # graph takes the top-k pairs and later lookups use pair queries.
+  # graph takes the top-k pairs and later lookups use pair queries. Pairs are
+  # given in global indices; pairs not measured in a layer get NA.
   pcor_at <- function(l, pairs) {
-    rgraphtool::shrink_pcor(r_list[[l]], lambda = lam_vec[l], pairs = pairs)$pairs
+    loc <- cbind(match(pairs[, 1L], gidx[[l]]), match(pairs[, 2L], gidx[[l]]))
+    ok <- !is.na(loc[, 1L]) & !is.na(loc[, 2L])
+    out <- rep(NA_real_, nrow(pairs))
+    if (any(ok)) {
+      out[ok] <- rgraphtool::shrink_pcor(r_list[[l]], lambda = lam_vec[l],
+                                         pairs = loc[ok, , drop = FALSE])$pairs
+    }
+    out
   }
   fz <- function(x) atanh(pmin(pmax(x, -0.999), 0.999))
-  n_pairs <- N * (N - 1) / 2
-  edge_chunks <- vector("list", C)
-  key_list <- vector("list", C)
-  zf_edge_list <- vector("list", C)
+  edge_chunks <- key_list <- zf_edge_list <- vector("list", C)
   used_methods <- character(C)
 
   for (l in seq_len(C)) {
+    n_l <- length(gidx[[l]])
     res_l <- list(Z = z_list[[l]], R = r_list[[l]], df = df_vec[l])
     lam_vec[l] <- if (is.null(lam_common)) {
       rgraphtool::shrink_pcor_lambda(r_list[[l]])
@@ -292,20 +397,20 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
 
     m_l <- method_all
     rec_l <- NULL
-    if (m_l %in% c("mdl_cov", "shrink_cov")) {
+    if (is.null(edges_fixed) && m_l %in% c("mdl_cov", "shrink_cov")) {
       rec_l <- .run_dynamics_fit(
-        res_l, kind = m_l, nested = TRUE, xdelta = xdelta, xl1 = xl1,
-        refresh_every = refresh_every, merge_split = merge_split,
-        niter = niter, nsamples = 0L
+        res_l, kind = m_l, nested = TRUE, xdelta = dyn$xdelta, xl1 = dyn$xl1,
+        refresh_every = dyn$refresh_every, merge_split = dyn$merge_split,
+        niter = dyn$niter, nsamples = 0L
       )
-      if (method == "auto" && isTRUE(fallback)) {
+      if (auto && isTRUE(fallback)) {
         if (m_l == "mdl_cov" && nrow(rec_l$edges) == 0L) {
           message("gensbm: layer '", layer_names[l], "' mdl_cov returned 0 edges; falling back to 'shrink_cov'.")
           m_l <- "shrink_cov"
           rec_l <- .run_dynamics_fit(
-            res_l, kind = "shrink_cov", nested = TRUE, xdelta = xdelta, xl1 = NULL,
-            refresh_every = refresh_every, merge_split = merge_split,
-            niter = niter, nsamples = 0L
+            res_l, kind = "shrink_cov", nested = TRUE, xdelta = dyn$xdelta, xl1 = NULL,
+            refresh_every = dyn$refresh_every, merge_split = dyn$merge_split,
+            niter = dyn$niter, nsamples = 0L
           )
         }
         if (m_l == "shrink_cov" && nrow(rec_l$edges) == 0L) {
@@ -322,23 +427,32 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
               "); cross-layer comparisons then mix estimators.", call. = FALSE)
     }
 
-    if (m_l %in% c("mdl_cov", "shrink_cov") && nrow(rec_l$edges) > 0L) {
-      u <- pmin(as.integer(rec_l$edges$from), as.integer(rec_l$edges$to))
-      v <- pmax(as.integer(rec_l$edges$from), as.integer(rec_l$edges$to))
+    if (!is.null(edges_fixed)) {
+      ef <- edges_fixed[[l]]
+      u <- as.integer(ef$from)
+      v <- as.integer(ef$to)
+      w <- as.numeric(ef$weight)
+      zf <- fz(pcor_at(l, cbind(u, v)))
+    } else if (m_l %in% c("mdl_cov", "shrink_cov") && nrow(rec_l$edges) > 0L) {
+      lu <- as.integer(rec_l$edges$from)
+      lv <- as.integer(rec_l$edges$to)
+      u <- gidx[[l]][pmin(lu, lv)]
+      v <- gidx[[l]][pmax(lu, lv)]
       w <- as.numeric(rec_l$edges$weight)
       zf <- fz(pcor_at(l, cbind(u, v)))
     } else if (m_l == "pcor_shrink") {
+      n_pairs <- n_l * (n_l - 1) / 2
       k_keep <- max(1L, min(n_pairs, as.integer(round(density * n_pairs))))
       top <- rgraphtool::shrink_pcor(r_list[[l]], lambda = lam_vec[l], top_k = k_keep)$top
-      u <- as.integer(top$from)
-      v <- as.integer(top$to)
+      gu <- gidx[[l]][as.integer(top$from)]
+      gv <- gidx[[l]][as.integer(top$to)]
+      u <- pmin(gu, gv)
+      v <- pmax(gu, gv)
       w <- as.numeric(top$pcor)
       zf <- fz(w)
     } else {
-      u <- integer(0)
-      v <- integer(0)
-      w <- numeric(0)
-      zf <- numeric(0)
+      u <- v <- integer(0)
+      w <- zf <- numeric(0)
     }
 
     key_list[[l]] <- if (length(u) > 0L) paste(u, v, sep = "_") else character(0)
@@ -346,8 +460,8 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
     edge_chunks[[l]] <- data.frame(
       from = u,
       to = v,
-      from_gene = common_genes[u],
-      to_gene = common_genes[v],
+      from_gene = genes[u],
+      to_gene = genes[v],
       layer = rep.int(as.integer(l), length(u)),
       layer_name = rep.int(layer_names[l], length(u)),
       weight = w,
@@ -372,20 +486,30 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
     )
   }
 
-  # Pairwise Jaccard & Fisher-z correlation across layers
+  # Pairwise Jaccard & Fisher-z correlation across layers, over the pairs
+  # measured in both layers of each comparison
   pw_jacc <- matrix(1, nrow = C, ncol = C, dimnames = list(layer_names, layer_names))
   pw_zcor <- matrix(1, nrow = C, ncol = C, dimnames = list(layer_names, layer_names))
+  measured_in <- function(key_l, l_other) {
+    if (length(key_l) == 0L) return(logical(0))
+    uv <- do.call(rbind, strsplit(key_l, "_", fixed = TRUE))
+    present_genes[as.integer(uv[, 1L]), l_other] & present_genes[as.integer(uv[, 2L]), l_other]
+  }
   for (a in seq_len(C - 1L)) {
     for (b in (a + 1L):C) {
       ka <- key_list[[a]]
       kb <- key_list[[b]]
+      ma <- measured_in(ka, b)
+      mb <- measured_in(kb, a)
+      ka <- ka[ma]
+      kb <- kb[mb]
       inter <- intersect(ka, kb)
       uni <- union(ka, kb)
       jc <- if (length(uni) > 0L) length(inter) / length(uni) else 1
       pw_jacc[a, b] <- pw_jacc[b, a] <- jc
       if (length(inter) >= 3L) {
-        za <- zf_edge_list[[a]][match(inter, ka)]
-        zb <- zf_edge_list[[b]][match(inter, kb)]
+        za <- zf_edge_list[[a]][ma][match(inter, ka)]
+        zb <- zf_edge_list[[b]][mb][match(inter, kb)]
         cc <- if (stats::sd(za) > 0 && stats::sd(zb) > 0) stats::cor(za, zb) else NA_real_
       } else {
         cc <- NA_real_
@@ -394,7 +518,8 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
     }
   }
 
-  # Union edges with per-layer presence, weight, and Fisher-z partial correlation
+  # Union edges with per-layer presence, weight, and Fisher-z partial
+  # correlation (NA in layers that do not measure both genes)
   if (nrow(edges_df) > 0L) {
     pair_key <- paste(edges_df$from, edges_df$to, sep = "_")
     keep_u <- !duplicated(pair_key)
@@ -417,12 +542,13 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
       if (used_methods[l] == "pcor_shrink" && any(!hit)) {
         w_mat[!hit, l] <- pc_u[!hit]
       }
+      w_mat[is.na(pc_u), l] <- NA_real_
     }
     union_edges <- list(
       from = u_from,
       to = u_to,
-      from_gene = common_genes[u_from],
-      to_gene = common_genes[u_to],
+      from_gene = genes[u_from],
+      to_gene = genes[u_to],
       present = pres_mat,
       weight = w_mat,
       z = z_mat
@@ -442,6 +568,7 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
   layer_stats <- data.frame(
     layer = seq_len(C),
     layer_name = layer_names,
+    n_genes = vapply(gidx, length, integer(1)),
     n_samples = vapply(raw_mats, ncol, integer(1)),
     df_resid = as.integer(df_vec),
     method = used_methods,
@@ -453,10 +580,13 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
   structure(
     list(
       graph = g,
-      genes = common_genes,
+      genes = genes,
       n_genes = N,
       n_layers = C,
       layer_names = layer_names,
+      genes_mode = genes_mode,
+      gene_present = present_genes,
+      gene_index = gidx,
       edges = edges_df,
       union_edges = union_edges,
       layer_stats = layer_stats,
@@ -473,12 +603,83 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
   )
 }
 
+# Genes measured in every one of `layers`, as positions in lg$genes.
+.shared_gene_index <- function(lg, layers = seq_len(lg$n_layers)) {
+  gp <- .layered_gene_present(lg)
+  which(rowSums(gp[, layers, drop = FALSE]) == length(layers))
+}
+
+# Genes x layers presence matrix (all TRUE for graphs built before union mode).
+.layered_gene_present <- function(lg) {
+  if (!is.null(lg$gene_present)) return(lg$gene_present)
+  matrix(TRUE, lg$n_genes, lg$n_layers, dimnames = list(lg$genes, lg$layer_names))
+}
+
+# Residual-row to gene mapping of layer l (identity before union mode).
+.layer_gene_index <- function(lg, l) {
+  if (!is.null(lg$gene_index)) lg$gene_index[[l]] else seq_len(lg$n_genes)
+}
+
+# The layered graph restricted to the genes measured in every one of `layers`
+# (and to those layers). Each layer's partial correlations are re-estimated on
+# the shared genes, so every layer conditions on the same gene set, and
+# density-thresholded layers are re-thresholded there. Dynamics-based layers
+# keep their edges among the shared genes. `map` gives the positions of the
+# view's genes in lg$genes. When nothing is excluded, lg itself is returned.
+.shared_view <- function(lg, layers = seq_len(lg$n_layers)) {
+  layers <- as.integer(layers)
+  shared <- .shared_gene_index(lg, layers)
+  if (length(shared) == lg$n_genes && length(layers) == lg$n_layers &&
+      all(layers == seq_len(lg$n_layers))) {
+    lg$map <- seq_len(lg$n_genes)
+    return(lg)
+  }
+  if (length(shared) < 4L) {
+    stop("Fewer than 4 genes are measured in all of the compared layers", call. = FALSE)
+  }
+  rows <- lapply(layers, function(l) match(shared, .layer_gene_index(lg, l)))
+  sub <- function(x) {
+    stats::setNames(lapply(seq_along(layers), function(i) x[[layers[i]]][rows[[i]], , drop = FALSE]),
+                    lg$layer_names[layers])
+  }
+  methods <- lg$layer_stats$method[layers]
+  edges_fixed <- NULL
+  if (!all(methods == "pcor_shrink")) {
+    edges_fixed <- lapply(layers, function(l) {
+      ed <- lg$edges[lg$edges$layer == l, , drop = FALSE]
+      keep <- ed$from %in% shared & ed$to %in% shared
+      data.frame(from = match(ed$from[keep], shared), to = match(ed$to[keep], shared),
+                 weight = ed$weight[keep])
+    })
+  }
+  lam <- if (identical(lg$shrinkage, "common")) lg$layer_stats$lambda[layers[1L]] else NULL
+  view <- .assemble_layered_graph(
+    genes = lg$genes[shared], layer_names = lg$layer_names[layers],
+    gidx = rep(list(seq_along(shared)), length(layers)),
+    z_list = sub(lg$residuals), r_list = sub(lg$scaled_residuals),
+    e_list = sub(lg$residual_matrices), raw_mats = sub(lg$raw_matrices),
+    df_vec = lg$layer_stats$df_resid[layers],
+    method_all = if (is.null(edges_fixed)) "pcor_shrink" else methods[1L],
+    density = lg$density, shrinkage = if (is.null(lg$shrinkage)) "common" else lg$shrinkage,
+    dyn = list(), lambda = if (!is.null(lam) && is.finite(lam)) lam else NULL,
+    edges_fixed = edges_fixed
+  )
+  if (!is.null(edges_fixed)) view$layer_stats$method <- methods
+  view$map <- shared
+  view
+}
+
 #' @noRd
 #' @export
 print.gensbm_layered_graph <- function(x, ...) {
+  shared_txt <- if (identical(x$genes_mode, "union")) {
+    sprintf(" (union; %d in all layers)", length(.shared_gene_index(x)))
+  } else {
+    ""
+  }
   cat(sprintf(
-    "<gensbm_layered_graph: %d genes, %d layers (%s), %d total edges (%d unique pairs)>\n",
-    x$n_genes, x$n_layers, paste(x$layer_names, collapse = ", "),
+    "<gensbm_layered_graph: %d genes%s, %d layers (%s), %d total edges (%d unique pairs)>\n",
+    x$n_genes, shared_txt, x$n_layers, paste(x$layer_names, collapse = ", "),
     nrow(x$edges), length(x$union_edges$from)
   ))
   print(x$layer_stats, row.names = FALSE)
@@ -519,7 +720,13 @@ print.gensbm_layered_graph <- function(x, ...) {
 #'   local optimum that flips the call.
 #' @param ... Additional arguments forwarded to [build_layered_expression_graph()]
 #'   when `network` is raw expression data.
-#' @return An S3 object of class `"gensbm_condition_comparison"`.
+#' @details The models are compared on the genes measured in every condition.
+#'   For a graph built with `genes = "union"`, each condition's network is
+#'   re-estimated on those shared genes first (see
+#'   [build_layered_expression_graph()]); the fitted `states` then refer to
+#'   `shared_genes`, not to all genes of the layered graph.
+#' @return An S3 object of class `"gensbm_condition_comparison"`, including
+#'   `shared_genes`, the genes the models were fitted on.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -578,7 +785,11 @@ compare_condition_networks <- function(network,
     )
   }
 
-  if (rgraphtool::graph_num_edges(lg$graph) == 0L) {
+  # Conserved vs rewired is judged on the genes measured in every condition:
+  # the edge-covariate model has no per-layer gene sets, so a gene missing
+  # from a condition would otherwise count as evidence of rewiring.
+  lg_cmp <- .shared_view(lg)
+  if (rgraphtool::graph_num_edges(lg_cmp$graph) == 0L) {
     stop("Layered graph contains 0 edges; cannot compare layered models", call. = FALSE)
   }
 
@@ -593,7 +804,7 @@ compare_condition_networks <- function(network,
   }
 
   cmp <- rgraphtool::compare_layered_models(
-    lg$graph,
+    lg_cmp$graph,
     layers = "layer",
     models = models,
     nested = isTRUE(nested),
@@ -643,6 +854,7 @@ compare_condition_networks <- function(network,
       weighted = isTRUE(weighted),
       method = method,
       evidence_method = if (method == "posterior") evidence_method else NULL,
+      shared_genes = lg_cmp$genes,
       layered_graph = lg
     ),
     class = "gensbm_condition_comparison"
@@ -717,6 +929,10 @@ print.gensbm_condition_comparison <- function(x, ...) {
 #' @param nthreads Optional number of OpenMP/C++ threads.
 #' @param min_module_size Minimum module size for per-layer
 #'   [module_eigengenes()] calculation (default `2L`).
+#' @param nruns Number of independent minimizations per fitted model (default
+#'   `5L`); the best one is kept.
+#' @param cores Number of worker processes running the `nruns` starts in
+#'   parallel (see [fit_expression_network()]).
 #' @param polish Optional post-fit SBM refinement via [polish_network()]:
 #'   `"none"` (default), `"equilibrate"`, `"anneal"`, `"mcmc"`, or `"restarts"`.
 #' @param polish_args Optional named list of arguments forwarded to
@@ -753,6 +969,7 @@ fit_layered_expression_network <- function(expr, condition = NULL, col_data = NU
                                            density = 0.02, top_n = NULL,
                                            transform = c("zscore", "nonparanormal", "none"),
                                            nthreads = NULL, min_module_size = 2L,
+                                           nruns = 5L, cores = NULL,
                                            polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
                                            polish_args = list(),
                                            ...) {
@@ -776,6 +993,7 @@ fit_layered_expression_network <- function(expr, condition = NULL, col_data = NU
   }
 
   cmp <- NULL
+  union_mode <- length(.shared_gene_index(lg)) < lg$n_genes
   if (blocks == "auto" || layers_mode == "auto") {
     cand_models <- if (blocks == "general" && layers_mode == "auto") {
       c("edge_covariates", "independent_layers")
@@ -793,43 +1011,29 @@ fit_layered_expression_network <- function(expr, condition = NULL, col_data = NU
     cmp <- compare_condition_networks(
       lg, models = cand_models, nested = nested, weighted = weighted,
       degree_corrected = degree_corrected, degree_prior = degree_prior,
-      method = comparison_method, nthreads = nthreads
+      method = comparison_method, nruns = nruns, cores = cores, nthreads = nthreads
     )
-    fit_state <- cmp$best_state
     used_model <- cmp$best_model
-    entropy <- cmp$summary$description_length[1L]
     is_rw <- cmp$is_rewired
+    if (!union_mode) {
+      fit_state <- cmp$best_state
+      entropy <- cmp$summary$description_length[1L]
+    }
   } else {
     indep <- (layers_mode == "independent")
-    w_arg <- if (isTRUE(weighted)) "z_pcor" else NULL
-    t_arg <- if (isTRUE(weighted)) "real-normal" else NULL
-
-    if (blocks == "modular") {
-      fit_state <- rgraphtool::minimize_pp_blockmodel_dl(
-        lg$graph, uniform = FALSE, degree_corrected = isTRUE(degree_corrected),
-        degree_prior = degree_prior, weights = w_arg, types = t_arg,
-        layers = "layer", independent = indep
-      )
-      used_model <- if (indep) "pp_independent_layers" else "pp_edge_covariates"
-      entropy <- fit_state$fit$description_length
-    } else if (isTRUE(nested)) {
-      fit_state <- rgraphtool::minimize_nested_layered_blockmodel_dl(
-        lg$graph, layers = "layer", independent = indep,
-        degree_corrected = isTRUE(degree_corrected), degree_prior = degree_prior,
-        weights = w_arg, types = t_arg, nthreads = nthreads
-      )
-      used_model <- if (indep) "independent_layers" else "edge_covariates"
-      entropy <- fit_state$fit$description_length
-    } else {
-      fit_state <- rgraphtool::minimize_layered_blockmodel_dl(
-        lg$graph, layers = "layer", independent = indep,
-        degree_corrected = isTRUE(degree_corrected), degree_prior = degree_prior,
-        weights = w_arg, types = t_arg, nthreads = nthreads
-      )
-      used_model <- if (indep) "independent_layers" else "edge_covariates"
-      entropy <- fit_state$fit$description_length
-    }
+    used_model <- paste0(if (blocks == "modular") "pp_" else "",
+                         if (indep) "independent_layers" else "edge_covariates")
     is_rw <- indep
+  }
+  if (is.null(cmp) || union_mode) {
+    # The comparison ran on the shared genes; the partition is fitted on all
+    # genes, with each layer's measured genes as its known vertex set.
+    fit_state <- .fit_layered_model(
+      lg, used_model, nested = nested, weighted = weighted,
+      degree_corrected = degree_corrected, degree_prior = degree_prior,
+      nruns = nruns, cores = cores, nthreads = nthreads
+    )
+    entropy <- fit_state$fit$description_length
   }
 
   if (inherits(fit_state, "rgraphtool_nested_layered_block_state")) {
@@ -844,13 +1048,7 @@ fit_layered_expression_network <- function(expr, condition = NULL, col_data = NU
     blocks_l1 <- NULL
   }
 
-  me_list <- vector("list", lg$n_layers)
-  names(me_list) <- lg$layer_names
-  for (l in seq_len(lg$n_layers)) {
-    me_list[[l]] <- module_eigengenes(
-      .layer_eigengene_matrix(lg, l), block_vec, min_size = min_module_size
-    )
-  }
+  me_list <- .layered_eigengenes(lg, block_vec, min_size = min_module_size)
 
   out <- structure(
     list(
@@ -884,6 +1082,47 @@ fit_layered_expression_network <- function(expr, condition = NULL, col_data = NU
     )
   }
   out
+}
+
+# Fit one named layered model on the full layered graph (best of `nruns`).
+# Independent-layers fits get the genes x layers presence matrix when some
+# genes are missing from some layers.
+.fit_layered_model <- function(lg, model, nested, weighted, degree_corrected,
+                               degree_prior, nruns = 5L, cores = NULL, nthreads = NULL) {
+  indep <- model %in% c("independent_layers", "pp_independent_layers")
+  pp <- startsWith(model, "pp_")
+  w_arg <- if (isTRUE(weighted)) "z_pcor" else NULL
+  t_arg <- if (isTRUE(weighted)) "real-normal" else NULL
+  gp <- .layered_gene_present(lg)
+  present <- NULL
+  if (indep && !all(gp)) {
+    # columns named by the graph's integer layer codes (layers with edges only)
+    lay <- sort(unique(lg$edges$layer))
+    present <- unname(gp[, lay, drop = FALSE])
+    colnames(present) <- as.character(lay)
+  }
+  fit_fun <- function() {
+    if (pp) {
+      rgraphtool::minimize_pp_blockmodel_dl(
+        lg$graph, uniform = FALSE, degree_corrected = isTRUE(degree_corrected),
+        degree_prior = degree_prior, weights = w_arg, types = t_arg,
+        layers = "layer", independent = indep, present = present
+      )
+    } else if (isTRUE(nested)) {
+      rgraphtool::minimize_nested_layered_blockmodel_dl(
+        lg$graph, layers = "layer", independent = indep,
+        degree_corrected = isTRUE(degree_corrected), degree_prior = degree_prior,
+        weights = w_arg, types = t_arg, nthreads = nthreads, present = present
+      )
+    } else {
+      rgraphtool::minimize_layered_blockmodel_dl(
+        lg$graph, layers = "layer", independent = indep,
+        degree_corrected = isTRUE(degree_corrected), degree_prior = degree_prior,
+        weights = w_arg, types = t_arg, nthreads = nthreads, present = present
+      )
+    }
+  }
+  .best_of_runs(nruns, fit_fun, cores = cores, graph = lg$graph)
 }
 
 #' @noRd
@@ -955,6 +1194,13 @@ print.gensbm_layered_network <- function(x, ...) {
 #'   standardized difference from the null mean (negative = less overlap than
 #'   expected without rewiring), and `pvalue_rewired` / `padj_rewired` are
 #'   one-sided.
+#'
+#'   For a graph built with `genes = "union"`, the overlap statistics use the
+#'   genes measured in every layer, with each layer re-estimated on them (see
+#'   [build_layered_expression_graph()]). `size_shared` is the number of such
+#'   genes per module, `size` the full module size, and `n_measured_<layer>`
+#'   the module genes measured in each layer. Modules with fewer than 2 shared
+#'   genes are dropped.
 #' @return A `data.frame` ordered from most rewired to most conserved (by
 #'   `pvalue_rewired` when tested, otherwise lowest `mean_jaccard`, highest
 #'   `max_delta_z`). Blocks with no within-block edges in any layer have
@@ -980,6 +1226,27 @@ module_rewiring <- function(network, blocks = NULL, level = 0L,
   ctx <- .extract_layered_context(network, blocks = blocks, level = level)
   lg <- ctx$lg
   b_vec <- ctx$blocks
+  shared <- .shared_gene_index(lg)
+  if (length(shared) == lg$n_genes) {
+    return(.module_rewiring_core(lg, b_vec, n_perm, seed))
+  }
+  # Rewiring is measured on the genes measured in every layer, re-estimated
+  # there; module sizes and per-layer measured counts refer to all genes.
+  sv <- .shared_view(lg)
+  df <- .module_rewiring_core(sv, b_vec[sv$map], n_perm, seed)
+  names(df)[names(df) == "size"] <- "size_shared"
+  gp <- .layered_gene_present(lg)
+  size_all <- tabulate(b_vec, nbins = max(b_vec))
+  df <- cbind(df[, "block", drop = FALSE], size = size_all[df$block],
+              df[, setdiff(names(df), "block"), drop = FALSE])
+  for (l in seq_len(lg$n_layers)) {
+    nm <- paste0("n_measured_", make.names(lg$layer_names[l]))
+    df[[nm]] <- tabulate(b_vec[gp[, l]], nbins = max(b_vec))[df$block]
+  }
+  df
+}
+
+.module_rewiring_core <- function(lg, b_vec, n_perm, seed) {
   C <- lg$n_layers
   lnames <- lg$layer_names
 
@@ -1181,6 +1448,12 @@ module_rewiring <- function(network, blocks = NULL, level = 0L,
 #' `pvalue_k_in`, `padj_k_in` (and the `k_total` analogues) measure the
 #' shift beyond it.
 #'
+#' For a graph built with `genes = "union"`, shifts are computed and tested on
+#' the genes measured in both layers, with both layers re-estimated on them.
+#' Genes measured in only one layer are appended with that layer's
+#' connectivity (from its full graph), `NA` for the other layer and no test;
+#' the `measured` column (`"both"`, `"a_only"`, `"b_only"`) tells them apart.
+#'
 #' @param network A `"gensbm_layered_network"` or `"gensbm_layered_graph"`.
 #' @param layers Optional length-2 character or integer vector selecting the two
 #'   layers to compare (defaults to the first two layers).
@@ -1216,8 +1489,57 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
   lg <- ctx$lg
   b_vec <- ctx$blocks
   idx <- .resolve_two_layers(lg, layers)
-  ia <- idx[1L]
-  ib <- idx[2L]
+  if (length(.shared_gene_index(lg, idx)) == lg$n_genes) {
+    df <- .differential_hubs_core(lg, idx[1L], idx[2L], b_vec, n_perm, seed)
+  } else {
+    # Shifts are tested on the genes measured in both layers (re-estimated
+    # there); genes measured in only one layer get that layer's connectivity.
+    sv <- .shared_view(lg, idx)
+    df <- .differential_hubs_core(sv, 1L, 2L, b_vec[sv$map], n_perm, seed)
+    df <- rbind(df, .one_sided_hubs(lg, idx[1L], idx[2L], b_vec, template = df))
+  }
+  rownames(df) <- NULL
+
+  if (!is.null(top_n)) {
+    top_n <- as.integer(top_n)
+    if (top_n < 1L) stop("top_n must be >= 1", call. = FALSE)
+    df <- df[seq_len(min(nrow(df), top_n)), , drop = FALSE]
+    rownames(df) <- NULL
+  }
+  df
+}
+
+# Hub statistics of the genes measured in exactly one of layers ia, ib, from
+# that layer's full graph; the other layer's columns and the shift are NA.
+.one_sided_hubs <- function(lg, ia, ib, b_vec, template) {
+  gp <- .layered_gene_present(lg)
+  only_a <- which(gp[, ia] & !gp[, ib])
+  only_b <- which(gp[, ib] & !gp[, ia])
+  genes_v <- c(only_a, only_b)
+  out <- template[rep(NA_integer_, length(genes_v)), , drop = FALSE]
+  if (length(genes_v) == 0L) return(out)
+  hub_of <- function(l) {
+    ed <- lg$edges[lg$edges$layer == l, c("from", "to", "weight"), drop = FALSE]
+    h <- hub_genes(ed, blocks = b_vec)
+    h[match(paste0("G", seq_len(lg$n_genes)), h$gene), , drop = FALSE]
+  }
+  ha <- hub_of(ia)
+  hb <- hub_of(ib)
+  in_a <- seq_along(genes_v) <= length(only_a)
+  out$gene <- lg$genes[genes_v]
+  out$block <- b_vec[genes_v]
+  for (stat in c("k_in", "k_total", "deg_in", "deg_total")) {
+    out[[paste0(stat, "_a")]] <- ifelse(in_a, ha[[stat]][genes_v], NA_real_)
+    out[[paste0(stat, "_b")]] <- ifelse(in_a, NA_real_, hb[[stat]][genes_v])
+  }
+  out$measured <- ifelse(in_a, "a_only", "b_only")
+  out$layer_a <- lg$layer_names[ia]
+  out$layer_b <- lg$layer_names[ib]
+  k_one <- ifelse(in_a, out$k_in_a, out$k_in_b)
+  out[order(-k_one, out$gene), , drop = FALSE]
+}
+
+.differential_hubs_core <- function(lg, ia, ib, b_vec, n_perm, seed) {
   la <- lg$layer_names[ia]
   lb <- lg$layer_names[ib]
 
@@ -1245,6 +1567,7 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
     deg_in_b = hb$deg_in,
     deg_total_a = ha$deg_total,
     deg_total_b = hb$deg_total,
+    measured = rep.int("both", lg$n_genes),
     layer_a = rep.int(la, lg$n_genes),
     layer_b = rep.int(lb, lg$n_genes),
     stringsAsFactors = FALSE
@@ -1303,12 +1626,6 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
   }
   rownames(df) <- NULL
 
-  if (!is.null(top_n)) {
-    top_n <- as.integer(top_n)
-    if (top_n < 1L) stop("top_n must be >= 1", call. = FALSE)
-    df <- df[seq_len(min(nrow(df), top_n)), , drop = FALSE]
-    rownames(df) <- NULL
-  }
   df
 }
 
@@ -1317,7 +1634,8 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
 #' Tests every edge present in at least one of the two compared layers for a
 #' change in Fisher-\eqn{z} partial correlation, adjusts p-values via
 #' Benjamini-Hochberg FDR, and classifies edges as `"gained"`, `"lost"`,
-#' `"sign_flipped"`, `"rewired"`, or `"conserved"`.
+#' `"sign_flipped"`, `"rewired"`, or `"conserved"` (plus `"new"` and
+#' `"dropped"` for edges of genes measured in only one layer).
 #'
 #' Shrinkage partial correlations do not follow the textbook Fisher-\eqn{z}
 #' variance \eqn{1/(n-3)}: shrinkage pulls them towards zero by an amount that
@@ -1341,6 +1659,16 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
 #' independent of the difference under the null; it is blind to sign flips,
 #' which cancel in the pooled estimate.
 #'
+#' For a graph built with `genes = "union"`, the shift tests use the genes
+#' measured in both layers: both layers' partial correlations are
+#' re-estimated on those genes (so they condition on the same gene set) and
+#' the thresholding is replayed there. Edges of a gene measured in only one
+#' layer have no counterpart to compare with. They are appended untested, as
+#' `"new"` (an edge of layer b, with a gene missing from layer a) or
+#' `"dropped"` (an edge of layer a, with a gene missing from layer b), with
+#' `NA` p-values. The test family, and so the BH adjustment, covers the
+#' shared-gene pairs only.
+#'
 #' @param network A `"gensbm_layered_network"` or `"gensbm_layered_graph"`.
 #' @param layers Optional length-2 character or integer vector selecting the two
 #'   layers to compare (defaults to the first two layers).
@@ -1357,7 +1685,9 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
 #' @param pairs Which pairs to test: `"pooled"` (default) or `"union"` (see
 #'   Details).
 #' @return A `data.frame` sorted by `padj` ascending and `abs(delta_z)`
-#'   descending, with `null_sd` (the permutation null SD of `delta_z`).
+#'   descending, with `null_sd` (the permutation null SD of `delta_z`) and
+#'   `measured` (`"both"`, or `"a_only"` / `"b_only"` for untested edges of
+#'   genes measured in one layer only).
 #' @export
 #' @examples
 #' set.seed(42)
@@ -1378,6 +1708,7 @@ differential_edges <- function(network, layers = NULL, blocks = NULL,
                                level = 0L, padj_threshold = 0.05,
                                n_perm = 200L, seed = NULL,
                                pairs = c("union", "pooled")) {
+  pairs <- match.arg(pairs)
   if (inherits(network, "gensbm_layered_network")) {
     lg <- network$layered_graph
     b_vec <- if (is.null(blocks)) {
@@ -1394,8 +1725,57 @@ differential_edges <- function(network, layers = NULL, blocks = NULL,
   }
 
   idx <- .resolve_two_layers(lg, layers)
-  ia <- idx[1L]
-  ib <- idx[2L]
+  if (length(.shared_gene_index(lg, idx)) == lg$n_genes) {
+    return(.differential_edges_core(lg, idx[1L], idx[2L], b_vec, padj_threshold,
+                                    n_perm, seed, pairs))
+  }
+  # Shift tests on the genes measured in both layers, both re-estimated there;
+  # edges of genes measured in only one of them are reported, not tested.
+  sv <- .shared_view(lg, idx)
+  df <- .differential_edges_core(sv, 1L, 2L, if (is.null(b_vec)) NULL else b_vec[sv$map],
+                                 padj_threshold, n_perm, seed, pairs)
+  df$from <- sv$map[df$from]
+  df$to <- sv$map[df$to]
+  out <- rbind(df, .unmeasured_edges(lg, idx[1L], idx[2L], b_vec, template = df))
+  rownames(out) <- NULL
+  out
+}
+
+# Edges of one layer whose pair is not measured in the other layer: "new"
+# (in layer b, a gene missing from a) and "dropped" (in a, a gene missing from b).
+.unmeasured_edges <- function(lg, ia, ib, b_vec, template) {
+  gp <- .layered_gene_present(lg)
+  ed <- lg$edges
+  eb <- ed[ed$layer == ib, , drop = FALSE]
+  ea <- ed[ed$layer == ia, , drop = FALSE]
+  eb <- eb[!(gp[eb$from, ia] & gp[eb$to, ia]), , drop = FALSE]
+  ea <- ea[!(gp[ea$from, ib] & gp[ea$to, ib]), , drop = FALSE]
+  n_b <- nrow(eb)
+  n <- n_b + nrow(ea)
+  out <- template[rep(NA_integer_, n), , drop = FALSE]
+  if (n == 0L) return(out)
+  in_b <- seq_len(n) <= n_b
+  both <- rbind(eb, ea)
+  out$from <- both$from
+  out$to <- both$to
+  out$from_gene <- lg$genes[both$from]
+  out$to_gene <- lg$genes[both$to]
+  out$present_a <- !in_b
+  out$present_b <- in_b
+  out$weight_a <- ifelse(in_b, NA_real_, both$weight)
+  out$weight_b <- ifelse(in_b, both$weight, NA_real_)
+  out$z_a <- ifelse(in_b, NA_real_, both$z_pcor)
+  out$z_b <- ifelse(in_b, both$z_pcor, NA_real_)
+  out$status <- ifelse(in_b, "new", "dropped")
+  out$measured <- ifelse(in_b, "b_only", "a_only")
+  out$same_block <- if (!is.null(b_vec)) b_vec[both$from] == b_vec[both$to] else NA
+  out$layer_a <- lg$layer_names[ia]
+  out$layer_b <- lg$layer_names[ib]
+  out
+}
+
+.differential_edges_core <- function(lg, ia, ib, b_vec, padj_threshold, n_perm, seed,
+                                     pairs) {
   la <- lg$layer_names[ia]
   lb <- lg$layer_names[ib]
 
@@ -1409,7 +1789,7 @@ differential_edges <- function(network, layers = NULL, blocks = NULL,
       z_a = numeric(0), z_b = numeric(0), delta_z = numeric(0),
       null_sd = numeric(0),
       z_stat = numeric(0), pvalue = numeric(0), padj = numeric(0),
-      status = character(0), same_block = logical(0),
+      status = character(0), measured = character(0), same_block = logical(0),
       layer_a = character(0), layer_b = character(0),
       stringsAsFactors = FALSE
     ))
@@ -1427,14 +1807,13 @@ differential_edges <- function(network, layers = NULL, blocks = NULL,
       z_a = numeric(0), z_b = numeric(0), delta_z = numeric(0),
       null_sd = numeric(0),
       z_stat = numeric(0), pvalue = numeric(0), padj = numeric(0),
-      status = character(0), same_block = logical(0),
+      status = character(0), measured = character(0), same_block = logical(0),
       layer_a = character(0), layer_b = character(0),
       stringsAsFactors = FALSE
     ))
   }
 
   n_perm <- max(0L, as.integer(n_perm))
-  pairs <- match.arg(pairs)
   R_a <- lg$scaled_residuals[[ia]]
   R_b <- lg$scaled_residuals[[ib]]
   use_perm <- n_perm > 0L && !is.null(R_a) && !is.null(R_b)
@@ -1600,6 +1979,7 @@ differential_edges <- function(network, layers = NULL, blocks = NULL,
     pvalue = pval,
     padj = padj,
     status = status,
+    measured = rep.int("both", length(u_keep)),
     same_block = same_blk,
     layer_a = rep.int(la, length(u_keep)),
     layer_b = rep.int(lb, length(u_keep)),

@@ -79,6 +79,41 @@ These change numerical results.
 * `module_rewiring()` adds a permutation-calibrated two-layer Jaccard test:
   `z_jaccard`, `pvalue_rewired` and `padj_rewired`.
 
+## Conditions that measure different genes
+
+* `build_layered_expression_graph(genes = "union")` keeps every gene measured
+  in any condition, instead of only the shared ones (`"intersect"`, still the
+  default).
+  * Each condition's network is estimated on its own genes.
+  * `gene_present` (genes x conditions) records where each gene was measured.
+* Independent-layers fits treat each condition's measured genes as a known
+  vertex set (rgraphtool's new `present` argument). A gene missing from a
+  condition is then not read as that gene losing all its edges.
+* Partial correlations condition on all genes of a condition, so shared pairs
+  can differ between conditions only because the gene sets differ. Every
+  between-condition analysis therefore re-estimates the compared conditions
+  on their shared genes first:
+  * `compare_condition_networks()` compares conserved and rewired models on
+    the shared genes and returns them as `shared_genes`.
+  * `fit_layered_expression_network()` chooses the model on the shared genes,
+    then fits the partition on all genes.
+  * `differential_edges()` tests the shared pairs. Edges of genes measured in
+    one condition only are reported as `"new"` or `"dropped"`, untested and
+    outside the BH family.
+  * `differential_hubs()` appends the one-condition genes with that
+    condition's connectivity and no test.
+  * `module_rewiring()` adds `size_shared` and `n_measured_<layer>`.
+* `differential_edges()` and `differential_hubs()` gain a `measured` column:
+  `"both"`, `"a_only"` or `"b_only"`.
+* `fit_layered_expression_network()` gains `nruns` (default `5L`) and `cores`.
+  The explicit-model path now keeps the best of `nruns` fits; it used to run
+  one.
+* With rgraphtool's weight-hyperprior fix, the conserved-vs-rewired call for
+  weighted layers no longer depends on the units of the weights.
+* Calibration (`tools/calibration/calib-differential-edges.R`, new
+  `null_union` scenario): with 6 extra genes in each condition, 5.3% of null
+  shared-gene edges have p < 0.05.
+
 ## Calibrated DE, CILP, enrichment, preservation and posterior
 
 * `differential_expression(method = "block_eb")`: the local false sign rate

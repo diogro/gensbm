@@ -39,6 +39,13 @@ samples, each layer's thresholding replayed): \code{z_jaccard} is its
 standardized difference from the null mean (negative = less overlap than
 expected without rewiring), and \code{pvalue_rewired} / \code{padj_rewired} are
 one-sided.
+
+For a graph built with \code{genes = "union"}, the overlap statistics use the
+genes measured in every layer, with each layer re-estimated on them (see
+\code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}}). \code{size_shared} is the number of such
+genes per module, \code{size} the full module size, and \verb{n_measured_<layer>}
+the module genes measured in each layer. Modules with fewer than 2 shared
+genes are dropped.
 }
 \examples{
 set.seed(42)

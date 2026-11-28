@@ -23,6 +23,8 @@ fit_layered_expression_network(
   transform = c("zscore", "nonparanormal", "none"),
   nthreads = NULL,
   min_module_size = 2L,
+  nruns = 5L,
+  cores = NULL,
   polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
   polish_args = list(),
   ...
@@ -57,6 +59,12 @@ or \code{layers_mode} is \code{"auto"}.}
 
 \item{min_module_size}{Minimum module size for per-layer
 \code{\link[=module_eigengenes]{module_eigengenes()}} calculation (default \code{2L}).}
+
+\item{nruns}{Number of independent minimizations per fitted model (default
+\code{5L}); the best one is kept.}
+
+\item{cores}{Number of worker processes running the \code{nruns} starts in
+parallel (see \code{\link[=fit_expression_network]{fit_expression_network()}}).}
 
 \item{polish}{Optional post-fit SBM refinement via \code{\link[=polish_network]{polish_network()}}:
 \code{"none"} (default), \code{"equilibrate"}, \code{"anneal"}, \code{"mcmc"}, or \code{"restarts"}.}

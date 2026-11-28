@@ -51,6 +51,12 @@ pooled residualized samples and replays each layer's thresholding:
 \code{null_mean_k_in} is the expected shift under no change, and \code{z_k_in},
 \code{pvalue_k_in}, \code{padj_k_in} (and the \code{k_total} analogues) measure the
 shift beyond it.
+
+For a graph built with \code{genes = "union"}, shifts are computed and tested on
+the genes measured in both layers, with both layers re-estimated on them.
+Genes measured in only one layer are appended with that layer's
+connectivity (from its full graph), \code{NA} for the other layer and no test;
+the \code{measured} column (\code{"both"}, \code{"a_only"}, \code{"b_only"}) tells them apart.
 }
 \examples{
 set.seed(42)

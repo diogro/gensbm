@@ -75,13 +75,21 @@ parallel (see \code{\link[=fit_expression_network]{fit_expression_network()}}).}
 when \code{network} is raw expression data.}
 }
 \value{
-An S3 object of class \code{"gensbm_condition_comparison"}.
+An S3 object of class \code{"gensbm_condition_comparison"}, including
+\code{shared_genes}, the genes the models were fitted on.
 }
 \description{
 Tests whether co-expression across conditions/cohorts is best explained by a
 conserved block affinity structure (\code{edge_covariates}, \code{pp_edge_covariates})
 or by condition-specific rewiring (\code{independent_layers},
 \code{pp_independent_layers}), using \code{\link[rgraphtool:compare_layered_models]{rgraphtool::compare_layered_models()}}.
+}
+\details{
+The models are compared on the genes measured in every condition.
+For a graph built with \code{genes = "union"}, each condition's network is
+re-estimated on those shared genes first (see
+\code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}}); the fitted \code{states} then refer to
+\code{shared_genes}, not to all genes of the layered graph.
 }
 \examples{
 set.seed(42)

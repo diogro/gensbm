@@ -21,7 +21,8 @@ build_layered_expression_graph(
   merge_split = TRUE,
   niter = 25L,
   nthreads = NULL,
-  shrinkage = c("common", "per_layer")
+  shrinkage = c("common", "per_layer"),
+  genes = c("intersect", "union")
 )
 }
 \arguments{
@@ -47,8 +48,8 @@ gives dense aligned layers for cross-condition comparison), \code{"auto"},
 \item{density}{Target upper-triangle edge density per layer when using
 \code{"pcor_shrink"} (default \code{0.02}).}
 
-\item{top_n}{Optional cap on shared genes ranked by mean across-layer
-residual variance.}
+\item{top_n}{Optional cap on genes ranked by mean across-layer residual
+variance (averaged over the layers measuring each gene).}
 
 \item{transform}{Row scaling/transformation applied per layer: \code{"zscore"}
 (default), \code{"nonparanormal"}, or \code{"none"}.}
@@ -64,13 +65,19 @@ using \code{"mdl_cov"} or \code{"shrink_cov"}.}
 \item{shrinkage}{Partial-correlation shrinkage across layers: \code{"common"}
 (default) uses one intensity estimated from the pooled layers, so
 conditions of different size are shrunk equally and their partial
-correlations are comparable; \code{"per_layer"} estimates one per layer.}
+correlations are comparable; \code{"per_layer"} estimates one per layer. With
+\code{genes = "union"} the common intensity is estimated on the genes measured
+in every layer.}
+
+\item{genes}{Which genes enter the graph: \code{"intersect"} (default) keeps
+the genes measured in every condition; \code{"union"} keeps every gene
+measured in any condition (see Details).}
 }
 \value{
 An S3 object of class \code{"gensbm_layered_graph"}.
 }
 \description{
-Harmonizes shared genes across two or more conditions/cohorts, projects out
+Harmonizes genes across two or more conditions/cohorts, projects out
 optional nuisance covariates per layer, estimates each condition's network
 (\code{"pcor_shrink"}, \code{"shrink_cov"}, \code{"mdl_cov"}, or \code{"auto"}), and constructs
 an aligned undirected multilayer \code{rgraphtool} graph with \code{"layer"} and
@@ -80,6 +87,21 @@ an aligned undirected multilayer \code{rgraphtool} graph with \code{"layer"} and
 With \code{method = "auto"}, one estimator is chosen for all layers from
 the smallest layer's residual df, so every layer is estimated the same
 way.
+
+With \code{genes = "union"}, each condition's network is estimated on the genes
+measured in that condition, and the graph has one vertex per gene in the
+union. \code{gene_present} (genes x layers) records where each gene was
+measured; it is passed as the known per-layer vertex set to the
+independent-layers fits (see \code{\link[rgraphtool:layered_block_state]{rgraphtool::layered_block_state()}}), so a
+gene's absence from a condition is not read as loss of all its edges.
+Partial correlations condition on all genes of a layer, so for shared
+pairs they differ between conditions partly because the gene sets differ.
+The between-condition analyses (\code{\link[=compare_condition_networks]{compare_condition_networks()}},
+\code{\link[=differential_edges]{differential_edges()}}, \code{\link[=differential_hubs]{differential_hubs()}}, \code{\link[=module_rewiring]{module_rewiring()}})
+therefore re-estimate the compared layers on their shared genes. Edges of
+genes measured in only one condition are reported separately rather than
+tested. Union-edge \code{weight} and \code{z} are \code{NA} in layers that do not measure
+both genes.
 }
 \examples{
 set.seed(42)

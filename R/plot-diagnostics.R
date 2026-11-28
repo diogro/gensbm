@@ -561,6 +561,8 @@ plot_rewiring <- function(network,
 
   if (type == "hubs") {
     dh <- differential_hubs(network, layers = layers)
+    # genes measured in one condition only have no point on this scatter
+    if (!is.null(dh$measured)) dh <- dh[dh$measured == "both", , drop = FALSE]
     la <- if (nrow(dh) > 0L) dh$layer_a[1L] else "Layer A"
     lb <- if (nrow(dh) > 0L) dh$layer_b[1L] else "Layer B"
     dh$label <- ""
@@ -598,6 +600,8 @@ plot_rewiring <- function(network,
                              n_perm = n_perm, seed = seed)
   la <- if (nrow(de) > 0L) de$layer_a[1L] else "Layer A"
   lb <- if (nrow(de) > 0L) de$layer_b[1L] else "Layer B"
+  # "new" / "dropped" edges are measured in one condition only: no (z_a, z_b) point
+  if (!is.null(de$measured)) de <- de[de$measured == "both", , drop = FALSE]
   ttl <- if (is.null(title)) sprintf("Differential Co-expression Edges (%s vs %s)", la, lb) else title
 
   status_pal <- c(

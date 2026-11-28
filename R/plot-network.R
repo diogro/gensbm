@@ -35,7 +35,7 @@
     if (length(ue$from) == 0L) {
       return(data.frame(from = integer(0), to = integer(0), weight = numeric(0)))
     }
-    w <- if (ncol(ue$weight) > 0L) rowMeans(ue$weight) else rep(1, length(ue$from))
+    w <- if (ncol(ue$weight) > 0L) rowMeans(ue$weight, na.rm = TRUE) else rep(1, length(ue$from))
     u <- pmin(as.integer(ue$from), as.integer(ue$to))
     v <- pmax(as.integer(ue$from), as.integer(ue$to))
   } else {

@@ -124,7 +124,17 @@ not here.
 10. **Multiple testing.** Fix the test family before any result-dependent
     filtering. For example, enrichment adjusts over every (module, set) pair,
     then filters on `min_overlap`.
-11. **Synthetic GMRFs in tests.** Build the off-diagonal of `Om` first, then
+11. **Per-condition gene sets.** In a layered graph built with
+    `genes = "union"`, layer `l`'s residual rows are the genes
+    `.layer_gene_index(lg, l)`, not `lg$genes`. Never index a layer's residuals
+    by graph vertex.
+    - Compare conditions only through `.shared_view()`, which re-estimates
+      the compared layers on their shared genes. Partial correlations
+      condition on the whole gene set, so different sets shift them even
+      without rewiring.
+    - Edges of genes measured in only one condition are reported, never
+      tested.
+12. **Synthetic GMRFs in tests.** Build the off-diagonal of `Om` first, then
     set `diag(Om) <- rowSums(abs(Om)) + margin`. Adding to an existing identity
     diagonal inflates it and weakens partial correlations.
 

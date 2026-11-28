@@ -41,13 +41,16 @@ Details).}
 }
 \value{
 A \code{data.frame} sorted by \code{padj} ascending and \code{abs(delta_z)}
-descending, with \code{null_sd} (the permutation null SD of \code{delta_z}).
+descending, with \code{null_sd} (the permutation null SD of \code{delta_z}) and
+\code{measured} (\code{"both"}, or \code{"a_only"} / \code{"b_only"} for untested edges of
+genes measured in one layer only).
 }
 \description{
 Tests every edge present in at least one of the two compared layers for a
 change in Fisher-\eqn{z} partial correlation, adjusts p-values via
 Benjamini-Hochberg FDR, and classifies edges as \code{"gained"}, \code{"lost"},
-\code{"sign_flipped"}, \code{"rewired"}, or \code{"conserved"}.
+\code{"sign_flipped"}, \code{"rewired"}, or \code{"conserved"} (plus \code{"new"} and
+\code{"dropped"} for edges of genes measured in only one layer).
 }
 \details{
 Shrinkage partial correlations do not follow the textbook Fisher-\eqn{z}
@@ -71,6 +74,16 @@ graph, or in both). \code{pairs = "pooled"} instead tests the strongest pairs
 of the pooled partial correlation (as many as union edges), which is
 independent of the difference under the null; it is blind to sign flips,
 which cancel in the pooled estimate.
+
+For a graph built with \code{genes = "union"}, the shift tests use the genes
+measured in both layers: both layers' partial correlations are
+re-estimated on those genes (so they condition on the same gene set) and
+the thresholding is replayed there. Edges of a gene measured in only one
+layer have no counterpart to compare with. They are appended untested, as
+\code{"new"} (an edge of layer b, with a gene missing from layer a) or
+\code{"dropped"} (an edge of layer a, with a gene missing from layer b), with
+\code{NA} p-values. The test family, and so the BH adjustment, covers the
+shared-gene pairs only.
 }
 \examples{
 set.seed(42)

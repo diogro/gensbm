@@ -473,15 +473,8 @@ polish_network <- function(network,
       network$eigengenes <- module_eigengenes(mat_e, blk$blocks, min_size = min_module_size)
     }
   } else if (inherits(network, "gensbm_layered_network")) {
-    lg <- network$layered_graph
-    me_list <- vector("list", lg$n_layers)
-    names(me_list) <- lg$layer_names
-    for (l in seq_len(lg$n_layers)) {
-      me_list[[l]] <- module_eigengenes(
-        .layer_eigengene_matrix(lg, l), blk$blocks, min_size = min_module_size
-      )
-    }
-    network$eigengenes <- me_list
+    network$eigengenes <- .layered_eigengenes(network$layered_graph, blk$blocks,
+                                              min_size = min_module_size)
   }
 
   network$polish <- list(
