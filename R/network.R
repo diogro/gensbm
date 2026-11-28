@@ -77,8 +77,12 @@ select_network_method <- function(n_genes, df_resid) {
         xdelta = xdelta, tdelta = c(xdelta, xdelta)
       )
     } else {
+      # Sample-matrix backend: pin the per-gene mean (theta[, 2]) at its known
+      # value 0, so the likelihood sees Z only through Z Z' and does not
+      # depend on the residual basis (row sums of Z do).
       rgraphtool::pseudo_normal_block_state(
         Z, positive = TRUE, nested = isTRUE(nested),
+        theta = c(0, 0), theta_range = list(c(-200, 200), c(0, 0)),
         xdelta = xdelta, tdelta = c(xdelta, xdelta)
       )
     }

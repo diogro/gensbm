@@ -173,6 +173,21 @@ These change numerical results.
 
 ## Bug fixes
 
+* `mdl_cov` fits above 4000 genes use rgraphtool's sample-matrix backend. It
+  now pins the per-gene mean at its known value 0, so results no longer
+  depend on the residual basis. The dependence was small: about 0.002 nats on
+  a 30-gene test.
+* `fit_cilp()` and `block_decoherence()` gain `cluster`, for paired or
+  repeated designs where several samples come from one donor.
+  * Standard errors become cluster-robust (CR2, Bell and McCaffrey 2002),
+    with Satterthwaite degrees of freedom.
+  * HC3 treats every sample as independent and is anti-conservative there.
+    With 10 donors x 4 samples, 10.2% of null tests had p < 0.05, against
+    2.8% for CR2 (`tools/calibration/calib-cilp-paired.R`).
+* `aggregate_pseudobulk()` grouped cells by `paste(sample, cell_type)`, so
+  pairs such as ("a__b", "c") and ("a", "b__c") were merged. Groups are now
+  built from the pair itself; colliding column names are made unique, with a
+  warning.
 * `method = "mdl_cov"` returned no edges on clear GMRF structure (two 8-gene
   chains, even at M = 400). The greedy reconstruction could not pay the
   weight prior's one-time entry cost for the first edge. With the

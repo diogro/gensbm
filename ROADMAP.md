@@ -362,8 +362,8 @@ scale and structure.
 - [x] Drop / reject zero-variance genes before `shrink_cov`.
 - [x] `aggregate_pseudobulk()`: library sizes from all genes; align
       `by_cell_type` columns by donor.
-- [ ] `aggregate_pseudobulk()`: `paste(sample, cell_type, sep = "__")` group
-      keys can collide.
+- [x] `aggregate_pseudobulk()`: `paste(sample, cell_type, sep = "__")` group
+      keys could collide; groups now use the pair itself.
 
 ### Phase 2 — One consistent residual representation (changes outputs)
 
@@ -372,9 +372,10 @@ scale and structure.
       `pcor_shrink` / `shrink_cov` use sample-space residuals
       (`rgraphtool::shrinkage_covariance(center = FALSE)`); `mdl_cov` uses the
       Gram backend with a known zero mean for $N \le 4000$.
-- [ ] `mdl_cov` with $N > 4000$ still uses the sample-matrix backend, whose
-      per-gene sum term depends on the basis (needs a zero-mean option in
-      `rgraphtool`).
+- [x] `mdl_cov` with $N > 4000$ uses the sample-matrix backend, whose
+      per-gene mean term depended on the basis: the mean is now pinned at 0
+      (`theta_range`), so the fit sees the residuals only through their Gram
+      matrix (the dependence was ~0.002 nats in a 30-gene test).
 - [x] `df_resid = M - 1` when no design (single and layered paths).
 - [x] Module eigengenes on sample-space residuals by default.
 - [x] Layered `top_n` ranks genes by pre-transform residual variance.
@@ -420,7 +421,9 @@ scale and structure.
 - [x] Preservation: size-matched random gene-set null, WGCNA-style
       `z_summary` and tiers; best-match p-value Bonferroni-corrected.
 - [x] Posterior consensus labels aligned to `network$blocks`.
-- [ ] Paired designs in CILP (donor-level dependence ignored by HC3).
+- [x] Paired designs in CILP: `cluster` gives CR2 standard errors with
+      Satterthwaite df (`tools/calibration/calib-cilp-paired.R`: HC3 0.102,
+      CR2 0.028 of null tests at p < 0.05 with 10 donors x 4 samples).
 - [x] Layered model normalisation and weight units (`rgraphtool`): given
       per-layer vertex sets (`present`, exact normalisation), weight
       hyperprior pooled over layers (conserved-vs-rewired no longer depends

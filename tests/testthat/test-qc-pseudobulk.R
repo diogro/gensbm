@@ -62,3 +62,18 @@ test_that("prepare_expression, detect_sample_outliers, and aggregate_pseudobulk 
   expect_s3_class(lg, "gensbm_layered_graph")
   expect_equal(lg$n_layers, 2L)
 })
+
+test_that("aggregate_pseudobulk keeps (sample, cell type) pairs apart whatever their names", {
+  counts <- matrix(1:12, nrow = 2, dimnames = list(c("g1", "g2"), NULL))
+  # "a__b" + "c" and "a" + "b__c" both paste to "a__b__c"
+  sid <- c("a__b", "a__b", "a", "a", "a", "a")
+  ct <- c("c", "c", "b__c", "b__c", "d", "d")
+  expect_warning(pb <- aggregate_pseudobulk(counts, sample_id = sid, cell_type = ct,
+                                            min_cells = 1L, normalize = "none"),
+                 "made unique")
+  expect_equal(ncol(pb$expr), 3L)
+  expect_equal(unname(pb$n_cells), c(2L, 2L, 2L))
+  expect_equal(unname(pb$expr["g1", ]), c(1 + 3, 5 + 7, 9 + 11))
+  expect_equal(pb$col_data$sample_id, c("a__b", "a", "a"))
+  expect_equal(pb$col_data$cell_type, c("c", "b__c", "d"))
+})

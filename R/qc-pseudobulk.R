@@ -409,10 +409,23 @@ aggregate_pseudobulk <- function(counts,
     if (!is.null(cd)) cd <- cd[ok_cell, , drop = FALSE]
   }
 
-  grp_key <- if (is.null(ct)) sid else paste(sid, ct, sep = "__")
-  u_grps <- unique(grp_key)
-  grp_idx <- match(grp_key, u_grps)
-  G <- length(u_grps)
+  # Group on integer codes of the (sample, cell type) pair: pasting the two
+  # strings could merge different pairs (e.g. "a__b" + "c" and "a" + "b__c").
+  s_code <- match(sid, unique(sid))
+  pair_code <- if (is.null(ct)) s_code else {
+    c_lev <- unique(ct)
+    (s_code - 1) * length(c_lev) + match(ct, c_lev)
+  }
+  u_codes <- unique(pair_code)
+  grp_idx <- match(pair_code, u_codes)
+  G <- length(u_codes)
+  first_cell <- match(u_codes, pair_code)
+  u_grps <- if (is.null(ct)) sid[first_cell] else paste(sid[first_cell], ct[first_cell], sep = "__")
+  if (anyDuplicated(u_grps)) {
+    warning("Some sample_id / cell_type pairs give the same '__'-joined name; ",
+            "the pseudobulk column names were made unique.", call. = FALSE)
+    u_grps <- make.unique(u_grps)
+  }
 
   if (isTRUE(raw$is_sparse)) {
     if (!requireNamespace("Matrix", quietly = TRUE)) {
@@ -449,7 +462,7 @@ aggregate_pseudobulk <- function(counts,
     pb_mat <- log2(1 + sweep(pmax(pb_mat, 0), 2L, lib / 1e6, "/"))
   }
 
-  first_idx <- match(u_kept, grp_key)
+  first_idx <- first_cell[keep]
   pb_cd <- data.frame(
     sample_id = sid[first_idx],
     n_cells = cell_counts,
@@ -460,12 +473,12 @@ aggregate_pseudobulk <- function(counts,
 
   # Carry over invariant group-level covariates from cell-level col_data
   if (!is.null(cd) && ncol(cd) > 0L) {
-    split_cells <- split(seq_along(grp_key), grp_key)
+    split_cells <- split(seq_along(grp_idx), factor(grp_idx, levels = seq_len(G)))[keep]
     for (nm in setdiff(names(cd), c("sample_id", "cell_type", "n_cells"))) {
       vals <- vector("list", length(u_kept))
       invariant <- TRUE
       for (j in seq_along(u_kept)) {
-        v <- unique(cd[[nm]][split_cells[[u_kept[j]]]])
+        v <- unique(cd[[nm]][split_cells[[j]]])
         if (length(v) != 1L) {
           invariant <- FALSE
           break

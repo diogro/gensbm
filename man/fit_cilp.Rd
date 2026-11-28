@@ -19,6 +19,7 @@ fit_cilp(
   transform = c("rank_int", "zscore", "nonparanormal"),
   sign_align = FALSE,
   robust = TRUE,
+  cluster = NULL,
   min_block_size = 2L,
   padj_method = "BH",
   assay = NULL
@@ -70,6 +71,19 @@ averaging block products (default \code{FALSE}).}
 
 \item{robust}{Logical; use White \code{HC3} heteroscedasticity-robust standard
 errors (default \code{TRUE}) vs. classical OLS standard errors (\code{FALSE}).}
+
+\item{cluster}{Optional grouping of samples that are not independent, such
+as donors with several samples (paired or repeated designs): a column name
+in \code{col_data} or a vector of length \code{ncol(expr)}. When given, standard
+errors are cluster-robust (CR2, Bell and McCaffrey 2002) with
+Satterthwaite degrees of freedom (stored as \code{df_test}), whatever \code{robust}
+says. HC3 treats every sample as independent and is anti-conservative
+when products are correlated within donors: with 10 donors x 4 samples,
+10.2\% of null tests had p < 0.05, against 2.8\% for CR2
+(\code{tools/calibration/calib-cilp-paired.R}). With few clusters or
+high-leverage clusters the Satterthwaite degrees of freedom are small and
+the test is somewhat conservative (2.4\% with 20 donors x 2 samples).
+Needs at least 3 clusters.}
 
 \item{min_block_size}{Minimum number of genes per block (default \code{2L}).}
 

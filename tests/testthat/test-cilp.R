@@ -285,3 +285,58 @@ test_that("chunked CILP pair fits equal the materialized fit", {
   expect_equal(got$se, ref$se)
   expect_equal(got$mean_product, unname(rowMeans(cp$products)))
 })
+
+test_that("cluster-robust CR2 standard errors match the full-matrix formula", {
+  set.seed(5)
+  M <- 40
+  cd <- data.frame(donor = rep(1:20, each = 2), age = rep(rnorm(20), each = 2),
+                   trt = rep(0:1, 20))
+  Y <- rbind(rnorm(M) + rep(rnorm(20), each = 2), rnorm(M))
+  li <- .resolve_contrast_vector(~ age + trt, col_data = cd, n_samples = M, contrast = "age")
+  li$cr2 <- .cilp_cr2_weights(li, cd$donor)
+  fit <- .ols_hc3_contrast(Y, li)
+
+  X <- model.matrix(~ age + trt, cd)
+  XtXi <- solve(crossprod(X))
+  H <- X %*% XtXi %*% t(X)
+  for (k in 1:2) {
+    r <- lm.fit(X, Y[k, ])$residuals
+    meat <- matrix(0, 3, 3)
+    for (g in unique(cd$donor)) {
+      i <- which(cd$donor == g)
+      e <- eigen(diag(length(i)) - H[i, i], symmetric = TRUE)
+      A <- e$vectors %*% diag(1 / sqrt(e$values), length(i)) %*% t(e$vectors)
+      u <- t(X[i, , drop = FALSE]) %*% A %*% r[i]
+      meat <- meat + u %*% t(u)
+    }
+    V <- XtXi %*% meat %*% XtXi
+    expect_equal(fit$se[k], sqrt(V[2, 2]), tolerance = 1e-10)
+  }
+  # unbiased under working independence, and Satterthwaite df below G - 1
+  Wm <- li$cr2$indicator * li$cr2$w
+  P <- Wm - li$Q_r %*% crossprod(li$Q_r, Wm)
+  expect_equal(sum(P^2), sum(li$u_c^2), tolerance = 1e-10)
+  expect_gt(li$cr2$df, 1)
+  expect_lt(li$cr2$df, 19)
+  expect_error(.cilp_cr2_weights(li, rep(1:2, 20)), "at least 3")
+})
+
+test_that("fit_cilp(cluster = ) reports cluster-robust tests", {
+  set.seed(8)
+  expr <- matrix(rnorm(12 * 24), 12, 24, dimnames = list(paste0("G", 1:12), paste0("S", 1:24)))
+  cd <- data.frame(donor = rep(1:8, each = 3), age = rep(rnorm(8), each = 3),
+                   row.names = colnames(expr))
+  blocks <- rep(1:3, each = 4)
+  a <- fit_cilp(expr, blocks = blocks, formula = ~ age, col_data = cd, contrast = "age",
+                scope = "blocks", pair_source = "all")
+  b <- fit_cilp(expr, blocks = blocks, formula = ~ age, col_data = cd, contrast = "age",
+                scope = "blocks", pair_source = "all", cluster = "donor")
+  expect_equal(b$results$estimate[order(b$results$block)],
+               a$results$estimate[order(a$results$block)])
+  expect_identical(b$cluster, "donor")
+  expect_equal(b$n_clusters, 8L)
+  expect_lt(b$df_test, 7)
+  expect_output(print(b), "CR2 by donor \\(8 clusters\\)")
+  expect_error(fit_cilp(expr, blocks = blocks, formula = ~ age, col_data = cd,
+                        contrast = "age", scope = "blocks", cluster = 1:3), "cluster must be")
+})

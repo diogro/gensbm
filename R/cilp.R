@@ -109,6 +109,36 @@
   out
 }
 
+# CR2 (Bell-McCaffrey) cluster-robust weights for the contrast: the effect is
+# u_c' y, and its variance sum_g (w_g' r_g)^2 with w_g = (I - H_gg)^(-1/2) u_g
+# for each cluster g (H the hat matrix). Directions in which I - H_gg is
+# singular (a cluster fully determines a coefficient) get weight zero.
+.cilp_cr2_weights <- function(lm_info, cluster) {
+  cl <- factor(cluster)
+  G <- nlevels(cl)
+  if (G < 3L) {
+    stop("cluster needs at least 3 distinct clusters for cluster-robust SEs", call. = FALSE)
+  }
+  w <- numeric(length(cl))
+  for (g in levels(cl)) {
+    idx <- which(cl == g)
+    Qg <- lm_info$Q_r[idx, , drop = FALSE]
+    ev <- eigen(diag(length(idx)) - tcrossprod(Qg), symmetric = TRUE)
+    inv_sqrt <- ifelse(ev$values > 1e-10, 1 / sqrt(pmax(ev$values, 1e-10)), 0)
+    A <- ev$vectors %*% (inv_sqrt * t(ev$vectors))
+    w[idx] <- as.numeric(A %*% lm_info$u_c[idx])
+  }
+  ind <- stats::model.matrix(~ cl - 1)
+  # Satterthwaite degrees of freedom (Bell and McCaffrey 2002) under working
+  # independence: the variance estimate is e' P P' e with P = (I - H) W, so
+  # df = tr(P'P)^2 / tr((P'P)^2).
+  Wm <- ind * w
+  P <- Wm - lm_info$Q_r %*% crossprod(lm_info$Q_r, Wm)
+  Om <- crossprod(P)
+  df <- sum(diag(Om))^2 / sum(Om * Om)
+  list(w = w, indicator = ind, G = G, df = df)
+}
+
 .ols_hc3_contrast <- function(Y_prod, lm_info, robust = TRUE) {
   X <- lm_info$X
   qr_x <- lm_info$qr_x
@@ -120,7 +150,13 @@
   effect <- as.numeric(beta %*% lm_info$c_vec)
   resid <- Y_prod - beta %*% t(X)
 
-  if (isTRUE(robust)) {
+  df_test <- lm_info$df_resid
+  if (!is.null(lm_info$cr2)) {
+    # cluster-robust: sum within clusters, then square; Satterthwaite df
+    S <- (resid * rep(lm_info$cr2$w, each = nrow(resid))) %*% lm_info$cr2$indicator
+    se <- sqrt(pmax(rowSums(S^2), 0))
+    df_test <- lm_info$cr2$df
+  } else if (isTRUE(robust)) {
     h <- rowSums(lm_info$Q_r^2)
     denom <- pmax(1 - h, 1e-4)
     w_hc3 <- (lm_info$u_c / denom)^2
@@ -132,7 +168,7 @@
   }
 
   stat <- ifelse(se > 1e-12, effect / se, 0)
-  pvalue <- 2 * stats::pt(-abs(stat), df = lm_info$df_resid)
+  pvalue <- 2 * stats::pt(-abs(stat), df = df_test)
   list(
     effect = effect,
     se = se,
@@ -542,6 +578,18 @@ print.gensbm_cilp_products <- function(x, ...) {
 #'   shifts do not induce spurious co-expression shifts (default `TRUE`).
 #' @param robust Logical; use White `HC3` heteroscedasticity-robust standard
 #'   errors (default `TRUE`) vs. classical OLS standard errors (`FALSE`).
+#' @param cluster Optional grouping of samples that are not independent, such
+#'   as donors with several samples (paired or repeated designs): a column name
+#'   in `col_data` or a vector of length `ncol(expr)`. When given, standard
+#'   errors are cluster-robust (CR2, Bell and McCaffrey 2002) with
+#'   Satterthwaite degrees of freedom (stored as `df_test`), whatever `robust`
+#'   says. HC3 treats every sample as independent and is anti-conservative
+#'   when products are correlated within donors: with 10 donors x 4 samples,
+#'   10.2% of null tests had p < 0.05, against 2.8% for CR2
+#'   (`tools/calibration/calib-cilp-paired.R`). With few clusters or
+#'   high-leverage clusters the Satterthwaite degrees of freedom are small and
+#'   the test is somewhat conservative (2.4% with 20 donors x 2 samples).
+#'   Needs at least 3 clusters.
 #' @param padj_method Multiple-testing method passed to [stats::p.adjust()]
 #'   (default `"BH"`).
 #' @return An S3 object of class `"gensbm_cilp"` containing `results` (sorted by
@@ -588,6 +636,7 @@ fit_cilp <- function(expr,
                      transform = c("rank_int", "zscore", "nonparanormal"),
                      sign_align = FALSE,
                      robust = TRUE,
+                     cluster = NULL,
                      min_block_size = 2L,
                      padj_method = "BH",
                      assay = NULL) {
@@ -607,6 +656,21 @@ fit_cilp <- function(expr,
   M <- ncol(mat)
 
   lm_info <- .resolve_contrast_vector(formula, col_data = cd, n_samples = M, contrast = contrast)
+  cluster_name <- NULL
+  if (!is.null(cluster)) {
+    if (is.character(cluster) && length(cluster) == 1L && !is.null(cd) && cluster %in% names(cd)) {
+      cluster_name <- cluster
+      cl_vec <- cd[[cluster]]
+    } else if (length(cluster) == M) {
+      cluster_name <- "custom_cluster"
+      cl_vec <- cluster
+    } else {
+      stop("cluster must be a column name in col_data or a vector of length ncol(expr)",
+           call. = FALSE)
+    }
+    if (anyNA(cl_vec)) stop("cluster must not contain missing values", call. = FALSE)
+    lm_info$cr2 <- .cilp_cr2_weights(lm_info, cl_vec)
+  }
 
   # Residualize nuisance/marginal mean trends before scaling
   nuis_for_std <- if (isTRUE(adjust_marginal)) lm_info$X else NULL
@@ -755,6 +819,9 @@ fit_cilp <- function(expr,
       contrast = lm_info$name,
       df_resid = lm_info$df_resid,
       robust = isTRUE(robust),
+      cluster = cluster_name,
+      n_clusters = if (is.null(lm_info$cr2)) NULL else lm_info$cr2$G,
+      df_test = if (is.null(lm_info$cr2)) lm_info$df_resid else lm_info$cr2$df,
       transform = transform,
       strata = strata_name,
       products = if (scope %in% c("blocks", "block_pairs")) cp$products else NULL,
@@ -779,7 +846,8 @@ print.gensbm_cilp <- function(x, n = 12L, ...) {
   cat(sprintf(
     "<gensbm_cilp (scope = %s, contrast = %s, SE = %s%s): %d tested features>\n",
     x$scope, x$contrast,
-    if (x$robust) "HC3" else "OLS",
+    if (!is.null(x$cluster)) sprintf("CR2 by %s (%d clusters)", x$cluster, x$n_clusters) else
+      if (x$robust) "HC3" else "OLS",
     if (!is.null(x$strata)) paste0(", strata=", x$strata) else "",
     nrow(r)
   ))
