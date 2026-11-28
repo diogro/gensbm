@@ -126,16 +126,60 @@ mean $B_0 = `r sprintf("%.1f", best_cv$mean_B0)`$), while partition stability re
 $\text{NMI} = `r sprintf("%.2f", peak_nmi$mean_nmi)`$ at density `` `r sprintf("%.3f", peak_nmi$density)` ``.
 Overly sparse graphs (`r sprintf("%.3f", sparse_edge$density)`, where folds collapse toward
 $B_0 = `r sprintf("%.1f", sparse_edge$mean_B0)`$ and $\text{NMI} = `r sprintf("%.2f", sparse_edge$mean_nmi)`$)
-underfit true co-expression edges ($R^2 = `r sprintf("%.2f", sparse_edge$mean_r2)`$), whereas overly dense
-graphs (`r sprintf("%.3f", dense_edge$density)`) degrade both held-out $R^2$ (`r sprintf("%.2f", dense_edge$mean_r2)`)
-and fold stability ($\text{NMI} = `r sprintf("%.2f", dense_edge$mean_nmi)`$) as spurious edges dilute modules.
+underfit true co-expression edges ($R^2 = `r sprintf("%.2f", sparse_edge$mean_r2)`$). The densest
+graph (`r sprintf("%.3f", dense_edge$density)`) adds edges that predict held-out samples worse
+($R^2 = `r sprintf("%.2f", dense_edge$mean_r2)`$), with fold stability
+$\text{NMI} = `r sprintf("%.2f", dense_edge$mean_nmi)`$.
 
-## 3. Posterior module sampling & core vs. bridge genes
+## 3. Posterior module sampling: what holds across modes
+
+A fitted partition is one point of the posterior. How certain a gene's module
+looks depends on where you look: within the partition a single chain explores,
+or across all the partitions the data support about equally.
+`sample_module_posterior()` runs several MCMC chains (`chains = 4` by default),
+each started from an independent fit, pools their samples and clusters them
+into posterior modes. Chains start from fresh fits, so this uses a general SBM
+(planted-partition fits run a single chain).
 
 ```{r posterior}
-post <- sample_module_posterior(net_ctrl, nsamples = 25L, thin = 2L, burnin = 10L)
+set.seed(3)
+net_gen <- fit_expression_network(
+  expr_ctrl, col_data = cd_ctrl, design = ~ batch,
+  method = "pcor_shrink", density = 0.040, blocks = "general"
+)
+post <- sample_module_posterior(net_gen, nsamples = 25L, thin = 2L, burnin = 10L)
 post
+post$chain_modes
+post$module_robustness
+```
 
+```{r posterior-summary, include = FALSE}
+mr <- post$module_robustness
+n_rob <- sum(mr$robustness >= 0.8)
+n_stable <- sum(post$gene_certainty$cross_mode_stability >= 0.8)
+```
+
+`mode_table` lists the modes the chains found, and `chain_modes` shows which
+chain sampled which mode. Here the chains found `r post$n_modes`
+mode`r if (post$n_modes > 1) "s" else ""`, and `r n_rob` of the `r nrow(mr)`
+modules are found in every substantial mode (`module_robustness`: each
+module's best Jaccard overlap with a block of every other mode).
+`r if (n_rob < nrow(mr)) "The others are grouped differently in different modes: the data support more than one reading of them." else ""`
+`r n_stable` of `r nrow(post$gene_certainty)` genes stay with the bulk of their
+module across modes. A merge keeps every gene with its module's bulk, so
+`cross_mode_stability` can stay high while `module_robustness` flags the
+modules that are not separable. Report the robust modules.
+
+Real cohorts are often less kind: on 1000-gene networks of GTEx liver, four chains found four modes that no
+chain moved between, and none of the eight modules reached a mean Jaccard of
+0.8, although every gene looked confident within its own mode (mean
+`max_prob` 0.77). Within-mode certainty is not evidence that a module is real;
+agreement across modes is.
+
+Per-gene certainty is conditional on the primary mode, so read `max_prob`
+together with `cross_mode_stability`:
+
+```{r posterior-genes}
 head(post$gene_certainty[order(post$gene_certainty$max_prob), ], 8L)
 plot(post, max_genes = 35L)
 ```

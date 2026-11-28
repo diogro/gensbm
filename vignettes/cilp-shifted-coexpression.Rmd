@@ -83,9 +83,21 @@ net_sim <- fit_expression_network(
   expr_sim, col_data = cd_sim, design = ~ condition + batch,
   method = "pcor_shrink", density = 0.08
 )
+net_sim
+```
 
+Each simulated module is driven by one shared factor, so its genes are
+strongly *correlated* but only weakly *partially* correlated: with 15 genes and
+correlation $\rho$, two genes' partial correlation given the rest is
+$\rho / (1 + 13\rho) \approx 0.07$ at $\rho = 0.72$. A partial-correlation
+network therefore sees little block structure here, and the fit reports what it
+can support (`r length(unique(net_sim$blocks))` block`r if (length(unique(net_sim$blocks)) > 1) "s" else ""`).
+That is a property of factor-driven modules, not a failure: CILP tests
+coordination within given blocks, so we test the planted modules directly.
+
+```{r sim-cilp-test}
 dec_sim <- block_decoherence(
-  expr_sim, net_sim,
+  expr_sim, net_sim, blocks = rep(1:3, each = 15L),
   formula = ~ condition + batch,
   col_data = cd_sim,
   contrast = c("condition", "treated", "control"),
