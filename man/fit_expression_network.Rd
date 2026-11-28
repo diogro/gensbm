@@ -48,7 +48,12 @@ out via \code{\link[=project_fixed_effects]{project_fixed_effects()}} before inf
 
 \item{method}{Inference backend: \code{"auto"} (default, chooses via
 \code{\link[=select_network_method]{select_network_method()}} with automatic collapse guardrail if \code{fallback}
-is \code{TRUE}), \code{"mdl_cov"}, \code{"shrink_cov"}, or \code{"pcor_shrink"}.}
+is \code{TRUE}), \code{"mdl_cov"}, \code{"shrink_cov"}, or \code{"pcor_shrink"}. Both
+\code{"mdl_cov"} and \code{"shrink_cov"} reconstruct a PseudoNormal network from the
+exact residual second moments. \code{"mdl_cov"} puts quantized MDL priors on
+the edge weights. \code{"shrink_cov"} puts continuous Laplace (L1) priors on
+them, which gives fewer edges at higher precision. \code{"pcor_shrink"}
+thresholds shrinkage partial correlations at \code{density}.}
 
 \item{blocks}{Community block structure: \code{"auto"} (default, compares general
 SBMs, assortative planted-partition modules, and the \code{B = 1} null model

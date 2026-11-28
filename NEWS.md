@@ -1,5 +1,18 @@
 # gensbm (development version)
 
+* `method = "shrink_cov"` no longer returns 0 edges. It shrank the residual
+  covariance (Ledoit-Wolf style, intensity 0.4-0.9 at the sample sizes where
+  it is used) and then fed it to PseudoNormal as the exact second moment of
+  `df_resid` samples. That shrank every partial correlation, so no edge was
+  worth its cost. In simulations it returned 0 edges at every size tried.
+  * It now fits the unshrunk residual Gram matrix with continuous Laplace (L1)
+    weight priors.
+  * On GMRF chains it recovers edges at precision 1.00: recall 0.97 with
+    40 genes x 120 samples, 0.74 with 200 x 100, and 0.29 with 200 x 60.
+  * It is more conservative than `mdl_cov` (recall 0.75-1.00 at precision
+    0.60-0.86 on the same data).
+  * `method = "auto"` used to fall back from it to `pcor_shrink`, so auto
+    results change where `80 <= df_resid < 120`.
 * `residualize_expression_dataset()` no longer falls back silently when an
   optional package is missing. It warns, and records the method actually used
   in `qc` (`normalization`, `cpm`, `outlier_method`). The fallbacks are:

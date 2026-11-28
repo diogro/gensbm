@@ -26,7 +26,7 @@ select_network_method <- function(n_genes, df_resid) {
     rationale <- "df_resid < 80: quantized/Laplace MDL tends to collapse to 0 edges; shrunk partial correlations + weighted SBM/PP preserves module recovery."
   } else if (df_resid < 120L) {
     method <- "shrink_cov"
-    rationale <- "80 <= df_resid < 120: Ledoit-Wolf shrunk covariance + continuous Laplace PseudoNormal balances N >> M stability and precision."
+    rationale <- "80 <= df_resid < 120: PseudoNormal with continuous Laplace (L1) weight priors, more conservative than the quantized MDL prior (fewer, high-precision edges)."
   } else {
     method <- "mdl_cov"
     rationale <- "df_resid >= 120: unshrunk empirical covariance PseudoNormal + quantized MDL and merge-split SBM recovers sparse edges and hierarchical blocks."
@@ -67,25 +67,24 @@ select_network_method <- function(n_genes, df_resid) {
   if (is.matrix(res)) res <- list(Z = res, R = res, df = ncol(res))
   Z <- res$Z
   N <- nrow(Z)
+  # Both kinds fit PseudoNormal to the exact zero-mean residuals: the Gram
+  # matrix with the residual df (basis-free) for up to .gram_max_genes genes,
+  # else the residual coordinates with the per-gene mean pinned at 0.
+  st <- if (N <= .gram_max_genes) {
+    rgraphtool::pseudo_normal_block_state(
+      cov = tcrossprod(Z) / res$df, n_eff = res$df, mean = numeric(N),
+      positive = TRUE, nested = isTRUE(nested),
+      xdelta = xdelta, tdelta = c(xdelta, xdelta)
+    )
+  } else {
+    rgraphtool::pseudo_normal_block_state(
+      Z, positive = TRUE, nested = isTRUE(nested),
+      theta = c(0, 0), theta_range = list(c(-200, 200), c(0, 0)),
+      xdelta = xdelta, tdelta = c(xdelta, xdelta)
+    )
+  }
   if (kind == "mdl_cov") {
-    st <- if (N <= .gram_max_genes) {
-      # Residuals have known zero mean: pass the uncentred Gram matrix with
-      # the exact residual df, which is invariant to the projection basis.
-      rgraphtool::pseudo_normal_block_state(
-        cov = tcrossprod(Z) / res$df, n_eff = res$df, mean = numeric(N),
-        positive = TRUE, nested = isTRUE(nested),
-        xdelta = xdelta, tdelta = c(xdelta, xdelta)
-      )
-    } else {
-      # Sample-matrix backend: pin the per-gene mean (theta[, 2]) at its known
-      # value 0, so the likelihood sees Z only through Z Z' and does not
-      # depend on the residual basis (row sums of Z do).
-      rgraphtool::pseudo_normal_block_state(
-        Z, positive = TRUE, nested = isTRUE(nested),
-        theta = c(0, 0), theta_range = list(c(-200, 200), c(0, 0)),
-        xdelta = xdelta, tdelta = c(xdelta, xdelta)
-      )
-    }
+    # quantized MDL priors on edge weights and node parameters
     rgraphtool::reconstruct_dynamics(
       st, niter = as.integer(niter), nsamples = as.integer(nsamples),
       sbm = TRUE, xdist = TRUE, tdist = TRUE,
@@ -93,14 +92,10 @@ select_network_method <- function(n_genes, df_resid) {
       refresh_every = as.integer(refresh_every), merge_split = isTRUE(merge_split)
     )
   } else {
-    # Shrink the zero-mean residual second moment in sample space, rescaled
-    # to the exact residual df.
-    sh <- rgraphtool::shrinkage_covariance(res$R, target = "diagonal", center = FALSE)
-    st <- rgraphtool::pseudo_normal_block_state(
-      cov = sh$cov * (ncol(res$R) / res$df), n_eff = res$df, mean = numeric(N),
-      positive = TRUE, nested = isTRUE(nested),
-      xdelta = xdelta, tdelta = c(xdelta, xdelta)
-    )
+    # Continuous Laplace (L1) shrinkage of the edge weights. The covariance is
+    # not shrunk first: PseudoNormal treats it as the exact second moment of
+    # df samples, so Ledoit-Wolf shrinkage (intensity 0.4-0.9 at these sample
+    # sizes) shrank every partial correlation and the fit returned 0 edges.
     rgraphtool::reconstruct_dynamics(
       st, niter = as.integer(niter), nsamples = as.integer(nsamples),
       sbm = TRUE, xdist = FALSE, tdist = FALSE,
@@ -128,7 +123,12 @@ select_network_method <- function(n_genes, df_resid) {
 #'   `SummarizedExperiment`.
 #' @param method Inference backend: `"auto"` (default, chooses via
 #'   [select_network_method()] with automatic collapse guardrail if `fallback`
-#'   is `TRUE`), `"mdl_cov"`, `"shrink_cov"`, or `"pcor_shrink"`.
+#'   is `TRUE`), `"mdl_cov"`, `"shrink_cov"`, or `"pcor_shrink"`. Both
+#'   `"mdl_cov"` and `"shrink_cov"` reconstruct a PseudoNormal network from the
+#'   exact residual second moments. `"mdl_cov"` puts quantized MDL priors on
+#'   the edge weights. `"shrink_cov"` puts continuous Laplace (L1) priors on
+#'   them, which gives fewer edges at higher precision. `"pcor_shrink"`
+#'   thresholds shrinkage partial correlations at `density`.
 #' @param blocks Community block structure: `"auto"` (default, compares general
 #'   SBMs, assortative planted-partition modules, and the `B = 1` null model
 #'   when `method = "pcor_shrink"`, or uses the coupled nested SBM for
