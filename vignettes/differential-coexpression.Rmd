@@ -82,13 +82,13 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
   print(plot_rewiring(lnet, type = "edges"))
 }
 
-plot_rewiring(lnet, type = "hierarchy", label_top = 8L)
+plot_rewiring(lnet, type = "hierarchy", label_top = 8L, arc_level = 0L)
 
 # Focus only on condition-specific edge changes (overlayed) or split by status
 plot_rewiring(lnet, type = "hierarchy",
               edge_status = c("gained", "lost", "rewired", "sign_flipped"),
-              label_top = 8L)
-plot_rewiring(lnet, type = "hierarchy", separate = TRUE, ncol = 3L, label_top = 8L)
+              label_top = 8L, arc_level = 0L)
+plot_rewiring(lnet, type = "hierarchy", separate = TRUE, ncol = 3L, label_top = 8L, arc_level = 0L)
 ```
 
 ## 4. Cell-type pseudobulk to multilayer co-expression

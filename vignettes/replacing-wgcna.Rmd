@@ -70,7 +70,7 @@ along with module eigengenes and intramodular hub rankings.
 ## 3. Radial hierarchy & module meso-graph
 
 ```{r plots, fig.height=5.5}
-plot(net, type = "hierarchy", label_top = 10L)
+plot(net, type = "hierarchy", label_top = 10L, arc_level = 0L)
 
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot(net, type = "blocks")

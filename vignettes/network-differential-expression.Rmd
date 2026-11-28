@@ -217,7 +217,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 ### Overlaying direct driver effects on the SBM hierarchy
 
 ```{r brca-hier, fig.height=5.5}
-plot_network_de(dde_brca, type = "hierarchy", label_top = 12L)
+plot_network_de(dde_brca, type = "hierarchy", label_top = 12L, arc_level = 0L)
 ```
 
 Mitotic cell-cycle modules exhibit **coherent** up-regulation in tumors and the

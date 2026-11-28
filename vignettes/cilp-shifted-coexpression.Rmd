@@ -234,7 +234,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 ```
 
 ```{r brca-cilp-hier, fig.height=5.5}
-plot_cilp(dec_brca, type = "hierarchy", label_top = 12L)
+plot_cilp(dec_brca, type = "hierarchy", label_top = 12L, arc_level = 0L)
 ```
 
 ### Reference
