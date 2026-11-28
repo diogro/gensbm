@@ -166,7 +166,8 @@
 #'   `"posterior"` (marginal likelihood via `rgraphtool::model_evidence()`).
 #' @param evidence_method Evidence estimator when `method = "posterior"`
 #'   (`"variational"` or `"importance"`).
-#' @param nruns Number of greedy restarts per model class (default `1L`).
+#' @param nruns Number of greedy restarts per model class (default `5L`); the
+#'   best run is kept.
 #' @param nsamples Posterior MCMC samples when `method = "posterior"`.
 #' @param thin Thinning interval when `method = "posterior"`.
 #' @param burnin Burn-in sweeps when `method = "posterior"`.
@@ -207,7 +208,7 @@ compare_expression_models <- function(network,
                                       degree_prior = c("distributed", "uniform"),
                                       method = c("map", "posterior"),
                                       evidence_method = c("variational", "importance"),
-                                      nruns = 1L,
+                                      nruns = 5L,
                                       nsamples = 200L,
                                       thin = 5L,
                                       burnin = NULL,

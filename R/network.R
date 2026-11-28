@@ -40,6 +40,17 @@ select_network_method <- function(n_genes, df_resid) {
   )
 }
 
+# Run a stochastic SBM minimization `nruns` times and keep the state with the
+# smallest description length (single runs can stop in poor local optima).
+.best_of_runs <- function(nruns, fit_fun) {
+  best <- NULL
+  for (r in seq_len(max(1L, as.integer(nruns)))) {
+    st <- fit_fun()
+    if (is.null(best) || st$fit$description_length < best$fit$description_length) best <- st
+  }
+  best
+}
+
 # Largest N for which mdl_cov uses the exact Gram (sufficient-statistic)
 # backend with a known zero mean; matches rgraphtool's own Gram threshold.
 .gram_max_genes <- 4000L
@@ -152,6 +163,12 @@ select_network_method <- function(n_genes, df_resid) {
 #'   current `rgraphtool` setting unchanged).
 #' @param min_module_size Minimum module size passed to [module_eigengenes()]
 #'   (default `2L`).
+#' @param nruns Number of independent SBM minimizations per model (default
+#'   `5L`); the fit with the smallest description length is kept. Single runs
+#'   can stop in poor local optima: on `example_expression` with
+#'   `weight_model = "signed"`, one seed in six gave 3 modules with block
+#'   assortativity 0.14 instead of 4 modules at 0.98. Applies to the SBM fits
+#'   on `pcor_shrink` graphs and to the modular comparison of dynamics graphs.
 #' @param eigengenes Expression used for module eigengenes: `"residuals"`
 #'   (default) uses the sample-space residuals after projecting out `design`,
 #'   so eigengenes carry no nuisance (e.g. batch) signal; `"raw"` uses the
@@ -195,6 +212,7 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
                                    niter = 25L, nsamples = 0L,
                                    nthreads = NULL, min_module_size = 2L,
                                    eigengenes = c("residuals", "raw"),
+                                   nruns = 5L,
                                    polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
                                    polish_args = list()) {
   method <- match.arg(method)
@@ -239,12 +257,13 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
   }
 
   rec <- NULL
+  if (!is.null(nthreads)) {
+    # Applies to the dynamics reconstruction and the shrink_pcor() top-k scan.
+    old_nt <- rgraphtool::rgraphtool_num_threads()
+    rgraphtool::rgraphtool_set_num_threads(as.integer(nthreads))
+    on.exit(rgraphtool::rgraphtool_set_num_threads(old_nt), add = TRUE)
+  }
   if (method %in% c("mdl_cov", "shrink_cov")) {
-    if (!is.null(nthreads)) {
-      old_nt <- rgraphtool::rgraphtool_num_threads()
-      rgraphtool::rgraphtool_set_num_threads(as.integer(nthreads))
-      on.exit(rgraphtool::rgraphtool_set_num_threads(old_nt), add = TRUE)
-    }
 
     dyn_nested <- if (blocks == "general") isTRUE(nested) else TRUE
     rec <- .run_dynamics_fit(
@@ -306,7 +325,7 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
         models = c("pp", "pp_uniform", "null"),
         weights = w_aligned, types = w_type,
         degree_corrected = degree_corrected, degree_prior = degree_prior,
-        method = "map", nthreads = nthreads
+        method = "map", nruns = nruns, nthreads = nthreads
       )
       fit_state <- model_comparison$best_state
       used_model <- model_comparison$best_model
@@ -367,7 +386,7 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
         models = cand_models,
         weights = w_prop, types = w_type, weighted = use_weighted,
         degree_corrected = degree_corrected, degree_prior = degree_prior,
-        method = "map", nthreads = nthreads
+        method = "map", nruns = nruns, nthreads = nthreads
       )
       fit_state <- model_comparison$best_state
       used_model <- model_comparison$best_model
@@ -390,16 +409,16 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
     } else {
       if (isTRUE(nested)) {
         if (use_weighted) {
-          fit_state <- rgraphtool::minimize_nested_weighted_blockmodel_dl(
+          fit_state <- .best_of_runs(nruns, function() rgraphtool::minimize_nested_weighted_blockmodel_dl(
             g, weights = w_prop, types = w_type,
             degree_corrected = degree_corrected, degree_prior = degree_prior,
             nthreads = nthreads
-          )
+          ))
         } else {
-          fit_state <- rgraphtool::minimize_nested_blockmodel_dl(
+          fit_state <- .best_of_runs(nruns, function() rgraphtool::minimize_nested_blockmodel_dl(
             g, degree_corrected = degree_corrected, degree_prior = degree_prior,
             nthreads = nthreads
-          )
+          ))
         }
         block_vec <- as.integer(rgraphtool::nested_project(fit_state, level = 0L))
         blocks_l1 <- if (length(fit_state$levels) >= 2L) {
@@ -411,16 +430,16 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
         used_model <- "sbm_nested"
       } else {
         if (use_weighted) {
-          fit_state <- rgraphtool::minimize_weighted_blockmodel_dl(
+          fit_state <- .best_of_runs(nruns, function() rgraphtool::minimize_weighted_blockmodel_dl(
             g, weights = w_prop, types = w_type,
             degree_corrected = degree_corrected, degree_prior = degree_prior,
             nthreads = nthreads
-          )
+          ))
         } else {
-          fit_state <- rgraphtool::minimize_blockmodel_dl(
+          fit_state <- .best_of_runs(nruns, function() rgraphtool::minimize_blockmodel_dl(
             g, degree_corrected = degree_corrected, degree_prior = degree_prior,
             nthreads = nthreads
-          )
+          ))
         }
         block_vec <- as.integer(fit_state$blocks)
         blocks_l1 <- NULL

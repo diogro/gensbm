@@ -328,18 +328,13 @@ direct_vs_propagated_de <- function(expr,
   }
 
   ed <- .network_edges_summary(network)
-  nbr_list <- vector("list", N)
-  nbr_wt <- vector("list", N)
   if (nrow(ed) > 0L) {
-    u <- ed$from
-    v <- ed$to
-    aw <- abs(ed$weight)
-    for (k in seq_len(nrow(ed))) {
-      nbr_list[[u[k]]] <- c(nbr_list[[u[k]]], v[k])
-      nbr_wt[[u[k]]] <- c(nbr_wt[[u[k]]], aw[k])
-      nbr_list[[v[k]]] <- c(nbr_list[[v[k]]], u[k])
-      nbr_wt[[v[k]]] <- c(nbr_wt[[v[k]]], aw[k])
-    }
+    nl <- .neighbor_lists(as.integer(ed$from), as.integer(ed$to), N, w = abs(ed$weight))
+    nbr_list <- nl$nbrs
+    nbr_wt <- nl$weights
+  } else {
+    nbr_list <- vector("list", N)
+    nbr_wt <- vector("list", N)
   }
 
   direct_eff <- marg$effect

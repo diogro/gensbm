@@ -15,7 +15,7 @@ compare_expression_models(
   degree_prior = c("distributed", "uniform"),
   method = c("map", "posterior"),
   evidence_method = c("variational", "importance"),
-  nruns = 1L,
+  nruns = 5L,
   nsamples = 200L,
   thin = 5L,
   burnin = NULL,
@@ -59,7 +59,8 @@ When \code{NULL} (default), inferred from the selected weight attribute
 \item{evidence_method}{Evidence estimator when \code{method = "posterior"}
 (\code{"variational"} or \code{"importance"}).}
 
-\item{nruns}{Number of greedy restarts per model class (default \code{1L}).}
+\item{nruns}{Number of greedy restarts per model class (default \code{5L}); the
+best run is kept.}
 
 \item{nsamples}{Posterior MCMC samples when \code{method = "posterior"}.}
 

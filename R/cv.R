@@ -50,52 +50,34 @@
   if (k < 2L || N == 0L) {
     return(rep(1, N))
   }
-  # Precompute peer sets per fold & block for fast Jaccard
-  peer_sets <- vector("list", k)
-  for (f in seq_len(k)) {
-    bf <- blocks_list[[f]]
-    by_b <- split(seq_len(N), bf)
-    ps <- vector("list", N)
-    for (idx in by_b) {
-      for (g in idx) {
-        ps[[g]] <- idx[idx != g]
-      }
-    }
-    peer_sets[[f]] <- ps
+  # Jaccard of gene g's co-members in folds a and b, in closed form from the
+  # contingency of block labels: with n_a, n_b the sizes of g's blocks and
+  # n_ab the genes sharing both labels with g,
+  #   J = (n_ab - 1) / (n_a + n_b - n_ab - 1)   (1 when both are singletons).
+  size_of <- function(b) {
+    f <- match(b, unique(b))
+    tabulate(f)[f]
   }
-
+  sizes <- lapply(blocks_list, size_of)
   stab <- numeric(N)
   n_pairs <- k * (k - 1L) / 2
-  for (g in seq_len(N)) {
-    acc <- 0
-    for (a in seq_len(k - 1L)) {
-      pa <- peer_sets[[a]][[g]]
-      for (b in (a + 1L):k) {
-        pb <- peer_sets[[b]][[g]]
-        uni <- length(unique(c(pa, pb)))
-        if (uni == 0L) {
-          acc <- acc + 1
-        } else {
-          acc <- acc + length(intersect(pa, pb)) / uni
-        }
-      }
+  for (a in seq_len(k - 1L)) {
+    for (b in (a + 1L):k) {
+      n_ab <- size_of(paste(blocks_list[[a]], blocks_list[[b]], sep = "\r"))
+      uni <- sizes[[a]] + sizes[[b]] - n_ab - 1
+      stab <- stab + ifelse(uni == 0, 1, (n_ab - 1) / pmax(uni, 1))
     }
-    stab[g] <- acc / n_pairs
   }
-  stab
+  stab / n_pairs
 }
 
 .eval_heldout_graph <- function(Z_tr, Z_te, edges, ridge_lambda = 1e-2) {
   N <- nrow(Z_tr)
   M_tr <- ncol(Z_tr)
-  nbrs <- vector("list", N)
-  if (!is.null(edges) && nrow(edges) > 0L) {
-    u <- as.integer(edges$from)
-    v <- as.integer(edges$to)
-    for (e in seq_along(u)) {
-      nbrs[[u[e]]] <- c(nbrs[[u[e]]], v[e])
-      nbrs[[v[e]]] <- c(nbrs[[v[e]]], u[e])
-    }
+  nbrs <- if (!is.null(edges) && nrow(edges) > 0L) {
+    .neighbor_lists(as.integer(edges$from), as.integer(edges$to), N)$nbrs
+  } else {
+    vector("list", N)
   }
 
   r2_vec <- numeric(N)

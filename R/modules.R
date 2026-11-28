@@ -131,6 +131,16 @@ module_eigengenes <- function(expr, blocks, level = 0L, min_size = 2L,
   )
 }
 
+# Undirected neighbour lists (and matching weights) for vertices 1..N.
+.neighbor_lists <- function(u, v, N, w = NULL) {
+  ends_from <- c(u, v)
+  ends_to <- c(v, u)
+  f <- factor(ends_from, levels = seq_len(N))
+  out <- list(nbrs = unname(split(ends_to, f)))
+  if (!is.null(w)) out$weights <- unname(split(c(w, w), f))
+  out
+}
+
 # Sum `w` into vertex bins `idx` (length-N result).
 .bin_sum <- function(idx, w, N) {
   out <- numeric(N)

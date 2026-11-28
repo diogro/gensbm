@@ -384,14 +384,10 @@ plot_block_network <- function(network,
       mu <- m_u[ok]
       mv <- m_v[ok]
       w <- ed$weight[ok]
-      for (i in seq_along(mu)) {
-        edges_tot[mu[i]] <- edges_tot[mu[i]] + 1L
-        if (mu[i] == mv[i]) {
-          edges_in[mu[i]] <- edges_in[mu[i]] + 1L
-        } else {
-          edges_tot[mv[i]] <- edges_tot[mv[i]] + 1L
-        }
-      }
+      nk <- length(kept_blocks)
+      same <- mu == mv
+      edges_in <- edges_in + tabulate(mu[same], nbins = nk)
+      edges_tot <- edges_tot + tabulate(mu, nbins = nk) + tabulate(mv[!same], nbins = nk)
       inter <- mu != mv
       if (any(inter)) {
         p_u <- pmin(mu[inter], mv[inter])

@@ -27,6 +27,7 @@ fit_expression_network(
   nthreads = NULL,
   min_module_size = 2L,
   eigengenes = c("residuals", "raw"),
+  nruns = 5L,
   polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
   polish_args = list()
 )
@@ -111,6 +112,13 @@ current \code{rgraphtool} setting unchanged).}
 (default) uses the sample-space residuals after projecting out \code{design},
 so eigengenes carry no nuisance (e.g. batch) signal; \code{"raw"} uses the
 input matrix.}
+
+\item{nruns}{Number of independent SBM minimizations per model (default
+\code{5L}); the fit with the smallest description length is kept. Single runs
+can stop in poor local optima: on \code{example_expression} with
+\code{weight_model = "signed"}, one seed in six gave 3 modules with block
+assortativity 0.14 instead of 4 modules at 0.98. Applies to the SBM fits
+on \code{pcor_shrink} graphs and to the modular comparison of dynamics graphs.}
 
 \item{polish}{Optional post-fit SBM refinement via \code{\link[=polish_network]{polish_network()}}:
 \code{"none"} (default), \code{"equilibrate"}, \code{"anneal"}, \code{"mcmc"}, or \code{"restarts"}.}

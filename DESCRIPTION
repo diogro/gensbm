@@ -15,9 +15,14 @@ Description: Regime-aware gene co-expression network reconstruction, module
     minimum description length (MDL) reconstruction. Provides exact QR
     fixed-effect covariate projection, design-aware gene filtering, adapters
     for Bioconductor containers ('SummarizedExperiment', 'DGEList'), shrinkage
-    partial-correlation and sufficient-statistic Gram-matrix inference,
-    sign-aligned module eigengenes, hub-gene rankings, and trait association
-    testing.
+    partial-correlation and sufficient-statistic Gram-matrix inference, SBM
+    model selection against a single-block null, module eigengenes, hub-gene
+    rankings and trait association, permutation-calibrated differential
+    co-expression across conditions (rewired edges, hubs and modules),
+    block-informed differential expression separating direct from propagated
+    effects, individual-level co-expression product (CILP) tests of shifted
+    coordination, gene-set enrichment, and null-calibrated module
+    preservation.
 URL: https://github.com/diogro/gensbm, https://diogro.github.io/gensbm/
 BugReports: https://github.com/diogro/gensbm/issues
 License: MIT + file LICENSE
@@ -30,6 +35,7 @@ Imports:
     grDevices,
     rgraphtool (>= 0.5.1),
     stats,
+    tools,
     utils
 Suggests:
     testthat (>= 3.0.0),

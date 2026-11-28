@@ -1,112 +1,142 @@
-# Agent & Contributor Guide (`gensbm`)
+# Agent & Contributor Rules (`gensbm`)
 
-Rules, architecture map, and hard-won guardrails for extending `gensbm` without
-introducing silent statistical bugs, broken plots, or `R CMD check` failures.
+Rules and invariants for changing `gensbm` without introducing silent
+statistical bugs. This file says *what must stay true*. How to build, test,
+check and release is in [`DEVELOPMENT.md`](DEVELOPMENT.md). Advice for people
+*using* the package belongs in the README, the vignettes and the roxygen docs,
+not here.
 
-## 1. Repository Boundary & Dependencies
+## 1. Scope and dependencies
 
-- **Role**: Transcriptomics and gene-expression network workflow layer built on
-  [`rgraphtool`](https://github.com/diogro/rgraphtool). All domain-agnostic
-  graph, SBM, MCMC, GMRF, and layout algorithms live in `rgraphtool`; `gensbm`
-  adds fixed-effect QR projection, RNA-seq/single-cell container adapters,
-  model/regime selection, CV, posterior certainty, network DE, CILP,
-  enrichment, preservation, and `pkgdown` vignettes.
-- **No hard Bioconductor dependencies**: Only `graphics`, `grDevices`,
-  `rgraphtool`, `stats`, and `utils` may appear in `DESCRIPTION` `Imports`. All
-  Bioconductor and visualization packages (`SummarizedExperiment`, `DESeq2`,
-  `edgeR`, `recount3`, `ExpressionAtlas`, `rrcov`, `AnnotationDbi`,
-  `org.Hs.eg.db`, `ggplot2`) must stay in `Suggests` behind explicit
-  `requireNamespace(..., quietly = TRUE)` checks and fallbacks.
-- **Do not commit or push automatically** unless explicitly requested by the user.
+- **Package boundary.** `gensbm` is the gene-expression layer on top of
+  [`rgraphtool`](https://github.com/diogro/rgraphtool). Domain-agnostic graph,
+  SBM, MCMC, GMRF, shrinkage and layout algorithms belong in `rgraphtool`.
+  `gensbm` adds:
+  - expression containers, design projection, and preprocessing / QC
+  - estimator and model selection, CV, and posterior certainty
+  - differential co-expression and network DE
+  - CILP, enrichment and preservation
+  - plots, datasets and vignettes
 
-## 2. Module Map (`R/`)
+  If a helper does not depend on genes or samples, consider putting it
+  upstream.
+- **Imports.** Only `graphics`, `grDevices`, `rgraphtool`, `stats`, `tools`
+  and `utils` may appear in `Imports`. Bioconductor and plotting packages
+  (`SummarizedExperiment`, `DESeq2`, `edgeR`, `recount3`, `ExpressionAtlas`,
+  `rrcov`, `AnnotationDbi`, `org.Hs.eg.db`, `ggplot2`) stay in `Suggests`, used
+  behind `requireNamespace(..., quietly = TRUE)`.
+- **Silent fallbacks.** When a Suggests package is missing, either stop or warn.
+  Never change method silently.
+- **Version.** Bump the `rgraphtool (>= x.y.z)` requirement whenever gensbm
+  starts using a newer rgraphtool API.
+- **Git.** Do not commit or push unless the user asks.
 
-- `R/containers.R`: `.extract_expr_input()`, `.build_design_matrix()`,
-  `.transform_rows()` (`matrix`, `SummarizedExperiment`, `DGEList`,
-  `gensbm_dataset`).
-- `R/preprocess.R` & `R/qc-pseudobulk.R`: `project_fixed_effects()`,
+## 2. Module map (`R/`)
+
+- `containers.R`: input extraction and validation. Covers sample alignment
+  (`.align_metadata_to_samples()`), design matrices, count-like and
+  zero-variance guards, and the shared residual helper `.residualize()`.
+- `preprocess.R`, `qc-pseudobulk.R`: `project_fixed_effects()`,
   `filter_expression_genes()`, `prepare_expression()`,
   `detect_sample_outliers()`, `aggregate_pseudobulk()`.
-- `R/network.R` & `R/compare.R`: `select_network_method()`,
+- `network.R`, `compare.R`: `select_network_method()`,
   `fit_expression_network()`, `compare_expression_models()`,
   `compare_expression_weights()`.
-- `R/layered.R`: `build_layered_expression_graph()`,
-  `compare_condition_networks()`, `fit_layered_expression_network()`,
-  `module_rewiring()`, `differential_hubs()`, `differential_edges()`.
-- `R/cv.R`, `R/posterior.R`, `R/polish.R`: `cv_expression_network()`,
+- `layered.R`:
+  - building: `build_layered_expression_graph()`,
+    `fit_layered_expression_network()`, `compare_condition_networks()`
+  - permutation-calibrated tests: `differential_edges()`,
+    `differential_hubs()`, `module_rewiring()`
+- `cv.R`, `posterior.R`, `polish.R`: `cv_expression_network()`,
   `sample_module_posterior()`, `polish_network()`.
-- `R/modules.R` & `R/assortativity.R`: `module_eigengenes()`, `hub_genes()`,
-  `correlate_eigengenes()`, `block_assortativity()`,
-  `plot_block_assortativity()`.
-- `R/de.R` & `R/cilp.R`: `direct_vs_propagated_de()`,
-  `differential_expression()`, `block_differential_expression()`,
-  `summarize_de_by_block()`, `plot_network_de()`, `cilp_products()`, `fit_cilp()`,
-  `block_decoherence()`, `plot_cilp()`.
-- `R/enrichment.R`, `R/preservation.R`, `R/export.R`, `R/datasets-cache.R`:
-  `enrich_modules()`, `module_preservation()`, `as_data_frame()`,
-  `export_cytoscape()`, public RNA-seq dataset cache pipeline.
-- `R/plot-network.R`, `R/plot-diagnostics.R`, `R/data.R`: S3 plot methods and
-  offline benchmark datasets (`example_expression`, `tcga_brca_example`).
+- `modules.R`, `assortativity.R`: eigengenes, hub genes, trait correlation,
+  vectorised vertex strengths and neighbour lists, and block assortativity.
+- `de.R`, `cilp.R`:
+  - DE: `differential_expression()`, `direct_vs_propagated_de()`,
+    `block_differential_expression()`, `summarize_de_by_block()`
+  - CILP: `cilp_products()`, `fit_cilp()`, `block_decoherence()`
+  - plots: `plot_network_de()`, `plot_cilp()`
+- `enrichment.R`, `preservation.R`, `export.R`, `datasets-cache.R`:
+  enrichment, preservation, export, and the public dataset cache.
+- `plot-network.R`, `plot-diagnostics.R`, `data.R`: S3 plot methods and the
+  bundled datasets.
 
-## 3. Critical Pitfalls & Invariants Checklist
+## 3. Statistical invariants
 
-1. **Canonical edge ordering in `rgraphtool`**:
-   `rgraphtool::graph_add_edges()` reorders edges canonically by
-   `(source, target)` inside Boost adjacency lists and permutes stored edge
-   properties to match. Never compare `rgraphtool::assortativity(..., weights = w_raw)`
-   against a raw unsorted edge-weight vector; pass `weights = "weight"` (property
-   name) or read `rgraphtool::graph_edge_property(g, "weight")`.
-2. **Vertex index vs. unique-block index**:
-   `.resolve_partition_labels()` returns `part$index` of length `N` (vertices in
-   `1..B`) and `part$block` / `part$module` of length `B`. Always index unique
-   block tables with `part$block[idx_b[u]]`, never `part$block[u]`.
-3. **Multi-plot chunks inside `if (requireNamespace("ggplot2", ...)) { ... }`**:
-   Inside `{ ... }`, R only returns and auto-prints the **last** expression, so
-   earlier `ggplot()` calls silently vanish in `knitr` / `pkgdown` HTML. Put each
-   plot in its own named chunk, or wrap every plot inside the `if` block with an
-   explicit `print(...)`.
-4. **ggplot2 typography, legends, and NSE checks**:
-   - Initialize every data-frame column symbol referenced inside `aes()` to
-     `NULL` right before `ggplot()` (e.g., `x <- y <- grp <- NULL`) so
-     `R CMD check` never flags `no visible binding for global variable`.
-   - Use `plot.title.position = "plot"` and keep subtitles compact
-     (`size = 9.5`) so titles/subtitles do not clip on narrow heatmaps or panels.
-   - Use `drop = TRUE` on discrete role/status scales so unused categories do
-     not clutter the legend.
-   - Avoid Cairo `expression(log[2](omega))` in small legend titles (glyph
-     overlap risk); prefer clean ASCII/Unicode strings such as `"log2\naffinity"`.
-   - Give diverging lollipop charts extra horizontal expansion (e.g.
-     `expand = expansion(mult = c(0.32, 0.32))`) when annotating effect sizes
-     and stars outside endpoints.
-   - For finite-log metrics (`log2_affinity`), replace `-Inf` with a display floor
-     before `ggplot()` so rows are never dropped.
-5. **Contrast & predictor name matching on `col_data`**:
-   Never scan `names(col_data)` in raw order with `startsWith(contrast, col)`:
-   columns like `sample` will falsely shadow `sample_type`! Always intersect
-   with `all.vars(formula)` first and sort candidates by `nchar()` descending.
-6. **GMRF simulation hygiene**:
-   When constructing synthetic precision matrices `Om`, zero the diagonal first
-   before computing `diag(Om) <- rowSums(abs(Om)) + margin`; adding to an
-   existing identity diagonal inflates `diag(Om)` by +1 and weakens partial
-   correlations.
-7. **CILP mean/variance confounding**:
-   Always keep `adjust_marginal = TRUE` or pass `strata = "<condition>"` when
-   testing binary/categorical perturbations with `fit_cilp()` /
-   `block_decoherence()`, and compute vectorized `HC3` SEs rather than assuming
-   homoscedastic OLS variance on product outcomes $z_{ik} z_{jk}$.
-8. **SBM label reproducibility & prose**:
-   Numerical SBM block IDs (`M1`, `M2`, ...) can permute across platforms/runs.
-   Set `set.seed()` before `fit_expression_network()` in vignettes and describe
-   results using pathway/biological names or computed summaries rather than
-   hardcoding brittle arbitrary block IDs.
-9. **Build, check, and site cleanups**:
-   - Run `roxygen2::roxygenise()` twice when introducing new cross-referenced
-     topics so all `\link{}` targets resolve cleanly.
-   - Register every new exported function, dataset, and vignette in `_pkgdown.yml`.
-   - Run `R CMD build` / `R CMD check --no-manual` inside a temporary directory
-     in `/tmp`, then `cd` back to the package root **before** `rm -rf` on `/tmp`
-     so subsequent commands do not fail with `getcwd()` errors.
-   - Add non-package root markdown docs (`AGENTS.md`, `DEVELOPMENT.md`,
-     `ROADMAP.md`) to `.Rbuildignore`.
-   - Visually inspect newly generated PNGs under `docs/articles/*_files/figure-html/`
-     and `docs/reference/` after rebuilding the site.
+1. **One residual representation.** Use `.residualize()`, which returns three
+   forms:
+   - `Z` (`N x df`, orthonormal basis): for exact likelihoods and Gram
+     statistics.
+   - `R` (`N x M`, scaled, sample space): for shrinkage and partial
+     correlations.
+   - `E` (`N x M`, unscaled): for eigengenes and variance ranking.
+
+   Never centre, rank or z-score the columns of `Z`. They are rotated
+   coordinates, and doing so makes results depend on the arbitrary basis `Q`.
+   Apply rank transforms before projecting. Without a design, an intercept is
+   projected out (`df_resid = M - 1`).
+2. **No `N x N` matrices in R.** Use `rgraphtool::shrink_pcor()` with `top_k`
+   or `pairs`, and use `matrix = TRUE` only for small `N`. One dense double
+   matrix at 20k genes is 3.2 GB.
+3. **Graph edge order.** `rgraphtool::graph_add_edges()` stores edges in
+   source-major order (insertion order within a source, orientation as
+   given) and permutes edge properties to match.
+   - Positions change after every `graph_add_edges()` call.
+   - Never pair a graph with a weight vector built in another order, or
+     before the last add.
+   - Attach values as edge properties and read them back with
+     `graph_edge_property()`, or realign with `.align_edge_weights_to_graph()`.
+   - `network$edges` is *not* in graph order.
+4. **Vertex index vs block index.** `.resolve_partition_labels()` returns
+   `index` (length `N`, values in `1..B`) and `block` / `module` (length `B`).
+   Index block tables with `part$block[part$index[u]]`, never with
+   `part$block[u]`.
+5. **Contrasts.** Resolve contrasts only through `.resolve_contrast_vector()`.
+   - Map a variable name to its columns via the `model.matrix` `assign`
+     attribute, never by prefix matching (a prefix match lets `"sample"`
+     capture `"sample_typetumor"`).
+   - Evaluate level contrasts on the full `col_data`, not on a two-row copy.
+6. **Sample alignment.** Align every per-sample table (`col_data`, metadata,
+   traits) to `colnames(expr)` with `.align_metadata_to_samples()`. Never
+   overwrite row names to make them match.
+7. **Permutation nulls must replay selection.** Edges compared between
+   conditions were selected for being large in one layer, and a null that
+   ignores this is badly anti-conservative (about 45% of null edges reached
+   p < 0.05). Inside every permutation:
+   - permute condition labels over the pooled per-layer residuals
+   - use one shared shrinkage intensity
+   - rerun the same thresholding
+
+   Before relying on any new test, check it with a script in
+   `tools/calibration/`.
+8. **Shrinkage needs every variance term.** Shrinking towards an estimated
+   mean adds that mean's sampling variance to the posterior. Without it,
+   `block_eb` lfsr collapsed to about 0 whenever tau^2 = 0.
+9. **CILP.**
+   - Use vectorised HC3 standard errors on the products.
+   - Standardize within strata: a stratum smaller than 3 samples is an error,
+     never zero-filled.
+   - Classify directions by `coherence_shift = estimate * sign(mean_product)`,
+     not by the sign of the slope.
+10. **Multiple testing.** Fix the test family before any result-dependent
+    filtering. For example, enrichment adjusts over every (module, set) pair,
+    then filters on `min_overlap`.
+11. **Synthetic GMRFs in tests.** Build the off-diagonal of `Om` first, then
+    set `diag(Om) <- rowSums(abs(Om)) + margin`. Adding to an existing identity
+    diagonal inflates it and weakens partial correlations.
+
+## 4. Plot and vignette conventions
+
+- Inside `if (requireNamespace("ggplot2", ...)) { ... }` only the last
+  expression auto-prints. Put each plot in its own chunk or wrap it in
+  `print()`.
+- Set every column symbol used in `aes()` to `NULL` just before `ggplot()`
+  (e.g. `x <- y <- grp <- NULL`) so `R CMD check` finds no undefined globals.
+- Titles and legends:
+  - Use `plot.title.position = "plot"` with compact subtitles (`size = 9.5`).
+  - Use `drop = TRUE` on discrete status scales.
+  - Use plain-string legend titles instead of `expression()`.
+- Replace `-Inf` in finite-log metrics with a display floor before plotting.
+- SBM block IDs can permute across platforms and runs. Set `set.seed()` before
+  fits in vignettes, and describe results with computed summaries or
+  biological names rather than hard-coded IDs.

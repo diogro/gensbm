@@ -427,17 +427,24 @@ scale and structure.
       bug. On two 30-gene rings (M = 64, 180 edges) the unweighted topology
       gives DL 649 at the true partition vs 617 for $B = 1$; `"signed"`
       recovers modules (B = 3, DL 372 vs null 413) because true edges share a
-      sign. `"signed"` is now the default.
+      sign. `"signed"` is now the default, with best-of-`nruns = 5L` SBM fits
+      (single signed runs hit a poor optimum in 1 of 6 seeds).
 - [ ] `mdl_cov` / `shrink_cov` return 0 edges on two 8-gene GMRF chains even
       at M = 400 (also before Milestone 9).
 
 ### Phase 4 — Scale (5k–20k genes)
 
-- [ ] 20k-gene benchmark.
-- [ ] Partial sorts / threshold-based edge extraction instead of full
-      $N \times N$ index and `order()` passes.
-- [ ] Chunked CILP products with per-chunk HC3.
-- [ ] Vectorised neighbour/degree loops (`hub_genes`, CV, DE, rewiring).
+- [x] Scale benchmark (`tools/benchmark/bench-scale.R`).
+- [x] No $N \times N$ matrices in `pcor_shrink` fits, layered graphs or
+      permutation nulls: `rgraphtool::shrink_pcor()` top-k / pair queries,
+      with a threaded top-k scan (5.4x on 8 threads, identical results);
+      `nthreads` now applies to `pcor_shrink` fits too.
+- [x] CILP `edges` / `within_blocks` scopes regress products in bounded
+      row chunks (identical to the materialized fit); `block_pairs` indexes
+      edges by block pair once.
+- [x] Vectorised loops: `hub_genes`, CV and DE neighbour lists, closed-form
+      CV gene stability, `module_rewiring` per-block counts,
+      `plot_block_network`, enrichment overlaps.
 
 ### Phase 5 — Structure
 

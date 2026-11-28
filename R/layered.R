@@ -1,22 +1,5 @@
 # Multilayer differential co-expression inference and rewiring attribution.
 
-# Shrinkage partial correlations from sample-space residuals `R` (genes x
-# samples, zero-mean rows when the design has an intercept). `lambda` fixes
-# the shrinkage intensity (correlation scale, towards the identity); NULL
-# estimates it from `R`. The intensity used is returned as attr "lambda".
-.compute_pcor_matrix <- function(R, lambda = NULL) {
-  sp <- rgraphtool::shrink_pcor(R, lambda = lambda, matrix = TRUE)
-  pcor_mat <- sp$matrix
-  attr(pcor_mat, "lambda") <- sp$lambda
-  pcor_mat
-}
-
-# Top-k pairs (and optionally partial correlations at given pairs) without
-# forming the N x N matrix.
-.shrink_pcor_top <- function(R, k, lambda = NULL, pairs = NULL) {
-  rgraphtool::shrink_pcor(R, lambda = lambda, top_k = k, pairs = pairs)
-}
-
 # One shrinkage intensity for several layers, estimated from their pooled
 # (per-layer residualized, unit-variance) samples. A common intensity keeps
 # shrinkage bias from differing between conditions of different size.
@@ -281,14 +264,19 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
   # One estimator for every layer: comparing layers estimated differently
   # (e.g. pcor_shrink vs shrink_cov) would compare estimators, not biology.
   method_all <- if (method == "auto") select_network_method(N, min(df_vec))$method else method
-  if (!is.null(nthreads) && method %in% c("auto", "mdl_cov", "shrink_cov")) {
+  if (!is.null(nthreads)) {
     old_nt <- rgraphtool::rgraphtool_num_threads()
     rgraphtool::rgraphtool_set_num_threads(as.integer(nthreads))
     on.exit(rgraphtool::rgraphtool_set_num_threads(old_nt), add = TRUE)
   }
 
-  pcor_list <- vector("list", C)
-  zmat_list <- vector("list", C)
+  # Partial correlations are never stored as N x N matrices: each layer's
+  # graph takes the top-k pairs and later lookups use pair queries.
+  pcor_at <- function(l, pairs) {
+    rgraphtool::shrink_pcor(r_list[[l]], lambda = lam_vec[l], pairs = pairs)$pairs
+  }
+  fz <- function(x) atanh(pmin(pmax(x, -0.999), 0.999))
+  n_pairs <- N * (N - 1) / 2
   edge_chunks <- vector("list", C)
   key_list <- vector("list", C)
   zf_edge_list <- vector("list", C)
@@ -296,11 +284,11 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
 
   for (l in seq_len(C)) {
     res_l <- list(Z = z_list[[l]], R = r_list[[l]], df = df_vec[l])
-    pcor_l <- .compute_pcor_matrix(r_list[[l]], lambda = lam_common)
-    lam_vec[l] <- attr(pcor_l, "lambda")
-    z_full_l <- atanh(pmin(pmax(pcor_l, -0.999), 0.999))
-    pcor_list[[l]] <- pcor_l
-    zmat_list[[l]] <- z_full_l
+    lam_vec[l] <- if (is.null(lam_common)) {
+      rgraphtool::shrink_pcor_lambda(r_list[[l]])
+    } else {
+      lam_common
+    }
 
     m_l <- method_all
     rec_l <- NULL
@@ -338,17 +326,14 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
       u <- pmin(as.integer(rec_l$edges$from), as.integer(rec_l$edges$to))
       v <- pmax(as.integer(rec_l$edges$from), as.integer(rec_l$edges$to))
       w <- as.numeric(rec_l$edges$weight)
-      zf <- z_full_l[cbind(u, v)]
+      zf <- fz(pcor_at(l, cbind(u, v)))
     } else if (m_l == "pcor_shrink") {
-      ut <- which(upper.tri(pcor_l))
-      vals <- pcor_l[ut]
-      k_keep <- max(1L, min(length(vals), as.integer(round(density * length(vals)))))
-      ord <- order(abs(vals), decreasing = TRUE)[seq_len(k_keep)]
-      rc <- arrayInd(ut[ord], dim(pcor_l))
-      u <- as.integer(rc[, 1L])
-      v <- as.integer(rc[, 2L])
-      w <- as.numeric(vals[ord])
-      zf <- atanh(pmin(pmax(w, -0.999), 0.999))
+      k_keep <- max(1L, min(n_pairs, as.integer(round(density * n_pairs))))
+      top <- rgraphtool::shrink_pcor(r_list[[l]], lambda = lam_vec[l], top_k = k_keep)$top
+      u <- as.integer(top$from)
+      v <- as.integer(top$to)
+      w <- as.numeric(top$pcor)
+      zf <- fz(w)
     } else {
       u <- integer(0)
       v <- integer(0)
@@ -424,12 +409,13 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
       m_idx <- match(u_keys, key_list[[l]])
       hit <- !is.na(m_idx)
       pres_mat[, l] <- hit
-      z_mat[, l] <- zmat_list[[l]][cbind(u_from, u_to)]
+      pc_u <- pcor_at(l, cbind(u_from, u_to))
+      z_mat[, l] <- fz(pc_u)
       if (any(hit)) {
         w_mat[hit, l] <- edge_chunks[[l]]$weight[m_idx[hit]]
       }
       if (used_methods[l] == "pcor_shrink" && any(!hit)) {
-        w_mat[!hit, l] <- pcor_list[[l]][cbind(u_from[!hit], u_to[!hit])]
+        w_mat[!hit, l] <- pc_u[!hit]
       }
     }
     union_edges <- list(
@@ -1008,13 +994,32 @@ module_rewiring <- function(network, blocks = NULL, level = 0L,
   u_blk <- if (length(ue$from) > 0L) b_vec[ue$from] else integer(0)
   v_blk <- if (length(ue$to) > 0L) b_vec[ue$to] else integer(0)
   edges_df <- lg$edges
+  # Precompute, once, the union edges inside each block and per-layer counts
+  # of internal and incident edges per block.
+  same_u <- !is.na(u_blk) & u_blk == v_blk
+  ue_by_blk <- split(which(same_u), factor(u_blk[same_u], levels = kept))
+  n_int_mat <- n_inc_mat <- matrix(0L, length(kept), C)
+  if (nrow(edges_df) > 0L) {
+    bu_all <- b_vec[edges_df$from]
+    bv_all <- b_vec[edges_df$to]
+    for (l in seq_len(C)) {
+      on_l <- edges_df$layer == l
+      bu <- bu_all[on_l]
+      bv <- bv_all[on_l]
+      internal <- bu == bv
+      n_int_mat[, l] <- tabulate(match(bu[internal], kept), nbins = length(kept))
+      inc_u <- tabulate(match(bu, kept), nbins = length(kept))
+      inc_v <- tabulate(match(bv[!internal], kept), nbins = length(kept))
+      n_inc_mat[, l] <- inc_u + inc_v
+    }
+  }
 
   rows <- vector("list", length(kept))
   for (i in seq_along(kept)) {
     b <- kept[i]
     n_b <- as.integer(tab[[as.character(b)]])
     max_pairs <- n_b * (n_b - 1L) / 2
-    in_ue <- which((u_blk == b) & (v_blk == b))
+    in_ue <- ue_by_blk[[i]]
 
     n_e <- integer(C)
     dens <- numeric(C)
@@ -1028,13 +1033,8 @@ module_rewiring <- function(network, blocks = NULL, level = 0L,
       mean_z[l] <- if (length(in_ue) > 0L) mean(ue$z[in_ue, l]) else 0
 
       if (nrow(edges_df) > 0L) {
-        el <- edges_df[edges_df$layer == l, , drop = FALSE]
-        bu <- b_vec[el$from]
-        bv <- b_vec[el$to]
-        inc <- (bu == b) | (bv == b)
-        n_inc <- sum(inc)
-        n_int <- sum((bu == b) & (bv == b))
-        in_frac[l] <- if (n_inc > 0L) n_int / n_inc else 0
+        n_inc <- n_inc_mat[i, l]
+        in_frac[l] <- if (n_inc > 0L) n_int_mat[i, l] / n_inc else 0
       } else {
         in_frac[l] <- 0
       }
@@ -1452,22 +1452,17 @@ differential_edges <- function(network, layers = NULL, blocks = NULL,
       # (asymptotically) independent of the between-condition difference
       # under the null; selecting on either layer's own estimate inflates
       # delta_z for pairs that were large there by chance.
-      pc_pool <- .compute_pcor_matrix(P, lambda = lam)
-      ut <- which(upper.tri(pc_pool))
-      top <- ut[order(abs(pc_pool[ut]), decreasing = TRUE)[seq_len(min(n_test, length(ut)))]]
-      rc <- arrayInd(top, dim(pc_pool))
-      u_keep <- as.integer(rc[, 1L])
-      v_keep <- as.integer(rc[, 2L])
+      top <- rgraphtool::shrink_pcor(P, lambda = lam, top_k = n_test)$top
+      u_keep <- as.integer(top$from)
+      v_keep <- as.integer(top$to)
     } else {
       u_keep <- ue$from[keep]
       v_keep <- ue$to[keep]
     }
     fz <- function(x) atanh(pmin(pmax(x, -0.999), 0.999))
-    pc_a <- .compute_pcor_matrix(R_a, lambda = lam)
-    pc_b <- .compute_pcor_matrix(R_b, lambda = lam)
     idx_t <- cbind(u_keep, v_keep)
-    w_a <- pc_a[idx_t]
-    w_b <- pc_b[idx_t]
+    w_a <- rgraphtool::shrink_pcor(R_a, lambda = lam, pairs = idx_t)$pairs
+    w_b <- rgraphtool::shrink_pcor(R_b, lambda = lam, pairs = idx_t)$pairs
     za <- fz(w_a)
     zb <- fz(w_b)
     dz <- zb - za
@@ -1491,33 +1486,42 @@ differential_edges <- function(network, layers = NULL, blocks = NULL,
     cap <- 2e6
     N_g <- lg$n_genes
     pair_key <- function(i, j) (pmin(i, j) - 1) * N_g + pmax(i, j)
+    n_t <- nrow(idx_t)
     for (r in seq_len(n_perm)) {
       ia_p <- sample.int(ncol(P), n_a)
-      sa_r <- rgraphtool::shrink_pcor(P[, ia_p, drop = FALSE], lambda = lam,
-                                      pairs = idx_t, top_k = if (replay) k_a else NULL)
-      sb_r <- rgraphtool::shrink_pcor(P[, -ia_p, drop = FALSE], lambda = lam,
-                                      pairs = idx_t, top_k = if (replay) k_b else NULL)
-      ss <- ss + (fz(sb_r$pairs) - fz(sa_r$pairs))^2
-      if (replay) {
-        ka <- pair_key(sa_r$top$from, sa_r$top$to)
-        kb <- pair_key(sb_r$top$from, sb_r$top$to)
-        only_a <- !(ka %in% kb)
-        only_b <- !(kb %in% ka)
-        # pairs selected in one pseudo-layer need the other layer's value
-        ex_a <- cbind(sb_r$top$from[only_b], sb_r$top$to[only_b])
-        ex_b <- cbind(sa_r$top$from[only_a], sa_r$top$to[only_a])
-        va_ex <- rgraphtool::shrink_pcor(P[, ia_p, drop = FALSE], lambda = lam,
-                                         pairs = ex_a)$pairs
-        vb_ex <- rgraphtool::shrink_pcor(P[, -ia_p, drop = FALSE], lambda = lam,
-                                         pairs = ex_b)$pairs
-        d_one <- abs(c(fz(vb_ex) - fz(sa_r$top$pcor[only_a]),
-                       fz(sb_r$top$pcor[only_b]) - fz(va_ex)))
-        both_b <- !only_b
-        d_both <- abs(fz(sb_r$top$pcor[both_b]) -
-                        fz(sa_r$top$pcor[match(kb[both_b], ka)]))
-        if (length(null_one) < cap) null_one <- c(null_one, d_one)
-        if (length(null_both) < cap) null_both <- c(null_both, d_both)
+      P_a <- P[, ia_p, drop = FALSE]
+      P_b <- P[, -ia_p, drop = FALSE]
+      if (!replay) {
+        va <- rgraphtool::shrink_pcor(P_a, lambda = lam, pairs = idx_t)$pairs
+        vb <- rgraphtool::shrink_pcor(P_b, lambda = lam, pairs = idx_t)$pairs
+        ss <- ss + (fz(vb) - fz(va))^2
+        next
       }
+      # Three factorizations per permutation: b's top-k first, then a's top-k
+      # together with a's values at b's selected pairs, then b's values at
+      # the pairs only a selected.
+      sb_r <- rgraphtool::shrink_pcor(P_b, lambda = lam, pairs = idx_t, top_k = k_b)
+      top_b <- sb_r$top
+      sa_r <- rgraphtool::shrink_pcor(P_a, lambda = lam, top_k = k_a,
+                                      pairs = rbind(idx_t, cbind(top_b$from, top_b$to)))
+      va_t <- sa_r$pairs[seq_len(n_t)]
+      va_at_b <- sa_r$pairs[-seq_len(n_t)]
+      ss <- ss + (fz(sb_r$pairs) - fz(va_t))^2
+      ka <- pair_key(sa_r$top$from, sa_r$top$to)
+      kb <- pair_key(top_b$from, top_b$to)
+      only_a <- !(ka %in% kb)
+      only_b <- !(kb %in% ka)
+      vb_ex <- if (any(only_a)) {
+        rgraphtool::shrink_pcor(P_b, lambda = lam,
+                                pairs = cbind(sa_r$top$from[only_a], sa_r$top$to[only_a]))$pairs
+      } else {
+        numeric(0)
+      }
+      d_one <- abs(c(fz(vb_ex) - fz(sa_r$top$pcor[only_a]),
+                     fz(top_b$pcor[only_b]) - fz(va_at_b[only_b])))
+      d_both <- abs(fz(top_b$pcor[!only_b]) - fz(va_at_b[!only_b]))
+      if (length(null_one) < cap) null_one <- c(null_one, d_one)
+      if (length(null_both) < cap) null_both <- c(null_both, d_both)
     }
     v_edge <- ss / n_perm
     v_glob <- mean(v_edge)

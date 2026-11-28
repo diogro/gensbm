@@ -267,3 +267,21 @@ test_that("CILP rejects strata too small to standardize", {
     "tiny \\(n = 2\\)"
   )
 })
+
+test_that("chunked CILP pair fits equal the materialized fit", {
+  fx <- .simulate_cilp_fixture()
+  lm_info <- gensbm:::.resolve_contrast_vector(~ condition + batch, fx$col_data,
+                                               ncol(fx$expr), contrast = NULL)
+  cp <- cilp_products(fx$expr, fx$network, scope = "edges", sign_align = TRUE,
+                      col_data = fx$col_data)
+  ref <- gensbm:::.ols_hc3_contrast(cp$products, lm_info, robust = TRUE)
+  lazy <- gensbm:::.cilp_products_impl(fx$expr, fx$network, scope = "edges",
+                                       sign_align = TRUE, col_data = fx$col_data,
+                                       materialize = FALSE)
+  expect_null(lazy$products)
+  got <- gensbm:::.cilp_fit_pairs_chunked(lazy$Z, lazy$pairs, lm_info, robust = TRUE,
+                                          chunk_cells = 7 * ncol(fx$expr))
+  expect_equal(got$effect, ref$effect)
+  expect_equal(got$se, ref$se)
+  expect_equal(got$mean_product, unname(rowMeans(cp$products)))
+})

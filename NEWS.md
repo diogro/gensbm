@@ -20,6 +20,10 @@ These change numerical results.
 * Without a `design`, an intercept-only design is projected out, so `df_resid`
   is `M - 1`, not `M`, in `fit_expression_network()` and
   `build_layered_expression_graph()`. `net$projection` is now always present.
+* `fit_expression_network()` and `compare_expression_models()` keep the best
+  of `nruns = 5L` SBM minimizations (they used to run one). With one run and
+  `weight_model = "signed"`, one seed in six stopped at 3 modules with
+  assortativity 0.14 instead of 4 modules at 0.98. Fits take about 2x longer.
 * `fit_expression_network(weight_model = )` now defaults to `"signed"`.
   `"magnitude"` discards the sign of partial correlations. On two 30-gene
   rings it returned a single block where `"signed"` recovered the modules,
@@ -106,6 +110,22 @@ These change numerical results.
 * `compare_condition_networks()` defaults to `nruns = 5L`. With a single
   minimization per model, the conserved-vs-rewired call could flip between
   local optima.
+
+## Scale
+
+* `pcor_shrink` network fits, layered graphs and the permutation nulls no
+  longer form N x N matrices. They use `rgraphtool::shrink_pcor()` top-k
+  and pair queries, and the top-k scan is threaded (`nthreads`, or
+  `rgraphtool::rgraphtool_set_num_threads()`).
+* `fit_cilp(scope = "edges" / "within_blocks")` builds and regresses
+  products in bounded row chunks, so memory no longer scales with
+  pairs x samples.
+* Vectorised:
+  * neighbour lists in CV and DE
+  * CV gene stability (closed form instead of O(N^2) peer lists)
+  * `module_rewiring()` per-block counts
+  * CILP block pairs
+  * `plot_block_network()` counts
 
 ## Bug fixes
 

@@ -13,6 +13,14 @@ co-expression across conditions, and downstream functional diagnostics built on
 remotes::install_github("diogro/gensbm")
 ```
 
+Optional packages:
+- `ggplot2`, for the plots.
+- `SummarizedExperiment` and `edgeR`, for those containers.
+- `DESeq2` (VST) and `rrcov` (robust outlier detection), for normalization and
+  QC.
+- `recount3`, `ExpressionAtlas`, `AnnotationDbi` and `org.Hs.eg.db`, for the
+  public dataset cache.
+
 ## Quick start
 
 ```r
@@ -65,4 +73,35 @@ export_cytoscape(net, file.path(tempdir(), "coexpression_net"), format = "graphm
 
 All entry points accept plain numeric matrices (`genes x samples`),
 `SummarizedExperiment` (including `DESeqTransform` and `SingleCellExperiment`),
-and `DGEList` objects.
+and `DGEList` objects. See the
+[Get started](https://diogro.github.io/gensbm/articles/gensbm.html) article
+for a walkthrough.
+
+## Good practice
+
+- **Normalize first.** The network and DE models assume log-scale expression,
+  such as VST or log-CPM, and warn when the input looks like raw counts.
+  `prepare_expression()` can normalize for you.
+- **Put nuisance covariates in `design`.** They are projected out exactly
+  before inference. Module eigengenes are computed on the same residuals, so
+  they carry no batch signal; use `eigengenes = "raw"` to keep it. Do not put
+  the variable you want to study in `design`: projecting it out also removes it
+  from the eigengenes.
+- **Sample metadata are matched by name.** `col_data` rows are aligned to
+  `colnames(expr)`, and mismatched names are an error.
+- **Module numbers are arbitrary.** Block IDs can change between runs and
+  platforms. Call `set.seed()` before fitting, and refer to modules by their
+  genes, enrichment or hubs.
+- **Differential tests use permutations.** `differential_edges()`,
+  `differential_hubs()` and `module_rewiring()` calibrate against
+  condition-label permutations (`n_perm`, default 200). Speed them up with
+  threads, via `rgraphtool::rgraphtool_set_num_threads()` or the `nthreads`
+  arguments.
+- **CILP needs stratification for categorical contrasts.** Keep
+  `adjust_marginal = TRUE` or pass `strata` so that changes in mean or
+  variance are not read as changes in coordination. Paired or repeated
+  samples, such as tumour/normal pairs from one donor, are treated as
+  independent.
+- **Large networks.** Partial correlations are computed without dense
+  gene x gene matrices, so 20,000 genes fit in modest memory. Keep `density`
+  at an average degree of a few tens of edges per gene.

@@ -1,0 +1,155 @@
+---
+title: "Get started with gensbm"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started with gensbm}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6.5,
+  fig.height = 5
+)
+```
+
+`gensbm` infers gene co-expression networks and finds modules in them with
+stochastic block models (SBMs). Every step reports a calibrated quantity rather
+than a tuned heuristic: the number of modules is chosen by description length,
+and differential tests are calibrated against permutation or random-set nulls.
+
+This page walks through one analysis end to end on the bundled
+`example_expression` data: 120 genes and 240 samples in two conditions and two
+batches, with planted modules and gene sets.
+
+```{r setup}
+library(gensbm)
+data(example_expression)
+dim(example_expression$expr)
+head(example_expression$col_data[, c("condition", "batch")])
+```
+
+## 1. Check the input
+
+`prepare_expression()` filters low-information genes and checks the design.
+It warns if the nuisance and signal terms are collinear.
+
+```{r prepare}
+prep <- prepare_expression(
+  example_expression$expr,
+  col_data = example_expression$col_data,
+  check_design = ~ batch
+)
+prep
+```
+
+## 2. Fit the network
+
+`fit_expression_network()` projects the nuisance `design` out of every gene
+exactly (QR projection), estimates the network, and fits an SBM. Module
+eigengenes are computed on the same design residuals, so they carry no batch
+signal. With `blocks = "auto"` the SBM is compared against a single-block null
+by description length: `is_modular` is `FALSE` when the data hold no module
+structure beyond noise.
+
+```{r fit}
+set.seed(1)
+net <- fit_expression_network(
+  prep$expr,
+  col_data = example_expression$col_data,
+  design = ~ batch,
+  method = "pcor_shrink",
+  density = 0.025
+)
+net
+```
+
+The fit found `r length(unique(net$blocks))` modules. Compare them with the
+planted ones:
+
+```{r recovery}
+table(found = net$blocks, planted = example_expression$true_blocks)
+```
+
+## 3. Describe the modules
+
+Hub genes rank genes by within-module connectivity. Eigengene-trait
+correlations test each module against sample traits.
+
+```{r modules}
+head(hub_genes(net, top_n = 3L))
+traits <- example_expression$col_data[, c("growth_rate", "stress_index")]
+assoc <- correlate_eigengenes(net, traits = traits)
+head(assoc$table)
+```
+
+Gene-set enrichment adjusts over every (module, gene set) pair:
+
+```{r enrichment}
+enr <- enrich_modules(net, example_expression$gene_sets)
+head(enr$table[, c("module", "term", "overlap", "fold_enrichment", "padj")])
+```
+
+## 4. Plot the network
+
+```{r plot-hierarchy, fig.height = 6}
+plot(net, type = "hierarchy", label_top = 8L)
+```
+
+```{r plot-blocks}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  print(plot(net, type = "blocks"))
+}
+```
+
+## 5. Compare conditions
+
+A layered network fits each condition separately, using one shared shrinkage
+intensity so that conditions of different sizes stay comparable. It then
+tests for rewiring against a permutation null.
+
+```{r layered}
+set.seed(2)
+lnet <- fit_layered_expression_network(
+  prep$expr,
+  condition = "condition",
+  col_data = example_expression$col_data,
+  design = ~ batch
+)
+rew <- module_rewiring(lnet, n_perm = 100L, seed = 1L)
+head(rew[, c("block", "size", "mean_jaccard", "z_jaccard", "padj_rewired")])
+```
+
+## 6. Export
+
+```{r export}
+out <- export_cytoscape(net, file.path(tempdir(), "coexpression_net"), format = "graphml")
+basename(out)
+```
+
+## Where to go next
+
+The articles go deeper, in roughly the order of an analysis:
+
+1. **Replacing WGCNA**: the full single-network workflow and how each WGCNA
+   step maps to `gensbm`.
+2. **Model selection, cross-validation and uncertainty**: choosing the
+   estimator and SBM class, held-out validation, and posterior module
+   certainty.
+3. **Differential co-expression**: layered networks, rewired edges, hubs and
+   modules across conditions.
+4. **Network differential expression**: block-informed DE and the separation
+   of direct from propagated effects.
+5. **CILP shifted co-expression**: sample-level coordination shifts and
+   regulatory decoherence.
+6. **Public datasets cache**: downloading, residualizing and caching public
+   RNA-seq studies.
+
+All entry points accept plain numeric matrices (genes x samples),
+`SummarizedExperiment` objects (including `DESeqTransform` and
+`SingleCellExperiment`), and `DGEList` objects. Normalize counts before
+fitting: the network models assume log-scale expression, and they warn when
+the input looks like raw counts.

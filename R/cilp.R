@@ -81,6 +81,34 @@
   out
 }
 
+# Signed products Z[u, ] * Z[v, ] (pairs x samples).
+.pair_products <- function(Z, u, v, sign = NULL) {
+  p <- Z[u, , drop = FALSE] * Z[v, , drop = FALSE]
+  if (!is.null(sign) && any(sign != 1)) p <- p * sign
+  p
+}
+
+# OLS/HC3 contrast fits for pair products built and regressed in row chunks,
+# so the pairs x samples product matrix is never held in memory at once.
+.cilp_fit_pairs_chunked <- function(Z, pairs, lm_info, robust = TRUE,
+                                    chunk_cells = 4e6) {
+  P <- length(pairs$u)
+  chunk <- max(1L, as.integer(chunk_cells %/% max(1L, ncol(Z))))
+  out <- list(effect = numeric(P), se = numeric(P), stat = numeric(P),
+              pvalue = numeric(P), mean_product = numeric(P))
+  for (lo in seq(1L, P, by = chunk)) {
+    idx <- lo:min(P, lo + chunk - 1L)
+    prod <- .pair_products(Z, pairs$u[idx], pairs$v[idx], pairs$sign[idx])
+    fit <- .ols_hc3_contrast(prod, lm_info, robust = robust)
+    out$effect[idx] <- fit$effect
+    out$se[idx] <- fit$se
+    out$stat[idx] <- fit$stat
+    out$pvalue[idx] <- fit$pvalue
+    out$mean_product[idx] <- rowMeans(prod)
+  }
+  out
+}
+
 .ols_hc3_contrast <- function(Y_prod, lm_info, robust = TRUE) {
   X <- lm_info$X
   qr_x <- lm_info$qr_x
@@ -189,6 +217,32 @@ cilp_products <- function(expr,
                           sign_align = FALSE,
                           min_block_size = 2L,
                           assay = NULL) {
+  .cilp_products_impl(
+    expr = expr, network = network, blocks = blocks, scope = scope,
+    pair_source = pair_source, level = level, col_data = col_data,
+    nuisance = nuisance, strata = strata, transform = transform,
+    sign_align = sign_align, min_block_size = min_block_size, assay = assay,
+    materialize = TRUE
+  )
+}
+
+# `materialize = FALSE` (pair scopes only) returns the pair indices and signs
+# in `$pairs` instead of the pairs x samples product matrix, so callers can
+# process products in chunks.
+.cilp_products_impl <- function(expr,
+                                network = NULL,
+                                blocks = NULL,
+                                scope = c("blocks", "block_pairs", "edges", "within_blocks"),
+                                pair_source = c("edges", "all"),
+                                level = 0L,
+                                col_data = NULL,
+                                nuisance = NULL,
+                                strata = NULL,
+                                transform = c("rank_int", "zscore", "nonparanormal"),
+                                sign_align = FALSE,
+                                min_block_size = 2L,
+                                assay = NULL,
+                                materialize = TRUE) {
   scope <- match.arg(scope)
   pair_source <- match.arg(pair_source)
   transform <- match.arg(transform)
@@ -259,11 +313,13 @@ cilp_products <- function(expr,
     u <- ed$from
     v <- ed$to
     P <- nrow(ed)
-    prod_mat <- Z[u, , drop = FALSE] * Z[v, , drop = FALSE]
-    if (isTRUE(sign_align) && "weight" %in% names(ed)) {
-      esgn <- ifelse(ed$weight >= 0, 1, -1)
-      prod_mat <- sweep(prod_mat, 1L, esgn, "*")
+    esgn <- if (isTRUE(sign_align) && "weight" %in% names(ed)) {
+      ifelse(ed$weight >= 0, 1, -1)
+    } else {
+      rep(1, P)
     }
+    pair_info <- list(u = u, v = v, sign = esgn)
+    prod_mat <- if (materialize) .pair_products(Z, u, v, esgn) else NULL
     meta_df <- data.frame(
       id = paste(genes[u], genes[v], sep = " -- "),
       from = u,
@@ -278,29 +334,28 @@ cilp_products <- function(expr,
       n_pairs = 1L,
       stringsAsFactors = FALSE
     )
-    rownames(prod_mat) <- meta_df$id
+    if (!is.null(prod_mat)) rownames(prod_mat) <- meta_df$id
   } else if (scope == "within_blocks") {
-    pair_u <- integer(0)
-    pair_v <- integer(0)
-    pair_b <- integer(0)
-    for (r in seq_len(B)) {
+    blk_pairs <- lapply(seq_len(B), function(r) {
       idx_r <- which(idx_b == r)
-      if (length(idx_r) >= min_block_size) {
-        cmb <- utils::combn(idx_r, 2L)
-        pair_u <- c(pair_u, cmb[1L, ])
-        pair_v <- c(pair_v, cmb[2L, ])
-        pair_b <- c(pair_b, rep(r, ncol(cmb)))
-      }
-    }
-    P <- length(pair_u)
+      if (length(idx_r) < max(2L, min_block_size)) return(NULL)
+      cmb <- utils::combn(idx_r, 2L)
+      cbind(cmb[1L, ], cmb[2L, ], r)
+    })
+    pm <- do.call(rbind, blk_pairs)
+    P <- if (is.null(pm)) 0L else nrow(pm)
     if (P == 0L) {
       stop("No within-block pairs meet min_block_size", call. = FALSE)
     }
-    if (P > 50000L) {
+    pair_u <- as.integer(pm[, 1L])
+    pair_v <- as.integer(pm[, 2L])
+    pair_b <- as.integer(pm[, 3L])
+    if (P > 50000L && materialize) {
       warning(sprintf("scope = 'within_blocks' evaluates %d pairs; consider scope = 'edges' or 'blocks'", P),
               call. = FALSE)
     }
-    prod_mat <- Z[pair_u, , drop = FALSE] * Z[pair_v, , drop = FALSE]
+    pair_info <- list(u = pair_u, v = pair_v, sign = rep(1, P))
+    prod_mat <- if (materialize) .pair_products(Z, pair_u, pair_v, NULL) else NULL
     meta_df <- data.frame(
       id = paste(genes[pair_u], genes[pair_v], sep = " -- "),
       from = pair_u,
@@ -312,7 +367,7 @@ cilp_products <- function(expr,
       n_pairs = 1L,
       stringsAsFactors = FALSE
     )
-    rownames(prod_mat) <- meta_df$id
+    if (!is.null(prod_mat)) rownames(prod_mat) <- meta_df$id
   } else if (scope == "blocks") {
     sz <- as.integer(tabulate(idx_b, nbins = B))
     kept <- which(sz >= min_block_size)
@@ -374,28 +429,33 @@ cilp_products <- function(expr,
 
     rows <- list()
     meta_rows <- list()
+    # Split nodes by block and edges by (unordered) block pair once, instead
+    # of rescanning every edge for each of the B^2 block pairs.
+    nodes_by_blk <- split(seq_len(N), factor(idx_b, levels = seq_len(B)))
+    edges_by_pair <- if (pair_source == "edges" && !is.null(ed) && nrow(ed) > 0L) {
+      ba <- idx_b[ed$from]
+      bb <- idx_b[ed$to]
+      split(seq_len(nrow(ed)), paste(pmin(ba, bb), pmax(ba, bb)))
+    } else {
+      list()
+    }
     for (a in seq_len(Bk)) {
       ra <- kept[a]
-      idx_a <- which(idx_b == ra)
+      idx_a <- nodes_by_blk[[ra]]
       na <- length(idx_a)
       for (b in seq.int(a, Bk)) {
         rb <- kept[b]
-        idx_b_nodes <- which(idx_b == rb)
+        idx_b_nodes <- nodes_by_blk[[rb]]
         nb <- length(idx_b_nodes)
 
-        e_mask <- if (pair_source == "edges" && !is.null(ed) && nrow(ed) > 0L) {
-          ((idx_b[ed$from] == ra) & (idx_b[ed$to] == rb)) |
-            ((idx_b[ed$from] == rb) & (idx_b[ed$to] == ra))
-        } else {
-          FALSE
-        }
+        e_idx <- edges_by_pair[[paste(min(ra, rb), max(ra, rb))]]
 
-        if (any(e_mask)) {
-          u <- ed$from[e_mask]
-          v <- ed$to[e_mask]
+        if (length(e_idx) > 0L) {
+          u <- ed$from[e_idx]
+          v <- ed$to[e_idx]
           ep <- Z[u, , drop = FALSE] * Z[v, , drop = FALSE]
           if (isTRUE(sign_align) && "weight" %in% names(ed)) {
-            esgn <- ifelse(ed$weight[e_mask] >= 0, 1, -1)
+            esgn <- ifelse(ed$weight[e_idx] >= 0, 1, -1)
             ep <- sweep(ep, 1L, esgn, "*")
           }
           pvec <- colMeans(ep)
@@ -437,6 +497,7 @@ cilp_products <- function(expr,
   structure(
     list(
       products = prod_mat,
+      pairs = if (scope %in% c("edges", "within_blocks")) pair_info else NULL,
       meta = meta_df,
       Z = Z,
       scope = scope,
@@ -564,7 +625,7 @@ fit_cilp <- function(expr,
     }
   }
 
-  cp <- cilp_products(
+  cp <- .cilp_products_impl(
     expr = mat,
     network = network,
     blocks = blocks,
@@ -577,12 +638,18 @@ fit_cilp <- function(expr,
     transform = transform,
     sign_align = sign_align,
     min_block_size = min_block_size,
-    assay = assay
+    assay = assay,
+    materialize = !(scope %in% c("edges", "within_blocks"))
   )
 
-  fit <- .ols_hc3_contrast(cp$products, lm_info, robust = robust)
+  if (is.null(cp$products)) {
+    fit <- .cilp_fit_pairs_chunked(cp$Z, cp$pairs, lm_info, robust = robust)
+    mean_prod <- fit$mean_product
+  } else {
+    fit <- .ols_hc3_contrast(cp$products, lm_info, robust = robust)
+    mean_prod <- rowMeans(cp$products)
+  }
   padj <- stats::p.adjust(fit$pvalue, method = padj_method)
-  mean_prod <- rowMeans(cp$products)
 
   # Coherence shift: the slope of the products, signed so that positive
   # means stronger coordination. For a negatively correlated pair (mean

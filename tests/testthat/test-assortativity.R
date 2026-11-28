@@ -122,6 +122,7 @@ test_that("block_assortativity distinguishes assortative, disassortative, and is
 
 test_that("block_assortativity works across gensbm, rgraphtool states, matrices, and edge cases", {
   data(example_expression)
+  set.seed(1L)
   net <- fit_expression_network(
     example_expression$expr,
     col_data = example_expression$col_data,
