@@ -136,8 +136,9 @@ test_that("fit_expression_network aligns edge weights and is invariant to vertex
     Y, method = "pcor_shrink", blocks = "modular",
     weight_model = "magnitude", density = 0.20
   )
-  expect_equal(net1$weight_attr, "abs_z_pcor")
-  expect_equal(net1$weight_type, "real-normal")
+  # default weight_scale = "excess": exponential on |z| above the threshold
+  expect_equal(net1$weight_attr, "excess_z")
+  expect_equal(net1$weight_type, "real-exponential")
 
   cmp1 <- compare_expression_models(
     net1, models = c("pp", "pp_uniform", "null")
@@ -259,8 +260,11 @@ test_that("weight_model = 'auto' compares weight models on the same data", {
   expect_gt(block_assortativity(net)$global$assortativity, 0.5)
 
   # the comparable totals add the codes that make every model encode the signs
+  # (and, on the excess scale, the threshold t once)
   z <- rgraphtool::graph_edge_property(net$graph, "z_pcor")
   expect_equal(gensbm:::.weight_model_offset("magnitude", net$graph, TRUE, "distributed"),
+               log(length(z) + 1) + lchoose(length(z), sum(z > 0)) + 0.5 * log(length(z)))
+  expect_equal(gensbm:::.weight_model_offset("magnitude", net$graph, TRUE, "distributed", "raw"),
                log(length(z) + 1) + lchoose(length(z), sum(z > 0)))
   expect_equal(gensbm:::.weight_model_offset("signed", net$graph, TRUE, "distributed"), 0)
   # (continuous weights are coded as densities, so this code may be negative)
@@ -271,10 +275,57 @@ test_that("weight_model = 'auto' compares weight models on the same data", {
   sg <- fit_expression_network(example_expression$expr, col_data = example_expression$col_data,
                                design = ~ batch + condition, method = "pcor_shrink",
                                density = 0.025, weight_model = "sign", nruns = 2L)
-  expect_identical(sg$weight_attr, c("abs_z_pcor", "sign_pos"))
+  expect_identical(sg$weight_attr, c("excess_z", "sign_pos"))
   expect_equal(nrow(sg$weight_model_comparison), 1L)
   expect_s3_class(compare_expression_models(sg, models = c("pp", "null"), nruns = 1L),
                   "gensbm_model_comparison")
   expect_s3_class(compare_expression_weights(sg, candidates = "real-normal"),
                   "rgraphtool_weight_model_comparison")
+})
+
+
+test_that("weight scales: excess and rank do not split pure noise; raw is kept", {
+  set.seed(5)
+  N <- 120L
+  X <- matrix(rnorm(N * 61), N, 61, dimnames = list(paste0("G", seq_len(N)), NULL))
+  for (sc in c("excess", "rank")) {
+    net <- fit_expression_network(X, method = "pcor_shrink", density = 0.03, nruns = 2L,
+                                  weight_scale = sc)
+    expect_identical(net$weight_scale, sc)
+    expect_false(net$is_modular)
+  }
+  z <- c(-2, -1.5, 0.8, 1.1, 3)
+  sc <- gensbm:::.weight_scores(z)
+  expect_equal(order(sc$z_score), order(z))
+  # |z| ranked within each sign
+  expect_equal(sc$abs_z_score[z > 0], qnorm(rank(abs(z[z > 0])) / 4))
+  expect_equal(sc$abs_z_score[z < 0], qnorm(rank(abs(z[z < 0])) / 3))
+})
+
+test_that("pcor_shrink with no estimable signal returns an edgeless network", {
+  # noise with more samples than genes: the estimated shrinkage intensity is 1
+  set.seed(1000002)
+  X <- matrix(rnorm(300 * 1001), 300, 1001, dimnames = list(paste0("G", 1:300), NULL))
+  expect_warning(net <- fit_expression_network(X, method = "pcor_shrink", density = 0.02, nruns = 1L),
+                 "shrinkage intensity 1")
+  expect_equal(nrow(net$edges), 0L)
+  expect_false(net$is_modular)
+})
+
+test_that("low-df guard: noise with many genes per df is not called modular", {
+  set.seed(31)
+  N <- 200L; df <- 10L
+  X <- matrix(rnorm(N * (df + 1)), N, df + 1, dimnames = list(paste0("G", seq_len(N)), NULL))
+  net <- suppressWarnings(fit_expression_network(X, method = "pcor_shrink", density = 0.03, nruns = 1L))
+  expect_false(net$is_modular)
+  if (length(unique(net$blocks)) > 1L) {
+    # the guard ran and recorded what noise gains
+    expect_s3_class(net$null_calibration, "data.frame")
+    expect_true(is.finite(attr(net$null_calibration, "threshold")))
+  }
+  # the guard can be switched off, and is off with enough df per gene
+  off <- suppressWarnings(fit_expression_network(X, method = "pcor_shrink", density = 0.03,
+                                                 nruns = 1L, null_reps = 0L))
+  expect_null(off$null_calibration)
+  expect_output(print(off), "nats over one block")
 })

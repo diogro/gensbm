@@ -512,6 +512,13 @@ compare_expression_weights <- function(network,
       length(network$weight_attr) > 1L) {
     weights <- network$weight_attr[1L]
   }
+  # a network whose partition ignored the weights still has them: compare the
+  # distributions of its signed weights z
+  if (is.null(weights) && inherits(network, "gensbm_network") &&
+      identical(network$weight_model, "topology") && !is.null(network$graph) &&
+      "z_pcor" %in% rgraphtool::graph_edge_properties(network$graph)) {
+    weights <- "z_pcor"
+  }
   ext <- .extract_graph_and_weights(network, weights = weights, weighted = TRUE)
   if (rgraphtool::graph_num_edges(ext$graph) == 0L || !isTRUE(ext$weighted)) {
     stop("compare_expression_weights() requires a non-empty weighted graph", call. = FALSE)

@@ -58,8 +58,8 @@ test_that("B = 1 null comparison matches exact weighted_description_length on pu
 
   net <- fit_expression_network(noise, method = "pcor_shrink", blocks = "auto", density = 0.15,
                                 weight_model = "magnitude")
-  expect_equal(net$weight_attr, "abs_z_pcor")
-  expect_equal(net$weight_type, "real-normal")
+  expect_equal(net$weight_attr, "excess_z")
+  expect_equal(net$weight_type, "real-exponential")
   expect_false(net$is_modular)
 
   cmp <- compare_expression_models(net)
@@ -67,9 +67,9 @@ test_that("B = 1 null comparison matches exact weighted_description_length on pu
   expect_false(cmp$is_modular)
   expect_equal(cmp$best_model, "null")
 
-  w_vec <- rgraphtool::graph_edge_property(net$graph, "abs_z_pcor")
+  w_vec <- rgraphtool::graph_edge_property(net$graph, "excess_z")
   st_null_ref <- rgraphtool::weighted_block_state(
-    net$graph, weights = w_vec, types = "real-normal",
+    net$graph, weights = w_vec, types = "real-exponential",
     blocks = rep.int(1L, N), degree_corrected = TRUE
   )
   dl_null_ref <- rgraphtool::weighted_description_length(st_null_ref)

@@ -16,6 +16,7 @@ fit_expression_network(
   degree_corrected = TRUE,
   degree_prior = c("distributed", "uniform"),
   weight_model = c("auto", "signed", "magnitude", "sign", "topology", "unweighted"),
+  weight_scale = c("excess", "rank", "raw"),
   density = 0.02,
   transform = c("zscore", "nonparanormal", "none"),
   xdelta = 0.001,
@@ -30,7 +31,9 @@ fit_expression_network(
   nruns = 5L,
   cores = NULL,
   polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
-  polish_args = list()
+  polish_args = list(),
+  null_reps = NULL,
+  pcor_lambda = NULL
 )
 }
 \arguments{
@@ -97,6 +100,20 @@ rewards splitting blocks by sign. It was the default before gensbm
 0.11 and fitted worst in our comparisons (see NEWS).
 }}
 
+\item{weight_scale}{What the weight models describe when
+\code{method = "pcor_shrink"} (see \code{R/weight-models.R}):
+\itemize{
+\item \code{"excess"} (default): \code{"magnitude"} and \code{"sign"} model the excess
+\verb{|z| - t} over the selection threshold \code{t} as exponential, which fits a
+thresholded tail; \code{"signed"} models \code{z} as normal.
+\item \code{"rank"}: normal scores of the weights' ranks. No false splits on noise,
+but it also loses the scale of \code{z} and with it most weight-only block
+structure.
+\item \code{"raw"}: a normal on \code{z} or \verb{|z|}. The thresholded, skewed weights fit a
+normal badly and splitting blocks pays as a mixture: pure noise split
+into 2 blocks at any sample size. Kept for comparison.
+}}
+
 \item{density}{Target upper-triangle edge density when \code{method = "pcor_shrink"}
 (default \code{0.02}).}
 
@@ -149,13 +166,30 @@ total CPU use is \code{cores} x \code{nthreads}. Unavailable on Windows.}
 
 \item{polish_args}{Optional named list of arguments forwarded to
 \code{\link[=polish_network]{polish_network()}}.}
+
+\item{null_reps}{Low-df guard for \code{method = "pcor_shrink"}: the number of
+matched pure-noise datasets (same genes, residual df and density) whose
+description-length gain over a single block the network must beat to be
+called modular: the gain must exceed both their maximum and their mean +
+3 sd. \code{NULL} (default) uses 3 when there are more than 10 genes per
+residual degree of freedom and 0 otherwise: with many genes per df the
+correlation graph of pure noise already looks modular (500 genes on 10 df
+gave 20-30 blocks). \code{0} turns it off. The noise gains and threshold are
+returned in \code{null_calibration}.}
+
+\item{pcor_lambda}{Optional fixed shrinkage intensity in \verb{[0, 1]} for
+\code{method = "pcor_shrink"} (\code{NULL} estimates it). The low-df guard uses it to
+shrink matched noise as hard as the data.}
 }
 \value{
 An S3 object of class \code{"gensbm_network"} containing \code{method},
 \code{block_structure}, \code{model}, \code{df_resid}, \code{n_genes}, \code{genes}, \code{edges},
 \code{blocks}, \code{blocks_l1}, \code{graph}, \code{state}, \code{entropy}, \code{is_modular},
 \code{model_comparison}, \code{fallback_from}, \code{weight_attr}, \code{weight_type},
-\code{weight_params}, \code{weight_model} (the model used; under \code{"auto"} the one
+\code{dl_gap_vs_null} (description-length gain over a single block),
+\code{null_calibration} (the matched-noise gains, when the low-df guard ran),
+\code{shrink_lambda} (the pcor shrinkage intensity),
+\code{weight_params}, \code{weight_scale}, \code{weight_model} (the model used; under \code{"auto"} the one
 chosen), \code{weight_model_comparison} (description lengths of the weight
 models, comparable across them), \code{eigengenes}, \code{eigengene_input}, and
 \code{projection}.

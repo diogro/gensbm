@@ -1,5 +1,37 @@
 # gensbm (development version)
 
+## What real signal looks like: false modules on noise
+
+`pcor_shrink` networks of pure noise were called modular. Three causes, three
+fixes.
+
+* **Weight scale (`weight_scale`, default `"excess"`).** The kept weights are
+  the tail of |z| above the selection threshold, and a normal fits that skewed
+  tail badly. Splitting blocks then paid off as a mixture of normals, so pure
+  noise gave 2 blocks with a 55-113 nat gain at any sample size, and the gain
+  changed with the units of z. `"magnitude"` and `"sign"` now model the excess
+  |z| - t as exponential, which fits a thresholded tail. On noise this removed
+  every false split (raw weights: 2 of 8 at df >= 60), and on blocks carried
+  only by weight magnitudes it kept most of the power (NMI 0.31-0.43 against
+  0.28-0.32 raw). `"rank"` (normal scores of ranks) also removed the false
+  splits but lost the weight-only blocks; `"raw"` keeps the old behaviour.
+* **No signal, no edges.** With shrinkage intensity 1 every partial
+  correlation is 0, and the top-k of zeros was an arbitrary tie order: the
+  first genes became hubs joined to every other gene. Such data now give an
+  edgeless network and a warning.
+* **Low-df guard (`null_reps`).** With many genes per residual degree of
+  freedom, each gene's residuals live in a low-dimensional space and the
+  correlation graph of pure noise is a geometric graph full of triangles: 500
+  noise genes on 10 df gave 20-30 blocks, and noise looked modular from about
+  25 genes per df. Above 10 genes per df the pipeline is now refitted to 3
+  matched noise datasets, and the network is called modular only if its gain
+  over one block exceeds the noise maximum and the noise mean + 3 sd. The
+  noise gains are returned in `null_calibration`, and `print()` shows the
+  gain the modularity call rests on. The noise is shrunk with the data's own
+  intensity (new `pcor_lambda` argument; the fit records `shrink_lambda`):
+  noise alone estimates intensity 1 at these sizes, which empties its graph
+  and made the first version of the guard vacuous (threshold 0 on STAD).
+
 ## Hierarchy module arcs
 
 * `plot_expression_hierarchy(arc_level = )` marks the modules of a chosen

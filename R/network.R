@@ -56,6 +56,38 @@ select_network_method <- function(n_genes, df_resid) {
   cores
 }
 
+# Low-df guard for pcor_shrink: above this many genes per residual df the
+# modularity call is checked against matched noise (pure noise looked modular
+# from ~25 genes per df on; 10 leaves a margin), with this many replicates.
+.low_df_ratio <- 10
+.low_df_null_reps <- 3L
+
+# Description-length gains (single block minus chosen partition) of the
+# pcor_shrink pipeline on pure noise with N genes and df residual df, shrunk
+# with the data's own intensity `lambda` (noise alone estimates lambda = 1 when
+# genes far outnumber df, which empties the graph and makes the null vacuous).
+# The caller's random stream is left untouched.
+.noise_null_gaps <- function(N, df, reps, density, lambda, weight_model, weight_scale, blocks,
+                             nested, degree_corrected, degree_prior, nthreads) {
+  has_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+  if (has_seed) old_seed <- get(".Random.seed", envir = globalenv())
+  on.exit(if (has_seed) assign(".Random.seed", old_seed, envir = globalenv())
+          else rm(".Random.seed", envir = globalenv()), add = TRUE)
+  df <- as.integer(df)
+  vapply(seq_len(reps), function(k) {
+    set.seed(9001L + k)
+    X <- matrix(stats::rnorm(N * (df + 1L)), N, df + 1L,
+                dimnames = list(paste0("noise", seq_len(N)), NULL))
+    nn <- suppressWarnings(suppressMessages(fit_expression_network(
+      X, method = "pcor_shrink", density = density, weight_model = weight_model,
+      weight_scale = weight_scale, blocks = blocks, nested = nested,
+      degree_corrected = degree_corrected, degree_prior = degree_prior,
+      nruns = 2L, nthreads = nthreads, null_reps = 0L, pcor_lambda = lambda)))
+    g <- nn$dl_gap_vs_null
+    if (is.finite(g)) g else 0
+  }, numeric(1))
+}
+
 # Composite-likelihood weight on mdl_cov's pseudo-likelihood (see
 # .run_dynamics_fit()).
 .mdl_pl_weight <- 0.5
@@ -120,9 +152,9 @@ select_network_method <- function(n_genes, df_resid) {
 # `dl_total` adds the constant that makes all weight models encode the same
 # data, for comparing them.
 .fit_pcor_structure <- function(g, wm, blocks, nested, degree_corrected, degree_prior,
-                                nruns, cores, nthreads) {
+                                nruns, cores, nthreads, weight_scale = "excess") {
   N <- rgraphtool::graph_num_vertices(g)
-  spec <- .weight_model_spec(wm)
+  spec <- .weight_model_spec(wm, weight_scale)
   use_weighted <- !is.null(spec$weights)
   w_prop <- spec$weights
   w_type <- spec$types
@@ -218,11 +250,18 @@ select_network_method <- function(n_genes, df_resid) {
     )$dl
     is_modular <- (length(unique(block_vec)) > 1L) && (entropy < null_dl)
   }
-  list(fit_state = fit_state, used_model = used_model, is_modular = is_modular,
+  # description-length gain of the chosen partition over a single block
+  gap <- if (!is.null(model_comparison)) {
+    sm <- model_comparison$summary
+    if ("null" %in% sm$model) sm$description_length[sm$model == "null"][1L] - entropy else NA_real_
+  } else {
+    null_dl - entropy
+  }
+  list(fit_state = fit_state, used_model = used_model, is_modular = is_modular, gap = gap,
        entropy = entropy, block_vec = block_vec, blocks_l1 = blocks_l1,
        model_comparison = model_comparison, w_prop = w_prop, w_type = w_type,
        w_params = w_params,
-       dl_total = entropy + .weight_model_offset(wm, g, degree_corrected, degree_prior))
+       dl_total = entropy + .weight_model_offset(wm, g, degree_corrected, degree_prior, weight_scale))
 }
 
 #' Fit a regime-aware gene co-expression network and SBM hierarchy
@@ -283,6 +322,29 @@ select_network_method <- function(n_genes, df_resid) {
 #'     only large `|z|`, so `z` is bimodal and one normal per block pair
 #'     rewards splitting blocks by sign. It was the default before gensbm
 #'     0.11 and fitted worst in our comparisons (see NEWS).
+#' @param weight_scale What the weight models describe when
+#'   `method = "pcor_shrink"` (see `R/weight-models.R`):
+#'   - `"excess"` (default): `"magnitude"` and `"sign"` model the excess
+#'     `|z| - t` over the selection threshold `t` as exponential, which fits a
+#'     thresholded tail; `"signed"` models `z` as normal.
+#'   - `"rank"`: normal scores of the weights' ranks. No false splits on noise,
+#'     but it also loses the scale of `z` and with it most weight-only block
+#'     structure.
+#'   - `"raw"`: a normal on `z` or `|z|`. The thresholded, skewed weights fit a
+#'     normal badly and splitting blocks pays as a mixture: pure noise split
+#'     into 2 blocks at any sample size. Kept for comparison.
+#' @param null_reps Low-df guard for `method = "pcor_shrink"`: the number of
+#'   matched pure-noise datasets (same genes, residual df and density) whose
+#'   description-length gain over a single block the network must beat to be
+#'   called modular: the gain must exceed both their maximum and their mean +
+#'   3 sd. `NULL` (default) uses 3 when there are more than 10 genes per
+#'   residual degree of freedom and 0 otherwise: with many genes per df the
+#'   correlation graph of pure noise already looks modular (500 genes on 10 df
+#'   gave 20-30 blocks). `0` turns it off. The noise gains and threshold are
+#'   returned in `null_calibration`.
+#' @param pcor_lambda Optional fixed shrinkage intensity in `[0, 1]` for
+#'   `method = "pcor_shrink"` (`NULL` estimates it). The low-df guard uses it to
+#'   shrink matched noise as hard as the data.
 #' @param density Target upper-triangle edge density when `method = "pcor_shrink"`
 #'   (default `0.02`).
 #' @param transform Residual scaling/transformation (see
@@ -325,7 +387,10 @@ select_network_method <- function(n_genes, df_resid) {
 #'   `block_structure`, `model`, `df_resid`, `n_genes`, `genes`, `edges`,
 #'   `blocks`, `blocks_l1`, `graph`, `state`, `entropy`, `is_modular`,
 #'   `model_comparison`, `fallback_from`, `weight_attr`, `weight_type`,
-#'   `weight_params`, `weight_model` (the model used; under `"auto"` the one
+#'   `dl_gap_vs_null` (description-length gain over a single block),
+#'   `null_calibration` (the matched-noise gains, when the low-df guard ran),
+#'   `shrink_lambda` (the pcor shrinkage intensity),
+#'   `weight_params`, `weight_scale`, `weight_model` (the model used; under `"auto"` the one
 #'   chosen), `weight_model_comparison` (description lengths of the weight
 #'   models, comparable across them), `eigengenes`, `eigengene_input`, and
 #'   `projection`.
@@ -353,6 +418,7 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
                                    degree_prior = c("distributed", "uniform"),
                                    weight_model = c("auto", "signed", "magnitude", "sign",
                                                     "topology", "unweighted"),
+                                   weight_scale = c("excess", "rank", "raw"),
                                    density = 0.02,
                                    transform = c("zscore", "nonparanormal", "none"),
                                    xdelta = 1e-3, xl1 = NULL,
@@ -363,12 +429,16 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
                                    nruns = 5L,
                                    cores = NULL,
                                    polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
-                                   polish_args = list()) {
+                                   polish_args = list(),
+                                   null_reps = NULL,
+                                   pcor_lambda = NULL) {
   method <- match.arg(method)
   eigengenes <- match.arg(eigengenes)
   blocks <- match.arg(blocks)
   degree_prior <- match.arg(degree_prior)
   weight_model <- match.arg(weight_model)
+  weight_model_arg <- weight_model
+  weight_scale <- match.arg(weight_scale)
   if (weight_model == "unweighted") weight_model <- "topology"  # same partition
   transform <- match.arg(transform)
   polish <- match.arg(polish)
@@ -446,6 +516,9 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
 
   model_comparison <- NULL
   weight_model_comparison <- NULL
+  dl_gap_vs_null <- NA_real_
+  null_calibration <- NULL
+  shrink_lambda <- NA_real_
   w_params <- "microcanonical"
   w_prop <- NULL
   w_type <- NULL
@@ -502,22 +575,39 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
     # Strongest `density` fraction of pairs, streamed without an N x N matrix.
     n_pairs <- N * (N - 1) / 2
     k_keep <- max(1L, min(n_pairs, as.integer(round(density * n_pairs))))
-    top <- rgraphtool::shrink_pcor(res$R, top_k = k_keep)$top
+    sp <- rgraphtool::shrink_pcor(res$R, top_k = k_keep, lambda = pcor_lambda)
+    shrink_lambda <- sp$lambda
+    top <- sp$top
+    # With shrinkage intensity 1 (no estimable correlation signal) every
+    # partial correlation is 0, and a top-k of zeros is an arbitrary tie order
+    # (the first genes became hubs joined to every other gene). Exact zeros are
+    # never edges.
+    top <- top[abs(top$pcor) > 1e-12, , drop = FALSE]
+    if (nrow(top) == 0L) {
+      warning("pcor_shrink: every partial correlation is 0 (shrinkage intensity 1); ",
+              "the data hold no estimable correlation signal, so the network has no edges",
+              call. = FALSE)
+    }
     rc <- cbind(top$from, top$to)
     w <- as.numeric(top$pcor)
     zf <- atanh(pmin(pmax(w, -0.999), 0.999))
     abs_zf <- abs(zf)
+    sc <- .weight_scores(zf)
 
     g <- rgraphtool::graph_create(N, directed = FALSE)
     rgraphtool::graph_add_edges(
       g, rc, properties = list(weight = w, z_pcor = zf, abs_z_pcor = abs_zf,
-                               sign_pos = as.numeric(zf > 0))
+                               sign_pos = as.numeric(zf > 0),
+                               z_score = sc$z_score, abs_z_score = sc$abs_z_score,
+                               excess_z = if (length(abs_zf)) abs_zf - min(abs_zf) else numeric(0))
     )
 
     wm_set <- if (weight_model == "auto") .WEIGHT_MODELS else weight_model
+    if (nrow(top) == 0L) wm_set <- "topology"
     wfits <- lapply(stats::setNames(wm_set, wm_set), function(wm) .fit_pcor_structure(
       g, wm, blocks = blocks, nested = nested, degree_corrected = degree_corrected,
-      degree_prior = degree_prior, nruns = nruns, cores = cores, nthreads = nthreads))
+      degree_prior = degree_prior, nruns = nruns, cores = cores, nthreads = nthreads,
+      weight_scale = weight_scale))
     dl_tot <- vapply(wfits, `[[`, numeric(1), "dl_total")
     weight_model_comparison <- data.frame(
       weight_model = wm_set,
@@ -541,6 +631,7 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
     w_prop <- chosen$w_prop
     w_type <- chosen$w_type
     w_params <- chosen$w_params
+    dl_gap_vs_null <- chosen$gap
 
     edges <- data.frame(
       from = as.integer(rc[, 1L]),
@@ -551,6 +642,41 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
       z_pcor = zf,
       stringsAsFactors = FALSE
     )
+
+    # Low-df guard. With many genes per residual df, each gene's residuals
+    # live in a low-dimensional space and the top-correlation graph of pure
+    # noise is a geometric graph full of triangles: the SBM tiled it with up to
+    # 30 blocks (500 genes, df = 10), and pure noise was "modular" whenever
+    # genes / df_resid reached ~25. Here the same pipeline is fitted to
+    # matched noise (same genes, df and density), and modularity must beat
+    # every noise replicate's description-length gain.
+    n_null <- if (is.null(null_reps)) {
+      if (N / max(1, res$df) > .low_df_ratio && isTRUE(is_modular)) .low_df_null_reps else 0L
+    } else {
+      as.integer(null_reps)
+    }
+    if (n_null > 0L) {
+      null_gaps <- .noise_null_gaps(N, res$df, n_null, density = density, lambda = shrink_lambda,
+                                    weight_model = weight_model_arg, weight_scale = weight_scale,
+                                    blocks = blocks, nested = nested,
+                                    degree_corrected = degree_corrected, degree_prior = degree_prior,
+                                    nthreads = nthreads)
+      # beat every replicate and the replicates' mean + 3 sd: "the largest of
+      # 3" alone lets about 1 noise fit in 4 through
+      null_threshold <- max(null_gaps, mean(null_gaps) + 3 * stats::sd(null_gaps))
+      null_calibration <- data.frame(rep = seq_len(n_null), dl_gap_vs_null = null_gaps)
+      attr(null_calibration, "threshold") <- null_threshold
+      if (isTRUE(is_modular) && !(is.finite(dl_gap_vs_null) && dl_gap_vs_null > null_threshold)) {
+        is_modular <- FALSE
+        warning(sprintf(paste0(
+          "pcor_shrink: %d genes on %d residual df. The block structure gains %.1f nats over a ",
+          "single block, but matched pure noise gains up to %.1f (threshold: noise maximum and ",
+          "mean + 3 sd), so is_modular = FALSE. With this many genes per degree of freedom the ",
+          "correlation graph of noise already looks modular; more samples or fewer genes are ",
+          "needed to tell real modules from it."),
+          N, as.integer(res$df), dl_gap_vs_null, null_threshold), call. = FALSE)
+      }
+    }
   }
 
   me <- module_eigengenes(if (eigengenes == "residuals") res$E else mat,
@@ -577,7 +703,11 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
       weight_type = w_type,
       weight_params = w_params,
       weight_model = if (method == "pcor_shrink") weight_model else "signed",
+      weight_scale = if (method == "pcor_shrink") weight_scale else NA_character_,
       weight_model_comparison = weight_model_comparison,
+      dl_gap_vs_null = dl_gap_vs_null,
+      null_calibration = null_calibration,
+      shrink_lambda = shrink_lambda,
       bs_samples = if (!is.null(rec)) rec$bs_samples else NULL,
       eigengenes = me,
       eigengene_input = eigengenes,
@@ -621,5 +751,17 @@ print.gensbm_network <- function(x, ...) {
     x$method, x$model, x$n_genes, nrow(x$edges), b0, b1_txt,
     x$df_resid, x$entropy, null_txt, fb_txt, pol_txt
   ))
+  # what the modularity call rests on: the gain over one block, and when the
+  # low-df guard ran, what matched noise gains
+  if (!is.null(x$dl_gap_vs_null) && is.finite(x$dl_gap_vs_null)) {
+    nc <- x$null_calibration
+    if (!is.null(nc)) {
+      cat(sprintf("  blocks gain %.1f nats over one block; matched noise (%d genes, %d df) gains up to %.1f -> %s\n",
+                  x$dl_gap_vs_null, x$n_genes, as.integer(x$df_resid), attr(nc, "threshold"),
+                  if (isTRUE(x$is_modular)) "beats noise" else "not distinguishable from noise"))
+    } else {
+      cat(sprintf("  blocks gain %.1f nats over one block\n", x$dl_gap_vs_null))
+    }
+  }
   invisible(x)
 }
