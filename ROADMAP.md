@@ -383,11 +383,24 @@ scale and structure.
 
 ### Phase 3 — Null calibration
 
-- [ ] Null-simulation harness (many seeds; uniform p, FDR and lfsr control).
-- [ ] `differential_edges()`: permutation null and a common shrinkage
-      intensity across layers; "gained"/"lost" gated on significance.
-- [ ] `differential_hubs()` / `module_rewiring()`: robust to unequal group
-      sizes; one network estimator for all layers under `method = "auto"`.
+- [x] Null-simulation harness (`tools/calibration/`); first script covers
+      `differential_edges()` (null with equal and 25-vs-250 groups, sign-flip
+      power).
+- [x] `differential_edges()`: common shrinkage intensity across layers;
+      permutation null that replays each layer's edge selection (selection
+      bias put about 45% of null one-layer edges at p < 0.05); "gained" /
+      "lost" gated on significance. Calibrated: about 0.05 of null edges at
+      p < 0.05, FDP about 0.04, power 0.80-0.93.
+- [x] `differential_hubs()`: permutation null for `delta_k_in` /
+      `delta_k_total` (raw shifts leaned to the larger group for 75% of
+      genes even with common shrinkage); one network estimator for all
+      layers under `method = "auto"`.
+- [ ] `module_rewiring()`: Jaccard / density summaries still depend on group
+      sizes; add the same permutation null.
+- [ ] Compiled `shrink_pcor()` in `rgraphtool` (estimated or fixed lambda,
+      `center`, Woodbury for N > M, return selected pairs / top-k without a
+      dense N x N in R, threaded permutations); then drop `corpcor` from
+      Suggests.
 - [ ] `block_eb` lfsr includes uncertainty in the block mean.
 - [ ] `direct_vs_propagated_de()` ridge SE; "unconditioned" class for
       isolated genes.

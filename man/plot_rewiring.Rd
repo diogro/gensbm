@@ -11,6 +11,8 @@ plot_rewiring(
   layers = NULL,
   top_n = 15L,
   padj_threshold = 0.05,
+  n_perm = 200L,
+  seed = NULL,
   title = NULL,
   edge_status = NULL,
   separate = FALSE,
@@ -35,6 +37,8 @@ plot_rewiring(
 
 \item{padj_threshold}{BH FDR cutoff passed to \code{\link[=differential_edges]{differential_edges()}}
 (default \code{0.05}).}
+
+\item{n_perm, seed}{Permutation settings passed to \code{\link[=differential_edges]{differential_edges()}}.}
 
 \item{title}{Optional plot title.}
 

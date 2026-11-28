@@ -9,7 +9,10 @@ differential_edges(
   layers = NULL,
   blocks = NULL,
   level = 0L,
-  padj_threshold = 0.05
+  padj_threshold = 0.05,
+  n_perm = 200L,
+  seed = NULL,
+  pairs = c("union", "pooled")
 )
 }
 \arguments{
@@ -23,18 +26,51 @@ layers to compare (defaults to the first two layers).}
 
 \item{level}{Hierarchy level (\code{0L} = finest).}
 
-\item{padj_threshold}{BH FDR cutoff separating \code{"rewired"}/\code{"sign_flipped"}
-from \code{"conserved"} edges (default \code{0.05}).}
+\item{padj_threshold}{BH FDR cutoff for calling an edge changed (default
+\code{0.05}).}
+
+\item{n_perm}{Number of condition-label permutations used to calibrate the
+null (default \code{200L}). \code{0L} uses the analytic Fisher-\eqn{z} standard
+error, which is badly miscalibrated for shrinkage estimates and is kept
+only for speed and backward comparison.}
+
+\item{seed}{Optional integer seed for the permutations.}
+
+\item{pairs}{Which pairs to test: \code{"pooled"} (default) or \code{"union"} (see
+Details).}
 }
 \value{
 A \code{data.frame} sorted by \code{padj} ascending and \code{abs(delta_z)}
-descending.
+descending, with \code{null_sd} (the permutation null SD of \code{delta_z}).
 }
 \description{
-Evaluates a two-sample Fisher-z test across every edge present in at least
-one of the two compared layers, adjusting p-values via Benjamini-Hochberg
-FDR and classifying edges as \code{"gained"}, \code{"lost"}, \code{"sign_flipped"},
-\code{"rewired"}, or \code{"conserved"}.
+Tests every edge present in at least one of the two compared layers for a
+change in Fisher-\eqn{z} partial correlation, adjusts p-values via
+Benjamini-Hochberg FDR, and classifies edges as \code{"gained"}, \code{"lost"},
+\code{"sign_flipped"}, \code{"rewired"}, or \code{"conserved"}.
+}
+\details{
+Shrinkage partial correlations do not follow the textbook Fisher-\eqn{z}
+variance \eqn{1/(n-3)}: shrinkage pulls them towards zero by an amount that
+depends on sample size. The null distribution of \eqn{\Delta z} is
+therefore calibrated by permuting condition labels over the pooled
+(per-condition residualized) samples and recomputing both partial
+correlation matrices with the same shrinkage intensity. Each edge's null
+variance is its permutation variance, lightly pooled towards the average
+over edges. An edge is only called \code{"gained"}, \code{"lost"}, \code{"rewired"} or
+\code{"sign_flipped"} when its change is significant; otherwise it is
+\code{"conserved"}, whatever its presence in each layer's thresholded graph.
+Union-graph edges were selected for being large in at least one layer,
+which inflates their \eqn{\Delta z} (in simulations about 45\% of null
+edges present in only one layer had p < 0.05 against an unselected null).
+With \code{pairs = "union"} (default) and density-thresholded \code{pcor_shrink}
+layers, every permutation replays the same per-layer thresholding, and
+each edge's \eqn{|\Delta z|} is compared with the permutation null of
+\eqn{|\Delta z|} among pairs selected the same way (present in one layer
+graph, or in both). \code{pairs = "pooled"} instead tests the strongest pairs
+of the pooled partial correlation (as many as union edges), which is
+independent of the difference under the null; it is blind to sign flips,
+which cancel in the pooled estimate.
 }
 \examples{
 set.seed(42)

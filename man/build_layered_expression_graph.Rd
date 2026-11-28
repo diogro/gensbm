@@ -20,7 +20,8 @@ build_layered_expression_graph(
   refresh_every = 3L,
   merge_split = TRUE,
   niter = 25L,
-  nthreads = NULL
+  nthreads = NULL,
+  shrinkage = c("common", "per_layer")
 )
 }
 \arguments{
@@ -59,6 +60,11 @@ residual variance.}
 using \code{"mdl_cov"} or \code{"shrink_cov"}.}
 
 \item{nthreads}{Optional number of OpenMP/C++ threads.}
+
+\item{shrinkage}{Partial-correlation shrinkage across layers: \code{"common"}
+(default) uses one intensity estimated from the pooled layers, so
+conditions of different size are shrunk equally and their partial
+correlations are comparable; \code{"per_layer"} estimates one per layer.}
 }
 \value{
 An S3 object of class \code{"gensbm_layered_graph"}.
@@ -69,6 +75,11 @@ optional nuisance covariates per layer, estimates each condition's network
 (\code{"pcor_shrink"}, \code{"shrink_cov"}, \code{"mdl_cov"}, or \code{"auto"}), and constructs
 an aligned undirected multilayer \code{rgraphtool} graph with \code{"layer"} and
 \code{"z_pcor"} edge attributes.
+}
+\details{
+With \code{method = "auto"}, one estimator is chosen for all layers from
+the smallest layer's residual df, so every layer is estimated the same
+way.
 }
 \examples{
 set.seed(42)

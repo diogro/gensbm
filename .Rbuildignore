@@ -10,3 +10,4 @@
 ^README\.Rmd$
 ^LICENSE\.md$
 ^data-raw$
+^tools$

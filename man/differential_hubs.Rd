@@ -9,7 +9,9 @@ differential_hubs(
   layers = NULL,
   blocks = NULL,
   level = 0L,
-  top_n = NULL
+  top_n = NULL,
+  n_perm = 200L,
+  seed = NULL
 )
 }
 \arguments{
@@ -24,15 +26,31 @@ layers to compare (defaults to the first two layers).}
 \item{level}{Hierarchy level (\code{0L} = finest).}
 
 \item{top_n}{Optional maximum number of top differential hubs to return.}
+
+\item{n_perm}{Number of permutations for the null (default \code{200L}; \code{0L}
+skips testing).}
+
+\item{seed}{Optional integer seed for the permutations.}
 }
 \value{
-A \code{data.frame} sorted by \code{abs(delta_k_in)} and \code{abs(delta_k_total)}
-descending.
+A \code{data.frame} sorted by \code{pvalue_k_in} (when tested), then by
+\code{abs(delta_k_in)} and \code{abs(delta_k_total)} descending.
 }
 \description{
 Computes intramodular and total connectivity (\code{\link[=hub_genes]{hub_genes()}}) separately in
 two layers and ranks genes by the shift in intramodular hub strength
 \code{delta_k_in = k_in_b - k_in_a}.
+}
+\details{
+Connectivity of density-thresholded graphs depends on sample size: a
+smaller condition spends more of its edge budget on noise, so raw
+\code{delta_k_in} leans towards the larger condition even when nothing changes.
+When both layers are \code{pcor_shrink} graphs, the shift is therefore tested
+against a permutation null that reshuffles condition labels over the
+pooled residualized samples and replays each layer's thresholding:
+\code{null_mean_k_in} is the expected shift under no change, and \code{z_k_in},
+\code{pvalue_k_in}, \code{padj_k_in} (and the \code{k_total} analogues) measure the
+shift beyond it.
 }
 \examples{
 set.seed(42)

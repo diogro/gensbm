@@ -37,6 +37,29 @@ These change numerical results.
   * Stratifies folds by the design's categorical variables.
 * `module_preservation()` evaluates the test cohort on sample-space residuals.
 
+## Calibrated differential co-expression
+
+* `build_layered_expression_graph()`:
+  * Shrinks all layers with one common intensity by default
+    (`shrinkage = "common"`). Before, per-layer intensities made partial
+    correlations of a 25-sample group about 3 times smaller than those of a
+    250-sample group.
+  * `method = "auto"` picks one estimator for every layer.
+* `differential_edges()` replaces the analytic Fisher-z test, which was
+  very conservative for shrinkage estimates (about 0.1% of null edges at
+  p < 0.05, near-zero power):
+  * It uses a permutation null (`n_perm = 200L`) that replays each layer's
+    edge selection.
+  * Edges are only called "gained", "lost", "rewired" or "sign_flipped"
+    when the change is significant.
+  * In simulations, about 5% of null edges have p < 0.05, the false
+    discovery proportion is about 0.04, and power to detect sign flips is
+    0.80 to 0.93.
+* `differential_hubs()` adds permutation-calibrated `z_k_in`, `pvalue_k_in`
+  and `padj_k_in` (and `k_total` analogues). Before, raw shifts favoured the
+  larger condition for most genes.
+* `hub_genes()` is vectorised.
+
 ## Bug fixes
 
 * `plot_gene_network(engine = "base")` and `plot_rewiring(type = "hierarchy")`

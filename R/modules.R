@@ -131,6 +131,29 @@ module_eigengenes <- function(expr, blocks, level = 0L, min_size = 2L,
   )
 }
 
+# Sum `w` into vertex bins `idx` (length-N result).
+.bin_sum <- function(idx, w, N) {
+  out <- numeric(N)
+  if (length(idx) == 0L) return(out)
+  s <- rowsum(as.numeric(w), as.integer(idx), reorder = FALSE)
+  out[as.integer(rownames(s))] <- s[, 1L]
+  out
+}
+
+# Within-block (k_in) and total weighted connectivity, and the matching
+# degrees, for undirected edges (u, v, |w|).
+.vertex_strengths <- function(u, v, w, b_vec, N) {
+  same <- b_vec[u] == b_vec[v]
+  same[is.na(same)] <- FALSE
+  ends <- c(u, v)
+  list(
+    k_in = .bin_sum(ends, c(w * same, w * same), N),
+    k_total = .bin_sum(ends, c(w, w), N),
+    deg_in = as.integer(.bin_sum(ends, as.numeric(c(same, same)), N)),
+    deg_total = as.integer(.bin_sum(ends, rep(1, 2L * length(u)), N))
+  )
+}
+
 # Expression matrix to recompute a fitted network's eigengenes from `mat`
 # (genes x samples): the design-residualized matrix when the network was fitted
 # with eigengenes = "residuals", otherwise `mat` itself. Projecting an already
@@ -203,25 +226,15 @@ hub_genes <- function(network, blocks = NULL, level = 0L, top_n = NULL) {
   if (nrow(edges) > 0L) {
     u <- as.integer(edges$from)
     v <- as.integer(edges$to)
-    w <- if ("weight" %in% names(edges)) abs(as.numeric(edges$weight)) else rep(1, nrow(edges))
-    same <- b_vec[u] == b_vec[v]
-
-    for (e in seq_along(u)) {
-      ui <- u[e]
-      vi <- v[e]
-      wi <- w[e]
-      deg_tot[ui] <- deg_tot[ui] + 1L
-      deg_tot[vi] <- deg_tot[vi] + 1L
-      if (isTRUE(same[e])) {
-        k_in[ui] <- k_in[ui] + wi
-        k_in[vi] <- k_in[vi] + wi
-        deg_in[ui] <- deg_in[ui] + 1L
-        deg_in[vi] <- deg_in[vi] + 1L
-      } else {
-        k_out[ui] <- k_out[ui] + wi
-        k_out[vi] <- k_out[vi] + wi
-      }
+    if (any(is.na(u) | is.na(v) | u < 1L | v < 1L | u > N | v > N)) {
+      stop(sprintf("edge endpoints must be vertex indices in 1..%d", N), call. = FALSE)
     }
+    w <- if ("weight" %in% names(edges)) abs(as.numeric(edges$weight)) else rep(1, nrow(edges))
+    st <- .vertex_strengths(u, v, w, b_vec, N)
+    k_in <- st$k_in
+    k_out <- st$k_total - st$k_in
+    deg_in <- st$deg_in
+    deg_tot <- st$deg_total
   }
 
   k_total <- k_in + k_out

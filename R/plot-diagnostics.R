@@ -335,6 +335,7 @@ plot_cv <- function(cv, show_stability = TRUE, title = NULL) {
 #'   (default `15L`).
 #' @param padj_threshold BH FDR cutoff passed to [differential_edges()]
 #'   (default `0.05`).
+#' @param n_perm,seed Permutation settings passed to [differential_edges()].
 #' @param title Optional plot title.
 #' @param edge_status Optional character vector specifying which edge rewiring
 #'   statuses to display when `type` is `"hierarchy"` or `"edges"` (any subset of
@@ -384,6 +385,8 @@ plot_rewiring <- function(network,
                           layers = NULL,
                           top_n = 15L,
                           padj_threshold = 0.05,
+                          n_perm = 200L,
+                          seed = NULL,
                           title = NULL,
                           edge_status = NULL,
                           separate = FALSE,
@@ -404,7 +407,8 @@ plot_rewiring <- function(network,
     if (!inherits(network, "gensbm_layered_network")) {
       stop("type = 'hierarchy' requires a gensbm_layered_network object", call. = FALSE)
     }
-    de <- differential_edges(network, layers = layers, padj_threshold = padj_threshold)
+    de <- differential_edges(network, layers = layers, padj_threshold = padj_threshold,
+                             n_perm = n_perm, seed = seed)
     if (nrow(de) > 0L) {
       de <- de[de$from != de$to, , drop = FALSE]
     }
@@ -590,7 +594,8 @@ plot_rewiring <- function(network,
   }
 
   # type == "edges"
-  de <- differential_edges(network, layers = layers, padj_threshold = padj_threshold)
+  de <- differential_edges(network, layers = layers, padj_threshold = padj_threshold,
+                             n_perm = n_perm, seed = seed)
   la <- if (nrow(de) > 0L) de$layer_a[1L] else "Layer A"
   lb <- if (nrow(de) > 0L) de$layer_b[1L] else "Layer B"
   ttl <- if (is.null(title)) sprintf("Differential Co-expression Edges (%s vs %s)", la, lb) else title

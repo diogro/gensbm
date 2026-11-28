@@ -212,3 +212,46 @@ test_that("layered top_n keeps the highest residual-variance genes", {
                                        density = 0.2)
   expect_setequal(lg$genes, paste0("G", 1:5))
 })
+
+test_that("differential_edges is calibrated under unequal group sizes and detects sign flips", {
+  mk_om <- function(N, flip = integer(0)) {
+    Om <- matrix(0, N, N)
+    for (g in list(1:10, 11:20)) {
+      for (k in seq_along(g)) {
+        i <- g[k]; j <- g[(k %% 10L) + 1L]
+        Om[i, j] <- Om[j, i] <- -0.35
+      }
+    }
+    for (e in flip) Om[e, e + 1L] <- Om[e + 1L, e] <- 0.35
+    diag(Om) <- rowSums(abs(Om)) + 0.3
+    Om
+  }
+  sim <- function(Om, n) {
+    x <- t(matrix(rnorm(n * nrow(Om)), n) %*% chol(solve(Om)))
+    rownames(x) <- paste0("G", seq_len(nrow(Om)))
+    x
+  }
+  p_null <- c()
+  for (r in 1:6) {
+    set.seed(500L + r)
+    lg <- build_layered_expression_graph(
+      list(a = sim(mk_om(20L), 25L), b = sim(mk_om(20L), 200L)), density = 0.12
+    )
+    de <- differential_edges(lg, n_perm = 60L, seed = r)
+    p_null <- c(p_null, de$pvalue)
+  }
+  expect_gt(mean(p_null < 0.05), 0.01)
+  expect_lt(mean(p_null < 0.05), 0.12)
+
+  set.seed(77L)
+  flips <- c(1L, 3L, 5L)
+  lg <- build_layered_expression_graph(
+    list(a = sim(mk_om(20L), 80L), b = sim(mk_om(20L, flips), 80L)), density = 0.12
+  )
+  de <- differential_edges(lg, n_perm = 100L, seed = 1L)
+  key <- paste(pmin(de$from, de$to), pmax(de$from, de$to))
+  hit <- de$status[match(paste(flips, flips + 1L), key)]
+  expect_gte(sum(hit == "sign_flipped", na.rm = TRUE), 2L)
+  # gained / lost / rewired calls require significance
+  expect_true(all(de$padj[de$status != "conserved"] <= 0.05))
+})

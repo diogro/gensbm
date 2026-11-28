@@ -1,18 +1,49 @@
 # Multilayer differential co-expression inference and rewiring attribution.
 
 # Shrinkage partial correlations from sample-space residuals `R` (genes x
-# samples, zero-mean rows when the design has an intercept).
-.compute_pcor_matrix <- function(R) {
+# samples, zero-mean rows when the design has an intercept). `lambda` fixes
+# the shrinkage intensity (correlation scale, towards the identity); NULL
+# estimates it from `R`. The intensity used is returned as attr "lambda".
+.compute_pcor_matrix <- function(R, lambda = NULL) {
   if (requireNamespace("corpcor", quietly = TRUE)) {
-    pcor_mat <- unclass(corpcor::pcor.shrink(t(R), verbose = FALSE))
+    pc <- if (is.null(lambda)) {
+      corpcor::pcor.shrink(t(R), verbose = FALSE)
+    } else {
+      corpcor::pcor.shrink(t(R), lambda = lambda, verbose = FALSE)
+    }
+    lam <- attr(pc, "lambda")
+    pcor_mat <- unclass(pc)
+    attributes(pcor_mat) <- list(dim = dim(pcor_mat), dimnames = dimnames(pcor_mat))
   } else {
-    cov_sh <- rgraphtool::shrinkage_covariance(R, target = "diagonal", center = FALSE)$cov
+    if (is.null(lambda)) {
+      sh <- rgraphtool::shrinkage_covariance(R, target = "diagonal", center = FALSE)
+      cov_sh <- sh$cov
+      lam <- sh$lambda
+    } else {
+      S <- tcrossprod(R) / ncol(R)
+      cov_sh <- (1 - lambda) * S
+      diag(cov_sh) <- diag(S)
+      lam <- lambda
+    }
     prec <- solve(cov_sh)
     d_inv <- 1 / sqrt(pmax(diag(prec), 1e-12))
     pcor_mat <- -prec * tcrossprod(d_inv)
   }
   diag(pcor_mat) <- 0
+  attr(pcor_mat, "lambda") <- as.numeric(lam)
   pcor_mat
+}
+
+# One shrinkage intensity for several layers, estimated from their pooled
+# (per-layer residualized, unit-variance) samples. A common intensity keeps
+# shrinkage bias from differing between conditions of different size.
+.pooled_shrinkage_lambda <- function(r_list) {
+  P <- do.call(cbind, unname(r_list))
+  if (requireNamespace("corpcor", quietly = TRUE)) {
+    as.numeric(corpcor::estimate.lambda(t(P), verbose = FALSE))
+  } else {
+    rgraphtool::shrinkage_covariance(P, target = "diagonal", center = FALSE)$lambda
+  }
 }
 
 .split_layered_inputs <- function(expr, condition = NULL, col_data = NULL,
@@ -149,6 +180,13 @@
 #' @param xdelta,xl1,refresh_every,merge_split,niter `PseudoNormal` options when
 #'   using `"mdl_cov"` or `"shrink_cov"`.
 #' @param nthreads Optional number of OpenMP/C++ threads.
+#' @param shrinkage Partial-correlation shrinkage across layers: `"common"`
+#'   (default) uses one intensity estimated from the pooled layers, so
+#'   conditions of different size are shrunk equally and their partial
+#'   correlations are comparable; `"per_layer"` estimates one per layer.
+#' @details With `method = "auto"`, one estimator is chosen for all layers from
+#'   the smallest layer's residual df, so every layer is estimated the same
+#'   way.
 #' @return An S3 object of class `"gensbm_layered_graph"`.
 #' @export
 #' @examples
@@ -174,9 +212,11 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
                                            fallback = TRUE,
                                            xdelta = 1e-3, xl1 = NULL,
                                            refresh_every = 3L, merge_split = TRUE,
-                                           niter = 25L, nthreads = NULL) {
+                                           niter = 25L, nthreads = NULL,
+                                           shrinkage = c("common", "per_layer")) {
   method <- match.arg(method)
   transform <- match.arg(transform)
+  shrinkage <- match.arg(shrinkage)
 
   layers_in <- .split_layered_inputs(
     expr, condition = condition, col_data = col_data, assay = assay
@@ -258,6 +298,11 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
   }
 
   N <- length(common_genes)
+  lam_common <- if (shrinkage == "common") .pooled_shrinkage_lambda(r_list) else NULL
+  lam_vec <- rep(NA_real_, C)
+  # One estimator for every layer: comparing layers estimated differently
+  # (e.g. pcor_shrink vs shrink_cov) would compare estimators, not biology.
+  method_all <- if (method == "auto") select_network_method(N, min(df_vec))$method else method
   if (!is.null(nthreads) && method %in% c("auto", "mdl_cov", "shrink_cov")) {
     old_nt <- rgraphtool::rgraphtool_num_threads()
     rgraphtool::rgraphtool_set_num_threads(as.integer(nthreads))
@@ -273,12 +318,13 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
 
   for (l in seq_len(C)) {
     res_l <- list(Z = z_list[[l]], R = r_list[[l]], df = df_vec[l])
-    pcor_l <- .compute_pcor_matrix(r_list[[l]])
+    pcor_l <- .compute_pcor_matrix(r_list[[l]], lambda = lam_common)
+    lam_vec[l] <- attr(pcor_l, "lambda")
     z_full_l <- atanh(pmin(pmax(pcor_l, -0.999), 0.999))
     pcor_list[[l]] <- pcor_l
     zmat_list[[l]] <- z_full_l
 
-    m_l <- if (method == "auto") select_network_method(N, df_vec[l])$method else method
+    m_l <- method_all
     rec_l <- NULL
     if (m_l %in% c("mdl_cov", "shrink_cov")) {
       rec_l <- .run_dynamics_fit(
@@ -304,6 +350,11 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
       }
     }
     used_methods[l] <- m_l
+    if (l == C && length(unique(used_methods)) > 1L) {
+      warning("Layers were estimated with different methods after 0-edge fallback (",
+              paste(unique(used_methods), collapse = ", "),
+              "); cross-layer comparisons then mix estimators.", call. = FALSE)
+    }
 
     if (m_l %in% c("mdl_cov", "shrink_cov") && nrow(rec_l$edges) > 0L) {
       u <- pmin(as.integer(rec_l$edges$from), as.integer(rec_l$edges$to))
@@ -431,6 +482,7 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
     df_resid = as.integer(df_vec),
     method = used_methods,
     n_edges = vapply(edge_chunks, nrow, integer(1)),
+    lambda = lam_vec,
     stringsAsFactors = FALSE
   )
 
@@ -447,7 +499,10 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
       pairwise_jaccard = pw_jacc,
       pairwise_z_cor = pw_zcor,
       residuals = z_list,
+      scaled_residuals = r_list,
       residual_matrices = e_list,
+      density = density,
+      shrinkage = shrinkage,
       raw_matrices = raw_mats
     ),
     class = "gensbm_layered_graph"
@@ -1074,6 +1129,16 @@ module_rewiring <- function(network, blocks = NULL, level = 0L) {
 #' two layers and ranks genes by the shift in intramodular hub strength
 #' `delta_k_in = k_in_b - k_in_a`.
 #'
+#' Connectivity of density-thresholded graphs depends on sample size: a
+#' smaller condition spends more of its edge budget on noise, so raw
+#' `delta_k_in` leans towards the larger condition even when nothing changes.
+#' When both layers are `pcor_shrink` graphs, the shift is therefore tested
+#' against a permutation null that reshuffles condition labels over the
+#' pooled residualized samples and replays each layer's thresholding:
+#' `null_mean_k_in` is the expected shift under no change, and `z_k_in`,
+#' `pvalue_k_in`, `padj_k_in` (and the `k_total` analogues) measure the
+#' shift beyond it.
+#'
 #' @param network A `"gensbm_layered_network"` or `"gensbm_layered_graph"`.
 #' @param layers Optional length-2 character or integer vector selecting the two
 #'   layers to compare (defaults to the first two layers).
@@ -1081,8 +1146,11 @@ module_rewiring <- function(network, blocks = NULL, level = 0L) {
 #'   `"gensbm_layered_graph"`.
 #' @param level Hierarchy level (`0L` = finest).
 #' @param top_n Optional maximum number of top differential hubs to return.
-#' @return A `data.frame` sorted by `abs(delta_k_in)` and `abs(delta_k_total)`
-#'   descending.
+#' @param n_perm Number of permutations for the null (default `200L`; `0L`
+#'   skips testing).
+#' @param seed Optional integer seed for the permutations.
+#' @return A `data.frame` sorted by `pvalue_k_in` (when tested), then by
+#'   `abs(delta_k_in)` and `abs(delta_k_total)` descending.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -1100,7 +1168,8 @@ module_rewiring <- function(network, blocks = NULL, level = 0L) {
 #' lnet <- fit_layered_expression_network(list(ctrl = e1, treat = e2), density = 0.25)
 #' differential_hubs(lnet, top_n = 5L)
 differential_hubs <- function(network, layers = NULL, blocks = NULL,
-                              level = 0L, top_n = NULL) {
+                              level = 0L, top_n = NULL,
+                              n_perm = 200L, seed = NULL) {
   ctx <- .extract_layered_context(network, blocks = blocks, level = level)
   lg <- ctx$lg
   b_vec <- ctx$blocks
@@ -1138,7 +1207,60 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
     layer_b = rep.int(lb, lg$n_genes),
     stringsAsFactors = FALSE
   )
-  df <- df[order(-abs(df$delta_k_in), -abs(df$delta_k_total), df$gene), , drop = FALSE]
+
+  n_perm <- max(0L, as.integer(n_perm))
+  R_a <- lg$scaled_residuals[[ia]]
+  R_b <- lg$scaled_residuals[[ib]]
+  testable <- n_perm > 0L && !is.null(R_a) && !is.null(R_b) &&
+    all(lg$layer_stats$method[c(ia, ib)] == "pcor_shrink")
+  if (testable) {
+    lam <- if (identical(lg$shrinkage, "common")) lg$layer_stats$lambda[ia] else NULL
+    if (is.null(lam) || !is.finite(lam)) lam <- .pooled_shrinkage_lambda(list(R_a, R_b))
+    N <- lg$n_genes
+    k_a <- lg$layer_stats$n_edges[ia]
+    k_b <- lg$layer_stats$n_edges[ib]
+    strengths_top <- function(pc, k) {
+      ut <- which(upper.tri(pc))
+      top <- ut[order(abs(pc[ut]), decreasing = TRUE)[seq_len(min(k, length(ut)))]]
+      rc <- arrayInd(top, dim(pc))
+      .vertex_strengths(rc[, 1L], rc[, 2L], abs(pc[top]), b_vec, N)
+    }
+    if (!is.null(seed)) set.seed(as.integer(seed))
+    P <- cbind(R_a, R_b)
+    n_a <- ncol(R_a)
+    s_in <- ss_in <- s_tot <- ss_tot <- numeric(N)
+    for (r in seq_len(n_perm)) {
+      ia_p <- sample.int(ncol(P), n_a)
+      sa <- strengths_top(.compute_pcor_matrix(P[, ia_p, drop = FALSE], lambda = lam), k_a)
+      sb <- strengths_top(.compute_pcor_matrix(P[, -ia_p, drop = FALSE], lambda = lam), k_b)
+      d_in <- sb$k_in - sa$k_in
+      d_tot <- sb$k_total - sa$k_total
+      s_in <- s_in + d_in
+      ss_in <- ss_in + d_in^2
+      s_tot <- s_tot + d_tot
+      ss_tot <- ss_tot + d_tot^2
+    }
+    mu_in <- s_in / n_perm
+    mu_tot <- s_tot / n_perm
+    sd_in <- sqrt(pmax(ss_in / n_perm - mu_in^2, 0))
+    sd_tot <- sqrt(pmax(ss_tot / n_perm - mu_tot^2, 0))
+    # light pooling of per-gene null SDs towards their average
+    k0 <- 20
+    sd_in <- sqrt((n_perm * sd_in^2 + k0 * mean(sd_in^2)) / (n_perm + k0))
+    sd_tot <- sqrt((n_perm * sd_tot^2 + k0 * mean(sd_tot^2)) / (n_perm + k0))
+    df$null_mean_k_in <- mu_in
+    df$z_k_in <- ifelse(sd_in > 0, (df$delta_k_in - mu_in) / sd_in, 0)
+    df$pvalue_k_in <- 2 * stats::pnorm(abs(df$z_k_in), lower.tail = FALSE)
+    df$padj_k_in <- stats::p.adjust(df$pvalue_k_in, method = "BH")
+    df$null_mean_k_total <- mu_tot
+    df$z_k_total <- ifelse(sd_tot > 0, (df$delta_k_total - mu_tot) / sd_tot, 0)
+    df$pvalue_k_total <- 2 * stats::pnorm(abs(df$z_k_total), lower.tail = FALSE)
+    df$padj_k_total <- stats::p.adjust(df$pvalue_k_total, method = "BH")
+    df <- df[order(df$pvalue_k_in, -abs(df$delta_k_in), -abs(df$delta_k_total), df$gene), ,
+             drop = FALSE]
+  } else {
+    df <- df[order(-abs(df$delta_k_in), -abs(df$delta_k_total), df$gene), , drop = FALSE]
+  }
   rownames(df) <- NULL
 
   if (!is.null(top_n)) {
@@ -1152,10 +1274,32 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
 
 #' Test for differential partial correlations per edge between two conditions
 #'
-#' Evaluates a two-sample Fisher-z test across every edge present in at least
-#' one of the two compared layers, adjusting p-values via Benjamini-Hochberg
-#' FDR and classifying edges as `"gained"`, `"lost"`, `"sign_flipped"`,
-#' `"rewired"`, or `"conserved"`.
+#' Tests every edge present in at least one of the two compared layers for a
+#' change in Fisher-\eqn{z} partial correlation, adjusts p-values via
+#' Benjamini-Hochberg FDR, and classifies edges as `"gained"`, `"lost"`,
+#' `"sign_flipped"`, `"rewired"`, or `"conserved"`.
+#'
+#' Shrinkage partial correlations do not follow the textbook Fisher-\eqn{z}
+#' variance \eqn{1/(n-3)}: shrinkage pulls them towards zero by an amount that
+#' depends on sample size. The null distribution of \eqn{\Delta z} is
+#' therefore calibrated by permuting condition labels over the pooled
+#' (per-condition residualized) samples and recomputing both partial
+#' correlation matrices with the same shrinkage intensity. Each edge's null
+#' variance is its permutation variance, lightly pooled towards the average
+#' over edges. An edge is only called `"gained"`, `"lost"`, `"rewired"` or
+#' `"sign_flipped"` when its change is significant; otherwise it is
+#' `"conserved"`, whatever its presence in each layer's thresholded graph.
+#' Union-graph edges were selected for being large in at least one layer,
+#' which inflates their \eqn{\Delta z} (in simulations about 45% of null
+#' edges present in only one layer had p < 0.05 against an unselected null).
+#' With `pairs = "union"` (default) and density-thresholded `pcor_shrink`
+#' layers, every permutation replays the same per-layer thresholding, and
+#' each edge's \eqn{|\Delta z|} is compared with the permutation null of
+#' \eqn{|\Delta z|} among pairs selected the same way (present in one layer
+#' graph, or in both). `pairs = "pooled"` instead tests the strongest pairs
+#' of the pooled partial correlation (as many as union edges), which is
+#' independent of the difference under the null; it is blind to sign flips,
+#' which cancel in the pooled estimate.
 #'
 #' @param network A `"gensbm_layered_network"` or `"gensbm_layered_graph"`.
 #' @param layers Optional length-2 character or integer vector selecting the two
@@ -1163,10 +1307,17 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
 #' @param blocks Optional block vector or state when `network` is a
 #'   `"gensbm_layered_graph"`.
 #' @param level Hierarchy level (`0L` = finest).
-#' @param padj_threshold BH FDR cutoff separating `"rewired"`/`"sign_flipped"`
-#'   from `"conserved"` edges (default `0.05`).
+#' @param padj_threshold BH FDR cutoff for calling an edge changed (default
+#'   `0.05`).
+#' @param n_perm Number of condition-label permutations used to calibrate the
+#'   null (default `200L`). `0L` uses the analytic Fisher-\eqn{z} standard
+#'   error, which is badly miscalibrated for shrinkage estimates and is kept
+#'   only for speed and backward comparison.
+#' @param seed Optional integer seed for the permutations.
+#' @param pairs Which pairs to test: `"pooled"` (default) or `"union"` (see
+#'   Details).
 #' @return A `data.frame` sorted by `padj` ascending and `abs(delta_z)`
-#'   descending.
+#'   descending, with `null_sd` (the permutation null SD of `delta_z`).
 #' @export
 #' @examples
 #' set.seed(42)
@@ -1184,7 +1335,9 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
 #' lnet <- fit_layered_expression_network(list(ctrl = e1, treat = e2), density = 0.25)
 #' head(differential_edges(lnet))
 differential_edges <- function(network, layers = NULL, blocks = NULL,
-                               level = 0L, padj_threshold = 0.05) {
+                               level = 0L, padj_threshold = 0.05,
+                               n_perm = 200L, seed = NULL,
+                               pairs = c("union", "pooled")) {
   if (inherits(network, "gensbm_layered_network")) {
     lg <- network$layered_graph
     b_vec <- if (is.null(blocks)) {
@@ -1214,6 +1367,7 @@ differential_edges <- function(network, layers = NULL, blocks = NULL,
       present_a = logical(0), present_b = logical(0),
       weight_a = numeric(0), weight_b = numeric(0),
       z_a = numeric(0), z_b = numeric(0), delta_z = numeric(0),
+      null_sd = numeric(0),
       z_stat = numeric(0), pvalue = numeric(0), padj = numeric(0),
       status = character(0), same_block = logical(0),
       layer_a = character(0), layer_b = character(0),
@@ -1231,6 +1385,7 @@ differential_edges <- function(network, layers = NULL, blocks = NULL,
       present_a = logical(0), present_b = logical(0),
       weight_a = numeric(0), weight_b = numeric(0),
       z_a = numeric(0), z_b = numeric(0), delta_z = numeric(0),
+      null_sd = numeric(0),
       z_stat = numeric(0), pvalue = numeric(0), padj = numeric(0),
       status = character(0), same_block = logical(0),
       layer_a = character(0), layer_b = character(0),
@@ -1238,43 +1393,154 @@ differential_edges <- function(network, layers = NULL, blocks = NULL,
     ))
   }
 
-  df_a <- lg$layer_stats$df_resid[ia]
-  df_b <- lg$layer_stats$df_resid[ib]
-  se <- sqrt(1 / max(1, df_a - 3) + 1 / max(1, df_b - 3))
+  n_perm <- max(0L, as.integer(n_perm))
+  pairs <- match.arg(pairs)
+  R_a <- lg$scaled_residuals[[ia]]
+  R_b <- lg$scaled_residuals[[ib]]
+  use_perm <- n_perm > 0L && !is.null(R_a) && !is.null(R_b)
+  if (n_perm > 0L && !use_perm) {
+    warning("Layered graph has no stored residuals (built with an older gensbm); ",
+            "using the analytic Fisher-z SE, which is miscalibrated for shrinkage estimates.",
+            call. = FALSE)
+  }
+  if (!use_perm) pairs <- "union"
 
-  za <- ue$z[keep, ia]
-  zb <- ue$z[keep, ib]
-  dz <- zb - za
-  z_stat <- dz / se
+  n_test <- sum(keep)
+  key_union <- paste(ue$from[keep], ue$to[keep])
+  if (use_perm) {
+    lam <- if (identical(lg$shrinkage, "common")) lg$layer_stats$lambda[ia] else NULL
+    if (is.null(lam) || !is.finite(lam)) lam <- .pooled_shrinkage_lambda(list(R_a, R_b))
+    P <- cbind(R_a, R_b)
+    if (pairs == "pooled") {
+      # Select the pairs to test on the pooled partial correlation, which is
+      # (asymptotically) independent of the between-condition difference
+      # under the null; selecting on either layer's own estimate inflates
+      # delta_z for pairs that were large there by chance.
+      pc_pool <- .compute_pcor_matrix(P, lambda = lam)
+      ut <- which(upper.tri(pc_pool))
+      top <- ut[order(abs(pc_pool[ut]), decreasing = TRUE)[seq_len(min(n_test, length(ut)))]]
+      rc <- arrayInd(top, dim(pc_pool))
+      u_keep <- as.integer(rc[, 1L])
+      v_keep <- as.integer(rc[, 2L])
+    } else {
+      u_keep <- ue$from[keep]
+      v_keep <- ue$to[keep]
+    }
+    fz <- function(x) atanh(pmin(pmax(x, -0.999), 0.999))
+    pc_a <- .compute_pcor_matrix(R_a, lambda = lam)
+    pc_b <- .compute_pcor_matrix(R_b, lambda = lam)
+    idx_t <- cbind(u_keep, v_keep)
+    w_a <- pc_a[idx_t]
+    w_b <- pc_b[idx_t]
+    za <- fz(w_a)
+    zb <- fz(w_b)
+    dz <- zb - za
+
+    # Union pairs are selected by each layer's own threshold; replay that
+    # selection in every permutation when both layers are density-thresholded
+    # pcor graphs, so the null carries the same selection effect.
+    k_a <- lg$layer_stats$n_edges[ia]
+    k_b <- lg$layer_stats$n_edges[ib]
+    replay <- pairs == "union" &&
+      all(lg$layer_stats$method[c(ia, ib)] == "pcor_shrink")
+    if (pairs == "union" && !replay) {
+      warning("Union-edge test cannot replay dynamics-based edge selection; ",
+              "p-values ignore the selection of tested edges. Consider pairs = 'pooled'.",
+              call. = FALSE)
+    }
+    top_keys <- function(pc, k) {
+      ut <- which(upper.tri(pc))
+      ut[order(abs(pc[ut]), decreasing = TRUE)[seq_len(min(k, length(ut)))]]
+    }
+    if (!is.null(seed)) set.seed(as.integer(seed))
+    n_a <- ncol(R_a)
+    ss <- numeric(length(dz))
+    null_one <- null_both <- numeric(0)
+    cap <- 2e6
+    for (r in seq_len(n_perm)) {
+      ia_p <- sample.int(ncol(P), n_a)
+      pa_p <- .compute_pcor_matrix(P[, ia_p, drop = FALSE], lambda = lam)
+      pb_p <- .compute_pcor_matrix(P[, -ia_p, drop = FALSE], lambda = lam)
+      ss <- ss + (fz(pb_p[idx_t]) - fz(pa_p[idx_t]))^2
+      if (replay) {
+        sa <- top_keys(pa_p, k_a)
+        sb <- top_keys(pb_p, k_b)
+        su <- union(sa, sb)
+        both_p <- su %in% sa & su %in% sb
+        d_sel <- abs(fz(pb_p[su]) - fz(pa_p[su]))
+        if (length(null_one) < cap) null_one <- c(null_one, d_sel[!both_p])
+        if (length(null_both) < cap) null_both <- c(null_both, d_sel[both_p])
+      }
+    }
+    v_edge <- ss / n_perm
+    v_glob <- mean(v_edge)
+    k0 <- 20
+    null_sd <- sqrt((n_perm * v_edge + k0 * v_glob) / (n_perm + k0))
+  } else {
+    u_keep <- ue$from[keep]
+    v_keep <- ue$to[keep]
+    df_a <- lg$layer_stats$df_resid[ia]
+    df_b <- lg$layer_stats$df_resid[ib]
+    za <- ue$z[keep, ia]
+    zb <- ue$z[keep, ib]
+    w_a <- ue$weight[keep, ia]
+    w_b <- ue$weight[keep, ib]
+    dz <- zb - za
+    null_sd <- rep(sqrt(1 / max(1, df_a - 3) + 1 / max(1, df_b - 3)), length(dz))
+  }
+  z_stat <- dz / null_sd
   pval <- 2 * stats::pnorm(abs(z_stat), lower.tail = FALSE)
-  padj <- stats::p.adjust(pval, method = "BH")
 
-  pa <- pres_a[keep]
-  pb <- pres_b[keep]
+  # Presence in each layer's thresholded graph (pairs selected on the pooled
+  # estimate need not be in either).
+  m_u <- match(paste(u_keep, v_keep), key_union)
+  pa <- !is.na(m_u) & pres_a[keep][ifelse(is.na(m_u), 1L, m_u)]
+  pb <- !is.na(m_u) & pres_b[keep][ifelse(is.na(m_u), 1L, m_u)]
+
+  if (use_perm && replay) {
+    # Selection-aware empirical p-values: compare |delta_z| with the
+    # permutation null of |delta_z| among pairs selected the same way
+    # (present in one layer graph vs in both).
+    emp_p <- function(obs, null) {
+      if (length(null) == 0L) return(rep(NA_real_, length(obs)))
+      srt <- sort(null)
+      n_ge <- length(srt) - findInterval(obs, srt, left.open = TRUE)
+      (1 + n_ge) / (1 + length(srt))
+    }
+    one <- xor(pa, pb)
+    pval[one] <- emp_p(abs(dz[one]), null_one)
+    pval[!one] <- emp_p(abs(dz[!one]), null_both)
+    pooled_sd <- function(x) if (length(x) > 1L) sqrt(mean(x^2)) else NA_real_
+    null_sd[one] <- pooled_sd(null_one)
+    null_sd[!one] <- pooled_sd(null_both)
+    z_stat <- dz / null_sd
+  }
+  padj <- stats::p.adjust(pval, method = "BH")
+  sig <- !is.na(padj) & padj <= padj_threshold
   status <- rep.int("conserved", length(dz))
-  status[!pa & pb] <- "gained"
-  status[pa & !pb] <- "lost"
-  both_sig <- pa & pb & (padj <= padj_threshold)
+  stronger_b <- abs(zb) > abs(za)
+  status[sig & ((!pa & pb) | (!pa & !pb & stronger_b))] <- "gained"
+  status[sig & ((pa & !pb) | (!pa & !pb & !stronger_b))] <- "lost"
+  both_sig <- sig & pa & pb
   flipped <- both_sig & ((za * zb) < 0)
   status[flipped] <- "sign_flipped"
   status[both_sig & !flipped] <- "rewired"
 
-  u_keep <- ue$from[keep]
-  v_keep <- ue$to[keep]
   same_blk <- if (!is.null(b_vec)) (b_vec[u_keep] == b_vec[v_keep]) else rep(NA, length(u_keep))
 
   df <- data.frame(
     from = u_keep,
     to = v_keep,
-    from_gene = ue$from_gene[keep],
-    to_gene = ue$to_gene[keep],
+    from_gene = lg$genes[u_keep],
+    to_gene = lg$genes[v_keep],
     present_a = pa,
     present_b = pb,
-    weight_a = ue$weight[keep, ia],
-    weight_b = ue$weight[keep, ib],
+    weight_a = w_a,
+    weight_b = w_b,
     z_a = za,
     z_b = zb,
     delta_z = dz,
+    null_sd = null_sd,
     z_stat = z_stat,
     pvalue = pval,
     padj = padj,
