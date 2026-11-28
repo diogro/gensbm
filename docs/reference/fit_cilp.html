@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Fit block-structured CILP regression for shifted co-expression — fit_cilp"><meta name="description" content="Tests whether sample-level co-expression products vary systematically with a
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Fit block-structured CILP regression for shifted co-expression — fit_cilp"><meta name="description" content="Tests whether sample-level co-expression products vary systematically with a
 categorical perturbation, continuous environmental/clinical gradient, or
 genetic predictor using the Correlation by Individual Level Product (CILP;
 Lea et al. 2019, eLife 8:e40538) model with heteroscedasticity-robust
@@ -21,7 +21,7 @@ Lea et al. 2019, eLife 8:e40538) model with heteroscedasticity-robust
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,7 +29,8 @@ Lea et al. 2019, eLife 8:e40538) model with heteroscedasticity-robust
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -87,6 +88,7 @@ Lea et al. 2019, <em>eLife</em> 8:e40538) model with heteroscedasticity-robust
 <span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rank_int"</span>, <span class="st">"zscore"</span>, <span class="st">"nonparanormal"</span><span class="op">)</span>,</span>
 <span>  sign_align <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  robust <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  min_block_size <span class="op">=</span> <span class="fl">2L</span>,</span>
 <span>  padj_method <span class="op">=</span> <span class="st">"BH"</span>,</span>
 <span>  assay <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -171,6 +173,21 @@ averaging block products (default <code>FALSE</code>).</p></dd>
 errors (default <code>TRUE</code>) vs. classical OLS standard errors (<code>FALSE</code>).</p></dd>
 
 
+<dt id="arg-cluster">cluster<a class="anchor" aria-label="anchor" href="#arg-cluster"></a></dt>
+<dd><p>Optional grouping of samples that are not independent, such
+as donors with several samples (paired or repeated designs): a column name
+in <code>col_data</code> or a vector of length <code>ncol(expr)</code>. When given, standard
+errors are cluster-robust (CR2, Bell and McCaffrey 2002) with
+Satterthwaite degrees of freedom (stored as <code>df_test</code>), whatever <code>robust</code>
+says. HC3 treats every sample as independent and is anti-conservative
+when products are correlated within donors: with 10 donors x 4 samples,
+10.2% of null tests had p &lt; 0.05, against 2.8% for CR2
+(<code>tools/calibration/calib-cilp-paired.R</code>). With few clusters or
+high-leverage clusters the Satterthwaite degrees of freedom are small and
+the test is somewhat conservative (2.4% with 20 donors x 2 samples).
+Needs at least 3 clusters.</p></dd>
+
+
 <dt id="arg-min-block-size">min_block_size<a class="anchor" aria-label="anchor" href="#arg-min-block-size"></a></dt>
 <dd><p>Minimum number of genes per block (default <code>2L</code>).</p></dd>
 
@@ -223,8 +240,8 @@ perturbations lead to regulatory decoherence. <em>eLife</em>, 8:e40538.
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_cilp (scope = blocks, contrast = sample_typetumor, SE = HC3, strata=sample_type): 2 tested features&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Shifts (padj &lt;= 0.05): 0 decoherent (-), 0 hypercoherent (+), 2 stable</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  id size n_pairs mean_product estimate    se   stat  padj direction</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  M2  106     268        0.388   -0.068 0.048 -1.414 0.318    stable</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  M1   44      46        0.775    0.045 0.078  0.583 0.560    stable</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  M1   75     127        0.255   -0.048 0.038 -1.269 0.412    stable</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  M2   75      46        0.800    0.000 0.066  0.007 0.995    stable</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

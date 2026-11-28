@@ -13,8 +13,8 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Curated Public RNA-seq Datasets &amp; Local Caching">
 </head>
@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,7 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
+<li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -159,7 +160,7 @@ into <code><a href="../reference/residualize_expression_dataset.html">residualiz
 <li>
 <strong>Technical replicate summing</strong>: collapses replicated
 individuals/assays prior to normalization
-(<code><a href="https://rdrr.io/pkg/edgeR/man/sumTechReps.html" class="external-link">edgeR::sumTechReps()</a></code> when available).</li>
+(<code>edgeR::sumTechReps()</code> when available).</li>
 <li>
 <strong>Gene screening &amp; annotation</strong>: filters
 zero-count, low-CPM (<code>max CPM &lt; 1</code> or
@@ -174,7 +175,7 @@ redundancy/missingness heuristics for SRA/EA).</li>
 <strong>Normalization + two-pass outlier removal</strong>: applies
 <code>DESeq2</code> VST normalization (falling back cleanly to
 <code>log1p_cpm</code> when <code>DESeq2</code> is absent), screens
-outliers via <code><a href="https://rdrr.io/pkg/rrcov/man/PcaGrid.html" class="external-link">rrcov::PcaGrid()</a></code>
+outliers via <code>rrcov::PcaGrid()</code>
 (<code>outlier_method = "rpca"</code>) or MAD PCA (<code>"mad"</code>),
 re-runs VST, and removes covariates via exact QR orthogonal projection
 (<code><a href="../reference/project_fixed_effects.html">project_fixed_effects()</a></code>).</li>
@@ -233,6 +234,14 @@ and one outlier sample) into a temporary local cache:</p>
 <span>  outlier_method <span class="op">=</span> <span class="st">"mad"</span>,</span>
 <span>  annotate_genes <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: edgeR not installed: gene filters use library-size CPM instead of TMM</span></span>
+<span><span class="co">#&gt; CPM.</span></span>
+<span><span class="co">#&gt; Warning: DESeq2 / SummarizedExperiment not installed: using log2(1 + CPM)</span></span>
+<span><span class="co">#&gt; instead of the DESeq2 variance-stabilizing transformation; results differ from</span></span>
+<span><span class="co">#&gt; a VST cache.</span></span>
+<span><span class="co">#&gt; Warning: DESeq2 / SummarizedExperiment not installed: using log2(1 + CPM)</span></span>
+<span><span class="co">#&gt; instead of the DESeq2 variance-stabilizing transformation; results differ from</span></span>
+<span><span class="co">#&gt; a VST cache.</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/list_cached_expression.html">list_cached_expression</a></span><span class="op">(</span>cache_dir <span class="op">=</span> <span class="va">tmp_cache</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"n_genes"</span>, <span class="st">"n_samples"</span>, <span class="st">"df_resid"</span>, <span class="st">"outliers_removed"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;          id n_genes n_samples df_resid outliers_removed</span></span>
@@ -244,7 +253,7 @@ and one outlier sample) into a temporary local cache:</p>
 <span></span>
 <span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span><span class="va">ds</span>, method <span class="op">=</span> <span class="st">"pcor_shrink"</span>, density <span class="op">=</span> <span class="fl">0.15</span><span class="op">)</span></span>
 <span><span class="va">net</span></span>
-<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, null): 40 genes, 117 edges, B0 = 1, df_resid = 31, DL = 160.11 [null: no modular structure]&gt;</span></span>
+<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, pp): 40 genes, 117 edges, B0 = 2, df_resid = 31, DL = 131.94&gt;</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">tmp_cache</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>

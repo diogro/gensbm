@@ -25,6 +25,7 @@ fit_cilp(
   transform = c("rank_int", "zscore", "nonparanormal"),
   sign_align = FALSE,
   robust = TRUE,
+  cluster = NULL,
   min_block_size = 2L,
   padj_method = "BH",
   assay = NULL
@@ -72,7 +73,7 @@ fit_cilp(
 
   For `"blocks"` and `"block_pairs"`, average over `"edges"` from
   `network` (falling back to all pairs when a block pair has no edges)
-  or `"all"` gene pairs via the fast \\(O(NM)\\) block sum identity.
+  or `"all"` gene pairs via the fast \\O(NM)\\ block sum identity.
 
 - level:
 
@@ -106,6 +107,21 @@ fit_cilp(
 
   Logical; use White `HC3` heteroscedasticity-robust standard errors
   (default `TRUE`) vs. classical OLS standard errors (`FALSE`).
+
+- cluster:
+
+  Optional grouping of samples that are not independent, such as donors
+  with several samples (paired or repeated designs): a column name in
+  `col_data` or a vector of length `ncol(expr)`. When given, standard
+  errors are cluster-robust (CR2, Bell and McCaffrey 2002) with
+  Satterthwaite degrees of freedom (stored as `df_test`), whatever
+  `robust` says. HC3 treats every sample as independent and is
+  anti-conservative when products are correlated within donors: with 10
+  donors x 4 samples, 10.2% of null tests had p \< 0.05, against 2.8%
+  for CR2 (`tools/calibration/calib-cilp-paired.R`). With few clusters
+  or high-leverage clusters the Satterthwaite degrees of freedom are
+  small and the test is somewhat conservative (2.4% with 20 donors x 2
+  samples). Needs at least 3 clusters.
 
 - min_block_size:
 
@@ -160,6 +176,6 @@ cilp_blk
 #> <gensbm_cilp (scope = blocks, contrast = sample_typetumor, SE = HC3, strata=sample_type): 2 tested features>
 #>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 2 stable
 #>  id size n_pairs mean_product estimate    se   stat  padj direction
-#>  M2  106     268        0.388   -0.068 0.048 -1.414 0.318    stable
-#>  M1   44      46        0.775    0.045 0.078  0.583 0.560    stable
+#>  M1   75     127        0.255   -0.048 0.038 -1.269 0.412    stable
+#>  M2   75      46        0.800    0.000 0.066  0.007 0.995    stable
 ```

@@ -50,15 +50,16 @@ net <- fit_expression_network(
 )
 head(as_data_frame(net, "genes"))
 #>   gene block      k_in k_out   k_total k_in_frac deg_in deg_total
-#> 1 RPL1     3 1.0342012     0 1.0342012         1      5         5
-#> 2 RPL2     3 0.8003194     0 0.8003194         1      4         4
-#> 3 RPL3     3 0.5466534     0 0.5466534         1      3         3
-#> 4 RPL4     3 0.7501591     0 0.7501591         1      4         4
-#> 5 RPL5     3 0.5474313     0 0.5474313         1      3         3
-#> 6 RPL6     3 0.4489614     0 0.4489614         1      2         2
+#> 1 RPL1     1 1.0420031     0 1.0420031         1      5         5
+#> 2 RPL2     1 0.8057915     0 0.8057915         1      4         4
+#> 3 RPL3     1 0.5473751     0 0.5473751         1      3         3
+#> 4 RPL4     1 0.7519735     0 0.7519735         1      4         4
+#> 5 RPL5     1 0.5499335     0 0.5499335         1      3         3
+#> 6 RPL6     1 0.4506249     0 0.4506249         1      2         2
 head(as_data_frame(net, "modules"))
-#>   block module size edges_in edges_incident assortativity top_hub        pve
-#> 1     1     M1   24       43             43     1.0000000    MCM7 0.21707666
-#> 2     2     M2   72       94             95     0.9894737  ATP5A8 0.08846563
-#> 3     3     M3   24       40             41     0.9756098    RPL1 0.27088860
+#>   block module size edges_in edges_incident assortativity top_hub       pve
+#> 1     1     M1   52       74             74             1    RPL1 0.1539599
+#> 2     2     M2   25       41             41             1  ATP5A8 0.2276293
+#> 3     3     M3   19       19             19             1  HSP70F 0.2425560
+#> 4     4     M4   24       44             44             1    CDK8 0.2192368
 ```

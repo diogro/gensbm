@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Cross-validate co-expression network prediction and module stability — cv_expression_network"><meta name="description" content='Performs leakage-free K-fold sample cross-validation of
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Cross-validate co-expression network prediction and module stability — cv_expression_network"><meta name="description" content='Performs leakage-free K-fold sample cross-validation of
 fit_expression_network(), evaluating held-out node-wise ridge \(R^2\),
 held-out Gaussian pseudo-log-likelihood, cross-fold partition stability
 (NMI, ARI, variation of information), and per-gene co-clustering stability.
@@ -23,7 +23,7 @@ Supports tuning density (for "pcor_shrink") or xl1 (for "shrink_cov"
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,7 +31,8 @@ Supports tuning density (for "pcor_shrink") or xl1 (for "shrink_cov"
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -131,7 +132,9 @@ out inside each training fold without test leakage.</p></dd>
 
 
 <dt id="arg-k">k<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
-<dd><p>Number of cross-validation folds (default <code>5L</code>).</p></dd>
+<dd><p>Number of cross-validation folds (default <code>5L</code>). When <code>design</code> is a
+formula, folds are stratified by its categorical variables so every level
+appears in every training fold when possible.</p></dd>
 
 
 <dt id="arg-density">density<a class="anchor" aria-label="anchor" href="#arg-density"></a></dt>
@@ -146,7 +149,9 @@ out inside each training fold without test leakage.</p></dd>
 
 <dt id="arg-transform">transform<a class="anchor" aria-label="anchor" href="#arg-transform"></a></dt>
 <dd><p>Row scaling/transformation (<code>"zscore"</code>, <code>"nonparanormal"</code>,
-or <code>"none"</code>).</p></dd>
+or <code>"none"</code>). Test folds are scaled with training statistics only; with
+<code>"nonparanormal"</code>, test values are mapped through each gene's training
+marginal distribution.</p></dd>
 
 
 <dt id="arg-ridge-lambda">ridge_lambda<a class="anchor" aria-label="anchor" href="#arg-ridge-lambda"></a></dt>
@@ -187,11 +192,11 @@ or <code>"none"</code>).</p></dd>
 <span class="r-in"><span><span class="va">cv</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_cv (3-fold, method = pcor_shrink, blocks = auto, best density = 0.1)&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  density mean_r2  sd_r2 median_r2 mean_loglik mean_edges mean_B0 mean_nmi</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     0.10  0.0812 0.0933    0.1357     -1.4582         19       1        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     0.25 -0.0581 0.0376    0.0279     -1.6828         48       1        0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     0.10  0.0812 0.0933    0.1357     -1.4582         19       1    0.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     0.25 -0.0581 0.0376    0.0279     -1.6828         48       4    0.059</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  mean_ari mean_vi</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         0       0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         0       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     0.000  0.0000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    -0.003  1.7025</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

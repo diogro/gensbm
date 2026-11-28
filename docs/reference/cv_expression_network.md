@@ -2,7 +2,7 @@
 
 Performs leakage-free K-fold sample cross-validation of
 [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md),
-evaluating held-out node-wise ridge \\(R^2\\), held-out Gaussian
+evaluating held-out node-wise ridge \\R^2\\, held-out Gaussian
 pseudo-log-likelihood, cross-fold partition stability (NMI, ARI,
 variation of information), and per-gene co-clustering stability.
 Supports tuning `density` (for `"pcor_shrink"`) or `xl1` (for
@@ -65,7 +65,9 @@ cv_expression_network(
 
 - k:
 
-  Number of cross-validation folds (default `5L`).
+  Number of cross-validation folds (default `5L`). When `design` is a
+  formula, folds are stratified by its categorical variables so every
+  level appears in every training fold when possible.
 
 - density:
 
@@ -81,7 +83,9 @@ cv_expression_network(
 - transform:
 
   Row scaling/transformation (`"zscore"`, `"nonparanormal"`, or
-  `"none"`).
+  `"none"`). Test folds are scaled with training statistics only; with
+  `"nonparanormal"`, test values are mapped through each gene's training
+  marginal distribution.
 
 - ridge_lambda:
 
@@ -122,9 +126,9 @@ cv <- cv_expression_network(expr, method = "pcor_shrink", k = 3L,
 cv
 #> <gensbm_cv (3-fold, method = pcor_shrink, blocks = auto, best density = 0.1)>
 #>  density mean_r2  sd_r2 median_r2 mean_loglik mean_edges mean_B0 mean_nmi
-#>     0.10  0.0812 0.0933    0.1357     -1.4582         19       1        0
-#>     0.25 -0.0581 0.0376    0.0279     -1.6828         48       1        0
+#>     0.10  0.0812 0.0933    0.1357     -1.4582         19       1    0.000
+#>     0.25 -0.0581 0.0376    0.0279     -1.6828         48       4    0.059
 #>  mean_ari mean_vi
-#>         0       0
-#>         0       0
+#>     0.000  0.0000
+#>    -0.003  1.7025
 ```

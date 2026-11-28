@@ -26,7 +26,12 @@ residualize_expression_dataset(
   min_max_cpm = 1,
   min_mean_cpm = 5,
   drop_mt = TRUE,
-  annotate_genes = TRUE
+  annotate_genes = TRUE,
+  covariates = NULL,
+  continuous_covariates = character(),
+  min_mean_count = 0,
+  max_low_cpm_prop = 1,
+  drop_genes = NULL
 )
 ```
 
@@ -73,15 +78,13 @@ residualize_expression_dataset(
 
 - outlier_method:
 
-  Outlier detector: `"rpca"` (uses
-  [`rrcov::PcaGrid()`](https://rdrr.io/pkg/rrcov/man/PcaGrid.html) on
-  thin-SVD scores when installed) or `"mad"`
+  Outlier detector: `"rpca"` (uses `rrcov::PcaGrid()` on thin-SVD scores
+  when installed) or `"mad"`
   ([`detect_sample_outliers()`](https://diogro.github.io/gensbm/reference/detect_sample_outliers.md)).
 
 - outlier_crit:
 
-  Quantile threshold passed to
-  [`rrcov::PcaGrid()`](https://rdrr.io/pkg/rrcov/man/PcaGrid.html) when
+  Quantile threshold passed to `rrcov::PcaGrid()` when
   `outlier_method = "rpca"` (default `0.99`).
 
 - min_max_cpm:
@@ -101,16 +104,65 @@ residualize_expression_dataset(
 - annotate_genes:
 
   Logical; whether to map Ensembl IDs to HGNC symbols via `org.Hs.eg.db`
-  when available (default `TRUE`).
+  when available (default `TRUE`). Or a function taking the gene IDs and
+  returning `list(ensembl_id, ensembl_id_raw, symbol)`, for other
+  organisms.
+
+- covariates:
+
+  Optional character vector of metadata columns to use as the nuisance
+  design, instead of the automatic selection. Columns still pass the
+  validity checks (at most 10% missing, two or more levels, no level
+  above 98%); exact duplicates are dropped.
+
+- continuous_covariates:
+
+  Subset of `covariates` treated as continuous (standardized); the rest
+  are factors.
+
+- min_mean_count:
+
+  Minimum mean raw count required to retain a gene (default `0`, off).
+
+- max_low_cpm_prop:
+
+  Maximum fraction of samples in which a gene may have CPM below
+  `min_max_cpm` (default `1`, off).
+
+- drop_genes:
+
+  Optional gene IDs to remove, or a function taking the gene IDs and
+  returning one logical per gene (`TRUE` = drop); e.g. mitochondrial
+  genes of another organism.
 
 ## Value
 
 An S3 object of class `"gensbm_dataset"` containing `projected`
 (`N x df_resid`), `vst`, `residuals`, `counts`, `design`, `metadata`,
 `genes`, `df_resid`, `n_genes`, `n_samples`, `n_outliers_removed`,
-`pca`, and `qc`.
+`pca`, and `qc`. `qc` records the methods actually used
+(`normalization`, `cpm`, `outlier_method`, `covariate_selection`) and
+`design_columns`: missing optional packages change them, with a warning
+(log2 CPM without DESeq2, library-size CPM without edgeR, MAD outliers
+without rrcov).
 
 ## Details
+
+Automatic nuisance covariates (when `covariates = NULL`): GTEx and TCGA
+use curated column lists. Other studies use every metadata column that
+looks technical. Columns whose names describe the biology (disease,
+condition, treatment, genotype, cell type, ...) are never regressed out;
+they are listed in `qc$condition_columns`. Numeric columns with 10 or
+more distinct values, including numbers stored as text, are continuous.
+Factor levels with 2 or fewer samples are pooled into "other". A factor
+is dropped when more than 10% of samples are missing, it has one level,
+one level holds more than 98% of samples, or it has more than 20 levels
+(identifiers, free text). If the design would use more than a quarter of
+the samples, the factors with the most levels are dropped, with a
+warning (`qc$budget_dropped`). Samples are summed only over explicit
+technical replicate columns; several samples per individual are kept,
+with a warning. Automatic selection cannot know a study's design: check
+`qc` and pass `covariates` when it matters.
 
 The returned `"gensbm_dataset"` object can be passed directly into
 [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md),
@@ -131,6 +183,8 @@ ds <- residualize_expression_dataset(
   id = "DEMO", remove_outliers = FALSE, min_max_cpm = 0, min_mean_cpm = 0,
   drop_mt = FALSE, annotate_genes = FALSE
 )
+#> Warning: edgeR not installed: gene filters use library-size CPM instead of TMM CPM.
+#> Warning: DESeq2 / SummarizedExperiment not installed: using log2(1 + CPM) instead of the DESeq2 variance-stabilizing transformation; results differ from a VST cache.
 ds
 #> <gensbm_dataset 'DEMO': 40 genes x 24 samples -> 22 df_resid (small (<80: pcor_shrink)), outliers removed = 0, covariates = 1>
 ```

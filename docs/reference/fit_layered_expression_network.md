@@ -29,6 +29,8 @@ fit_layered_expression_network(
   transform = c("zscore", "nonparanormal", "none"),
   nthreads = NULL,
   min_module_size = 2L,
+  nruns = 5L,
+  cores = NULL,
   polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
   polish_args = list(),
   ...
@@ -86,6 +88,16 @@ fit_layered_expression_network(
   [`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md)
   calculation (default `2L`).
 
+- nruns:
+
+  Number of independent minimizations per fitted model (default `5L`);
+  the best one is kept.
+
+- cores:
+
+  Number of worker processes running the `nruns` starts in parallel (see
+  [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)).
+
 - polish:
 
   Optional post-fit SBM refinement via
@@ -126,5 +138,5 @@ e2 <- rgraphtool::simulate_normal_dynamics(g_true, weights = 0.3, sigma = 0.7,
 rownames(e1) <- rownames(e2) <- paste0("G", seq_len(N))
 lnet <- fit_layered_expression_network(list(ctrl = e1, treat = e2), density = 0.25)
 lnet
-#> <gensbm_layered_network (edge_covariates, conserved): 20 genes, 2 layers [ctrl, treat], B0 = 1, B1 = 1, DL = 129.47>
+#> <gensbm_layered_network (edge_covariates, conserved): 20 genes, 2 layers [ctrl, treat], B0 = 1, B1 = 1, DL = 156.23>
 ```

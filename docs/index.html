@@ -13,12 +13,12 @@
     }
   };
 </script><script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="gensbm: gene expression networks with stochastic block models">
-<meta name="description" content="Regime-aware gene co-expression network reconstruction, module discovery, and differential co-expression inference built on rgraphtool stochastic block models (SBMs) and Gaussian Markov random field (GMRF) minimum description length (MDL) reconstruction. Provides exact QR fixed-effect covariate projection, design-aware gene filtering, adapters for Bioconductor containers (SummarizedExperiment, DGEList), shrinkage partial-correlation and sufficient-statistic Gram-matrix inference, sign-aligned module eigengenes, hub-gene rankings, and trait association testing.">
-<meta property="og:description" content="Regime-aware gene co-expression network reconstruction, module discovery, and differential co-expression inference built on rgraphtool stochastic block models (SBMs) and Gaussian Markov random field (GMRF) minimum description length (MDL) reconstruction. Provides exact QR fixed-effect covariate projection, design-aware gene filtering, adapters for Bioconductor containers (SummarizedExperiment, DGEList), shrinkage partial-correlation and sufficient-statistic Gram-matrix inference, sign-aligned module eigengenes, hub-gene rankings, and trait association testing.">
+<meta name="description" content="Regime-aware gene co-expression network reconstruction, module discovery, and differential co-expression inference built on rgraphtool stochastic block models (SBMs) and Gaussian Markov random field (GMRF) minimum description length (MDL) reconstruction. Provides exact QR fixed-effect covariate projection, design-aware gene filtering, adapters for Bioconductor containers (SummarizedExperiment, DGEList), shrinkage partial-correlation and sufficient-statistic Gram-matrix inference, SBM model selection against a single-block null, module eigengenes, hub-gene rankings and trait association, permutation-calibrated differential co-expression across conditions (rewired edges, hubs and modules), block-informed differential expression separating direct from propagated effects, individual-level co-expression product (CILP) tests of shifted coordination, gene-set enrichment, and null-calibrated module preservation.">
+<meta property="og:description" content="Regime-aware gene co-expression network reconstruction, module discovery, and differential co-expression inference built on rgraphtool stochastic block models (SBMs) and Gaussian Markov random field (GMRF) minimum description length (MDL) reconstruction. Provides exact QR fixed-effect covariate projection, design-aware gene filtering, adapters for Bioconductor containers (SummarizedExperiment, DGEList), shrinkage partial-correlation and sufficient-statistic Gram-matrix inference, SBM model selection against a single-block null, module eigengenes, hub-gene rankings and trait association, permutation-calibrated differential co-expression across conditions (rewired edges, hubs and modules), block-informed differential expression separating direct from propagated effects, individual-level co-expression product (CILP) tests of shifted coordination, gene-set enrichment, and null-calibrated module preservation.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,6 +37,7 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
+<li class="nav-item"><a class="nav-link" href="articles/gensbm.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -82,6 +83,7 @@
 <code class="sourceCode R"><span><span class="co"># Install rgraphtool first (requires a C++23 toolchain), then gensbm:</span></span>
 <span><span class="co"># remotes::install_github("diogro/rgraphtool")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"diogro/gensbm"</span><span class="op">)</span></span></code></pre></div>
+<p>Optional packages: - <code>ggplot2</code>, for the plots. - <code>SummarizedExperiment</code> and <code>edgeR</code>, for those containers. - <code>DESeq2</code> (VST) and <code>rrcov</code> (robust outlier detection), for normalization and QC. - <code>recount3</code>, <code>ExpressionAtlas</code>, <code>AnnotationDbi</code> and <code>org.Hs.eg.db</code>, for the public dataset cache.</p>
 </div>
 <div class="section level2">
 <h2 id="quick-start">Quick start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
@@ -131,8 +133,30 @@
 <span><span class="op">)</span></span>
 <span><span class="va">rew</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/module_rewiring.html">module_rewiring</a></span><span class="op">(</span><span class="va">lnet</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">lnet</span>, type <span class="op">=</span> <span class="st">"rewiring"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/export_cytoscape.html">export_cytoscape</a></span><span class="op">(</span><span class="va">net</span>, <span class="st">"coexpression_net"</span>, format <span class="op">=</span> <span class="st">"graphml"</span><span class="op">)</span></span></code></pre></div>
-<p>All entry points accept plain numeric matrices (<code>genes x samples</code>), <code>SummarizedExperiment</code> (including <code>DESeqTransform</code> and <code>SingleCellExperiment</code>), and <code>DGEList</code> objects.</p>
+<span><span class="fu"><a href="reference/export_cytoscape.html">export_cytoscape</a></span><span class="op">(</span><span class="va">net</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"coexpression_net"</span><span class="op">)</span>, format <span class="op">=</span> <span class="st">"graphml"</span><span class="op">)</span></span></code></pre></div>
+<p>All entry points accept plain numeric matrices (<code>genes x samples</code>), <code>SummarizedExperiment</code> (including <code>DESeqTransform</code> and <code>SingleCellExperiment</code>), and <code>DGEList</code> objects. See the <a href="https://diogro.github.io/gensbm/articles/gensbm.html">Get started</a> article for a walkthrough.</p>
+</div>
+<div class="section level2">
+<h2 id="good-practice">Good practice<a class="anchor" aria-label="anchor" href="#good-practice"></a>
+</h2>
+<ul>
+<li>
+<strong>Normalize first.</strong> The network and DE models assume log-scale expression, such as VST or log-CPM, and warn when the input looks like raw counts. <code><a href="reference/prepare_expression.html">prepare_expression()</a></code> can normalize for you.</li>
+<li>
+<strong>Put nuisance covariates in <code>design</code>.</strong> They are projected out exactly before inference. Module eigengenes are computed on the same residuals, so they carry no batch signal; use <code>eigengenes = "raw"</code> to keep it. Do not put the variable you want to study in <code>design</code>: projecting it out also removes it from the eigengenes.</li>
+<li>
+<strong>Sample metadata are matched by name.</strong> <code>col_data</code> rows are aligned to <code>colnames(expr)</code>, and mismatched names are an error.</li>
+<li>
+<strong>Module numbers are arbitrary.</strong> Block IDs can change between runs and platforms. Call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> before fitting, and refer to modules by their genes, enrichment or hubs.</li>
+<li>
+<strong>Differential tests use permutations.</strong> <code><a href="reference/differential_edges.html">differential_edges()</a></code>, <code><a href="reference/differential_hubs.html">differential_hubs()</a></code> and <code><a href="reference/module_rewiring.html">module_rewiring()</a></code> calibrate against condition-label permutations (<code>n_perm</code>, default 200). Speed them up with threads, via <code><a href="https://diogro.github.io/rgraphtool/reference/rgraphtool_threads.html" class="external-link">rgraphtool::rgraphtool_set_num_threads()</a></code> or the <code>nthreads</code> arguments.</li>
+<li>
+<strong>CILP needs stratification for categorical contrasts.</strong> Keep <code>adjust_marginal = TRUE</code> or pass <code>strata</code> so that changes in mean or variance are not read as changes in coordination. Paired or repeated samples, such as tumour/normal pairs from one donor, are treated as independent.</li>
+<li>
+<strong>Multiple starts in parallel.</strong> SBM fits keep the best of <code>nruns</code> starts (default 5). Run them in parallel with <code>cores = 4</code> (or <code>options(gensbm.cores = 4)</code>); results are identical for any <code>cores</code>. Total CPU use is <code>cores</code> x <code>nthreads</code>.</li>
+<li>
+<strong>Large networks.</strong> Partial correlations are computed without dense gene x gene matrices, so 20,000 genes fit in modest memory. Keep <code>density</code> at an average degree of a few tens of edges per gene.</li>
+</ul>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

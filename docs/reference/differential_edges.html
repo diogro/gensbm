@@ -5,13 +5,15 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Test for differential partial correlations per edge between two conditions — differential_edges"><meta name="description" content='Evaluates a two-sample Fisher-z test across every edge present in at least
-one of the two compared layers, adjusting p-values via Benjamini-Hochberg
-FDR and classifying edges as "gained", "lost", "sign_flipped",
-"rewired", or "conserved".'><meta property="og:description" content='Evaluates a two-sample Fisher-z test across every edge present in at least
-one of the two compared layers, adjusting p-values via Benjamini-Hochberg
-FDR and classifying edges as "gained", "lost", "sign_flipped",
-"rewired", or "conserved".'></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Test for differential partial correlations per edge between two conditions — differential_edges"><meta name="description" content='Tests every edge present in at least one of the two compared layers for a
+change in Fisher-\(z\) partial correlation, adjusts p-values via
+Benjamini-Hochberg FDR, and classifies edges as "gained", "lost",
+"sign_flipped", "rewired", or "conserved" (plus "new" and
+"dropped" for edges of genes measured in only one layer).'><meta property="og:description" content='Tests every edge present in at least one of the two compared layers for a
+change in Fisher-\(z\) partial correlation, adjusts p-values via
+Benjamini-Hochberg FDR, and classifies edges as "gained", "lost",
+"sign_flipped", "rewired", or "conserved" (plus "new" and
+"dropped" for edges of genes measured in only one layer).'></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -19,7 +21,7 @@ FDR and classifying edges as "gained", "lost", "sign_flipped",
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,7 +29,8 @@ FDR and classifying edges as "gained", "lost", "sign_flipped",
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -61,10 +64,11 @@ FDR and classifying edges as "gained", "lost", "sign_flipped",
     </div>
 
     <div class="ref-description section level2">
-    <p>Evaluates a two-sample Fisher-z test across every edge present in at least
-one of the two compared layers, adjusting p-values via Benjamini-Hochberg
-FDR and classifying edges as <code>"gained"</code>, <code>"lost"</code>, <code>"sign_flipped"</code>,
-<code>"rewired"</code>, or <code>"conserved"</code>.</p>
+    <p>Tests every edge present in at least one of the two compared layers for a
+change in Fisher-\(z\) partial correlation, adjusts p-values via
+Benjamini-Hochberg FDR, and classifies edges as <code>"gained"</code>, <code>"lost"</code>,
+<code>"sign_flipped"</code>, <code>"rewired"</code>, or <code>"conserved"</code> (plus <code>"new"</code> and
+<code>"dropped"</code> for edges of genes measured in only one layer).</p>
     </div>
 
     <div class="section level2">
@@ -74,7 +78,10 @@ FDR and classifying edges as <code>"gained"</code>, <code>"lost"</code>, <code>"
 <span>  layers <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  blocks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0L</span>,</span>
-<span>  padj_threshold <span class="op">=</span> <span class="fl">0.05</span></span>
+<span>  padj_threshold <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>  n_perm <span class="op">=</span> <span class="fl">200L</span>,</span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pairs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"union"</span>, <span class="st">"pooled"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -101,14 +108,65 @@ layers to compare (defaults to the first two layers).</p></dd>
 
 
 <dt id="arg-padj-threshold">padj_threshold<a class="anchor" aria-label="anchor" href="#arg-padj-threshold"></a></dt>
-<dd><p>BH FDR cutoff separating <code>"rewired"</code>/<code>"sign_flipped"</code>
-from <code>"conserved"</code> edges (default <code>0.05</code>).</p></dd>
+<dd><p>BH FDR cutoff for calling an edge changed (default
+<code>0.05</code>).</p></dd>
+
+
+<dt id="arg-n-perm">n_perm<a class="anchor" aria-label="anchor" href="#arg-n-perm"></a></dt>
+<dd><p>Number of condition-label permutations used to calibrate the
+null (default <code>200L</code>). <code>0L</code> uses the analytic Fisher-\(z\) standard
+error, which is badly miscalibrated for shrinkage estimates and is kept
+only for speed and backward comparison.</p></dd>
+
+
+<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
+<dd><p>Optional integer seed for the permutations.</p></dd>
+
+
+<dt id="arg-pairs">pairs<a class="anchor" aria-label="anchor" href="#arg-pairs"></a></dt>
+<dd><p>Which pairs to test: <code>"pooled"</code> (default) or <code>"union"</code> (see
+Details).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>data.frame</code> sorted by <code>padj</code> ascending and <code>abs(delta_z)</code>
-descending.</p>
+descending, with <code>null_sd</code> (the permutation null SD of <code>delta_z</code>) and
+<code>measured</code> (<code>"both"</code>, or <code>"a_only"</code> / <code>"b_only"</code> for untested edges of
+genes measured in one layer only).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Shrinkage partial correlations do not follow the textbook Fisher-\(z\)
+variance \(1/(n-3)\): shrinkage pulls them towards zero by an amount that
+depends on sample size. The null distribution of \(\Delta z\) is
+therefore calibrated by permuting condition labels over the pooled
+(per-condition residualized) samples and recomputing both partial
+correlation matrices with the same shrinkage intensity. Each edge's null
+variance is its permutation variance, lightly pooled towards the average
+over edges. An edge is only called <code>"gained"</code>, <code>"lost"</code>, <code>"rewired"</code> or
+<code>"sign_flipped"</code> when its change is significant; otherwise it is
+<code>"conserved"</code>, whatever its presence in each layer's thresholded graph.
+Union-graph edges were selected for being large in at least one layer,
+which inflates their \(\Delta z\) (in simulations about 45% of null
+edges present in only one layer had p &lt; 0.05 against an unselected null).
+With <code>pairs = "union"</code> (default) and density-thresholded <code>pcor_shrink</code>
+layers, every permutation replays the same per-layer thresholding, and
+each edge's \(|\Delta z|\) is compared with the permutation null of
+\(|\Delta z|\) among pairs selected the same way (present in one layer
+graph, or in both). <code>pairs = "pooled"</code> instead tests the strongest pairs
+of the pooled partial correlation (as many as union edges), which is
+independent of the difference under the null; it is blind to sign flips,
+which cancel in the pooled estimate.</p>
+<p>For a graph built with <code>genes = "union"</code>, the shift tests use the genes
+measured in both layers: both layers' partial correlations are
+re-estimated on those genes (so they condition on the same gene set) and
+the thresholding is replayed there. Edges of a gene measured in only one
+layer have no counterpart to compare with. They are appended untested, as
+<code>"new"</code> (an edge of layer b, with a gene missing from layer a) or
+<code>"dropped"</code> (an edge of layer a, with a gene missing from layer b), with
+<code>NA</code> p-values. The test family, and so the BH adjustment, covers the
+shared-gene pairs only.</p>
     </div>
 
     <div class="section level2">
@@ -128,26 +186,26 @@ descending.</p>
 <span class="r-in"><span><span class="va">lnet</span> <span class="op">&lt;-</span> <span class="fu"><a href="fit_layered_expression_network.html">fit_layered_expression_network</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ctrl <span class="op">=</span> <span class="va">e1</span>, treat <span class="op">=</span> <span class="va">e2</span><span class="op">)</span>, density <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">differential_edges</span><span class="op">(</span><span class="va">lnet</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   from to from_gene to_gene present_a present_b    weight_a    weight_b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   11 20       G11     G20      TRUE      TRUE -0.09941658  0.05969331</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    7 18        G7     G18      TRUE     FALSE  0.09539337 -0.04830172</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    2 17        G2     G17      TRUE      TRUE  0.07436163 -0.06722156</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   10 16       G10     G16     FALSE      TRUE  0.02308492 -0.11600688</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    2  6        G2      G6      TRUE      TRUE  0.05654125 -0.07835234</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6   10 12       G10     G12     FALSE      TRUE -0.04686417  0.07241113</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           z_a         z_b    delta_z     z_stat    pvalue      padj    status</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -0.09974607  0.05976437  0.1595104  0.5860788 0.5578226 0.9831368 conserved</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  0.09568432 -0.04833934 -0.1440237 -0.5291767 0.5966829 0.9831368      lost</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  0.07449915 -0.06732308 -0.1418222 -0.5210881 0.6023054 0.9831368 conserved</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  0.02308902 -0.11653151 -0.1396205 -0.5129986 0.6079523 0.9831368    gained</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  0.05660162 -0.07851327 -0.1351149 -0.4964438 0.6195813 0.9831368 conserved</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -0.04689853  0.07253809  0.1194366  0.4388382 0.6607788 0.9831368    gained</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   same_block layer_a layer_b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       TRUE    ctrl   treat</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2       TRUE    ctrl   treat</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3       TRUE    ctrl   treat</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4       TRUE    ctrl   treat</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5       TRUE    ctrl   treat</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6       TRUE    ctrl   treat</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    7 18        G7     G18      TRUE     FALSE  0.12885132 -0.06028408</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   10 16       G10     G16     FALSE      TRUE  0.02337197 -0.15789235</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   11 20       G11     G20      TRUE      TRUE -0.13144950  0.07465471</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    2 17        G2     G17      TRUE      TRUE  0.10277469 -0.09204079</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   10 12       G10     G12     FALSE      TRUE -0.06160548  0.09249971</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    5 20        G5     G20     FALSE      TRUE  0.03706497 -0.11581824</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           z_a         z_b    delta_z    null_sd    z_stat      pvalue      padj</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  0.12957161 -0.06035727 -0.1899289 0.09271024 -2.048629 0.007357367 0.5003010</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  0.02337623 -0.15922442 -0.1826006 0.09271024 -1.969584 0.011370477 0.5003010</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 -0.13221455  0.07479386  0.2070084 0.09219942  2.245225 0.049388523 0.7250351</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  0.10313885 -0.09230203 -0.1954409 0.09219942 -2.119763 0.071025400 0.7250351</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -0.06168359  0.09276488  0.1544485 0.09271024  1.665927 0.049695673 0.7250351</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  0.03708195 -0.11634030 -0.1534223 0.09271024 -1.654858 0.051702227 0.7250351</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      status measured same_block layer_a layer_b</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 conserved     both       TRUE    ctrl   treat</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 conserved     both       TRUE    ctrl   treat</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 conserved     both       TRUE    ctrl   treat</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 conserved     both       TRUE    ctrl   treat</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 conserved     both       TRUE    ctrl   treat</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 conserved     both       TRUE    ctrl   treat</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

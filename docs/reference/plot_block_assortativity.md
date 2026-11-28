@@ -63,8 +63,8 @@ plot(x, ...)
 - show_global:
 
   Logical; whether to draw a vertical dotted reference line for global
-  Newman \\(r\\) (or global internal stub fraction) in
-  `type = "profile"` (default `TRUE`).
+  Newman \\r\\ (or global internal stub fraction) in `type = "profile"`
+  (default `TRUE`).
 
 - sig_levels:
 

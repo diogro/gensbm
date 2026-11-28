@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Fit a regime-aware gene co-expression network and SBM hierarchy — fit_expression_network"><meta name="description" content='High-level entry point wrapping covariate orthogonalization, two-stage
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Fit a regime-aware gene co-expression network and SBM hierarchy — fit_expression_network"><meta name="description" content='High-level entry point wrapping covariate orthogonalization, two-stage
 automatic model selection (Stage 1 graph estimator with 0-edge collapse
 guardrail when method = "auto" and fallback = TRUE; Stage 2 community
 structure selection across general SBMs, assortative planted-partition
@@ -21,7 +21,7 @@ modules, and the B = 1 null model), and module eigengene extraction.'></head><bo
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,7 +29,8 @@ modules, and the B = 1 null model), and module eigengene extraction.'></head><bo
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -83,7 +84,7 @@ modules, and the <code>B = 1</code> null model), and module eigengene extraction
 <span>  fallback <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  degree_corrected <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  degree_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"distributed"</span>, <span class="st">"uniform"</span><span class="op">)</span>,</span>
-<span>  weight_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"magnitude"</span>, <span class="st">"signed"</span>, <span class="st">"unweighted"</span><span class="op">)</span>,</span>
+<span>  weight_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"signed"</span>, <span class="st">"magnitude"</span>, <span class="st">"sign"</span>, <span class="st">"topology"</span>, <span class="st">"unweighted"</span><span class="op">)</span>,</span>
 <span>  density <span class="op">=</span> <span class="fl">0.02</span>,</span>
 <span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zscore"</span>, <span class="st">"nonparanormal"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  xdelta <span class="op">=</span> <span class="fl">0.001</span>,</span>
@@ -94,6 +95,9 @@ modules, and the <code>B = 1</code> null model), and module eigengene extraction
 <span>  nsamples <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  nthreads <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  min_module_size <span class="op">=</span> <span class="fl">2L</span>,</span>
+<span>  eigengenes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"residuals"</span>, <span class="st">"raw"</span><span class="op">)</span>,</span>
+<span>  nruns <span class="op">=</span> <span class="fl">5L</span>,</span>
+<span>  cores <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  polish <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"equilibrate"</span>, <span class="st">"anneal"</span>, <span class="st">"mcmc"</span>, <span class="st">"restarts"</span><span class="op">)</span>,</span>
 <span>  polish_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -126,7 +130,15 @@ out via <code><a href="project_fixed_effects.html">project_fixed_effects()</a></
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
 <dd><p>Inference backend: <code>"auto"</code> (default, chooses via
 <code><a href="select_network_method.html">select_network_method()</a></code> with automatic collapse guardrail if <code>fallback</code>
-is <code>TRUE</code>), <code>"mdl_cov"</code>, <code>"shrink_cov"</code>, or <code>"pcor_shrink"</code>.</p></dd>
+is <code>TRUE</code>), <code>"mdl_cov"</code>, <code>"shrink_cov"</code>, or <code>"pcor_shrink"</code>. Both
+<code>"mdl_cov"</code> and <code>"shrink_cov"</code> reconstruct a PseudoNormal network from the
+exact residual second moments. <code>"mdl_cov"</code> puts quantized MDL priors on
+the edge weights and halves the pseudo-likelihood, the composite-
+likelihood correction for counting each edge's evidence in both endpoint
+conditionals. <code>"shrink_cov"</code> puts continuous Laplace (L1) priors on the
+weights at full pseudo-likelihood weight, which gives fewer edges at
+higher precision. <code>"pcor_shrink"</code>
+thresholds shrinkage partial correlations at <code>density</code>.</p></dd>
 
 
 <dt id="arg-blocks">blocks<a class="anchor" aria-label="anchor" href="#arg-blocks"></a></dt>
@@ -159,11 +171,23 @@ collapses to <code>0</code> edges (default <code>TRUE</code>).</p></dd>
 
 
 <dt id="arg-weight-model">weight_model<a class="anchor" aria-label="anchor" href="#arg-weight-model"></a></dt>
-<dd><p>Edge-weight likelihood mode when <code>method = "pcor_shrink"</code>:
-<code>"magnitude"</code> (default, positive <code>abs(atanh(pcor))</code> with
-<code>"real-exponential"</code> to avoid bimodal sign-splitting artifacts on
-two-sided <code>abs(pcor)</code>-thresholded graphs), <code>"signed"</code> (signed <code>atanh(pcor)</code>
-with <code>"real-normal"</code>), or <code>"unweighted"</code> (topology only).</p></dd>
+<dd><p>How edge weights (<code>z = atanh(pcor)</code>) enter the block
+model when <code>method = "pcor_shrink"</code>. Each option is a hypothesis about
+what the weights say about blocks, and all four encode the same data, so
+their description lengths are comparable:</p><ul><li><p><code>"auto"</code> (default) fits all four and keeps the shortest description
+length; the comparison is returned as <code>weight_model_comparison</code>.</p></li>
+<li><p><code>"topology"</code>: blocks shape only which edges exist; the weights follow one
+global distribution. <code>"unweighted"</code> is an alias.</p></li>
+<li><p><code>"magnitude"</code>: the magnitude <code>|z|</code> depends on blocks (one normal per
+block pair); signs are edge-level and coded once for the whole graph,
+e.g. a module mixing activating and repressing partners.</p></li>
+<li><p><code>"sign"</code>: <code>|z|</code> and the sign probability both depend on blocks, e.g.
+anti-correlated module pairs from broad shifts between modules.</p></li>
+<li><p><code>"signed"</code>: one normal on <code>z</code> per block pair. A thresholded graph keeps
+only large <code>|z|</code>, so <code>z</code> is bimodal and one normal per block pair
+rewards splitting blocks by sign. It was the default before gensbm
+0.11 and fitted worst in our comparisons (see NEWS).</p></li>
+</ul></dd>
 
 
 <dt id="arg-density">density<a class="anchor" aria-label="anchor" href="#arg-density"></a></dt>
@@ -172,8 +196,10 @@ with <code>"real-normal"</code>), or <code>"unweighted"</code> (topology only).<
 
 
 <dt id="arg-transform">transform<a class="anchor" aria-label="anchor" href="#arg-transform"></a></dt>
-<dd><p>Row scaling/transformation applied to input residuals:
-<code>"zscore"</code> (default), <code>"nonparanormal"</code>, or <code>"none"</code>.</p></dd>
+<dd><p>Residual scaling/transformation (see
+<code><a href="project_fixed_effects.html">project_fixed_effects()</a></code>): <code>"zscore"</code> (default), <code>"nonparanormal"</code>, or
+<code>"none"</code>. Without a <code>design</code>, an intercept-only design is projected out,
+so one residual degree of freedom is spent on each gene's mean.</p></dd>
 
 
 <dt id="arg-xdelta">xdelta<a class="anchor" aria-label="anchor" href="#arg-xdelta"></a></dt>
@@ -214,6 +240,29 @@ current <code>rgraphtool</code> setting unchanged).</p></dd>
 (default <code>2L</code>).</p></dd>
 
 
+<dt id="arg-eigengenes">eigengenes<a class="anchor" aria-label="anchor" href="#arg-eigengenes"></a></dt>
+<dd><p>Expression used for module eigengenes: <code>"residuals"</code>
+(default) uses the sample-space residuals after projecting out <code>design</code>,
+so eigengenes carry no nuisance (e.g. batch) signal; <code>"raw"</code> uses the
+input matrix.</p></dd>
+
+
+<dt id="arg-nruns">nruns<a class="anchor" aria-label="anchor" href="#arg-nruns"></a></dt>
+<dd><p>Number of independent SBM minimizations per model (default
+<code>5L</code>); the fit with the smallest description length is kept. Single runs
+can stop in poor local optima: on <code>example_expression</code> with
+<code>weight_model = "signed"</code>, one seed in six gave 3 modules with block
+assortativity 0.14 instead of 4 modules at 0.98. Applies to the SBM fits
+on <code>pcor_shrink</code> graphs and to the modular comparison of dynamics graphs.</p></dd>
+
+
+<dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
+<dd><p>Number of worker processes running the <code>nruns</code> starts in
+parallel (forked; <code>NULL</code> uses <code>getOption("gensbm.cores")</code>, then
+<code>getOption("rgraphtool.cores", 1L)</code>). Results do not depend on <code>cores</code>;
+total CPU use is <code>cores</code> x <code>nthreads</code>. Unavailable on Windows.</p></dd>
+
+
 <dt id="arg-polish">polish<a class="anchor" aria-label="anchor" href="#arg-polish"></a></dt>
 <dd><p>Optional post-fit SBM refinement via <code><a href="polish_network.html">polish_network()</a></code>:
 <code>"none"</code> (default), <code>"equilibrate"</code>, <code>"anneal"</code>, <code>"mcmc"</code>, or <code>"restarts"</code>.</p></dd>
@@ -230,7 +279,10 @@ current <code>rgraphtool</code> setting unchanged).</p></dd>
 <code>block_structure</code>, <code>model</code>, <code>df_resid</code>, <code>n_genes</code>, <code>genes</code>, <code>edges</code>,
 <code>blocks</code>, <code>blocks_l1</code>, <code>graph</code>, <code>state</code>, <code>entropy</code>, <code>is_modular</code>,
 <code>model_comparison</code>, <code>fallback_from</code>, <code>weight_attr</code>, <code>weight_type</code>,
-<code>eigengenes</code>, and <code>projection</code>.</p>
+<code>weight_params</code>, <code>weight_model</code> (the model used; under <code>"auto"</code> the one
+chosen), <code>weight_model_comparison</code> (description lengths of the weight
+models, comparable across them), <code>eigengenes</code>, <code>eigengene_input</code>, and
+<code>projection</code>.</p>
     </div>
 
     <div class="section level2">
@@ -247,7 +299,7 @@ current <code>rgraphtool</code> setting unchanged).</p></dd>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">expr</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Gene"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu">fit_expression_network</span><span class="op">(</span><span class="va">expr</span>, method <span class="op">=</span> <span class="st">"pcor_shrink"</span>, density <span class="op">=</span> <span class="fl">0.15</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">net</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_network (pcor_shrink, null): 20 genes, 28 edges, B0 = 1, df_resid = 25, DL = 39.49 [null: no modular structure]&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_network (pcor_shrink, null): 20 genes, 28 edges, B0 = 1, df_resid = 24, DL = 29.02 [null: no modular structure]&gt;</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

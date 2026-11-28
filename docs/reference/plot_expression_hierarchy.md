@@ -4,9 +4,9 @@ Wraps
 [`rgraphtool::plot_hierarchy()`](https://diogro.github.io/rgraphtool/reference/plot_hierarchy.html)
 for fitted `"gensbm_network"` or `"gensbm_layered_network"` objects
 (across nested SBMs, flat/PP models, `mdl_cov`/`shrink_cov` block
-hierarchies, and multilayer SBMs). Edges are colored by
-partial-correlation sign by default, vertices by module or custom gene
-attribute, and top hub genes can be labeled around the perimeter.
+hierarchies, and multilayer SBMs). Edges are coloured to match the
+weight model (see Details), vertices by module or custom gene attribute,
+and top hub genes can be labeled around the perimeter.
 
 ## Usage
 
@@ -18,12 +18,15 @@ plot_expression_hierarchy(
   network,
   vertex_attr = NULL,
   palette = "Viridis",
-  pos_col = grDevices::adjustcolor("#2563EB", 0.35),
-  neg_col = grDevices::adjustcolor("#DC2626", 0.35),
+  pos_col = "#2563EB",
+  neg_col = "#DC2626",
   edge_col = NULL,
+  edge_palette = NULL,
+  edge_lwd = NULL,
   beta = 0.8,
   vertex_cex = 0.7,
   show_tree = TRUE,
+  tree_col = "#729fcf",
   label_top = 0L,
   label_cex = 0.65,
   main = NULL,
@@ -70,13 +73,27 @@ plot_expression_hierarchy(
 
 - pos_col, neg_col:
 
-  Colors for positive and negative partial-correlation edges when
-  `edge_col = NULL`.
+  Hues for positive and negative edges under the `"sign"` weight model
+  (see Details).
 
 - edge_col:
 
   Optional explicit edge color vector or scalar overriding sign-based
   coloring.
+
+- edge_palette:
+
+  `NULL` (default) colours edges to match the network's `weight_model`
+  (see Details). A
+  [`grDevices::hcl.colors()`](https://rdrr.io/r/grDevices/palettes.html)
+  palette name instead maps the weights onto that palette over a range
+  symmetric around zero.
+
+- edge_lwd:
+
+  Edge line widths. `NULL` (default) scales them with `|weight|` (a
+  constant under `weight_model = "topology"`); a number or a vector over
+  the edges sets them.
 
 - beta:
 
@@ -90,6 +107,11 @@ plot_expression_hierarchy(
 - show_tree:
 
   Logical; whether to draw the overlaid SBM dendrogram tree.
+
+- tree_col:
+
+  Colour of the hierarchy tree (default `"#729fcf"`, the light blue
+  graph-tool uses).
 
 - label_top:
 
@@ -117,6 +139,30 @@ plot_expression_hierarchy(
 ## Value
 
 The hierarchy layout coordinates invisibly.
+
+## Details
+
+Edge colours follow the `weight_model` the partition was fitted with, so
+they show the part of the weights the block model used:
+
+- `"signed"`: one diverging scale, red (negative) through grey to blue
+  (positive), since sign and size form one continuous weight.
+
+- `"magnitude"`: viridis on `|weight|`; the signs carry no block
+  structure.
+
+- `"sign"`: two hues, `neg_col` and `pos_col`, each darker for larger
+  `|weight|`, since the sign is modelled per block pair.
+
+- `"topology"`: a single grey; the weights did not enter the partition.
+
+Networks without a weight model (other estimators, layered fits) get
+viridis when every weight is non-negative and the diverging scale
+otherwise.
+[`plot_gene_network()`](https://diogro.github.io/gensbm/reference/plot_gene_network.md)
+and
+[`plot_block_network()`](https://diogro.github.io/gensbm/reference/plot_block_network.md)
+use the same scales.
 
 ## Examples
 

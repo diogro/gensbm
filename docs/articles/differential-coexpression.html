@@ -13,8 +13,8 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Differential Co-Expression Across Conditions with Layered SBMs">
 </head>
@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,7 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
+<li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -111,25 +112,25 @@ sign-flip rewiring:</p>
 <span>  density <span class="op">=</span> <span class="fl">0.040</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">lg</span></span>
-<span><span class="co">#&gt; &lt;gensbm_layered_graph: 120 genes, 2 layers (control, treated), 572 total edges (391 unique pairs)&gt;</span></span>
-<span><span class="co">#&gt;  layer layer_name n_samples df_resid      method n_edges</span></span>
-<span><span class="co">#&gt;      1    control       120      117 pcor_shrink     286</span></span>
-<span><span class="co">#&gt;      2    treated       120      117 pcor_shrink     286</span></span>
+<span><span class="co">#&gt; &lt;gensbm_layered_graph: 120 genes, 2 layers (control, treated), 572 total edges (407 unique pairs)&gt;</span></span>
+<span><span class="co">#&gt;  layer layer_name n_genes n_samples df_resid      method n_edges    lambda</span></span>
+<span><span class="co">#&gt;      1    control     120       120      117 pcor_shrink     286 0.2342821</span></span>
+<span><span class="co">#&gt;      2    treated     120       120      117 pcor_shrink     286 0.2342821</span></span>
 <span></span>
 <span><span class="va">ccmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/compare_condition_networks.html">compare_condition_networks</a></span><span class="op">(</span><span class="va">lg</span>, blocks <span class="op">=</span> <span class="st">"auto"</span><span class="op">)</span></span>
 <span><span class="va">ccmp</span></span>
 <span><span class="co">#&gt; &lt;gensbm_condition_comparison (nested, 2 layers [control, treated], MAP, weighted)&gt;</span></span>
 <span><span class="co">#&gt;                  model independent  B description_length   delta</span></span>
-<span><span class="co">#&gt;  pp_independent_layers        TRUE  5           1802.042   0.000</span></span>
-<span><span class="co">#&gt;        edge_covariates       FALSE  6           1859.943  57.901</span></span>
-<span><span class="co">#&gt;     independent_layers        TRUE 28           2045.764 243.722</span></span>
-<span><span class="co">#&gt;     pp_edge_covariates       FALSE  4           2119.075 317.034</span></span>
+<span><span class="co">#&gt;  pp_independent_layers        TRUE  5           1986.603   0.000</span></span>
+<span><span class="co">#&gt;     pp_edge_covariates       FALSE  5           1991.769   5.166</span></span>
+<span><span class="co">#&gt;     independent_layers        TRUE 28           2111.942 125.339</span></span>
+<span><span class="co">#&gt;        edge_covariates       FALSE  9           2121.669 135.066</span></span>
 <span><span class="co">#&gt;  posterior_weight</span></span>
-<span><span class="co">#&gt;          1.00e+00</span></span>
-<span><span class="co">#&gt;          7.14e-26</span></span>
-<span><span class="co">#&gt;         1.42e-106</span></span>
-<span><span class="co">#&gt;         2.06e-138</span></span>
-<span><span class="co">#&gt; Verdict: condition-specific rewiring supported (best = pp_independent_layers, logBF_rewired = 57.901)</span></span>
+<span><span class="co">#&gt;          9.94e-01</span></span>
+<span><span class="co">#&gt;          5.67e-03</span></span>
+<span><span class="co">#&gt;          3.66e-55</span></span>
+<span><span class="co">#&gt;          2.18e-59</span></span>
+<span><span class="co">#&gt; Verdict: condition-specific rewiring supported (best = pp_independent_layers, logBF_rewired = 5.166)</span></span>
 <span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ccmp</span><span class="op">)</span></span>
@@ -149,68 +150,88 @@ attribution<a class="anchor" aria-label="anchor" href="#joint-layered-sbm-fittin
 <span>  polish_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>wait <span class="op">=</span> <span class="fl">10L</span>, nbreaks <span class="op">=</span> <span class="fl">1L</span>, max_niter <span class="op">=</span> <span class="fl">30L</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">lnet</span></span>
-<span><span class="co">#&gt; &lt;gensbm_layered_network (pp_independent_layers, rewired): 120 genes, 2 layers [control, treated], B0 = 5, DL = 1802.04 [polished: equilibrate, dS = 0.00]&gt;</span></span>
+<span><span class="co">#&gt; &lt;gensbm_layered_network (pp_independent_layers, rewired): 120 genes, 2 layers [control, treated], B0 = 5, DL = 1986.60 [polished: equilibrate, dS = 0.00]&gt;</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/module_rewiring.html">module_rewiring</a></span><span class="op">(</span><span class="va">lnet</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   block size mean_jaccard mean_z_cor max_delta_density max_delta_z</span></span>
-<span><span class="co">#&gt; 1     5   22    0.2777778  0.6514263       0.025974026 0.003662232</span></span>
-<span><span class="co">#&gt; 2     4   24    0.4782609 -0.6544971       0.007246377 0.002383003</span></span>
-<span><span class="co">#&gt; 3     1   24    0.5915493  0.9193712       0.018115942 0.001228297</span></span>
-<span><span class="co">#&gt; 4     3   26    0.6666667  0.9190460       0.000000000 0.006458847</span></span>
-<span><span class="co">#&gt; 5     2   24    0.6911765  0.9140699       0.003623188 0.011710206</span></span>
+<span><span class="co">#&gt; 1     5   23    0.2500000  0.6260228       0.011857708 0.010985763</span></span>
+<span><span class="co">#&gt; 2     4   26    0.5571429  0.8918551       0.003076923 0.004726813</span></span>
+<span><span class="co">#&gt; 3     3   24    0.6615385  0.9013163       0.007246377 0.011569646</span></span>
+<span><span class="co">#&gt; 4     1   25    0.6323529  0.9120342       0.003333333 0.009617322</span></span>
+<span><span class="co">#&gt; 5     2   22    0.5714286 -0.7617137       0.021645022 0.014389203</span></span>
 <span><span class="co">#&gt;   edges_control density_control mean_z_control in_frac_control edges_treated</span></span>
-<span><span class="co">#&gt; 1            49       0.2121212   -0.006699034       0.7903226            43</span></span>
-<span><span class="co">#&gt; 2            33       0.1195652   -0.009713670       0.7021277            35</span></span>
-<span><span class="co">#&gt; 3            54       0.1956522    0.005472316       0.8852459            59</span></span>
-<span><span class="co">#&gt; 4            60       0.1846154    0.003633543       0.8000000            60</span></span>
-<span><span class="co">#&gt; 5            58       0.2101449   -0.004845781       0.7945205            57</span></span>
-<span><span class="co">#&gt;   density_treated mean_z_treated in_frac_treated</span></span>
-<span><span class="co">#&gt; 1       0.1861472   -0.010361266       0.6825397</span></span>
-<span><span class="co">#&gt; 2       0.1268116   -0.007330667       0.7142857</span></span>
-<span><span class="co">#&gt; 3       0.2137681    0.006700613       0.9218750</span></span>
-<span><span class="co">#&gt; 4       0.1846154   -0.002825304       0.8450704</span></span>
-<span><span class="co">#&gt; 5       0.2065217    0.006864425       0.8028169</span></span>
+<span><span class="co">#&gt; 1            46       0.1818182   -0.004420869       0.6969697            49</span></span>
+<span><span class="co">#&gt; 2            55       0.1692308    0.002200464       0.7746479            54</span></span>
+<span><span class="co">#&gt; 3            55       0.1992754   -0.006065391       0.7333333            53</span></span>
+<span><span class="co">#&gt; 4            55       0.1833333    0.005452007       0.7746479            56</span></span>
+<span><span class="co">#&gt; 5            30       0.1298701   -0.010363220       0.6250000            25</span></span>
+<span><span class="co">#&gt;   density_treated mean_z_treated in_frac_treated null_mean_jaccard  z_jaccard</span></span>
+<span><span class="co">#&gt; 1       0.1936759   -0.015406632       0.6363636         0.4423221 -3.4897316</span></span>
+<span><span class="co">#&gt; 2       0.1661538    0.006927277       0.7941176         0.6109274 -1.1088648</span></span>
+<span><span class="co">#&gt; 3       0.1920290    0.005504255       0.6973684         0.6795516 -0.4104848</span></span>
+<span><span class="co">#&gt; 4       0.1866667   -0.004165315       0.7777778         0.6199360  0.2476950</span></span>
+<span><span class="co">#&gt; 5       0.1082251    0.004025982       0.5952381         0.4836635  1.6605297</span></span>
+<span><span class="co">#&gt;   pvalue_rewired padj_rewired</span></span>
+<span><span class="co">#&gt; 1    0.000241753  0.001208765</span></span>
+<span><span class="co">#&gt; 2    0.133744261  0.334360651</span></span>
+<span><span class="co">#&gt; 3    0.340725184  0.567875306</span></span>
+<span><span class="co">#&gt; 4    0.597814808  0.747268510</span></span>
+<span><span class="co">#&gt; 5    0.951596029  0.951596029</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/differential_hubs.html">differential_hubs</a></span><span class="op">(</span><span class="va">lnet</span>, top_n <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     gene block    k_in_a    k_in_b delta_k_in k_total_a k_total_b delta_k_total</span></span>
-<span><span class="co">#&gt; 1 STAT1A     5 0.7684403 0.2155969 -0.5528434 0.8781135 0.2155969    -0.6625166</span></span>
-<span><span class="co">#&gt; 2   ISG6     5 0.6925839 0.2387283 -0.4538556 0.6925839 0.4423869    -0.2501970</span></span>
-<span><span class="co">#&gt; 3  IFIT8     5 0.8057143 0.3704931 -0.4352211 0.8057143 0.5173872    -0.2883271</span></span>
-<span><span class="co">#&gt; 4 STAT1B     5 0.7673454 0.4195391 -0.3478063 0.9759359 0.7860713    -0.1898646</span></span>
-<span><span class="co">#&gt; 5   CDK4     2 0.9208940 0.5739743 -0.3469197 1.0365036 0.5739743    -0.4625294</span></span>
-<span><span class="co">#&gt; 6   ISG3     5 0.7948615 0.4536853 -0.3411761 1.0090016 0.5550006    -0.4540011</span></span>
-<span><span class="co">#&gt;   deg_in_a deg_in_b deg_total_a deg_total_b layer_a layer_b</span></span>
-<span><span class="co">#&gt; 1        5        1           6           1 control treated</span></span>
-<span><span class="co">#&gt; 2        4        2           4           4 control treated</span></span>
-<span><span class="co">#&gt; 3        4        3           4           4 control treated</span></span>
-<span><span class="co">#&gt; 4        5        3           7           6 control treated</span></span>
-<span><span class="co">#&gt; 5        6        4           7           4 control treated</span></span>
-<span><span class="co">#&gt; 6        6        4           8           5 control treated</span></span>
+<span><span class="co">#&gt; 1 STAT1A     5 0.8997377 0.2702933 -0.6294444 1.0241229 0.2702933    -0.7538297</span></span>
+<span><span class="co">#&gt; 2   ISG6     5 0.9251147 0.4053434 -0.5197712 0.9251147 0.6636819    -0.2614327</span></span>
+<span><span class="co">#&gt; 3   RPL9     1 0.6358660 1.0417719  0.4059058 0.8839939 1.0417719     0.1577779</span></span>
+<span><span class="co">#&gt; 4   CDK4     3 1.0160325 0.6615432 -0.3544892 1.1557879 0.6615432    -0.4942446</span></span>
+<span><span class="co">#&gt; 5 RAD51G     3 0.5577859 0.9772609  0.4194749 0.6999458 1.3725538     0.6726080</span></span>
+<span><span class="co">#&gt; 6 ATP5A6     4 0.5283036 0.9071691  0.3788656 0.5283036 1.0363554     0.5080518</span></span>
+<span><span class="co">#&gt;   deg_in_a deg_in_b deg_total_a deg_total_b measured layer_a layer_b</span></span>
+<span><span class="co">#&gt; 1        5        1           6           1     both control treated</span></span>
+<span><span class="co">#&gt; 2        5        3           5           5     both control treated</span></span>
+<span><span class="co">#&gt; 3        3        6           5           6     both control treated</span></span>
+<span><span class="co">#&gt; 4        6        4           7           4     both control treated</span></span>
+<span><span class="co">#&gt; 5        4        5           5           8     both control treated</span></span>
+<span><span class="co">#&gt; 6        3        6           3           7     both control treated</span></span>
+<span><span class="co">#&gt;   null_mean_k_in    z_k_in pvalue_k_in padj_k_in null_mean_k_total  z_k_total</span></span>
+<span><span class="co">#&gt; 1    0.011517654 -2.392750  0.01672264 0.9697145       0.034008225 -2.6972035</span></span>
+<span><span class="co">#&gt; 2    0.024058635 -2.184249  0.02894398 0.9697145       0.015568449 -0.9982684</span></span>
+<span><span class="co">#&gt; 3   -0.004842824  1.996130  0.04591977 0.9697145       0.009247377  0.6523954</span></span>
+<span><span class="co">#&gt; 4   -0.002587809 -1.936209  0.05284214 0.9697145       0.009576084 -2.1867129</span></span>
+<span><span class="co">#&gt; 5   -0.016833084  1.872829  0.06109205 0.9697145      -0.010064459  2.8906339</span></span>
+<span><span class="co">#&gt; 6    0.013484184  1.840432  0.06570483 0.9697145       0.025761816  2.1157395</span></span>
+<span><span class="co">#&gt;   pvalue_k_total padj_k_total</span></span>
+<span><span class="co">#&gt; 1    0.006992453    0.2796981</span></span>
+<span><span class="co">#&gt; 2    0.318149238    0.9540594</span></span>
+<span><span class="co">#&gt; 3    0.514146160    0.9540594</span></span>
+<span><span class="co">#&gt; 4    0.028763486    0.7026865</span></span>
+<span><span class="co">#&gt; 5    0.003844658    0.2768017</span></span>
+<span><span class="co">#&gt; 6    0.034366966    0.7026865</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="../reference/differential_edges.html">differential_edges</a></span><span class="op">(</span><span class="va">lnet</span><span class="op">)</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;    conserved       gained         lost sign_flipped </span></span>
-<span><span class="co">#&gt;          170          105          105           11</span></span>
+<span><span class="co">#&gt;    conserved         lost sign_flipped </span></span>
+<span><span class="co">#&gt;          386            1           20</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/differential_edges.html">differential_edges</a></span><span class="op">(</span><span class="va">lnet</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   from  to from_gene to_gene present_a present_b   weight_a   weight_b</span></span>
-<span><span class="co">#&gt; 1   95 114    HSP70A  SREBF6      TRUE      TRUE -0.2693019  0.2553773</span></span>
-<span><span class="co">#&gt; 2   96  97    HSP70B  HSP70C      TRUE      TRUE  0.1698670 -0.3034725</span></span>
-<span><span class="co">#&gt; 3  100 101    HSP70F  HSP70G      TRUE      TRUE -0.2229254  0.2451577</span></span>
-<span><span class="co">#&gt; 4  111 112    SREBF3  SREBF4      TRUE      TRUE -0.2680744  0.1982352</span></span>
-<span><span class="co">#&gt; 5  106 107     HSF1E   HSF1F      TRUE      TRUE -0.2335893  0.2277973</span></span>
-<span><span class="co">#&gt; 6  103 104     HSF1B   HSF1C      TRUE      TRUE  0.2520382 -0.1959858</span></span>
-<span><span class="co">#&gt;          z_a        z_b    delta_z    z_stat       pvalue       padj</span></span>
-<span><span class="co">#&gt; 1 -0.2761110  0.2611569  0.5372680  4.056284 4.985959e-05 0.01949510</span></span>
-<span><span class="co">#&gt; 2  0.1715297 -0.3133399 -0.4848696 -3.660685 2.515419e-04 0.03043887</span></span>
-<span><span class="co">#&gt; 3 -0.2267324  0.2502543  0.4769867  3.601171 3.167877e-04 0.03043887</span></span>
-<span><span class="co">#&gt; 4 -0.2747880  0.2008949  0.4756829  3.591327 3.289980e-04 0.03043887</span></span>
-<span><span class="co">#&gt; 5 -0.2379826  0.2318649  0.4698475  3.547271 3.892439e-04 0.03043887</span></span>
-<span><span class="co">#&gt; 6  0.2575880 -0.1985545 -0.4561426 -3.443801 5.735979e-04 0.03199662</span></span>
-<span><span class="co">#&gt;         status same_block layer_a layer_b</span></span>
-<span><span class="co">#&gt; 1 sign_flipped       TRUE control treated</span></span>
-<span><span class="co">#&gt; 2 sign_flipped       TRUE control treated</span></span>
-<span><span class="co">#&gt; 3 sign_flipped       TRUE control treated</span></span>
-<span><span class="co">#&gt; 4 sign_flipped       TRUE control treated</span></span>
-<span><span class="co">#&gt; 5 sign_flipped       TRUE control treated</span></span>
-<span><span class="co">#&gt; 6 sign_flipped       TRUE control treated</span></span></code></pre></div>
+<span><span class="co">#&gt; 1   95 114    HSP70A  SREBF6      TRUE      TRUE -0.3059246  0.3085381</span></span>
+<span><span class="co">#&gt; 2   96  97    HSP70B  HSP70C      TRUE      TRUE  0.1892710 -0.3641113</span></span>
+<span><span class="co">#&gt; 3  100 101    HSP70F  HSP70G      TRUE      TRUE -0.2589830  0.2896026</span></span>
+<span><span class="co">#&gt; 4  106 107     HSF1E   HSF1F      TRUE      TRUE -0.2739884  0.2703855</span></span>
+<span><span class="co">#&gt; 5  102 103     HSF1A   HSF1B      TRUE      TRUE -0.2373264  0.3005522</span></span>
+<span><span class="co">#&gt; 6  111 112    SREBF3  SREBF4      TRUE      TRUE -0.3021641  0.2293423</span></span>
+<span><span class="co">#&gt;          z_a        z_b    delta_z    null_sd    z_stat       pvalue</span></span>
+<span><span class="co">#&gt; 1 -0.3160430  0.3189289  0.6349719 0.05095573  12.46125 2.919793e-05</span></span>
+<span><span class="co">#&gt; 2  0.1915809 -0.3816175 -0.5731984 0.05095573 -11.24895 2.919793e-05</span></span>
+<span><span class="co">#&gt; 3 -0.2650180  0.2981324  0.5631505 0.05095573  11.05176 2.919793e-05</span></span>
+<span><span class="co">#&gt; 4 -0.2811709  0.2772796  0.5584505 0.05095573  10.95952 2.919793e-05</span></span>
+<span><span class="co">#&gt; 5 -0.2419390  0.3101266  0.5520656 0.05095573  10.83422 2.919793e-05</span></span>
+<span><span class="co">#&gt; 6 -0.3118994  0.2334951  0.5453946 0.05095573  10.70330 2.919793e-05</span></span>
+<span><span class="co">#&gt;           padj       status measured same_block layer_a layer_b</span></span>
+<span><span class="co">#&gt; 1 0.0005941779 sign_flipped     both       TRUE control treated</span></span>
+<span><span class="co">#&gt; 2 0.0005941779 sign_flipped     both       TRUE control treated</span></span>
+<span><span class="co">#&gt; 3 0.0005941779 sign_flipped     both       TRUE control treated</span></span>
+<span><span class="co">#&gt; 4 0.0005941779 sign_flipped     both       TRUE control treated</span></span>
+<span><span class="co">#&gt; 5 0.0005941779 sign_flipped     both       TRUE control treated</span></span>
+<span><span class="co">#&gt; 6 0.0005941779 sign_flipped     both       TRUE control treated</span></span></code></pre></div>
 <p>Notice how <code><a href="../reference/module_rewiring.html">module_rewiring()</a></code> separates conserved modules
 (high internal edge Jaccard and strongly positive
 <code>mean_z_cor</code>) from the condition-activated immune module (low

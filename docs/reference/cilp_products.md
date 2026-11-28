@@ -4,12 +4,12 @@ Implements the *Correlation by Individual Level Product* (CILP; Lea et
 al., 2019, *eLife* 8:e40538) transformation across four SBM-informed
 scopes:
 
-- `"blocks"`: per-sample intra-module coherence \\(\bar{p}\_{rr,k}\\)
+- `"blocks"`: per-sample intra-module coherence \\\bar{p}\_{rr,k}\\
 
 - `"block_pairs"`: per-sample intra- and inter-module coupling
-  \\(\bar{p}\_{rs,k}\\)
+  \\\bar{p}\_{rs,k}\\
 
-- `"edges"`: individual-level products \\(z\_{ik} z\_{jk}\\) for every
+- `"edges"`: individual-level products \\z\_{ik} z\_{jk}\\ for every
   edge in `network`
 
 - `"within_blocks"`: all unordered gene pairs residing in the same SBM
@@ -60,7 +60,7 @@ cilp_products(
 
   For `"blocks"` and `"block_pairs"`, average over `"edges"` from
   `network` (falling back to all pairs when a block pair has no edges)
-  or `"all"` gene pairs via the fast \\(O(NM)\\) block sum identity.
+  or `"all"` gene pairs via the fast \\O(NM)\\ block sum identity.
 
 - level:
 

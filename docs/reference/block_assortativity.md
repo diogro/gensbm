@@ -5,13 +5,13 @@ module/block is relative to the rest of the network and to a
 degree-preserving configuration null model. Every global assortativity
 and modularity summary satisfies an exact decomposition across blocks:
 
-- Global Newman (2003) categorical assortativity
-  \\(r\_{\text{global}}\\) equals the \\(a_r (1 - a_r)\\)-weighted
-  average of the per-block assortativities \\(r_r\\) (or \\(\sum_r q_r /
-  (1 - \sum_r a_r^{\text{out}} a_r^{\text{in}})\\) in directed graphs).
+- Global Newman (2003) categorical assortativity \\r\_{\text{global}}\\
+  equals the \\a_r (1 - a_r)\\-weighted average of the per-block
+  assortativities \\r_r\\ (or \\\sum_r q_r / (1 - \sum_r
+  a_r^{\text{out}} a_r^{\text{in}})\\ in directed graphs).
 
-- Total Newman-Girvan modularity \\(Q\\) equals \\(\sum_r
-  \text{modularity\\\_contrib}\_r\\).
+- Total Newman-Girvan modularity \\Q\\ equals \\\sum_r
+  \text{modularity\\contrib}\_r\\.
 
 ## Usage
 
@@ -99,20 +99,20 @@ An S3 object of class `"gensbm_block_assortativity"` containing:
 
 - mixing_counts:
 
-  \\(B \times B\\) block mixing count/weight matrix (following the
-  graph-tool convention where undirected diagonal entries equal \\(2
-  \times \text{weight\\\_in}\\)).
+  \\B \times B\\ block mixing count/weight matrix (following the
+  graph-tool convention where undirected diagonal entries equal \\2
+  \times \text{weight\\in}\\).
 
 - mixing_prop:
 
-  \\(B \times B\\) row-normalized transition/mixing matrix giving the
-  fraction of block \\(r\\)'s outgoing/incident stubs going to block
-  \\(s\\).
+  \\B \times B\\ row-normalized transition/mixing matrix giving the
+  fraction of block \\r\\'s outgoing/incident stubs going to block
+  \\s\\.
 
 - affinity_matrix:
 
-  \\(B \times B\\) observed-to-expected affinity ratio matrix
-  \\(\omega\_{rs} = e\_{rs} / (a_r^{\text{out}} a_s^{\text{in}})\\).
+  \\B \times B\\ observed-to-expected affinity ratio matrix
+  \\\omega\_{rs} = e\_{rs} / (a_r^{\text{out}} a_s^{\text{in}})\\.
 
 ## Examples
 
@@ -127,12 +127,12 @@ net <- fit_expression_network(
 )
 ba <- block_assortativity(net)
 ba
-#> <gensbm_block_assortativity: 4 blocks (Be = 3.79), N = 120, E = 178>
-#>   Global Newman r = 0.970 | Modularity Q = 0.720 | Internal stubs = 97.8%
+#> <gensbm_block_assortativity: 4 blocks (Be = 3.68), N = 120, E = 178>
+#>   Global Newman r = 1.000 | Modularity Q = 0.702 | Internal stubs = 100.0%
 #>   Roles: 4 assortative, 0 neutral, 0 disassortative, 0 isolated
 #>  module size edges_in edges_out stub_frac assort affinity     padj        role
-#>      M1   24       43         0     1.000  1.000     4.14 2.84e-40 assortative
-#>      M3   24       40         1     0.988  0.984     4.34 2.32e-39 assortative
-#>      M4   24       36         3     0.960  0.949     4.56 5.98e-37 assortative
-#>      M2   48       55         4     0.965  0.948     3.01 7.31e-37 assortative
+#>      M1   52       74         0         1      1     2.41 1.00e-40 assortative
+#>      M2   19       19         0         1      1     9.37 7.68e-41 assortative
+#>      M3   25       41         0         1      1     4.34 9.67e-41 assortative
+#>      M4   24       44         0         1      1     4.05 9.67e-41 assortative
 ```

@@ -5,7 +5,7 @@ replicate in an independent expression cohort (`expr_test`) by combining
 partition similarity (NMI, ARI, VI), hypergeometric gene-overlap
 testing, internal edge Jaccard, edge-weight correlation, test-cohort
 eigengene variance explained, and out-of-sample held-out node-wise ridge
-\\(R^2\\) preservation.
+\\R^2\\ preservation.
 
 ## Usage
 
@@ -20,6 +20,8 @@ module_preservation(
   level = 0L,
   min_size = 3L,
   ridge_lambda = 0.01,
+  n_perm = 100L,
+  seed = NULL,
   ...
 )
 ```
@@ -61,6 +63,15 @@ module_preservation(
   Ridge penalty passed to cross-validated test-cohort predictive
   evaluation (default `1e-2`).
 
+- n_perm:
+
+  Number of random gene sets per module used to calibrate the
+  preservation statistics (default `100L`; `0L` skips calibration).
+
+- seed:
+
+  Optional integer seed for the random gene sets.
+
 - ...:
 
   Additional arguments forwarded to
@@ -70,9 +81,27 @@ module_preservation(
 ## Value
 
 An S3 object of class `"gensbm_preservation"` containing `modules`
-(per-module metrics and composite `preservation_score` + `tier`),
-`global` (list of `nmi`, `ari`, `vi`, `edge_jaccard`, `edge_weight_cor`,
+(per-module metrics, the uncalibrated `preservation_score`,
+null-calibrated `z_*` statistics, `z_summary` and `tier`), `global`
+(list of `nmi`, `ari`, `vi`, `edge_jaccard`, `edge_weight_cor`,
 `mean_r2_test`), `n_common`, and `net_test`.
+
+## Details
+
+The raw statistics are not comparable across module sizes: for pure
+noise, the test-cohort eigengene PVE of a 3-gene module is about 0.4
+against 0.05 for a 46-gene module. Each statistic is therefore also
+compared with `n_perm` random sets of shared genes of the same size, as
+in WGCNA's `modulePreservation()`. `z_gene_jaccard` (best-match gene
+overlap), `z_test_edge_density` (fraction of the module's gene pairs
+that are edges of the test network) and `z_pve_test` (test-cohort
+eigengene PVE) are standardized excesses over that null, and `z_summary`
+is their mean. Edge Jaccard and weight correlation of sparse random sets
+rest on very few edges, so they are reported raw only. `tier` is
+`"strong"` (`z_summary >= 10`), `"moderate"` (`>= 2`) or `"weak"`,
+following Langfelder et al. (2011). `hypergeom_pvalue` is the
+best-matching test module's overlap p-value, Bonferroni-corrected for
+the number of test modules it was chosen from.
 
 ## Examples
 
@@ -94,17 +123,17 @@ pres <- module_preservation(
   density = 0.025
 )
 pres
-#> <gensbm_preservation: 120 shared genes | global NMI = 0.743, ARI = 0.683, edge Jaccard = 0.483, held-out R^2 = 0.398>
+#> <gensbm_preservation: 120 shared genes | global NMI = 0.815, ARI = 0.693, edge Jaccard = 0.477, held-out R^2 = 0.397>
 #>  module size_common gene_jaccard hypergeom_padj edge_jaccard pred_r2_test
-#>      M3          24        0.960       1.15e-23        0.582        0.431
-#>      M5          24        0.889       6.73e-22        0.481        0.464
-#>      M2          25        0.714       7.33e-18        0.444        0.421
-#>      M4          25        0.657       1.05e-14        0.741        0.511
-#>      M1          22        0.222       3.74e-02        0.333        0.133
-#>  preservation_score     tier
-#>               0.636   strong
-#>               0.608   strong
-#>               0.575   strong
-#>               0.437 moderate
-#>               0.375 moderate
+#>      M1          24        0.960       4.60e-23        0.574        0.418
+#>      M5          24        0.958       8.92e-23        0.472        0.463
+#>      M2          21        0.870       1.08e-18        0.769        0.619
+#>      M3          25        0.500       1.51e-11        0.463        0.428
+#>      M4          26        0.462       7.93e-09        0.298        0.108
+#>  preservation_score z_summary     tier
+#>               0.631    17.577   strong
+#>               0.621    17.254   strong
+#>               0.512    14.839   strong
+#>               0.537    12.470   strong
+#>               0.405     7.952 moderate
 ```

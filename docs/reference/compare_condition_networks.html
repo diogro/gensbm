@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Compare conserved vs. rewired layered co-expression models — compare_condition_networks"><meta name="description" content="Tests whether co-expression across conditions/cohorts is best explained by a
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Compare conserved vs. rewired layered co-expression models — compare_condition_networks"><meta name="description" content="Tests whether co-expression across conditions/cohorts is best explained by a
 conserved block affinity structure (edge_covariates, pp_edge_covariates)
 or by condition-specific rewiring (independent_layers,
 pp_independent_layers), using rgraphtool::compare_layered_models()."><meta property="og:description" content="Tests whether co-expression across conditions/cohorts is best explained by a
@@ -19,7 +19,7 @@ pp_independent_layers), using rgraphtool::compare_layered_models()."></head><bod
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,7 +27,8 @@ pp_independent_layers), using rgraphtool::compare_layered_models()."></head><bod
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -85,7 +86,8 @@ or by condition-specific rewiring (<code>independent_layers</code>,
 <span>  degree_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"distributed"</span>, <span class="st">"uniform"</span><span class="op">)</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"map"</span>, <span class="st">"posterior"</span><span class="op">)</span>,</span>
 <span>  evidence_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"variational"</span>, <span class="st">"importance"</span><span class="op">)</span>,</span>
-<span>  nruns <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  nruns <span class="op">=</span> <span class="fl">5L</span>,</span>
+<span>  cores <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nsamples <span class="op">=</span> <span class="fl">200L</span>,</span>
 <span>  thin <span class="op">=</span> <span class="fl">5L</span>,</span>
 <span>  burnin <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -152,7 +154,15 @@ models in <code><a href="https://diogro.github.io/rgraphtool/reference/compare_l
 
 <dt id="arg-nruns-nsamples-thin-burnin-mle-b-min-b-max-refine-nthreads">nruns, nsamples, thin, burnin, mle, B_min, B_max, refine, nthreads<a class="anchor" aria-label="anchor" href="#arg-nruns-nsamples-thin-burnin-mle-b-min-b-max-refine-nthreads"></a></dt>
 <dd><p>Passed to
-<code><a href="https://diogro.github.io/rgraphtool/reference/compare_layered_models.html" class="external-link">rgraphtool::compare_layered_models()</a></code>.</p></dd>
+<code><a href="https://diogro.github.io/rgraphtool/reference/compare_layered_models.html" class="external-link">rgraphtool::compare_layered_models()</a></code>. <code>nruns</code> (default <code>5L</code>) is the
+number of independent minimizations per model; the conserved-vs-rewired
+call compares the best of each, and a single run can land in a poor
+local optimum that flips the call.</p></dd>
+
+
+<dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
+<dd><p>Number of worker processes running the <code>nruns</code> starts in
+parallel (see <code><a href="fit_expression_network.html">fit_expression_network()</a></code>).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -162,7 +172,16 @@ when <code>network</code> is raw expression data.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_condition_comparison"</code>.</p>
+    <p>An S3 object of class <code>"gensbm_condition_comparison"</code>, including
+<code>shared_genes</code>, the genes the models were fitted on.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The models are compared on the genes measured in every condition.
+For a graph built with <code>genes = "union"</code>, each condition's network is
+re-estimated on those shared genes first (see
+<code><a href="build_layered_expression_graph.html">build_layered_expression_graph()</a></code>); the fitted <code>states</code> then refer to
+<code>shared_genes</code>, not to all genes of the layered graph.</p>
     </div>
 
     <div class="section level2">
@@ -183,11 +202,11 @@ when <code>network</code> is raw expression data.</p></dd>
 <span class="r-in"><span><span class="va">cmp</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_condition_comparison (nested, 2 layers [ctrl, treat], MAP, weighted)&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                  model independent B description_length delta posterior_weight</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        edge_covariates       FALSE 1            129.468 0.000          0.49600</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     pp_edge_covariates       FALSE 1            129.468 0.000          0.49600</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     independent_layers        TRUE 1            134.247 4.779          0.00417</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  pp_independent_layers        TRUE 1            134.247 4.779          0.00417</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Verdict: conserved co-expression supported (best = edge_covariates, logBF_rewired = -4.779)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        edge_covariates       FALSE 1            156.233 0.000          0.48500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     pp_edge_covariates       FALSE 1            156.233 0.000          0.48500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     independent_layers        TRUE 1            159.436 3.203          0.01970</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  pp_independent_layers        TRUE 1            160.129 3.896          0.00986</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Verdict: conserved co-expression supported (best = edge_covariates, logBF_rewired = -3.203)</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

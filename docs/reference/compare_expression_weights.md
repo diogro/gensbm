@@ -18,7 +18,8 @@ compare_expression_weights(
   degree_prior = c("distributed", "uniform"),
   method = c("map", "posterior"),
   evidence_method = c("variational", "importance"),
-  nruns = 1L,
+  nruns = 5L,
+  cores = NULL,
   nsamples = 200L,
   thin = 5L,
   burnin = NULL,
@@ -68,7 +69,12 @@ compare_expression_weights(
 
 - nruns:
 
-  Number of greedy restarts per candidate.
+  Number of greedy restarts per candidate (default `5L`).
+
+- cores:
+
+  Number of worker processes running the `nruns` starts in parallel (see
+  [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)).
 
 - nsamples, thin, burnin, mle:
 

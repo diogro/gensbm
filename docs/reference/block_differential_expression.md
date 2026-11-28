@@ -3,10 +3,10 @@
 Tests every SBM module at hierarchy `level` for differential expression
 across conditions or continuous predictors using (1) a sign-aligned
 module eigengene linear model (sensitive to coherent directional shifts)
-and (2) an exact rotation-invariant multivariate Hotelling \\(T^2\\)
-test using shrinkage covariance under the reduced null subspace
-(sensitive to discordant or variance/rewiring shifts as well as coherent
-shifts), plus Benjamini-Bogomolov hierarchical gene-level FDR.
+and (2) an exact rotation-invariant multivariate Hotelling \\T^2\\ test
+using shrinkage covariance under the reduced null subspace (sensitive to
+discordant or variance/rewiring shifts as well as coherent shifts), plus
+Benjamini-Bogomolov hierarchical gene-level FDR.
 
 ## Usage
 
@@ -109,6 +109,6 @@ bde
 #> <gensbm_block_de: 2 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)>
 #>   Patterns (padj <= 0.05): 0 coherent, 2 discordant, 0 weak_directional, 0 unchanged
 #>  module size me_eff  me_padj mv_stat mv_padj frac_sig    pattern
-#>      M2   95 -1.839 6.99e-82  415.75   0.002     0.91 discordant
-#>      M1   55  1.719 3.22e-61  299.60   0.002     0.96 discordant
+#>      M1   75 -1.841 1.11e-82  464.54   0.002     0.92 discordant
+#>      M2   75  1.821 4.27e-79  440.72   0.002     0.93 discordant
 ```

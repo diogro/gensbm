@@ -83,9 +83,10 @@ dec <- block_decoherence(
   strata = "sample_type"
 )
 dec
-#> <gensbm_decoherence: 2 blocks (contrast = sample_typetumor, mean shift = +0.011)>
-#>   Status: 0 decoherent, 0 hypercoherent, 2 mixed, 0 stable
-#>  module size assort blk_est blk_padj wk_ed st_ed status
-#>      M2  103   0.79  -0.080    0.172    29    16  mixed
-#>      M1   47   0.79   0.102    0.172     2     7  mixed
+#> <gensbm_decoherence: 3 blocks (contrast = sample_typetumor, mean shift = -0.019)>
+#>   Status: 1 decoherent, 0 hypercoherent, 1 mixed, 1 stable
+#>  module size assort blk_est blk_padj wk_ed st_ed     status
+#>      M2   64   0.01  -0.063    0.388    16     9      mixed
+#>      M1   73   0.02  -0.006    0.924     2     0 decoherent
+#>      M3   13   0.52   0.011    0.924     0     0     stable
 ```

@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="gensbm Package Roadmap"></head><body>
+</script><script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="gensbm Package Roadmap"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,7 +21,8 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="articles/gensbm.html">Get started</a></li>
+<li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -233,7 +234,80 @@
 <label><input type="checkbox" checked><strong>CILP visualization suite (<code><a href="reference/plot_cilp.html">plot_cilp()</a></code>)</strong>:</label>
 <ul><li>Per-block decoherence lollipop/forest profile (<code>type = "blocks"</code>), <span class="math inline">\(B \times B\)</span> block-pair shifted-coexpression heatmap (<code>type = "matrix"</code>), individual-level module coherence trajectories against continuous predictors (<code>type = "trajectory"</code>), and decoherent edge/module overlays on <code><a href="reference/plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code> (<code>type = "hierarchy"</code>).</li>
 </ul></li>
+</ul><hr></div>
+<div class="section level2">
+<h2 id="milestone-9-v0100--correctness-calibration--scale-hardening">Milestone 9 (<code>v0.10.0</code>) — Correctness, Calibration &amp; Scale Hardening<a class="anchor" aria-label="anchor" href="#milestone-9-v0100--correctness-calibration--scale-hardening"></a></h2>
+<p>A five-way code review (2026-11-27) found the package passes <code>R CMD check</code> cleanly, but has silent statistical bugs that the current tests cannot catch. This milestone fixes them in dependency order: contained bugs first, then a shared input-validation layer, then a single consistent residual representation (which changes numerical outputs), then null calibration, then scale and structure.</p>
+<div class="section level3">
+<h3 id="phase-0--contained-bug-fixes-each-with-a-regression-test">Phase 0 — Contained bug fixes (each with a regression test)<a class="anchor" aria-label="anchor" href="#phase-0--contained-bug-fixes-each-with-a-regression-test"></a></h3>
+<ul class="task-list"><li><label><input type="checkbox" checked>Edge-ordering (pitfall #1): base-engine <code><a href="reference/plot_gene_network.html">plot_gene_network()</a></code> edge colours; <code>plot_rewiring(type = "hierarchy")</code> overlay colours; numeric <code>weights</code> vectors in <code><a href="reference/compare_expression_models.html">compare_expression_models()</a></code>.</label></li>
+<li><label><input type="checkbox" checked><code><a href="reference/compare_expression_models.html">compare_expression_models()</a></code>: unweighted <span class="math inline">\(B = 1\)</span> null ignores <code>degree_prior</code>; an unweighted fit is silently re-weighted with <code>abs_z_pcor</code>.</label></li>
+<li><label><input type="checkbox" checked>Contrast resolution in <code>R/de.R</code> (pitfall #5): prefix matching over all <code>col_data</code> columns (<code>"sample"</code> → <code>sample_typetumor</code>).</label></li>
+<li><label><input type="checkbox" checked><code><a href="reference/summarize_de_by_block.html">summarize_de_by_block()</a></code>: <code>phyper(max(0, n - 1))</code> gives p &lt; 1 for blocks with no hits; silent zero matches on default rownames.</label></li>
+<li><label><input type="checkbox" checked><code><a href="reference/block_decoherence.html">block_decoherence()</a></code>: <code>blocks =</code> override mislabels modules.</label></li>
+<li><label><input type="checkbox" checked><code><a href="reference/polish_network.html">polish_network()</a></code> leaves stale <code>bs_samples</code>; <code>joint = FALSE</code> on a dynamics fit overwrites <code>entropy</code> with a different DL.</label></li>
+<li><label><input type="checkbox" checked>Constant-gene crashes: <code><a href="reference/module_eigengenes.html">module_eigengenes()</a></code> (<code>if (NA &lt; 0)</code>), <code><a href="reference/residualize_expression_dataset.html">residualize_expression_dataset()</a></code> (row mismatch).</label></li>
+<li><label><input type="checkbox" checked><code><a href="reference/correlate_eigengenes.html">correlate_eigengenes()</a></code> mangles trait names (<code>check.names</code>) and never aligns trait rows to samples.</label></li>
+<li><label><input type="checkbox" checked><code><a href="reference/module_rewiring.html">module_rewiring()</a></code> scores blocks with no edges in either layer as <code>mean_jaccard = 1</code>.</label></li>
+<li><label><input type="checkbox" checked>Infra: require <code>rgraphtool (&gt;= 0.5.1)</code> (the version with layered PP models); fix the documented test command; remove machine-specific paths from <code>DEVELOPMENT.md</code>; README export to <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>.</label></li>
+<li><label><input type="checkbox" checked>Pin <code>Remotes: diogro/rgraphtool@v0.5.1</code>.</label></li>
 </ul></div>
+<div class="section level3">
+<h3 id="phase-1--one-input-validation-layer-rcontainersr">Phase 1 — One input-validation layer (<code>R/containers.R</code>)<a class="anchor" aria-label="anchor" href="#phase-1--one-input-validation-layer-rcontainersr"></a></h3>
+<ul class="task-list"><li><label><input type="checkbox" checked>NA covariates in <code>col_data</code> stop with a message naming the columns (currently “subscript out of bounds”).</label></li>
+<li><label><input type="checkbox" checked>Align <code>col_data</code> / metadata / trait rows to sample names everywhere (containers, <code><a href="reference/correlate_eigengenes.html">correlate_eigengenes()</a></code>, dataset cache).</label></li>
+<li><label><input type="checkbox" checked>A missing named <code>assay</code> is an error, not a fallback to assay 1.</label></li>
+<li><label><input type="checkbox" checked>Warn on count-like input reaching Gaussian models (DGEList, SE <code>counts</code>).</label></li>
+<li><label><input type="checkbox" checked>Drop / reject zero-variance genes before <code>shrink_cov</code>.</label></li>
+<li><label><input type="checkbox" checked><code><a href="reference/aggregate_pseudobulk.html">aggregate_pseudobulk()</a></code>: library sizes from all genes; align <code>by_cell_type</code> columns by donor.</label></li>
+<li><label><input type="checkbox" checked><code><a href="reference/aggregate_pseudobulk.html">aggregate_pseudobulk()</a></code>: <code>paste(sample, cell_type, sep = "__")</code> group keys could collide; groups now use the pair itself.</label></li>
+</ul></div>
+<div class="section level3">
+<h3 id="phase-2--one-consistent-residual-representation-changes-outputs">Phase 2 — One consistent residual representation (changes outputs)<a class="anchor" aria-label="anchor" href="#phase-2--one-consistent-residual-representation-changes-outputs"></a></h3>
+<ul class="task-list"><li><label><input type="checkbox" checked>Apply <code>nonparanormal</code> before projection and scale rows after projection without re-centring, so results are invariant to the QR basis. <code>pcor_shrink</code> / <code>shrink_cov</code> use sample-space residuals (<code>rgraphtool::shrinkage_covariance(center = FALSE)</code>); <code>mdl_cov</code> uses the Gram backend with a known zero mean for <span class="math inline">\(N \le 4000\)</span>.</label></li>
+<li><label><input type="checkbox" checked><code>mdl_cov</code> with <span class="math inline">\(N &gt; 4000\)</span> uses the sample-matrix backend, whose per-gene mean term depended on the basis: the mean is now pinned at 0 (<code>theta_range</code>), so the fit sees the residuals only through their Gram matrix (the dependence was ~0.002 nats in a 30-gene test).</label></li>
+<li><label><input type="checkbox" checked><code>df_resid = M - 1</code> when no design (single and layered paths).</label></li>
+<li><label><input type="checkbox" checked>Module eigengenes on sample-space residuals by default.</label></li>
+<li><label><input type="checkbox" checked>Layered <code>top_n</code> ranks genes by pre-transform residual variance.</label></li>
+<li><label><input type="checkbox" checked>CV: map test folds through training marginals; stratify folds by design factors.</label></li>
+</ul></div>
+<div class="section level3">
+<h3 id="phase-3--null-calibration">Phase 3 — Null calibration<a class="anchor" aria-label="anchor" href="#phase-3--null-calibration"></a></h3>
+<ul class="task-list"><li><label><input type="checkbox" checked>Null-simulation harness (<code>tools/calibration/</code>); first script covers <code><a href="reference/differential_edges.html">differential_edges()</a></code> (null with equal and 25-vs-250 groups, sign-flip power).</label></li>
+<li><label><input type="checkbox" checked><code><a href="reference/differential_edges.html">differential_edges()</a></code>: common shrinkage intensity across layers; permutation null that replays each layer’s edge selection (selection bias put about 45% of null one-layer edges at p &lt; 0.05); “gained” / “lost” gated on significance. Calibrated: about 0.05 of null edges at p &lt; 0.05, FDP about 0.04, power 0.80-0.93.</label></li>
+<li><label><input type="checkbox" checked><code><a href="reference/differential_hubs.html">differential_hubs()</a></code>: permutation null for <code>delta_k_in</code> / <code>delta_k_total</code> (raw shifts leaned to the larger group for 75% of genes even with common shrinkage); one network estimator for all layers under <code>method = "auto"</code>.</label></li>
+<li><label><input type="checkbox" checked><code><a href="reference/module_rewiring.html">module_rewiring()</a></code>: permutation null for the two-layer within-module Jaccard (<code>z_jaccard</code>, one-sided <code>pvalue_rewired</code> / <code>padj_rewired</code>).</label></li>
+<li><label><input type="checkbox" checked>Compiled <code><a href="https://diogro.github.io/rgraphtool/reference/shrink_pcor.html" class="external-link">rgraphtool::shrink_pcor()</a></code> / <code>shrink_pcor_lambda()</code> (Woodbury in observation space, fixed or estimated lambda, <code>center</code>, selected pairs or streamed top-k without an N x N matrix; matches <code><a href="https://rdrr.io/pkg/corpcor/man/pcor.shrink.html" class="external-link">corpcor::pcor.shrink()</a></code> to ~1e-15). <code>corpcor</code> dropped from Suggests; <code>pcor_shrink</code> fits and the permutation nulls use top-k / pairs.</label></li>
+<li><label><input type="checkbox" checked><code>compare_condition_networks(nruns = 5L)</code>: with one minimization the conserved-vs-rewired call flipped between local optima (log BF -1.64 vs +0.62 on the same data).</label></li>
+<li><label><input type="checkbox" checked><code>block_eb</code> lfsr includes uncertainty in the block mean (random-effects block means shrunk to a global mean): null genes with lfsr &lt; 0.05 went from 53% to 5%; wrong-sign rate among called genes 1.9% (<code>tools/calibration/calib-block-eb.R</code>).</label></li>
+<li><label><input type="checkbox" checked><code><a href="reference/direct_vs_propagated_de.html">direct_vs_propagated_de()</a></code>: collinear neighbours dropped and refitted exactly (SE matches <code>lm</code>); “unconditioned” class for genes without neighbours.</label></li>
+<li><label><input type="checkbox" checked>CILP: strata with fewer than 3 samples are an error; directions use <code>coherence_shift = estimate * sign(mean_product)</code>.</label></li>
+<li><label><input type="checkbox" checked><code>c(var, num, den)</code> contrasts evaluated on the full <code>col_data</code> (Phase 0).</label></li>
+<li><label><input type="checkbox" checked>Enrichment BH family fixed before filtering (all module x set pairs); ID-mismatch warning; vectorised overlaps.</label></li>
+<li><label><input type="checkbox" checked>Preservation: size-matched random gene-set null, WGCNA-style <code>z_summary</code> and tiers; best-match p-value Bonferroni-corrected.</label></li>
+<li><label><input type="checkbox" checked>Posterior consensus labels aligned to <code>network$blocks</code>.</label></li>
+<li><label><input type="checkbox" checked>Paired designs in CILP: <code>cluster</code> gives CR2 standard errors with Satterthwaite df (<code>tools/calibration/calib-cilp-paired.R</code>: HC3 0.102, CR2 0.028 of null tests at p &lt; 0.05 with 10 donors x 4 samples).</label></li>
+<li><label><input type="checkbox" checked>Layered model normalisation and weight units (<code>rgraphtool</code>): given per-layer vertex sets (<code>present</code>, exact normalisation), weight hyperprior pooled over layers (conserved-vs-rewired no longer depends on weight units).</label></li>
+<li><label><input type="checkbox" checked>Conditions measuring different genes: <code>build_layered_expression_graph(genes = "union")</code>, shared-gene views for every between-condition test, <code>"new"</code> / <code>"dropped"</code> edges (calibrated: <code>null_union</code> scenario).</label></li>
+<li><label><input type="checkbox"><code><a href="reference/differential_edges.html">differential_edges()</a></code> / hubs / rewiring for dynamics-estimated (<code>mdl_cov</code> / <code>shrink_cov</code>) layers: no selection-replay null yet.</label></li>
+<li><label><input type="checkbox" checked>Investigated <code>weight_model = "magnitude"</code> returning <span class="math inline">\(B = 1\)</span>: not a bug. On two 30-gene rings (M = 64, 180 edges) the unweighted topology gives DL 649 at the true partition vs 617 for <span class="math inline">\(B = 1\)</span>; <code>"signed"</code> recovers modules (B = 3, DL 372 vs null 413) because true edges share a sign. <code>"signed"</code> is now the default, with best-of-<code>nruns = 5L</code> SBM fits (single signed runs hit a poor optimum in 1 of 6 seeds).</label></li>
+<li><label><input type="checkbox" checked><code>mdl_cov</code> returned 0 edges on two 8-gene GMRF chains even at M = 400: graph-tool’s quantized weight prior charges a one-time ~170-nat entry cost for the first edge, which trapped the greedy reconstruction at E = 0. Fixed in <code>rgraphtool</code> (first edge judged without the entry cost, empty-graph fallback): now 13/14 (M = 100) and 14/14 (M = 400) true edges. <code>shrink_cov</code> was unaffected.</label></li>
+</ul></div>
+<div class="section level3">
+<h3 id="phase-4--scale-5k20k-genes">Phase 4 — Scale (5k–20k genes)<a class="anchor" aria-label="anchor" href="#phase-4--scale-5k20k-genes"></a></h3>
+<ul class="task-list"><li><label><input type="checkbox" checked>Scale benchmark (<code>tools/benchmark/bench-scale.R</code>).</label></li>
+<li><label><input type="checkbox" checked>No <span class="math inline">\(N \times N\)</span> matrices in <code>pcor_shrink</code> fits, layered graphs or permutation nulls: <code><a href="https://diogro.github.io/rgraphtool/reference/shrink_pcor.html" class="external-link">rgraphtool::shrink_pcor()</a></code> top-k / pair queries, with a threaded top-k scan (5.4x on 8 threads, identical results); <code>nthreads</code> now applies to <code>pcor_shrink</code> fits too.</label></li>
+<li><label><input type="checkbox" checked>CILP <code>edges</code> / <code>within_blocks</code> scopes regress products in bounded row chunks (identical to the materialized fit); <code>block_pairs</code> indexes edges by block pair once.</label></li>
+<li><label><input type="checkbox" checked>Vectorised loops: <code>hub_genes</code>, CV and DE neighbour lists, closed-form CV gene stability, <code>module_rewiring</code> per-block counts, <code>plot_block_network</code>, enrichment overlaps.</label></li>
+</ul></div>
+<div class="section level3">
+<h3 id="phase-5--structure">Phase 5 — Structure<a class="anchor" aria-label="anchor" href="#phase-5--structure"></a></h3>
+<ul class="task-list"><li><label><input type="checkbox">Shared helpers: partial correlation, hierarchical BB FDR, strata parsing, block labelling.</label></li>
+<li><label><input type="checkbox">Tests split by module with shared <code>helper-*.R</code> fixtures; polish tests that can fail.</label></li>
+<li><label><input type="checkbox">“Get started” vignette (<code>gensbm.Rmd</code>); NEWS 0.8.0 entry; DESCRIPTION description update.</label></li>
+<li><label><input type="checkbox" checked><code>rgraphtool</code> S3 generics (<code>description_length()</code>, <code>state_blocks()</code>, <code>is_nested_state()</code>, <code>is_block_state()</code>) replacing class checks in <code>gensbm</code>.</label></li>
+</ul></div>
+</div>
 </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

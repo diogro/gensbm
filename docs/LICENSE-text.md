@@ -1,4 +1,4 @@
 # License
 
-YEAR: 2026\
-COPYRIGHT HOLDER: Diogo Melo\
+    YEAR: 2026
+    COPYRIGHT HOLDER: Diogo Melo

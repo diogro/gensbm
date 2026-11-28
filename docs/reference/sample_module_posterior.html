@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Sample posterior module partitions and quantify gene membership certainty — sample_module_posterior"><meta name="description" content='Draws or reuses MCMC posterior block partitions for a fitted "gensbm_network"
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Sample posterior module partitions and quantify gene membership certainty — sample_module_posterior"><meta name="description" content='Draws or reuses MCMC posterior block partitions for a fitted "gensbm_network"
 or "gensbm_layered_network", aligns and clusters competing posterior modes
 via rgraphtool::mode_cluster_state(), and computes per-gene posterior
 module probabilities, Shannon entropy, and core vs. bridge classification.'><meta property="og:description" content='Draws or reuses MCMC posterior block partitions for a fitted "gensbm_network"
@@ -19,7 +19,7 @@ module probabilities, Shannon entropy, and core vs. bridge classification.'></he
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,7 +27,8 @@ module probabilities, Shannon entropy, and core vs. bridge classification.'></he
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -130,6 +131,18 @@ when calling <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_s
 <code>posterior_entropy</code>, <code>nsamples</code>, <code>level</code>, <code>certainty_threshold</code>, and
 <code>network</code>.</p>
     </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Per-gene marginals, <code>max_prob</code> and <code>role</code> are conditional on the
+dominant partition mode (the mode with the largest posterior weight);
+genes that switch modules <em>between</em> modes can look certain within it.
+Check <code>is_multimodal</code> / <code>mode_table</code> before reading <code>role</code> as global
+certainty. Consensus labels (and the marginal columns and
+<code>second_block</code>) are matched to <code>network$blocks</code> at <code>level</code> by maximum
+gene overlap, so block <code>k</code> refers to the same module as in the fitted
+network, its eigengene <code>ME&lt;k&gt;</code> and <code><a href="hub_genes.html">hub_genes()</a></code>; posterior blocks with
+no counterpart get new labels above the network's.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
@@ -150,7 +163,7 @@ when calling <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_s
 <span class="r-in"><span><span class="va">post</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_posterior: 1 samples, K = 1 mode, B = 1, core = 20, bridge = 0, mean certainty = 1.000&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  mode M weight B uncertainty posterior_entropy description_length</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     1 1      1 1           0                 0           90.94751</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     1 1      1 1           0                 0           72.00561</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

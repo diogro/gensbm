@@ -1,7 +1,7 @@
 # Visualize condition-specific co-expression rewiring diagnostics
 
 Produces per-module rewiring summaries (`"modules"`), differential hub
-scatter plots (`"hubs"`), Fisher-\\(z\\) differential edge plots
+scatter plots (`"hubs"`), Fisher-\\z\\ differential edge plots
 (`"edges"`), or radial edge-bundled hierarchies colored by rewiring
 status (`"hierarchy"`). For `type = "hierarchy"` and `type = "edges"`,
 `edge_status` restricts the displayed edge classes and `separate = TRUE`
@@ -17,6 +17,8 @@ plot_rewiring(
   layers = NULL,
   top_n = 15L,
   padj_threshold = 0.05,
+  n_perm = 200L,
+  seed = NULL,
   title = NULL,
   edge_status = NULL,
   separate = FALSE,
@@ -56,6 +58,11 @@ plot(x, type = c("rewiring", "hierarchy", "blocks", "assortativity"), ...)
   BH FDR cutoff passed to
   [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md)
   (default `0.05`).
+
+- n_perm, seed:
+
+  Permutation settings passed to
+  [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md).
 
 - title:
 

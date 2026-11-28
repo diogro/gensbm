@@ -21,7 +21,7 @@ fit_expression_network(
   fallback = TRUE,
   degree_corrected = TRUE,
   degree_prior = c("distributed", "uniform"),
-  weight_model = c("magnitude", "signed", "unweighted"),
+  weight_model = c("auto", "signed", "magnitude", "sign", "topology", "unweighted"),
   density = 0.02,
   transform = c("zscore", "nonparanormal", "none"),
   xdelta = 0.001,
@@ -32,6 +32,9 @@ fit_expression_network(
   nsamples = 0L,
   nthreads = NULL,
   min_module_size = 2L,
+  eigengenes = c("residuals", "raw"),
+  nruns = 5L,
+  cores = NULL,
   polish = c("none", "equilibrate", "anneal", "mcmc", "restarts"),
   polish_args = list()
 )
@@ -64,7 +67,15 @@ fit_expression_network(
   Inference backend: `"auto"` (default, chooses via
   [`select_network_method()`](https://diogro.github.io/gensbm/reference/select_network_method.md)
   with automatic collapse guardrail if `fallback` is `TRUE`),
-  `"mdl_cov"`, `"shrink_cov"`, or `"pcor_shrink"`.
+  `"mdl_cov"`, `"shrink_cov"`, or `"pcor_shrink"`. Both `"mdl_cov"` and
+  `"shrink_cov"` reconstruct a PseudoNormal network from the exact
+  residual second moments. `"mdl_cov"` puts quantized MDL priors on the
+  edge weights and halves the pseudo-likelihood, the composite-
+  likelihood correction for counting each edge's evidence in both
+  endpoint conditionals. `"shrink_cov"` puts continuous Laplace (L1)
+  priors on the weights at full pseudo-likelihood weight, which gives
+  fewer edges at higher precision. `"pcor_shrink"` thresholds shrinkage
+  partial correlations at `density`.
 
 - blocks:
 
@@ -98,12 +109,28 @@ fit_expression_network(
 
 - weight_model:
 
-  Edge-weight likelihood mode when `method = "pcor_shrink"`:
-  `"magnitude"` (default, positive `abs(atanh(pcor))` with
-  `"real-exponential"` to avoid bimodal sign-splitting artifacts on
-  two-sided `abs(pcor)`-thresholded graphs), `"signed"` (signed
-  `atanh(pcor)` with `"real-normal"`), or `"unweighted"` (topology
-  only).
+  How edge weights (`z = atanh(pcor)`) enter the block model when
+  `method = "pcor_shrink"`. Each option is a hypothesis about what the
+  weights say about blocks, and all four encode the same data, so their
+  description lengths are comparable:
+
+  - `"auto"` (default) fits all four and keeps the shortest description
+    length; the comparison is returned as `weight_model_comparison`.
+
+  - `"topology"`: blocks shape only which edges exist; the weights
+    follow one global distribution. `"unweighted"` is an alias.
+
+  - `"magnitude"`: the magnitude `|z|` depends on blocks (one normal per
+    block pair); signs are edge-level and coded once for the whole
+    graph, e.g. a module mixing activating and repressing partners.
+
+  - `"sign"`: `|z|` and the sign probability both depend on blocks, e.g.
+    anti-correlated module pairs from broad shifts between modules.
+
+  - `"signed"`: one normal on `z` per block pair. A thresholded graph
+    keeps only large `|z|`, so `z` is bimodal and one normal per block
+    pair rewards splitting blocks by sign. It was the default before
+    gensbm 0.11 and fitted worst in our comparisons (see NEWS).
 
 - density:
 
@@ -112,8 +139,11 @@ fit_expression_network(
 
 - transform:
 
-  Row scaling/transformation applied to input residuals: `"zscore"`
-  (default), `"nonparanormal"`, or `"none"`.
+  Residual scaling/transformation (see
+  [`project_fixed_effects()`](https://diogro.github.io/gensbm/reference/project_fixed_effects.md)):
+  `"zscore"` (default), `"nonparanormal"`, or `"none"`. Without a
+  `design`, an intercept-only design is projected out, so one residual
+  degree of freedom is spent on each gene's mean.
 
 - xdelta:
 
@@ -153,6 +183,31 @@ fit_expression_network(
   [`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md)
   (default `2L`).
 
+- eigengenes:
+
+  Expression used for module eigengenes: `"residuals"` (default) uses
+  the sample-space residuals after projecting out `design`, so
+  eigengenes carry no nuisance (e.g. batch) signal; `"raw"` uses the
+  input matrix.
+
+- nruns:
+
+  Number of independent SBM minimizations per model (default `5L`); the
+  fit with the smallest description length is kept. Single runs can stop
+  in poor local optima: on `example_expression` with
+  `weight_model = "signed"`, one seed in six gave 3 modules with block
+  assortativity 0.14 instead of 4 modules at 0.98. Applies to the SBM
+  fits on `pcor_shrink` graphs and to the modular comparison of dynamics
+  graphs.
+
+- cores:
+
+  Number of worker processes running the `nruns` starts in parallel
+  (forked; `NULL` uses `getOption("gensbm.cores")`, then
+  `getOption("rgraphtool.cores", 1L)`). Results do not depend on
+  `cores`; total CPU use is `cores` x `nthreads`. Unavailable on
+  Windows.
+
 - polish:
 
   Optional post-fit SBM refinement via
@@ -171,7 +226,10 @@ An S3 object of class `"gensbm_network"` containing `method`,
 `block_structure`, `model`, `df_resid`, `n_genes`, `genes`, `edges`,
 `blocks`, `blocks_l1`, `graph`, `state`, `entropy`, `is_modular`,
 `model_comparison`, `fallback_from`, `weight_attr`, `weight_type`,
-`eigengenes`, and `projection`.
+`weight_params`, `weight_model` (the model used; under `"auto"` the one
+chosen), `weight_model_comparison` (description lengths of the weight
+models, comparable across them), `eigengenes`, `eigengene_input`, and
+`projection`.
 
 ## Examples
 
@@ -188,5 +246,5 @@ expr <- rgraphtool::simulate_normal_dynamics(
 rownames(expr) <- paste0("Gene", seq_len(N))
 net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.15)
 net
-#> <gensbm_network (pcor_shrink, null): 20 genes, 28 edges, B0 = 1, df_resid = 25, DL = 39.49 [null: no modular structure]>
+#> <gensbm_network (pcor_shrink, null): 20 genes, 28 edges, B0 = 1, df_resid = 24, DL = 29.02 [null: no modular structure]>
 ```

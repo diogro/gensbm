@@ -70,6 +70,19 @@ An S3 object of class `"gensbm_posterior"` containing `consensus`,
 `posterior_entropy`, `nsamples`, `level`, `certainty_threshold`, and
 `network`.
 
+## Details
+
+Per-gene marginals, `max_prob` and `role` are conditional on the
+dominant partition mode (the mode with the largest posterior weight);
+genes that switch modules *between* modes can look certain within it.
+Check `is_multimodal` / `mode_table` before reading `role` as global
+certainty. Consensus labels (and the marginal columns and
+`second_block`) are matched to `network$blocks` at `level` by maximum
+gene overlap, so block `k` refers to the same module as in the fitted
+network, its eigengene `ME<k>` and
+[`hub_genes()`](https://diogro.github.io/gensbm/reference/hub_genes.md);
+posterior blocks with no counterpart get new labels above the network's.
+
 ## Examples
 
 ``` r
@@ -90,5 +103,5 @@ post <- sample_module_posterior(net, nsamples = 20L, thin = 2L, burnin = 10L)
 post
 #> <gensbm_posterior: 1 samples, K = 1 mode, B = 1, core = 20, bridge = 0, mean certainty = 1.000>
 #>  mode M weight B uncertainty posterior_entropy description_length
-#>     1 1      1 1           0                 0           90.94751
+#>     1 1      1 1           0                 0           72.00561
 ```

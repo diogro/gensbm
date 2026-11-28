@@ -20,7 +20,8 @@ compare_expression_models(
   degree_prior = c("distributed", "uniform"),
   method = c("map", "posterior"),
   evidence_method = c("variational", "importance"),
-  nruns = 1L,
+  nruns = 5L,
+  cores = NULL,
   nsamples = 200L,
   thin = 5L,
   burnin = NULL,
@@ -49,7 +50,12 @@ compare_expression_models(
 
   Optional numeric edge-weight vector or edge property name. When `NULL`
   and `weighted = TRUE`, prefers `network$weight_attr` (or
-  `"abs_z_pcor"`, `"z_pcor"`, `"weight"` in that order).
+  `"abs_z_pcor"`, `"z_pcor"`, `"weight"` in that order); a network
+  fitted with `weight_model = "unweighted"` is compared unweighted. A
+  numeric vector is read in `network$edges` row order for a
+  `gensbm_network`, and in
+  [`rgraphtool::graph_edges()`](https://diogro.github.io/rgraphtool/reference/graph.html)
+  order for an `rgraphtool_graph`.
 
 - types:
 
@@ -86,7 +92,13 @@ compare_expression_models(
 
 - nruns:
 
-  Number of greedy restarts per model class (default `1L`).
+  Number of greedy restarts per model class (default `5L`); the best run
+  is kept.
+
+- cores:
+
+  Number of worker processes running the `nruns` starts in parallel (see
+  [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)).
 
 - nsamples:
 
@@ -143,12 +155,12 @@ expr <- rgraphtool::simulate_normal_dynamics(
 net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.25)
 cmp <- compare_expression_models(net)
 cmp
-#> <gensbm_model_comparison (DC, MAP, weighted (real-exponential))>
+#> <gensbm_model_comparison (DC, MAP, weighted (real-normal, discrete-binomial))>
 #>       model B description_length delta posterior_weight log_bf_vs_null
-#>        null 1             78.183     0              0.2              0
-#>  sbm_nested 1             78.183     0              0.2              0
-#>    sbm_flat 1             78.183     0              0.2              0
-#>          pp 1             78.183     0              0.2              0
-#>  pp_uniform 1             78.183     0              0.2              0
+#>        null 1             55.798     0              0.2              0
+#>  sbm_nested 1             55.798     0              0.2              0
+#>    sbm_flat 1             55.798     0              0.2              0
+#>          pp 1             55.798     0              0.2              0
+#>  pp_uniform 1             55.798     0              0.2              0
 #> Best model: null (no modular structure supported over B = 1 null)
 ```

@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Fit a joint layered co-expression network across conditions or cohorts — fit_layered_expression_network"><meta name="description" content='Builds or takes a build_layered_expression_graph() and fits a joint
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Fit a joint layered co-expression network across conditions or cohorts — fit_layered_expression_network"><meta name="description" content='Builds or takes a build_layered_expression_graph() and fits a joint
 multilayer stochastic block model ("general", "modular", or "auto"),
 optionally comparing conserved vs. rewired dynamics via
 compare_condition_networks().'><meta property="og:description" content='Builds or takes a build_layered_expression_graph() and fits a joint
@@ -19,7 +19,7 @@ compare_condition_networks().'></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,7 +27,8 @@ compare_condition_networks().'></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -88,6 +89,8 @@ optionally comparing conserved vs. rewired dynamics via
 <span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zscore"</span>, <span class="st">"nonparanormal"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  nthreads <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  min_module_size <span class="op">=</span> <span class="fl">2L</span>,</span>
+<span>  nruns <span class="op">=</span> <span class="fl">5L</span>,</span>
+<span>  cores <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  polish <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"equilibrate"</span>, <span class="st">"anneal"</span>, <span class="st">"mcmc"</span>, <span class="st">"restarts"</span><span class="op">)</span>,</span>
 <span>  polish_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
@@ -145,6 +148,16 @@ or <code>layers_mode</code> is <code>"auto"</code>.</p></dd>
 <code><a href="module_eigengenes.html">module_eigengenes()</a></code> calculation (default <code>2L</code>).</p></dd>
 
 
+<dt id="arg-nruns">nruns<a class="anchor" aria-label="anchor" href="#arg-nruns"></a></dt>
+<dd><p>Number of independent minimizations per fitted model (default
+<code>5L</code>); the best one is kept.</p></dd>
+
+
+<dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
+<dd><p>Number of worker processes running the <code>nruns</code> starts in
+parallel (see <code><a href="fit_expression_network.html">fit_expression_network()</a></code>).</p></dd>
+
+
 <dt id="arg-polish">polish<a class="anchor" aria-label="anchor" href="#arg-polish"></a></dt>
 <dd><p>Optional post-fit SBM refinement via <code><a href="polish_network.html">polish_network()</a></code>:
 <code>"none"</code> (default), <code>"equilibrate"</code>, <code>"anneal"</code>, <code>"mcmc"</code>, or <code>"restarts"</code>.</p></dd>
@@ -181,7 +194,7 @@ or <code><a href="compare_condition_networks.html">compare_condition_networks()<
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">e1</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">e2</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"G"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">lnet</span> <span class="op">&lt;-</span> <span class="fu">fit_layered_expression_network</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ctrl <span class="op">=</span> <span class="va">e1</span>, treat <span class="op">=</span> <span class="va">e2</span><span class="op">)</span>, density <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">lnet</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_layered_network (edge_covariates, conserved): 20 genes, 2 layers [ctrl, treat], B0 = 1, B1 = 1, DL = 129.47&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_layered_network (edge_covariates, conserved): 20 genes, 2 layers [ctrl, treat], B0 = 1, B1 = 1, DL = 156.23&gt;</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

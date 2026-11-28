@@ -25,7 +25,8 @@ compare_condition_networks(
   degree_prior = c("distributed", "uniform"),
   method = c("map", "posterior"),
   evidence_method = c("variational", "importance"),
-  nruns = 1L,
+  nruns = 5L,
+  cores = NULL,
   nsamples = 200L,
   thin = 5L,
   burnin = NULL,
@@ -94,6 +95,14 @@ compare_condition_networks(
 
   Passed to
   [`rgraphtool::compare_layered_models()`](https://diogro.github.io/rgraphtool/reference/compare_layered_models.html).
+  `nruns` (default `5L`) is the number of independent minimizations per
+  model; the conserved-vs-rewired call compares the best of each, and a
+  single run can land in a poor local optimum that flips the call.
+
+- cores:
+
+  Number of worker processes running the `nruns` starts in parallel (see
+  [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)).
 
 - ...:
 
@@ -103,7 +112,17 @@ compare_condition_networks(
 
 ## Value
 
-An S3 object of class `"gensbm_condition_comparison"`.
+An S3 object of class `"gensbm_condition_comparison"`, including
+`shared_genes`, the genes the models were fitted on.
+
+## Details
+
+The models are compared on the genes measured in every condition. For a
+graph built with `genes = "union"`, each condition's network is
+re-estimated on those shared genes first (see
+[`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md));
+the fitted `states` then refer to `shared_genes`, not to all genes of
+the layered graph.
 
 ## Examples
 
@@ -124,9 +143,9 @@ cmp <- compare_condition_networks(list(ctrl = e1, treat = e2), density = 0.25)
 cmp
 #> <gensbm_condition_comparison (nested, 2 layers [ctrl, treat], MAP, weighted)>
 #>                  model independent B description_length delta posterior_weight
-#>        edge_covariates       FALSE 1            129.468 0.000          0.49600
-#>     pp_edge_covariates       FALSE 1            129.468 0.000          0.49600
-#>     independent_layers        TRUE 1            134.247 4.779          0.00417
-#>  pp_independent_layers        TRUE 1            134.247 4.779          0.00417
-#> Verdict: conserved co-expression supported (best = edge_covariates, logBF_rewired = -4.779)
+#>        edge_covariates       FALSE 1            156.233 0.000          0.48500
+#>     pp_edge_covariates       FALSE 1            156.233 0.000          0.48500
+#>     independent_layers        TRUE 1            159.436 3.203          0.01970
+#>  pp_independent_layers        TRUE 1            160.129 3.896          0.00986
+#> Verdict: conserved co-expression supported (best = edge_covariates, logBF_rewired = -3.203)
 ```

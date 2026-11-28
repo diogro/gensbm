@@ -53,7 +53,7 @@ select_network_method(n_genes = 500, df_resid = 95)
 #> [1] 500
 #> 
 #> $rationale
-#> [1] "80 <= df_resid < 120: Ledoit-Wolf shrunk covariance + continuous Laplace PseudoNormal balances N >> M stability and precision."
+#> [1] "80 <= df_resid < 120: PseudoNormal with continuous Laplace (L1) weight priors, more conservative than the quantized MDL prior (fewer, high-precision edges)."
 #> 
 select_network_method(n_genes = 500, df_resid = 250)
 #> $method

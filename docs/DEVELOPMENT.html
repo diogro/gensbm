@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Developing gensbm"></head><body>
+</script><script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Developing gensbm"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,7 +21,8 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="articles/gensbm.html">Get started</a></li>
+<li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -55,94 +56,89 @@
 
 <div id="developing-gensbm" class="section level1">
 
-<p>Guide for building, testing, documenting, extending, and releasing <code>gensbm</code>.</p>
+<p>How to build, test, check, document and release <code>gensbm</code>. The rules any change must respect are in <a href="AGENTS.html"><code>AGENTS.md</code></a>. Installation and usage for people using the package are in the <a href="README.html">README</a> and the vignettes.</p>
 <div class="section level2">
-<h2 id="id_1-prerequisites--environment">1. Prerequisites &amp; Environment<a class="anchor" aria-label="anchor" href="#id_1-prerequisites--environment"></a></h2>
-<ul><li>
-<strong>R</strong>: <code>R &gt;= 4.1.0</code>.</li>
-<li>
-<strong>Core dependency</strong>: Local or installed <a href="https://github.com/diogro/rgraphtool" class="external-link"><code>rgraphtool</code></a> (<code>&gt;= 0.5.0</code>) built with C++23 support.</li>
-<li>
-<strong>Recommended dev tools</strong>: <code>roxygen2</code>, <code>testthat (&gt;= 3.0.0)</code>, <code>devtools</code>, <code>pkgdown</code>, <code>knitr</code>, <code>rmarkdown</code>, <code>ggplot2</code>, <code>corpcor</code>.</li>
-<li>
-<strong>Optional Bioconductor / QC packages</strong> (only needed for optional adapters and online dataset downloads): <code>SummarizedExperiment</code>, <code>DESeq2</code>, <code>edgeR</code>, <code>recount3</code>, <code>ExpressionAtlas</code>, <code>rrcov</code>, <code>AnnotationDbi</code>, <code>org.Hs.eg.db</code>.</li>
-<li>If packages live in a custom user library (e.g. <code>/dados/home/melo/R/x86_64-pc-linux-gnu-library/4.5</code>), set <code>R_LIBS_USER</code> explicitly when invoking <code>R</code> or <code>Rscript</code>:</li>
-</ul><div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="bu">export</span> <span class="va">R_LIBS_USER</span><span class="op">=</span>/dados/home/melo/R/x86_64-pc-linux-gnu-library/4.5</span></code></pre></div>
-</div>
+<h2 id="id_1-environment">1. Environment<a class="anchor" aria-label="anchor" href="#id_1-environment"></a></h2>
+<ul><li>R &gt;= 4.1.0 and <a href="https://github.com/diogro/rgraphtool" class="external-link"><code>rgraphtool</code></a> at the version required in <code>DESCRIPTION</code>. rgraphtool needs a C++23 toolchain.</li>
+<li>Development tools: <code>roxygen2</code>, <code>testthat (&gt;= 3.0.0)</code>, <code>pkgload</code>, <code>pkgdown</code>, <code>knitr</code>, <code>rmarkdown</code>, <code>ggplot2</code>.</li>
+<li>Every Suggests package is needed to run the full test suite, all branches of the examples, and the online dataset vignette. These are <code>SummarizedExperiment</code>, <code>S4Vectors</code>, <code>Matrix</code>, <code>DESeq2</code>, <code>edgeR</code>, <code>recount3</code>, <code>ExpressionAtlas</code>, <code>rrcov</code>, <code>AnnotationDbi</code> and <code>org.Hs.eg.db</code>. Tests skip the branches whose package is missing.</li>
+<li>With packages in a custom library, set <code>R_LIBS_USER=&lt;path-to-your-R-library&gt;</code> before calling <code>R</code> or <code>Rscript</code>.</li>
+<li>Set <code>OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1</code> for tests, checks and benchmarks, so timings are comparable and the BLAS cannot oversubscribe cores. Threaded work in rgraphtool is controlled separately, with <code><a href="https://diogro.github.io/rgraphtool/reference/rgraphtool_threads.html" class="external-link">rgraphtool::rgraphtool_set_num_threads()</a></code> or the <code>nthreads</code> arguments.</li>
+</ul></div>
 <div class="section level2">
-<h2 id="id_2-repository-layout">2. Repository Layout<a class="anchor" aria-label="anchor" href="#id_2-repository-layout"></a></h2>
+<h2 id="id_2-repository-layout">2. Repository layout<a class="anchor" aria-label="anchor" href="#id_2-repository-layout"></a></h2>
 <pre class="text"><code>gensbm/
-├── R/                  # Statistical, network, DE, CILP, cache, and plotting modules
-├── data/               # Bundled .rda datasets (example_expression, tcga_brca_example)
-├── inst/extdata/       # Curated public RNA-seq dataset catalog (datasets.csv)
-├── man/                # Generated Rd files (do not edit by hand; managed by roxygen2)
-├── tests/testthat/     # Unit &amp; integration tests (all fast offline fixtures)
-├── vignettes/          # Long-form workflows rendered to docs/articles/
-├── pkgdown/            # Site build script (build_site.R) and CSS overrides
-├── _pkgdown.yml        # Navigation, reference grouping, and article index
-├── ROADMAP.md          # Milestone tracker
-├── NEWS.md             # Release notes
-├── AGENTS.md           # Agent/contributor pitfalls and invariants
-└── DEVELOPMENT.md      # This file</code></pre>
+├── R/                  # package code (module map in AGENTS.md)
+├── data/, data-raw/    # bundled datasets and the scripts that build them
+├── inst/extdata/       # public RNA-seq dataset catalog (datasets.csv)
+├── man/                # generated by roxygen2; do not edit by hand
+├── tests/testthat/     # one test file per module, all offline
+├── tools/calibration/  # null-calibration and power simulations
+├── tools/benchmark/    # scale benchmark (time and peak memory by N)
+├── vignettes/          # articles; gensbm.Rmd is the "Get started" page
+├── pkgdown/, _pkgdown.yml, docs/   # site build script, config and output
+├── NEWS.md, ROADMAP.md
+├── AGENTS.md           # rules and invariants
+└── DEVELOPMENT.md      # this file</code></pre>
+<p><code>tools/</code>, <code>docs/</code>, <code>pkgdown/</code>, <code>data-raw/</code> and the root markdown files other than <code>README.md</code> and <code>NEWS.md</code> are in <code>.Rbuildignore</code>.</p>
 </div>
 <div class="section level2">
-<h2 id="id_3-common-development-workflows">3. Common Development Workflows<a class="anchor" aria-label="anchor" href="#id_3-common-development-workflows"></a></h2>
+<h2 id="id_3-everyday-workflow">3. Everyday workflow<a class="anchor" aria-label="anchor" href="#id_3-everyday-workflow"></a></h2>
 <div class="section level3">
-<h3 id="regenerate-documentation--namespace">Regenerate documentation &amp; NAMESPACE<a class="anchor" aria-label="anchor" href="#regenerate-documentation--namespace"></a></h3>
-<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'roxygen2::roxygenise(); roxygen2::roxygenise()'</span></span></code></pre></div>
+<h3 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a></h3>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'roxygen2::roxygenise()'</span></span></code></pre></div>
+<p>Run it twice when adding new cross-referenced topics, so every <code>\link{}</code> resolves.</p>
 </div>
 <div class="section level3">
-<h3 id="install-locally">Install locally<a class="anchor" aria-label="anchor" href="#install-locally"></a></h3>
-<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="ex">R</span> CMD INSTALL <span class="at">--library</span><span class="op">=</span><span class="st">"</span><span class="va">$R_LIBS_USER</span><span class="st">"</span> .</span></code></pre></div>
+<h3 id="tests">Tests<a class="anchor" aria-label="anchor" href="#tests"></a></h3>
+<p><code><a href="https://testthat.r-lib.org/reference/test_package.html" class="external-link">testthat::test_local()</a></code> loads the package source, so tests can call internal helpers:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'testthat::test_local(filter = "cilp", stop_on_failure = TRUE)'</span>  <span class="co"># one file</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'testthat::test_local(stop_on_failure = TRUE)'</span>                   <span class="co"># all</span></span></code></pre></div>
+<p>Test conventions: - Assert numerical identities against reference computations, such as <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, explicit sandwich covariances or brute-force pair loops. Checks that only confirm a class or that nothing errored are not enough. - Every bug fix gets a regression test that fails on the old code. - Statistical tests get a light null-calibration test: a few seeds, with a loose bound on the fraction of p &lt; 0.05. - Seed every stochastic test.</p>
 </div>
 <div class="section level3">
-<h3 id="run-tests">Run tests<a class="anchor" aria-label="anchor" href="#run-tests"></a></h3>
-<p>Always ensure <code>gensbm</code> is loaded (either via <code><a href="https://github.com/diogro/gensbm" class="external-link">library(gensbm)</a></code> before <code>test_dir()</code> or via <code><a href="https://testthat.r-lib.org/reference/test_package.html" class="external-link">testthat::test_local()</a></code>):</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="co"># Single test file (e.g., assortativity, de, cilp)</span></span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'library(gensbm); testthat::test_dir("tests/testthat", filter = "^cilp$", stop_on_failure = TRUE)'</span></span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a></span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co"># Full test suite</span></span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'library(gensbm); testthat::test_dir("tests/testthat", stop_on_failure = TRUE)'</span></span></code></pre></div>
+<h3 id="r-cmd-check"><code>R CMD check</code><a class="anchor" aria-label="anchor" href="#r-cmd-check"></a></h3>
+<p>Build and check in a temporary directory, outside the working tree:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="va">dir</span><span class="op">=</span><span class="va">$(</span><span class="fu">mktemp</span> <span class="at">-d</span><span class="va">)</span> <span class="kw">&amp;&amp;</span> <span class="kw">(</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="bu">cd</span> <span class="st">"</span><span class="va">$dir</span><span class="st">"</span> <span class="kw">&amp;&amp;</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="ex">R</span> CMD build <span class="op">&lt;</span>path-to-gensbm<span class="op">&gt;</span> <span class="kw">&amp;&amp;</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="ex">R</span> CMD check <span class="at">--no-manual</span> gensbm_<span class="pp">*</span>.tar.gz</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="kw">);</span> <span class="fu">rm</span> <span class="at">-rf</span> <span class="st">"</span><span class="va">$dir</span><span class="st">"</span></span></code></pre></div>
+<p>Target: <code>Status: OK</code>. Without every Suggests package installed, set <code>_R_CHECK_FORCE_SUGGESTS_=false</code>.</p>
 </div>
 <div class="section level3">
-<h3 id="build-tarball-and-run-full-r-cmd-check">Build tarball and run full <code>R CMD check</code>
-<a class="anchor" aria-label="anchor" href="#build-tarball-and-run-full-r-cmd-check"></a></h3>
-<p>Always run tarball builds inside <code>/tmp</code> so no build artifacts pollute the git working tree, and <code>cd</code> back before deleting the temporary folder:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> /tmp/gensbm_check <span class="kw">&amp;&amp;</span> <span class="kw">(</span></span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="bu">cd</span> /tmp/gensbm_check <span class="kw">&amp;&amp;</span></span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="ex">R</span> CMD build /home/melo/projects/gensbm <span class="kw">&amp;&amp;</span></span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="ex">R</span> CMD check <span class="at">--no-manual</span> gensbm_<span class="pp">*</span>.tar.gz</span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="kw">)</span> <span class="kw">&amp;&amp;</span> <span class="fu">rm</span> <span class="at">-rf</span> /tmp/gensbm_check</span></code></pre></div>
-<p>Target: <code>Status: OK</code> (<code>0 errors</code>, <code>0 warnings</code>, <code>0 notes</code>).</p>
-</div>
-<div class="section level3">
-<h3 id="rebuild-and-validate-the-pkgdown-website">Rebuild and validate the <code>pkgdown</code> website<a class="anchor" aria-label="anchor" href="#rebuild-and-validate-the-pkgdown-website"></a></h3>
-<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="ex">Rscript</span> pkgdown/build_site.R         <span class="co"># full rebuild into docs/</span></span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="ex">Rscript</span> pkgdown/build_site.R <span class="at">--lazy</span>  <span class="co"># fast incremental rebuild</span></span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'pkgdown::check_pkgdown()'</span></span></code></pre></div>
-<p>After rendering vignettes, verify every expected plot exists as a non-empty PNG under <code>docs/articles/&lt;article&gt;_files/figure-html/</code> and inspect newly added figures visually for subtitle/label clipping or blank legend levels.</p>
+<h3 id="website">Website<a class="anchor" aria-label="anchor" href="#website"></a></h3>
+<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="ex">Rscript</span> pkgdown/build_site.R         <span class="co"># full rebuild into docs/</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="ex">Rscript</span> pkgdown/build_site.R <span class="at">--lazy</span>  <span class="co"># incremental rebuild</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'pkgdown::check_pkgdown()'</span></span></code></pre></div>
+<p>After a rebuild: - Check that every expected figure exists as a non-empty PNG under <code>docs/articles/*_files/figure-html/</code> and <code>docs/reference/</code>. - Look at new figures for clipped labels or empty legend levels. - Reread vignette prose wherever numerical results changed.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="id_4-extending-gensbm-safely">4. Extending <code>gensbm</code> Safely<a class="anchor" aria-label="anchor" href="#id_4-extending-gensbm-safely"></a></h2>
-<ol style="list-style-type: decimal"><li>
-<strong>Keep statistical inference vectorised &amp; self-contained</strong>: Use base R QR/SVD, exact rotations, closed-form empirical Bayes / sandwich estimators, and <code>rgraphtool</code> graph/SBM primitives. Never add required Bioconductor imports.</li>
-<li>
-<strong>Return consistent S3 objects</strong>: Provide concise <code>print.&lt;class&gt;()</code> and <code>plot.&lt;class&gt;()</code> methods alongside dedicated <code>plot_*()</code> entrypoints. Keep input <code>expr</code> alignment handled cleanly via <code>.align_expr_network()</code> or <code>.extract_expr_input()</code>.</li>
-<li>
-<strong>Wire new features into docs &amp; checks</strong>:
-<ul><li>Add runnable <code>@examples</code> using <code>example_expression</code> or <code>tcga_brca_example</code> (under <code>&lt; 5s</code> check budget).</li>
-<li>Add unit tests verifying exact mathematical identities against reference calculations (e.g., <code><a href="https://diogro.github.io/rgraphtool/reference/topology.html" class="external-link">rgraphtool::assortativity()</a></code>, full sandwich covariance) plus null calibration tests before running <code>R CMD check</code>.</li>
-<li>Update <code>_pkgdown.yml</code>, <code>NEWS.md</code>, <code>ROADMAP.md</code>, <code>DESCRIPTION</code> <code>Version</code>, and relevant vignettes.</li>
-</ul></li>
+<h2 id="id_4-calibration-and-benchmarks">4. Calibration and benchmarks<a class="anchor" aria-label="anchor" href="#id_4-calibration-and-benchmarks"></a></h2>
+<ul><li>
+<p><code>tools/calibration/</code> contains simulations that check a test’s null calibration and power, for example:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="ex">Rscript</span> tools/calibration/calib-differential-edges.R 40 100   <span class="co"># reps, n_perm</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="ex">Rscript</span> tools/calibration/calib-block-eb.R 20</span></code></pre></div>
+<p>Add one whenever you add or change a p-value, FDR, lfsr or posterior probability. Record its summary in the NEWS entry.</p>
+</li>
+<li><p><code>tools/benchmark/bench-scale.R N [M] [stages]</code> reports time and peak R memory per pipeline stage. <code>GENSBM_BENCH_THREADS</code> sets rgraphtool’s thread count. Run it at several N before and after any change on a hot path.</p></li>
+</ul></div>
+<div class="section level2">
+<h2 id="id_5-adding-a-feature">5. Adding a feature<a class="anchor" aria-label="anchor" href="#id_5-adding-a-feature"></a></h2>
+<ol style="list-style-type: decimal"><li>Put domain-agnostic algorithms in rgraphtool, and build the gensbm side on its primitives.</li>
+<li>Return an S3 object with <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and, where useful, <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> methods. Route inputs through <code>.extract_expr_input()</code> or <code>.align_expr_network()</code>, and residuals through <code>.residualize()</code>.</li>
+<li>Add fast runnable <code>@examples</code> (under 5 s, on <code>example_expression</code> or <code>tcga_brca_example</code>) and tests.</li>
+<li>Register new exports, datasets and vignettes in <code>_pkgdown.yml</code>. Update <code>NEWS.md</code>, <code>ROADMAP.md</code> and the vignettes it affects.</li>
 </ol></div>
 <div class="section level2">
-<h2 id="id_5-pre-commit-checklist">5. Pre-Commit Checklist<a class="anchor" aria-label="anchor" href="#id_5-pre-commit-checklist"></a></h2>
-<ul class="task-list"><li><label><input type="checkbox"><code><a href="https://roxygen2.r-lib.org/reference/roxygenize.html" class="external-link">roxygen2::roxygenise()</a></code> produces no unresolved topic warnings.</label></li>
-<li><label><input type="checkbox"><code>testthat::test_dir("tests/testthat", stop_on_failure = TRUE)</code> passes with <code>0</code> failures, <code>0</code> warnings, <code>0</code> skips.</label></li>
-<li><label><input type="checkbox"><code>R CMD check --no-manual</code> reports <code>Status: OK</code> (<code>0</code> errors, <code>0</code> warnings, <code>0</code> notes).</label></li>
-<li><label><input type="checkbox"><code>Rscript pkgdown/build_site.R</code> and <code><a href="https://pkgdown.r-lib.org/reference/check_pkgdown.html" class="external-link">pkgdown::check_pkgdown()</a></code> succeed with no broken links or missing reference topics.</label></li>
-<li><label><input type="checkbox">Rendered vignette figures have been checked and no temporary files remain in the repo root.</label></li>
+<h2 id="id_6-before-committing">6. Before committing<a class="anchor" aria-label="anchor" href="#id_6-before-committing"></a></h2>
+<ul class="task-list"><li><label><input type="checkbox"><code><a href="https://roxygen2.r-lib.org/reference/roxygenize.html" class="external-link">roxygen2::roxygenise()</a></code> leaves no unresolved links.</label></li>
+<li><label><input type="checkbox"><code><a href="https://testthat.r-lib.org/reference/test_package.html" class="external-link">testthat::test_local()</a></code> has 0 failures and 0 warnings. Skips are only for missing Suggests.</label></li>
+<li><label><input type="checkbox"><code>R CMD check --no-manual</code> gives <code>Status: OK</code>.</label></li>
+<li><label><input type="checkbox">Calibration scripts for any changed test still pass.</label></li>
+<li><label><input type="checkbox"><code><a href="https://pkgdown.r-lib.org/reference/check_pkgdown.html" class="external-link">pkgdown::check_pkgdown()</a></code> finds no problems, and changed figures and prose have been reviewed.</label></li>
+<li><label><input type="checkbox">No build artifacts or temporary files remain in the working tree.</label></li>
 </ul></div>
 </div>
 

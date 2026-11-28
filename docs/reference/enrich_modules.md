@@ -59,7 +59,8 @@ enrich_modules(
 - min_overlap:
 
   Minimum overlapping genes required to report a `(module, term)` test
-  row (default `1L`).
+  row (default `1L`). Filtering happens after multiple-testing
+  adjustment, so it does not shrink the family.
 
 - padj_method:
 
@@ -71,7 +72,10 @@ enrich_modules(
 
 An S3 object of class `"gensbm_enrichment"` containing `table` (sorted
 by `padj`, `pvalue`, and descending `fold_enrichment`), `universe_size`,
-`n_modules`, `n_sets`, and `padj_method`.
+`n_modules`, `n_sets`, `n_tests`, and `padj_method`. `padj` adjusts over
+every (module, gene set) pair that passes the set-size filters,
+including pairs with no overlap; `padj_module` adjusts within each
+module. `padj_global` is kept as an alias of `padj`.
 
 ## Examples
 
@@ -88,21 +92,21 @@ enr <- enrich_modules(net, example_expression$gene_sets)
 enr
 #> <gensbm_enrichment: 18 tested pairs across 4 modules & 8 gene sets (universe = 120, 5 with padj <= 0.05)>
 #>  module                      term overlap module_size set_size fold_enrichment
-#>      M2    Cell_Cycle_Checkpoints      20          24       20            5.00
-#>      M3 Oxidative_Phosphorylation      20          24       20            5.00
-#>      M1       Ribosome_Biogenesis      19          24       20            4.75
-#>      M4      Interferon_Signaling      18          48       18            2.50
-#>      M4       Heat_Shock_Response      16          48       16            2.50
-#>      M4         Master_Regulators       6          48       10            1.50
-#>      M1      Housekeeping_Control       3          24       12            1.25
-#>      M1         Random_Background       3          24       12            1.25
+#>      M3    Cell_Cycle_Checkpoints      20          24       20            5.00
+#>      M2 Oxidative_Phosphorylation      20          25       20            4.80
+#>      M4       Heat_Shock_Response      15          19       16            5.92
+#>      M1       Ribosome_Biogenesis      20          52       20            2.31
+#>      M1      Interferon_Signaling      18          52       18            2.31
+#>      M1         Random_Background       6          52       12            1.15
+#>      M3      Housekeeping_Control       3          24       12            1.25
+#>      M1         Master_Regulators       5          52       10            1.15
 #>    pvalue     padj
-#>  3.61e-19 1.44e-18
-#>  3.61e-19 1.44e-18
-#>  1.39e-16 5.55e-16
-#>  6.73e-09 4.04e-08
-#>  7.26e-08 2.18e-07
-#>  1.56e-01 3.12e-01
-#>  4.45e-01 5.93e-01
-#>  4.45e-01 5.93e-01
+#>  3.61e-19 1.15e-17
+#>  1.80e-18 2.89e-17
+#>  1.26e-14 1.35e-13
+#>  4.28e-09 3.42e-08
+#>  3.93e-08 2.51e-07
+#>  4.23e-01 1.00e+00
+#>  4.45e-01 1.00e+00
+#>  4.51e-01 1.00e+00
 ```

@@ -1,5 +1,524 @@
 # Changelog
 
+## gensbm (development version)
+
+### Plot colours
+
+- Hierarchy plots draw the tree in graph-tool’s light blue (`#729fcf` at
+  alpha 0.6). It was firebrick. The new `tree_col` argument of
+  [`plot_expression_hierarchy()`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md)
+  sets it.
+- Condition-rewiring hierarchy overlays draw the tree in light grey
+  (`#d3d7cf`), clear of the edge-status colours.
+- Edge colours follow the network’s `weight_model`, showing the part of
+  the weights the block model used:
+  - `"signed"`: a red-grey-blue diverging scale, since sign and size are
+    one continuous weight.
+  - `"magnitude"`: viridis on `|weight|`, since signs carry no block
+    structure.
+  - `"sign"`: two hues (`neg_col`, `pos_col`), each darker for larger
+    `|weight|`, since the sign is modelled per block pair.
+  - `"topology"`: one grey, since weights did not enter the partition.
+
+  Networks without a weight model get viridis when every weight is
+  non-negative and the diverging scale otherwise. The scales apply to
+  [`plot_expression_hierarchy()`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md),
+  [`plot_gene_network()`](https://diogro.github.io/gensbm/reference/plot_gene_network.md)
+  and
+  [`plot_block_network()`](https://diogro.github.io/gensbm/reference/plot_block_network.md),
+  in both the base and ggplot engines. A palette name in `edge_palette`
+  overrides them.
+- Edge widths scale with `|weight|` in the same plots (constant under
+  `"topology"`). Thin edges are drawn first.
+  [`plot_expression_hierarchy()`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md)
+  gains `edge_lwd` to set them.
+  [`plot_block_network()`](https://diogro.github.io/gensbm/reference/plot_block_network.md)
+  keeps widths by edge count. Requires rgraphtool 0.5.4.
+
+### Decision: how edge-weight signs enter the block model (`weight_model = "auto"`)
+
+This changes the default, and the reasoning matters for the paper.
+
+**The question.** The sign of a partial correlation has two biological
+readings:
+
+- **Edge-level (regulation).** A module can mix activating and
+  repressing partners. Sign varies within modules, and only the
+  magnitude should depend on blocks.
+- **Block-level (broad shifts).** Shifts between modules make module
+  pairs anti-correlated. Sign then depends on the block pair.
+
+Which one holds is an empirical question about the data. It shouldn’t be
+fixed in advance.
+
+**Why the old default failed.** `weight_model = "signed"` modelled z =
+atanh(pcor) with one normal distribution per block pair.
+
+- A thresholded graph keeps only large \|z\|, so the kept z are bimodal:
+  positive and negative mass, nothing near zero.
+- One normal per block pair fits that badly. The model then rewards
+  splitting blocks by sign, regardless of the biology.
+- This was hidden until rgraphtool’s weight-informed spectral starts
+  (rgraphtool 0.5.3) let the search reach that optimum. On
+  `example_expression`, the signed model’s best partition had 27 nats
+  less description length than the module partition the old search
+  returned. It matched the simulated modules at NMI 0.10, against 0.77
+  before.
+- The older claim that `"signed"` recovers modules where `"magnitude"`
+  does not was partly a search artifact. Also, `"magnitude"` dropped the
+  signs, so its description length was never comparable with
+  `"signed"`’s.
+
+**What `"auto"` does.** It fits four hypotheses. Each encodes the same
+data, every signed weight, so their description lengths can be compared
+directly. `"auto"` keeps the shortest, and `weight_model_comparison`
+reports all four.
+
+- `"topology"`: blocks shape only which edges exist; the weights follow
+  one global distribution. Its weight code is the best block-independent
+  code, plus log 3 for choosing it.
+- `"magnitude"`: a normal model of \|z\| per block pair. It used an
+  exponential, whose mode at 0 doesn’t fit thresholded weights. Signs
+  are coded once for the whole graph (sign as edge-level).
+- `"sign"`: \|z\| and a sign probability per block pair (sign as
+  block-level).
+- `"signed"`: the old default.
+
+**Evidence.** Simulations used Gaussian networks of three 30-gene
+modules (600 samples, partial correlations about 0.3), turned into
+graphs by `fit_expression_network(method = "pcor_shrink")`, with flat
+SBMs and best of 3 runs. Each cell gives how far behind the best model
+it is (nats), wins out of 3 replicates, and NMI with the true modules:
+
+| Data | signed | magnitude | sign | topology |
+|----|----|----|----|----|
+| signs mixed within modules | +102, 0/3, 0.93 | +9, 1/3, 0.66 | +12, 0/3, 0.63 | +2, 2/3, 0.95 |
+| negative edges between modules 1 and 2 | +38, 0/3, 0.79 | +20, 0/3, 0.62 | 0, 3/3, 0.62 | +68, 0/3, 0.66 |
+| positive edges only | +10, 1/3, 0.71 | +17, 0/3, 0.54 | +15, 0/3, 0.66 | +10, 2/3, 0.91 |
+
+- **Each mechanism is identified.** Edge-level signs favour `"topology"`
+  or `"magnitude"`, and the modules then come from topology. Block-level
+  signs favour `"sign"`, which wins every replicate while `"topology"`
+  loses by 68 nats.
+- **`example_expression`** (single fit), which has mixed-sign modules:
+  - `"magnitude"` wins with the PP block model (NMI 0.78, assortativity
+    1);
+  - `"sign"` is 1.0 nat behind and `"topology"` 3.4 nats behind;
+  - `"signed"` is 195 nats behind.
+
+**Caveats.**
+
+- When weights may shape blocks, partitions can partly follow edge
+  strength, which tracks degree in these simulations (NMI 0.54-0.66).
+  `"topology"` avoids that when the weights don’t really differ between
+  blocks.
+
+- The simulations used flat SBMs; `"auto"` also compares nested SBMs and
+  PP.
+
+- `"auto"` costs four structure fits.
+
+- The
+  [`select_network_method()`](https://diogro.github.io/gensbm/reference/select_network_method.md)
+  sample-size cut-offs and the expCovar benchmarks predate this change
+  and need rerunning.
+
+- `"unweighted"` is now an alias for `"topology"` (same partition).
+
+- `method = "mdl_cov"` halves PseudoNormal’s pseudo-likelihood
+  (rgraphtool’s new `pl_weight = 0.5`, the composite-likelihood
+  correction).
+
+  - The pseudo-likelihood counts each edge’s evidence in both endpoint
+    conditionals. Together with the cheap quantized weight prior, that
+    admitted about 7.5% of null pairs at any sample size.
+  - On GMRF chains, false edges went from 13-143 to 0. Recall is
+    unchanged when samples outnumber genes: 1.00 at 40 x 1000 and 100 x
+    400, 0.94 at 200 x 150.
+  - When genes outnumber samples the corrected fit can return no edges
+    (as at 200 x 60), and the `auto` guardrail falls back to
+    `shrink_cov`, then `pcor_shrink`.
+  - Requires rgraphtool \>= 0.5.2.
+
+- `method = "shrink_cov"` no longer returns 0 edges. It shrank the
+  residual covariance (Ledoit-Wolf style, intensity 0.4-0.9 at the
+  sample sizes where it is used) and then fed it to PseudoNormal as the
+  exact second moment of `df_resid` samples. That shrank every partial
+  correlation, so no edge was worth its cost. In simulations it returned
+  0 edges at every size tried.
+
+  - It now fits the unshrunk residual Gram matrix with continuous
+    Laplace (L1) weight priors.
+  - On GMRF chains it recovers edges at precision 1.00: recall 0.97 with
+    40 genes x 120 samples, 0.74 with 200 x 100, and 0.29 with 200 x 60.
+  - It is more conservative than `mdl_cov` (recall 0.75-1.00 at
+    precision 0.60-0.86 on the same data).
+  - `method = "auto"` used to fall back from it to `pcor_shrink`, so
+    auto results change where `80 <= df_resid < 120`.
+
+- [`residualize_expression_dataset()`](https://diogro.github.io/gensbm/reference/residualize_expression_dataset.md)
+  no longer falls back silently when an optional package is missing. It
+  warns, and records the method actually used in `qc` (`normalization`,
+  `cpm`, `outlier_method`). The fallbacks are:
+
+  - without DESeq2, log2(1 + CPM) instead of VST;
+  - without edgeR, library-size CPM instead of TMM;
+  - without rrcov, MAD outliers instead of robust PCA.
+
+- [`residualize_expression_dataset()`](https://diogro.github.io/gensbm/reference/residualize_expression_dataset.md)
+  gains arguments for cohorts the automatic covariate rules don’t fit,
+  such as non-human data:
+
+  - `covariates` and `continuous_covariates`: a given nuisance design
+    (still checked for missingness, a single level or a dominant level);
+  - `min_mean_count` and `max_low_cpm_prop`: extra gene filters;
+  - `drop_genes`: gene IDs, or a function;
+  - `annotate_genes`: may now be a function.
+
+- `qc` also records `covariate_selection` and `design_columns`.
+
+- Automatic nuisance-covariate selection was rewritten. It used to
+  regress out biology and drop the covariates that matter. Cached
+  datasets other than GTEx and TCGA change.
+
+  - Continuous covariates (RIN, age, …) were always dropped outside
+    GTEx/TCGA: any column with 20 or more distinct values was discarded
+    before continuous detection ran. Numeric columns with 10 or more
+    values, including numbers stored as text, are now continuous.
+  - Columns describing the biology (disease, condition, treatment,
+    genotype, cell type, …) are no longer regressed out; they are listed
+    in `qc$condition_columns`.
+  - Rare factor levels (2 or fewer samples) are pooled into “other”,
+    instead of dropping the whole factor. One dominance rule applies
+    everywhere: a level above 98% (it was 75% outside GTEx/TCGA, which
+    dropped e.g. 80/20 sex).
+  - A degrees-of-freedom budget replaces the TCGA batch cap: if the
+    design would use more than a quarter of the samples, the factors
+    with the most levels are dropped, with a warning
+    (`qc$budget_dropped`).
+
+- Several samples per `individual` (or `sample`) were summed as
+  technical replicates, which merged timepoints and tissues of a donor.
+  Only explicit technical-replicate columns are summed now; repeated
+  individuals are kept, with a warning.
+
+- The control-sample filter no longer counts missing labels as controls.
+  It warns when it skips a column for having too few controls.
+
+- GTEx BLOOD drops the hemoglobin genes by ID, not the three most
+  expressed genes. The BLOOD and STOMACH rules apply only to GTEx.
+
+## gensbm 0.10.0
+
+Correctness fixes from the Milestone 9 review. Several change results
+that were previously wrong without any error or warning.
+
+### Breaking changes: one residual representation
+
+These change numerical results.
+
+- Results no longer depend on the arbitrary orthonormal basis `Q` used
+  by
+  [`project_fixed_effects()`](https://diogro.github.io/gensbm/reference/project_fixed_effects.md).
+  Before, `transform = "zscore"` re-centred the rotated residual
+  coordinates, and `"nonparanormal"` ranked them, so gene-gene
+  correlations shifted by up to about 0.1 with the choice of basis. Now:
+  - `"nonparanormal"` is applied to samples before projection.
+  - Scaling after projection uses the exact residual df, with no
+    re-centring.
+- The network estimators read basis-free statistics:
+  - `pcor_shrink` and `shrink_cov` use sample-space residuals.
+  - `mdl_cov` uses the Gram backend with a known zero mean (for up to
+    4000 genes).
+- Without a `design`, an intercept-only design is projected out, so
+  `df_resid` is `M - 1`, not `M`, in
+  [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
+  and
+  [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md).
+  `net$projection` is now always present.
+- [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
+  and
+  [`compare_expression_models()`](https://diogro.github.io/gensbm/reference/compare_expression_models.md)
+  keep the best of `nruns = 5L` SBM minimizations (they used to run
+  one). With one run and `weight_model = "signed"`, one seed in six
+  stopped at 3 modules with assortativity 0.14 instead of 4 modules at
+  0.98. Fits take about 2x longer.
+- New `cores` argument (default `getOption("gensbm.cores")`) runs the
+  `nruns` independent starts in parallel worker processes, through
+  [`rgraphtool::parallel_starts()`](https://diogro.github.io/rgraphtool/reference/parallel_starts.html).
+  Results are identical for any `cores`. It is available in:
+  - [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
+  - [`compare_expression_models()`](https://diogro.github.io/gensbm/reference/compare_expression_models.md)
+  - [`compare_expression_weights()`](https://diogro.github.io/gensbm/reference/compare_expression_weights.md)
+    (now `nruns = 5L` by default)
+  - [`compare_condition_networks()`](https://diogro.github.io/gensbm/reference/compare_condition_networks.md)
+  - `polish_network(method = "restarts")`
+- `fit_expression_network(weight_model = )` now defaults to `"signed"`.
+  `"magnitude"` discards the sign of partial correlations. On two
+  30-gene rings it returned a single block where `"signed"` recovered
+  the modules, because the thresholded topology alone did not support
+  the split.
+- Module eigengenes are computed on the design residuals by default, so
+  they no longer carry the nuisance signal (e.g. batch) that the network
+  was fitted without. This affects:
+  - `fit_expression_network(eigengenes = "residuals")`; use
+    `eigengenes = "raw"` for the old behaviour.
+  - Layered fits.
+  - [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md).
+- `build_layered_expression_graph(top_n = )` ranks genes by residual
+  variance on the original scale. Before, it ranked by the variance of
+  z-scored values, which made the selection effectively random.
+- [`cv_expression_network()`](https://diogro.github.io/gensbm/reference/cv_expression_network.md):
+  - Fits each training fold on the raw training samples with the
+    training design.
+  - Maps test folds through the training marginals under
+    `"nonparanormal"`.
+  - Stratifies folds by the design’s categorical variables.
+- [`module_preservation()`](https://diogro.github.io/gensbm/reference/module_preservation.md)
+  evaluates the test cohort on sample-space residuals.
+
+### Calibrated differential co-expression
+
+- [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md):
+  - Shrinks all layers with one common intensity by default
+    (`shrinkage = "common"`). Before, per-layer intensities made partial
+    correlations of a 25-sample group about 3 times smaller than those
+    of a 250-sample group.
+  - `method = "auto"` picks one estimator for every layer.
+- [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md)
+  replaces the analytic Fisher-z test, which was very conservative for
+  shrinkage estimates (about 0.1% of null edges at p \< 0.05, near-zero
+  power):
+  - It uses a permutation null (`n_perm = 200L`) that replays each
+    layer’s edge selection.
+  - Edges are only called “gained”, “lost”, “rewired” or “sign_flipped”
+    when the change is significant.
+  - In simulations, about 5% of null edges have p \< 0.05, the false
+    discovery proportion is about 0.04, and power to detect sign flips
+    is 0.80 to 0.93.
+- [`differential_hubs()`](https://diogro.github.io/gensbm/reference/differential_hubs.md)
+  adds permutation-calibrated `z_k_in`, `pvalue_k_in` and `padj_k_in`
+  (and `k_total` analogues). Before, raw shifts favoured the larger
+  condition for most genes.
+- [`hub_genes()`](https://diogro.github.io/gensbm/reference/hub_genes.md)
+  is vectorised.
+- [`module_rewiring()`](https://diogro.github.io/gensbm/reference/module_rewiring.md)
+  adds a permutation-calibrated two-layer Jaccard test: `z_jaccard`,
+  `pvalue_rewired` and `padj_rewired`.
+
+### Conditions that measure different genes
+
+- `build_layered_expression_graph(genes = "union")` keeps every gene
+  measured in any condition, instead of only the shared ones
+  (`"intersect"`, still the default).
+  - Each condition’s network is estimated on its own genes.
+  - `gene_present` (genes x conditions) records where each gene was
+    measured.
+- Independent-layers fits treat each condition’s measured genes as a
+  known vertex set (rgraphtool’s new `present` argument). A gene missing
+  from a condition is then not read as that gene losing all its edges.
+- Partial correlations condition on all genes of a condition, so shared
+  pairs can differ between conditions only because the gene sets differ.
+  Every between-condition analysis therefore re-estimates the compared
+  conditions on their shared genes first:
+  - [`compare_condition_networks()`](https://diogro.github.io/gensbm/reference/compare_condition_networks.md)
+    compares conserved and rewired models on the shared genes and
+    returns them as `shared_genes`.
+  - [`fit_layered_expression_network()`](https://diogro.github.io/gensbm/reference/fit_layered_expression_network.md)
+    chooses the model on the shared genes, then fits the partition on
+    all genes.
+  - [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md)
+    tests the shared pairs. Edges of genes measured in one condition
+    only are reported as `"new"` or `"dropped"`, untested and outside
+    the BH family.
+  - [`differential_hubs()`](https://diogro.github.io/gensbm/reference/differential_hubs.md)
+    appends the one-condition genes with that condition’s connectivity
+    and no test.
+  - [`module_rewiring()`](https://diogro.github.io/gensbm/reference/module_rewiring.md)
+    adds `size_shared` and `n_measured_<layer>`.
+- [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md)
+  and
+  [`differential_hubs()`](https://diogro.github.io/gensbm/reference/differential_hubs.md)
+  gain a `measured` column: `"both"`, `"a_only"` or `"b_only"`.
+- [`fit_layered_expression_network()`](https://diogro.github.io/gensbm/reference/fit_layered_expression_network.md)
+  gains `nruns` (default `5L`) and `cores`. The explicit-model path now
+  keeps the best of `nruns` fits; it used to run one.
+- With rgraphtool’s weight-hyperprior fix, the conserved-vs-rewired call
+  for weighted layers no longer depends on the units of the weights.
+- Calibration (`tools/calibration/calib-differential-edges.R`, new
+  `null_union` scenario): with 6 extra genes in each condition, 5.3% of
+  null shared-gene edges have p \< 0.05.
+
+### Calibrated DE, CILP, enrichment, preservation and posterior
+
+- `differential_expression(method = "block_eb")`: the local false sign
+  rate now includes the uncertainty of the block mean. With zero
+  between-gene variance it used to collapse to ~0, putting about half of
+  pure-noise genes at `eb_lfsr < 0.05`; that is now about 5%. A new
+  `block_prior_mean_se` column reports the block mean’s standard error.
+- [`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md):
+  - Collinear neighbours are dropped and the direct effect refitted
+    exactly. The old ridge fallback understated the SE about 2-fold.
+    `ridge` is now ignored.
+  - Significant genes without neighbours are classed `"unconditioned"`,
+    not `"driver"`.
+- CILP:
+  - Strata with fewer than 3 samples are an error instead of being
+    zero-filled.
+  - `direction` and
+    [`block_decoherence()`](https://diogro.github.io/gensbm/reference/block_decoherence.md)
+    use the new `coherence_shift` column
+    (`estimate * sign(mean_product)`), so a negative correlation
+    weakening towards zero counts as decoherent.
+- [`enrich_modules()`](https://diogro.github.io/gensbm/reference/enrich_modules.md):
+  - `padj` adjusts over every (module, gene set) pair, including zero
+    overlaps, before `min_overlap` filtering; `padj_module` is the
+    per-module adjustment.
+  - It warns when gene IDs barely overlap the universe.
+  - It is vectorised.
+- [`module_preservation()`](https://diogro.github.io/gensbm/reference/module_preservation.md):
+  - Gains a size-matched random gene-set null (`n_perm`) and the columns
+    `z_gene_jaccard`, `z_test_edge_density`, `z_pve_test` and
+    `z_summary`.
+  - `tier` now follows WGCNA’s Z thresholds (\>= 10 strong, \>= 2
+    moderate).
+  - The best-match hypergeometric p-value is Bonferroni-corrected.
+- [`sample_module_posterior()`](https://diogro.github.io/gensbm/reference/sample_module_posterior.md)
+  aligns consensus labels, marginal columns and `second_block` to
+  `network$blocks`.
+- Shrinkage partial correlations now come from
+  [`rgraphtool::shrink_pcor()`](https://diogro.github.io/rgraphtool/reference/shrink_pcor.html),
+  so `corpcor` is no longer used.
+  - Results are identical to corpcor’s to about 1e-15.
+  - `pcor_shrink` fits and the permutation nulls take the strongest
+    pairs directly, without forming an N x N matrix.
+- [`compare_condition_networks()`](https://diogro.github.io/gensbm/reference/compare_condition_networks.md)
+  defaults to `nruns = 5L`. With a single minimization per model, the
+  conserved-vs-rewired call could flip between local optima.
+
+### Scale
+
+- `pcor_shrink` network fits, layered graphs and the permutation nulls
+  no longer form N x N matrices. They use
+  [`rgraphtool::shrink_pcor()`](https://diogro.github.io/rgraphtool/reference/shrink_pcor.html)
+  top-k and pair queries, and the top-k scan is threaded (`nthreads`, or
+  [`rgraphtool::rgraphtool_set_num_threads()`](https://diogro.github.io/rgraphtool/reference/rgraphtool_threads.html)).
+- `fit_cilp(scope = "edges" / "within_blocks")` builds and regresses
+  products in bounded row chunks, so memory no longer scales with pairs
+  x samples.
+- Vectorised:
+  - neighbour lists in CV and DE
+  - CV gene stability (closed form instead of O(N^2) peer lists)
+  - [`module_rewiring()`](https://diogro.github.io/gensbm/reference/module_rewiring.md)
+    per-block counts
+  - CILP block pairs
+  - [`plot_block_network()`](https://diogro.github.io/gensbm/reference/plot_block_network.md)
+    counts
+
+### Bug fixes
+
+- `mdl_cov` fits above 4000 genes use rgraphtool’s sample-matrix
+  backend. It now pins the per-gene mean at its known value 0, so
+  results no longer depend on the residual basis. The dependence was
+  small: about 0.002 nats on a 30-gene test.
+- [`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md)
+  and
+  [`block_decoherence()`](https://diogro.github.io/gensbm/reference/block_decoherence.md)
+  gain `cluster`, for paired or repeated designs where several samples
+  come from one donor.
+  - Standard errors become cluster-robust (CR2, Bell and McCaffrey
+    2002), with Satterthwaite degrees of freedom.
+  - HC3 treats every sample as independent and is anti-conservative
+    there. With 10 donors x 4 samples, 10.2% of null tests had p \<
+    0.05, against 2.8% for CR2
+    (`tools/calibration/calib-cilp-paired.R`).
+- [`aggregate_pseudobulk()`](https://diogro.github.io/gensbm/reference/aggregate_pseudobulk.md)
+  grouped cells by `paste(sample, cell_type)`, so pairs such as
+  (“a\_\_b”, “c”) and (“a”, “b\_\_c”) were merged. Groups are now built
+  from the pair itself; colliding column names are made unique, with a
+  warning.
+- `method = "mdl_cov"` returned no edges on clear GMRF structure (two
+  8-gene chains, even at M = 400). The greedy reconstruction could not
+  pay the weight prior’s one-time entry cost for the first edge. With
+  the `rgraphtool` fix it recovers 13 of 14 chain edges at M = 100 and
+  all 14 at M = 400. `method = "auto"` picks `mdl_cov` when
+  `df_resid >= 120`, so its results change there too.
+- `plot_gene_network(engine = "base")` and
+  `plot_rewiring(type = "hierarchy")` coloured edges in the wrong order
+  (`rgraphtool` stores edges in canonical order). Colours are now read
+  from graph edge properties.
+- [`compare_expression_models()`](https://diogro.github.io/gensbm/reference/compare_expression_models.md):
+  - The unweighted \\B = 1\\ null now honours `degree_prior`.
+  - A network fitted with `weight_model = "unweighted"` is no longer
+    silently re-weighted.
+  - Numeric `weights` vectors are read in `network$edges` row order and
+    aligned to the graph.
+- Dynamics fits (`mdl_cov`, `shrink_cov`) store their couplings as a
+  `"weight"` edge property and record `weight_attr`.
+- [`differential_expression()`](https://diogro.github.io/gensbm/reference/differential_expression.md)
+  and the other DE functions:
+  - A contrast given as a variable name is resolved through the design
+    terms, so `"sample"` no longer matches `sample_typetumor`.
+  - `c(var, num, den)` contrasts are averaged over the observed samples
+    rather than evaluated at the first sample’s covariates. They now
+    work with character covariates,
+    [`scale()`](https://rdrr.io/r/base/scale.html) and
+    [`poly()`](https://rdrr.io/r/stats/poly.html).
+- [`summarize_de_by_block()`](https://diogro.github.io/gensbm/reference/summarize_de_by_block.md):
+  - The enrichment p-value is now 1 for blocks with no hits.
+  - It errors when no genes match.
+  - It accepts `gensbm_block_de` input.
+- [`block_decoherence()`](https://diogro.github.io/gensbm/reference/block_decoherence.md)
+  uses the partition the CILP fit used, so module names and
+  assortativity are correct with a `blocks =` override.
+- [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md):
+  - Clears stale `bs_samples`.
+  - No longer overwrites a dynamics fit’s `entropy` with an SBM
+    description length when `joint = FALSE`.
+- [`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md)
+  no longer errors on a block of constant genes.
+- [`correlate_eigengenes()`](https://diogro.github.io/gensbm/reference/correlate_eigengenes.md)
+  aligns trait rows to the eigengene samples and keeps trait names as
+  given.
+- [`module_rewiring()`](https://diogro.github.io/gensbm/reference/module_rewiring.md)
+  reports `mean_jaccard = NA` (sorted last) for blocks with no
+  within-block edges, instead of 1 (fully conserved).
+- [`residualize_expression_dataset()`](https://diogro.github.io/gensbm/reference/residualize_expression_dataset.md):
+  - No longer errors when a gene has constant counts.
+  - Reorders metadata whose row names are a permutation of the sample
+    names, instead of relabelling it.
+
+### Input validation
+
+- `col_data` rows are aligned to `colnames(expr)` by name. Mismatched
+  named rows are an error. Default or integer-like row names are assumed
+  to be in sample order.
+- Design variables with `NA` values now stop with a message naming them.
+  This used to fail with “subscript out of bounds”.
+- A named `assay` that is missing from a `SummarizedExperiment` is an
+  error. It used to fall back to the first assay.
+- [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md),
+  [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md),
+  [`cv_expression_network()`](https://diogro.github.io/gensbm/reference/cv_expression_network.md)
+  and the DE/CILP functions warn when the input looks like raw counts.
+- [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
+  and
+  [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md)
+  reject genes with zero residual variance.
+  [`filter_expression_genes()`](https://diogro.github.io/gensbm/reference/filter_expression_genes.md)
+  always drops them.
+- `prepare_expression(normalize = "log1p_cpm")` computes library sizes
+  from all genes, before filtering.
+- [`aggregate_pseudobulk()`](https://diogro.github.io/gensbm/reference/aggregate_pseudobulk.md)
+  sorts `by_cell_type` columns by sample ID.
+
+### Infrastructure
+
+- Requires `rgraphtool (>= 0.5.1)`, the first version with the layered
+  planted-partition models, `shrinkage_covariance(center = FALSE)` and
+  `shrink_pcor()`.
+- `corpcor` is no longer in Suggests.
+
 ## gensbm 0.9.0
 
 Milestones 7 & 8 plus per-block assortativity and a curated paired
@@ -25,7 +544,7 @@ TCGA-BRCA benchmark dataset:
     under arbitrary covariate designs.
   - [`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md)
     tests whole SBM modules via eigengene LM and exact
-    rotation-invariant shrinkage Hotelling \\(T^2\\) (`"coherent"` vs.
+    rotation-invariant shrinkage Hotelling \\T^2\\ (`"coherent"` vs.
     `"discordant"`) with Benjamini-Bogomolov hierarchical gene FDR.
   - [`summarize_de_by_block()`](https://diogro.github.io/gensbm/reference/summarize_de_by_block.md)
     adapts external `DESeq2`, `edgeR`, and `limma` tables onto SBM
@@ -103,7 +622,7 @@ vignettes:
   quantifying cross-cohort replication via partition similarity
   (NMI/ARI/VI), gene-overlap significance, edge Jaccard, weight
   correlation, test-cohort eigengene variance explained, and held-out
-  node-wise ridge \\(R^2\\) preservation.
+  node-wise ridge \\R^2\\ preservation.
 - Added
   [`prepare_expression()`](https://diogro.github.io/gensbm/reference/prepare_expression.md)
   (low-expression screening, optional `log1p_cpm`/`log2p1`/`vst`
@@ -142,7 +661,7 @@ suite and unified S3
   attributes, and hub labeling.
 - Added
   [`plot_block_network()`](https://diogro.github.io/gensbm/reference/plot_block_network.md)
-  rendering contracted \\(B \times B\\) module meso-graphs
+  rendering contracted \\B \times B\\ module meso-graphs
   (`engine = "ggplot"` and `"base"`) via
   [`rgraphtool::sfdp_layout()`](https://diogro.github.io/rgraphtool/reference/sfdp_layout.html)
   so large gene networks remain readable.
@@ -190,7 +709,7 @@ posterior module uncertainty quantification:
   [`cv_expression_network()`](https://diogro.github.io/gensbm/reference/cv_expression_network.md)
   performing sample-split K-fold cross-validation with training-only
   nuisance projection and scaling, computing held-out node-wise ridge
-  \\(R^2\\), Gaussian pseudo-log-likelihood, cross-fold partition
+  \\R^2\\, Gaussian pseudo-log-likelihood, cross-fold partition
   stability (NMI, ARI, VI), per-gene co-clustering stability, and
   automated tuning of `density` or `xl1`.
 - Added
@@ -229,8 +748,8 @@ rewiring attribution via multilayer stochastic block models:
   [`differential_hubs()`](https://diogro.github.io/gensbm/reference/differential_hubs.md),
   and
   [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md)
-  (two-sample Fisher-\\(z\\) differential partial-correlation testing
-  with BH FDR).
+  (two-sample Fisher-\\z\\ differential partial-correlation testing with
+  BH FDR).
 
 ## gensbm 0.2.0
 

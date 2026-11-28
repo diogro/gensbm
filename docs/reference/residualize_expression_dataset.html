@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Filter, normalize, remove outliers, and QR-residualize an RNA-seq cohort — residualize_expression_dataset"><meta name="description" content="Runs the end-to-end preprocessing pipeline used by expVar2 / gensbm:
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Filter, normalize, remove outliers, and QR-residualize an RNA-seq cohort — residualize_expression_dataset"><meta name="description" content="Runs the end-to-end preprocessing pipeline used by expVar2 / gensbm:
 optional control-tissue restriction, technical replicate summing, low-CPM
 and mitochondrial gene filtering, curated nuisance-covariate selection,
 DESeq2 variance-stabilizing transformation (with log1p_cpm fallback when
@@ -25,7 +25,7 @@ optional Ensembl-to-symbol gene annotation."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,7 +33,8 @@ optional Ensembl-to-symbol gene annotation."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -92,7 +93,12 @@ optional Ensembl-to-symbol gene annotation.</p>
 <span>  min_max_cpm <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  min_mean_cpm <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>  drop_mt <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  annotate_genes <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  annotate_genes <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  continuous_covariates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  min_mean_count <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  max_low_cpm_prop <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  drop_genes <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -138,12 +144,12 @@ first-pass residuals before final VST + QR projection (default <code>TRUE</code>
 
 
 <dt id="arg-outlier-method">outlier_method<a class="anchor" aria-label="anchor" href="#arg-outlier-method"></a></dt>
-<dd><p>Outlier detector: <code>"rpca"</code> (uses <code><a href="https://rdrr.io/pkg/rrcov/man/PcaGrid.html" class="external-link">rrcov::PcaGrid()</a></code> on
+<dd><p>Outlier detector: <code>"rpca"</code> (uses <code>rrcov::PcaGrid()</code> on
 thin-SVD scores when installed) or <code>"mad"</code> (<code><a href="detect_sample_outliers.html">detect_sample_outliers()</a></code>).</p></dd>
 
 
 <dt id="arg-outlier-crit">outlier_crit<a class="anchor" aria-label="anchor" href="#arg-outlier-crit"></a></dt>
-<dd><p>Quantile threshold passed to <code><a href="https://rdrr.io/pkg/rrcov/man/PcaGrid.html" class="external-link">rrcov::PcaGrid()</a></code> when
+<dd><p>Quantile threshold passed to <code>rrcov::PcaGrid()</code> when
 <code>outlier_method = "rpca"</code> (default <code>0.99</code>).</p></dd>
 
 
@@ -164,7 +170,37 @@ thin-SVD scores when installed) or <code>"mad"</code> (<code><a href="detect_sam
 
 <dt id="arg-annotate-genes">annotate_genes<a class="anchor" aria-label="anchor" href="#arg-annotate-genes"></a></dt>
 <dd><p>Logical; whether to map Ensembl IDs to HGNC symbols via
-<code>org.Hs.eg.db</code> when available (default <code>TRUE</code>).</p></dd>
+<code>org.Hs.eg.db</code> when available (default <code>TRUE</code>). Or a function taking the
+gene IDs and returning <code>list(ensembl_id, ensembl_id_raw, symbol)</code>, for
+other organisms.</p></dd>
+
+
+<dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
+<dd><p>Optional character vector of metadata columns to use as
+the nuisance design, instead of the automatic selection. Columns still
+pass the validity checks (at most 10% missing, two or more levels, no
+level above 98%); exact duplicates are dropped.</p></dd>
+
+
+<dt id="arg-continuous-covariates">continuous_covariates<a class="anchor" aria-label="anchor" href="#arg-continuous-covariates"></a></dt>
+<dd><p>Subset of <code>covariates</code> treated as continuous
+(standardized); the rest are factors.</p></dd>
+
+
+<dt id="arg-min-mean-count">min_mean_count<a class="anchor" aria-label="anchor" href="#arg-min-mean-count"></a></dt>
+<dd><p>Minimum mean raw count required to retain a gene
+(default <code>0</code>, off).</p></dd>
+
+
+<dt id="arg-max-low-cpm-prop">max_low_cpm_prop<a class="anchor" aria-label="anchor" href="#arg-max-low-cpm-prop"></a></dt>
+<dd><p>Maximum fraction of samples in which a gene may have
+CPM below <code>min_max_cpm</code> (default <code>1</code>, off).</p></dd>
+
+
+<dt id="arg-drop-genes">drop_genes<a class="anchor" aria-label="anchor" href="#arg-drop-genes"></a></dt>
+<dd><p>Optional gene IDs to remove, or a function taking the gene
+IDs and returning one logical per gene (<code>TRUE</code> = drop); e.g. mitochondrial
+genes of another organism.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -172,11 +208,29 @@ thin-SVD scores when installed) or <code>"mad"</code> (<code><a href="detect_sam
     <p>An S3 object of class <code>"gensbm_dataset"</code> containing <code>projected</code>
 (<code>N x df_resid</code>), <code>vst</code>, <code>residuals</code>, <code>counts</code>, <code>design</code>, <code>metadata</code>,
 <code>genes</code>, <code>df_resid</code>, <code>n_genes</code>, <code>n_samples</code>, <code>n_outliers_removed</code>, <code>pca</code>,
-and <code>qc</code>.</p>
+and <code>qc</code>. <code>qc</code> records the methods actually used (<code>normalization</code>, <code>cpm</code>,
+<code>outlier_method</code>, <code>covariate_selection</code>) and <code>design_columns</code>: missing
+optional packages change them, with a warning (log2 CPM without DESeq2,
+library-size CPM without edgeR, MAD outliers without rrcov).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The returned <code>"gensbm_dataset"</code> object can be passed directly into
+    <p>Automatic nuisance covariates (when <code>covariates = NULL</code>): GTEx and TCGA use
+curated column lists. Other studies use every metadata column that looks
+technical. Columns whose names describe the biology (disease, condition,
+treatment, genotype, cell type, ...) are never regressed out; they are
+listed in <code>qc$condition_columns</code>. Numeric columns with 10 or more distinct
+values, including numbers stored as text, are continuous. Factor levels
+with 2 or fewer samples are pooled into "other". A factor is dropped when
+more than 10% of samples are missing, it has one level, one level holds
+more than 98% of samples, or it has more than 20 levels (identifiers, free
+text). If the design would use more than a quarter of the samples, the
+factors with the most levels are dropped, with a warning
+(<code>qc$budget_dropped</code>). Samples are summed only over explicit technical
+replicate columns; several samples per individual are kept, with a warning.
+Automatic selection cannot know a study's design: check <code>qc</code> and pass
+<code>covariates</code> when it matters.</p>
+<p>The returned <code>"gensbm_dataset"</code> object can be passed directly into
 <code><a href="fit_expression_network.html">fit_expression_network()</a></code>, <code><a href="cv_expression_network.html">cv_expression_network()</a></code>, or
 <code><a href="detect_sample_outliers.html">detect_sample_outliers()</a></code>.</p>
     </div>
@@ -193,6 +247,8 @@ and <code>qc</code>.</p>
 <span class="r-in"><span>  id <span class="op">=</span> <span class="st">"DEMO"</span>, remove_outliers <span class="op">=</span> <span class="cn">FALSE</span>, min_max_cpm <span class="op">=</span> <span class="fl">0</span>, min_mean_cpm <span class="op">=</span> <span class="fl">0</span>,</span></span>
 <span class="r-in"><span>  drop_mt <span class="op">=</span> <span class="cn">FALSE</span>, annotate_genes <span class="op">=</span> <span class="cn">FALSE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>edgeR not installed: gene filters use library-size CPM instead of TMM CPM.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>DESeq2 / SummarizedExperiment not installed: using log2(1 + CPM) instead of the DESeq2 variance-stabilizing transformation; results differ from a VST cache.</span>
 <span class="r-in"><span><span class="va">ds</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_dataset 'DEMO': 40 genes x 24 samples -&gt; 22 df_resid (small (&lt;80: pcor_shrink)), outliers removed = 0, covariates = 1&gt;</span>
 </code></pre></div>

@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Compare stochastic block model classes and the B = 1 null model — compare_expression_models"><meta name="description" content='Compares hierarchical ("sbm_nested"), flat ("sbm_flat"), planted-partition
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Compare stochastic block model classes and the B = 1 null model — compare_expression_models"><meta name="description" content='Compares hierarchical ("sbm_nested"), flat ("sbm_flat"), planted-partition
 ("pp", "pp_uniform"), and homogeneous single-block ("null", $B = 1$)
 models on an inferred co-expression network via minimum description length
 (method = "map") or Bayesian marginal likelihood (method = "posterior").'><meta property="og:description" content='Compares hierarchical ("sbm_nested"), flat ("sbm_flat"), planted-partition
@@ -19,7 +19,7 @@ models on an inferred co-expression network via minimum description length
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,7 +27,8 @@ models on an inferred co-expression network via minimum description length
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -80,7 +81,8 @@ models on an inferred co-expression network via minimum description length
 <span>  degree_prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"distributed"</span>, <span class="st">"uniform"</span><span class="op">)</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"map"</span>, <span class="st">"posterior"</span><span class="op">)</span>,</span>
 <span>  evidence_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"variational"</span>, <span class="st">"importance"</span><span class="op">)</span>,</span>
-<span>  nruns <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  nruns <span class="op">=</span> <span class="fl">5L</span>,</span>
+<span>  cores <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nsamples <span class="op">=</span> <span class="fl">200L</span>,</span>
 <span>  thin <span class="op">=</span> <span class="fl">5L</span>,</span>
 <span>  burnin <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -109,7 +111,10 @@ models on an inferred co-expression network via minimum description length
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
 <dd><p>Optional numeric edge-weight vector or edge property name.
 When <code>NULL</code> and <code>weighted = TRUE</code>, prefers <code>network$weight_attr</code> (or
-<code>"abs_z_pcor"</code>, <code>"z_pcor"</code>, <code>"weight"</code> in that order).</p></dd>
+<code>"abs_z_pcor"</code>, <code>"z_pcor"</code>, <code>"weight"</code> in that order); a network fitted
+with <code>weight_model = "unweighted"</code> is compared unweighted. A numeric
+vector is read in <code>network$edges</code> row order for a <code>gensbm_network</code>, and
+in <code><a href="https://diogro.github.io/rgraphtool/reference/graph.html" class="external-link">rgraphtool::graph_edges()</a></code> order for an <code>rgraphtool_graph</code>.</p></dd>
 
 
 <dt id="arg-types">types<a class="anchor" aria-label="anchor" href="#arg-types"></a></dt>
@@ -146,7 +151,13 @@ When <code>NULL</code> (default), inferred from the selected weight attribute
 
 
 <dt id="arg-nruns">nruns<a class="anchor" aria-label="anchor" href="#arg-nruns"></a></dt>
-<dd><p>Number of greedy restarts per model class (default <code>1L</code>).</p></dd>
+<dd><p>Number of greedy restarts per model class (default <code>5L</code>); the
+best run is kept.</p></dd>
+
+
+<dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
+<dd><p>Number of worker processes running the <code>nruns</code> starts in
+parallel (see <code><a href="fit_expression_network.html">fit_expression_network()</a></code>).</p></dd>
 
 
 <dt id="arg-nsamples">nsamples<a class="anchor" aria-label="anchor" href="#arg-nsamples"></a></dt>
@@ -204,13 +215,13 @@ current <code>rgraphtool</code> setting unchanged).</p></dd>
 <span class="r-in"><span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu"><a href="fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span><span class="va">expr</span>, method <span class="op">=</span> <span class="st">"pcor_shrink"</span>, density <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu">compare_expression_models</span><span class="op">(</span><span class="va">net</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cmp</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_model_comparison (DC, MAP, weighted (real-exponential))&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_model_comparison (DC, MAP, weighted (real-normal, discrete-binomial))&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       model B description_length delta posterior_weight log_bf_vs_null</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        null 1             78.183     0              0.2              0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  sbm_nested 1             78.183     0              0.2              0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    sbm_flat 1             78.183     0              0.2              0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          pp 1             78.183     0              0.2              0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  pp_uniform 1             78.183     0              0.2              0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        null 1             55.798     0              0.2              0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  sbm_nested 1             55.798     0              0.2              0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    sbm_flat 1             55.798     0              0.2              0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          pp 1             55.798     0              0.2              0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  pp_uniform 1             55.798     0              0.2              0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Best model: null (no modular structure supported over B = 1 null)</span>
 </code></pre></div>
     </div>

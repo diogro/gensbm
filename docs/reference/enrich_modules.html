@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Exact hypergeometric gene-set enrichment per SBM module — enrich_modules"><meta name="description" content="Tests every inferred co-expression module for over-representation against a
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Exact hypergeometric gene-set enrichment per SBM module — enrich_modules"><meta name="description" content="Tests every inferred co-expression module for over-representation against a
 collection of pathways, GO terms, or regulons using an exact hypergeometric
 test (stats::phyper()) strictly conditioned on the filtered network gene
 universe (avoiding genome-wide background inflation)."><meta property="og:description" content="Tests every inferred co-expression module for over-representation against a
@@ -19,7 +19,7 @@ universe (avoiding genome-wide background inflation)."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,7 +27,8 @@ universe (avoiding genome-wide background inflation)."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -121,7 +122,8 @@ intersecting with <code>background</code> (defaults <code>3L</code> and <code>50
 
 <dt id="arg-min-overlap">min_overlap<a class="anchor" aria-label="anchor" href="#arg-min-overlap"></a></dt>
 <dd><p>Minimum overlapping genes required to report a
-<code>(module, term)</code> test row (default <code>1L</code>).</p></dd>
+<code>(module, term)</code> test row (default <code>1L</code>). Filtering happens after
+multiple-testing adjustment, so it does not shrink the family.</p></dd>
 
 
 <dt id="arg-padj-method">padj_method<a class="anchor" aria-label="anchor" href="#arg-padj-method"></a></dt>
@@ -133,7 +135,10 @@ intersecting with <code>background</code> (defaults <code>3L</code> and <code>50
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An S3 object of class <code>"gensbm_enrichment"</code> containing <code>table</code> (sorted
 by <code>padj</code>, <code>pvalue</code>, and descending <code>fold_enrichment</code>), <code>universe_size</code>,
-<code>n_modules</code>, <code>n_sets</code>, and <code>padj_method</code>.</p>
+<code>n_modules</code>, <code>n_sets</code>, <code>n_tests</code>, and <code>padj_method</code>. <code>padj</code> adjusts over
+every (module, gene set) pair that passes the set-size filters, including
+pairs with no overlap; <code>padj_module</code> adjusts within each module.
+<code>padj_global</code> is kept as an alias of <code>padj</code>.</p>
     </div>
 
     <div class="section level2">
@@ -150,23 +155,23 @@ by <code>padj</code>, <code>pvalue</code>, and descending <code>fold_enrichment<
 <span class="r-in"><span><span class="va">enr</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_enrichment: 18 tested pairs across 4 modules &amp; 8 gene sets (universe = 120, 5 with padj &lt;= 0.05)&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  module                      term overlap module_size set_size fold_enrichment</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M2    Cell_Cycle_Checkpoints      20          24       20            5.00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M3 Oxidative_Phosphorylation      20          24       20            5.00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M1       Ribosome_Biogenesis      19          24       20            4.75</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M4      Interferon_Signaling      18          48       18            2.50</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M4       Heat_Shock_Response      16          48       16            2.50</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M4         Master_Regulators       6          48       10            1.50</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M1      Housekeeping_Control       3          24       12            1.25</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M1         Random_Background       3          24       12            1.25</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M3    Cell_Cycle_Checkpoints      20          24       20            5.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M2 Oxidative_Phosphorylation      20          25       20            4.80</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M4       Heat_Shock_Response      15          19       16            5.92</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M1       Ribosome_Biogenesis      20          52       20            2.31</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M1      Interferon_Signaling      18          52       18            2.31</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M1         Random_Background       6          52       12            1.15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M3      Housekeeping_Control       3          24       12            1.25</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M1         Master_Regulators       5          52       10            1.15</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    pvalue     padj</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3.61e-19 1.44e-18</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3.61e-19 1.44e-18</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1.39e-16 5.55e-16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6.73e-09 4.04e-08</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7.26e-08 2.18e-07</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1.56e-01 3.12e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4.45e-01 5.93e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4.45e-01 5.93e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3.61e-19 1.15e-17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1.80e-18 2.89e-17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1.26e-14 1.35e-13</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4.28e-09 3.42e-08</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3.93e-08 2.51e-07</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4.23e-01 1.00e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4.45e-01 1.00e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4.51e-01 1.00e+00</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

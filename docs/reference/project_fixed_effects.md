@@ -41,9 +41,14 @@ project_fixed_effects(
 
 - transform:
 
-  Residual scaling/transformation: `"zscore"` (default, scales each gene
-  by residual SD), `"nonparanormal"` (rank-Gaussian copula), or `"none"`
-  (raw projected residuals).
+  Residual scaling/transformation: `"zscore"` (default, scales each
+  gene's projected residuals to unit residual variance),
+  `"nonparanormal"` (rank-Gaussian copula applied to each gene *before*
+  projection, then scaled like `"zscore"`), or `"none"` (raw projected
+  residuals). Residuals are never re-centred after projection: they
+  already have zero mean when the design contains an intercept, and
+  re-centring the rotated coordinates `Z` would make results depend on
+  the arbitrary choice of basis `Q`.
 
 ## Value
 

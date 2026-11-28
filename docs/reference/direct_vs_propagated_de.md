@@ -65,13 +65,16 @@ direct_vs_propagated_de(
 
 - ridge:
 
-  Tiny ridge fallback applied only when a gene's Markov blanket is
-  near-collinear (default `1e-4`).
+  Ignored (kept for backward compatibility). Collinear neighbours are
+  now dropped and the direct effect refitted exactly, so its standard
+  error accounts for the remaining neighbours.
 
 - padj_threshold:
 
   BH FDR significance threshold used to classify genes into `"driver"`,
-  `"propagated"`, `"masked"`, or `"unchanged"` (default `0.05`).
+  `"propagated"`, `"masked"`, `"unchanged"`, or `"unconditioned"`
+  (significant marginally, but no neighbours to condition on) (default
+  `0.05`).
 
 - padj_method:
 
@@ -104,17 +107,17 @@ dde <- direct_vs_propagated_de(
   contrast = "sample_typetumor"
 )
 dde
-#> <gensbm_direct_de: 150 genes (1 blocks, contrast = sample_typetumor, df = 193)>
-#>   Classes (padj <= 0.05): 70 driver, 69 propagated, 8 masked, 3 unchanged
-#>    gene module nbrs marg_eff dir_eff marg_padj dir_padj de_class
-#>     DCN     M1    4   -1.797  -2.429  1.66e-23 8.11e-65   driver
-#>    TPX2     M1    0    3.086   3.086  4.01e-50 1.20e-49   driver
-#>   BIRC5     M1    1    2.885   2.841  1.00e-39 2.56e-38   driver
-#>   CIDEC     M1    0   -4.606  -4.606  1.76e-34 1.98e-33   driver
-#>     CFD     M1    4   -3.343  -3.526  3.78e-33 1.04e-29   driver
-#>     FN1     M1    3    3.277   1.756  8.07e-46 1.43e-27   driver
-#>    PRF1     M1    3   -0.574  -0.793  1.75e-05 8.44e-23   driver
-#>     LPL     M1    3   -3.974  -3.928  7.58e-36 9.89e-18   driver
-#>  CTHRC1     M1    2    2.653   1.134  1.35e-41 1.27e-16   driver
-#>    OXTR     M1    3   -4.368  -3.004  1.31e-40 3.78e-15   driver
+#> <gensbm_direct_de: 150 genes (2 blocks, contrast = sample_typetumor, df = 193)>
+#>   Classes (padj <= 0.05): 70 driver, 66 propagated, 7 masked, 4 unchanged, 3 unconditioned
+#>    gene module nbrs marg_eff dir_eff marg_padj dir_padj      de_class
+#>     DCN     M1    4   -1.797  -2.429  1.66e-23 8.11e-65        driver
+#>    TPX2     M2    0    3.086   3.086  4.01e-50 1.20e-49 unconditioned
+#>    AQP7     M2    0   -4.020  -4.020  2.81e-40 2.90e-39 unconditioned
+#>   BIRC5     M1    1    2.885   2.841  1.00e-39 1.92e-38        driver
+#>   CIDEC     M2    0   -4.606  -4.606  1.76e-34 1.58e-33 unconditioned
+#>     FN1     M2    3    3.277   1.756  8.07e-46 1.43e-27        driver
+#>    PRF1     M2    3   -0.574  -0.793  1.75e-05 8.44e-23        driver
+#>     CFD     M2    5   -3.343  -4.350  3.78e-33 1.90e-21        driver
+#>     LPL     M2    3   -3.974  -3.928  7.58e-36 8.79e-18        driver
+#>  CTHRC1     M1    2    2.653   1.134  1.35e-41 1.14e-16        driver
 ```

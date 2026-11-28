@@ -4,8 +4,8 @@ A real human breast invasive carcinoma (TCGA-BRCA) RNA-seq benchmark
 dataset containing `150` expressed genes measured across `200` paired
 samples (`100` `"Solid Tissue Normal"` and `100` `"Primary Tumor"` from
 `100` paired donors) retrieved via `recount3`. Expression values are
-library-size normalized \\(\log_2(\text{CPM} + 1)\\) across `125`
-curated breast-cancer hallmark genes spanning six pathways plus the `25`
+library-size normalized \\\log_2(\text{CPM} + 1)\\ across `125` curated
+breast-cancer hallmark genes spanning six pathways plus the `25`
 highest-variance expressed genes.
 
 ## Usage

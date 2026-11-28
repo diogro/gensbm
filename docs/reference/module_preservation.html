@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Evaluate module preservation and predictive replication in an external cohort — module_preservation"><meta name="description" content="Tests whether modules discovered in a reference network (net_ref) replicate
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Evaluate module preservation and predictive replication in an external cohort — module_preservation"><meta name="description" content="Tests whether modules discovered in a reference network (net_ref) replicate
 in an independent expression cohort (expr_test) by combining partition
 similarity (NMI, ARI, VI), hypergeometric gene-overlap testing, internal edge
 Jaccard, edge-weight correlation, test-cohort eigengene variance explained,
@@ -21,7 +21,7 @@ and out-of-sample held-out node-wise ridge \(R^2\) preservation."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,7 +29,8 @@ and out-of-sample held-out node-wise ridge \(R^2\) preservation."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -82,6 +83,8 @@ and out-of-sample held-out node-wise ridge \(R^2\) preservation.</p>
 <span>  level <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  min_size <span class="op">=</span> <span class="fl">3L</span>,</span>
 <span>  ridge_lambda <span class="op">=</span> <span class="fl">0.01</span>,</span>
+<span>  n_perm <span class="op">=</span> <span class="fl">100L</span>,</span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -124,6 +127,15 @@ preservation (default <code>3L</code>).</p></dd>
 predictive evaluation (default <code>1e-2</code>).</p></dd>
 
 
+<dt id="arg-n-perm">n_perm<a class="anchor" aria-label="anchor" href="#arg-n-perm"></a></dt>
+<dd><p>Number of random gene sets per module used to calibrate the
+preservation statistics (default <code>100L</code>; <code>0L</code> skips calibration).</p></dd>
+
+
+<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
+<dd><p>Optional integer seed for the random gene sets.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Additional arguments forwarded to <code><a href="fit_expression_network.html">fit_expression_network()</a></code> when
 <code>net_test = NULL</code>.</p></dd>
@@ -132,9 +144,27 @@ predictive evaluation (default <code>1e-2</code>).</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An S3 object of class <code>"gensbm_preservation"</code> containing <code>modules</code>
-(per-module metrics and composite <code>preservation_score</code> + <code>tier</code>), <code>global</code>
+(per-module metrics, the uncalibrated <code>preservation_score</code>, null-calibrated
+<code>z_*</code> statistics, <code>z_summary</code> and <code>tier</code>), <code>global</code>
 (list of <code>nmi</code>, <code>ari</code>, <code>vi</code>, <code>edge_jaccard</code>, <code>edge_weight_cor</code>,
 <code>mean_r2_test</code>), <code>n_common</code>, and <code>net_test</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The raw statistics are not comparable across module sizes: for
+pure noise, the test-cohort eigengene PVE of a 3-gene module is about
+0.4 against 0.05 for a 46-gene module. Each statistic is therefore also
+compared with <code>n_perm</code> random sets of shared genes of the same size, as in
+WGCNA's <code>modulePreservation()</code>. <code>z_gene_jaccard</code> (best-match gene
+overlap), <code>z_test_edge_density</code> (fraction of the module's gene pairs
+that are edges of the test network) and <code>z_pve_test</code> (test-cohort
+eigengene PVE) are standardized excesses over that null, and <code>z_summary</code>
+is their mean. Edge Jaccard and weight correlation of sparse random sets
+rest on very few edges, so they are reported raw only. <code>tier</code> is <code>"strong"</code>
+(<code>z_summary &gt;= 10</code>), <code>"moderate"</code> (<code>&gt;= 2</code>) or <code>"weak"</code>, following
+Langfelder et al. (2011). <code>hypergeom_pvalue</code> is the best-matching test
+module's overlap p-value, Bonferroni-corrected for the number of test
+modules it was chosen from.</p>
     </div>
 
     <div class="section level2">
@@ -156,19 +186,19 @@ predictive evaluation (default <code>1e-2</code>).</p></dd>
 <span class="r-in"><span>  density <span class="op">=</span> <span class="fl">0.025</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pres</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_preservation: 120 shared genes | global NMI = 0.743, ARI = 0.683, edge Jaccard = 0.483, held-out R^2 = 0.398&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_preservation: 120 shared genes | global NMI = 0.815, ARI = 0.693, edge Jaccard = 0.477, held-out R^2 = 0.397&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  module size_common gene_jaccard hypergeom_padj edge_jaccard pred_r2_test</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M3          24        0.960       1.15e-23        0.582        0.431</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M5          24        0.889       6.73e-22        0.481        0.464</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M2          25        0.714       7.33e-18        0.444        0.421</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M4          25        0.657       1.05e-14        0.741        0.511</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M1          22        0.222       3.74e-02        0.333        0.133</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  preservation_score     tier</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               0.636   strong</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               0.608   strong</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               0.575   strong</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               0.437 moderate</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               0.375 moderate</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M1          24        0.960       4.60e-23        0.574        0.418</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M5          24        0.958       8.92e-23        0.472        0.463</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M2          21        0.870       1.08e-18        0.769        0.619</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M3          25        0.500       1.51e-11        0.463        0.428</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M4          26        0.462       7.93e-09        0.298        0.108</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  preservation_score z_summary     tier</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               0.631    17.577   strong</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               0.621    17.254   strong</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               0.512    14.839   strong</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               0.537    12.470   strong</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               0.405     7.952 moderate</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

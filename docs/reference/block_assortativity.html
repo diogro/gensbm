@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Compute per-block assortativity and mixing diagnostics for a graph partition — block_assortativity"><meta name="description" content="Quantifies how assortative vs. disassortative each individual module/block is
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Compute per-block assortativity and mixing diagnostics for a graph partition — block_assortativity"><meta name="description" content="Quantifies how assortative vs. disassortative each individual module/block is
 relative to the rest of the network and to a degree-preserving configuration
 null model. Every global assortativity and modularity summary satisfies an
 exact decomposition across blocks:
@@ -35,7 +35,7 @@ Total Newman-Girvan modularity \(Q\) equals
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,7 +43,8 @@ Total Newman-Girvan modularity \(Q\) equals
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -196,14 +197,14 @@ matrix \(\omega_{rs} = e_{rs} / (a_r^{\text{out}} a_s^{\text{in}})\).</p></dd>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">ba</span> <span class="op">&lt;-</span> <span class="fu">block_assortativity</span><span class="op">(</span><span class="va">net</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">ba</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_block_assortativity: 4 blocks (Be = 3.79), N = 120, E = 178&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Global Newman r = 0.970 | Modularity Q = 0.720 | Internal stubs = 97.8%</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_block_assortativity: 4 blocks (Be = 3.68), N = 120, E = 178&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Global Newman r = 1.000 | Modularity Q = 0.702 | Internal stubs = 100.0%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Roles: 4 assortative, 0 neutral, 0 disassortative, 0 isolated</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  module size edges_in edges_out stub_frac assort affinity     padj        role</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M1   24       43         0     1.000  1.000     4.14 2.84e-40 assortative</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M3   24       40         1     0.988  0.984     4.34 2.32e-39 assortative</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M4   24       36         3     0.960  0.949     4.56 5.98e-37 assortative</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      M2   48       55         4     0.965  0.948     3.01 7.31e-37 assortative</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M1   52       74         0         1      1     2.41 1.00e-40 assortative</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M2   19       19         0         1      1     9.37 7.68e-41 assortative</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M3   25       41         0         1      1     4.34 9.67e-41 assortative</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      M4   24       44         0         1      1     4.05 9.67e-41 assortative</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

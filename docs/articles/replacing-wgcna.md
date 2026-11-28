@@ -1,7 +1,7 @@
 # Replacing WGCNA with gensbm
 
 `gensbm` replaces ad-hoc WGCNA heuristics (arbitrary soft-thresholding
-powers \\(\beta\\), topological overlap transformations, and dynamic
+powers \\\beta\\, topological overlap transformations, and dynamic
 tree-cut heights) with Gaussian graphical model reconstruction and
 Bayesian Minimum Description Length (MDL) stochastic block models (SBMs)
 built on `rgraphtool`.
@@ -14,23 +14,25 @@ measured across 240 samples spanning two conditions (`control`,
 clinical/physiological traits, and eight pathway gene sets covering five
 biological modules plus six pleiotropic bridge TFs.
 
-\
-[`library`](https://rdrr.io/r/base/library.html)`(`[`gensbm`](https://github.com/diogro/gensbm)`)`\
-[`data`](https://rdrr.io/r/utils/data.html)`(``example_expression``)`\
-\
-`prep`` ``<-`` `[`prepare_expression`](https://diogro.github.io/gensbm/reference/prepare_expression.md)`(`\
-`  ``example_expression``$``expr``,`\
-`  col_data ``=`` ``example_expression``$``col_data``,`\
-`  check_design ``=`` ``~`` ``batch`` ``+`` ``condition`\
-`)`\
-`prep`\
-`#> <gensbm_prepared: 120 / 120 genes kept (0 removed), 240 samples, normalize = 'none'>`\
-`#>   design check: rank 4 / 4 (df_resid = 236, kappa = 3.6)`\
-\
-`qc`` ``<-`` `[`detect_sample_outliers`](https://diogro.github.io/gensbm/reference/detect_sample_outliers.md)`(``prep``$``expr``)`\
-`qc`\
-`#> <gensbm_outliers: 240 samples tested, 1 flagged (|z| > 3.50)>`\
-`#>   Flagged: S013`
+``` r
+
+library(gensbm)
+data(example_expression)
+
+prep <- prepare_expression(
+  example_expression$expr,
+  col_data = example_expression$col_data,
+  check_design = ~ batch + condition
+)
+prep
+#> <gensbm_prepared: 120 / 120 genes kept (0 removed), 240 samples, normalize = 'none'>
+#>   design check: rank 4 / 4 (df_resid = 236, kappa = 3.6)
+
+qc <- detect_sample_outliers(prep$expr)
+qc
+#> <gensbm_outliers: 240 samples tested, 1 flagged (|z| > 3.50)>
+#>   Flagged: S013
+```
 
 ## 2. Exact QR batch projection & network inference
 
@@ -42,131 +44,145 @@ inside
 network and letting two-stage model selection choose the best community
 representation (`blocks = "auto"`):
 
-\
-[`set.seed`](https://rdrr.io/r/base/Random.html)`(``42L``)`\
-`net`` ``<-`` `[`fit_expression_network`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)`(`\
-`  ``prep``$``expr``,`\
-`  col_data ``=`` ``example_expression``$``col_data``,`\
-`  design ``=`` ``~`` ``batch`` ``+`` ``condition``,`\
-`  method ``=`` ``"pcor_shrink"``,`\
-`  blocks ``=`` ``"auto"``,`\
-`  density ``=`` ``0.040`\
-`)`\
-`net`\
-`#> <gensbm_network (pcor_shrink, pp_uniform): 120 genes, 286 edges, B0 = 5, df_resid = 236, DL = 844.79>`
+``` r
+
+set.seed(42L)
+net <- fit_expression_network(
+  prep$expr,
+  col_data = example_expression$col_data,
+  design = ~ batch + condition,
+  method = "pcor_shrink",
+  blocks = "auto",
+  density = 0.040
+)
+net
+#> <gensbm_network (pcor_shrink, pp_uniform): 120 genes, 286 edges, B0 = 5, df_resid = 236, DL = 730.48>
+```
 
 Notice that `gensbm` cleanly recovers the five biological co-expression
 modules along with module eigengenes and intramodular hub rankings.
 
 ## 3. Radial hierarchy & module meso-graph
 
-\
-[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``net``, type ``=`` ``"hierarchy"``, label_top ``=`` ``10L``)`
+``` r
+
+plot(net, type = "hierarchy", label_top = 10L)
+```
 
 ![](replacing-wgcna_files/figure-html/plots-1.png)
 
-\
-\
-`if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
-`  `[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``net``, type ``=`` ``"blocks"``)`\
-`}`
+``` r
+
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(net, type = "blocks")
+}
+```
 
 ![](replacing-wgcna_files/figure-html/plots-2.png)
 
 ## 4. Per-block assortativity & mixing structure
 
 [`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md)
-decomposes global Newman categorical assortativity (\\(r\\)) and
-modularity (\\(Q\\)) across individual modules, testing each block
-against a degree-preserving configuration null model and classifying its
+decomposes global Newman categorical assortativity (\\r\\) and
+modularity (\\Q\\) across individual modules, testing each block against
+a degree-preserving configuration null model and classifying its
 structural role (`"assortative"`, `"neutral"`, `"disassortative"`, or
 `"isolated"`):
 
-\
-`ba`` ``<-`` `[`block_assortativity`](https://diogro.github.io/gensbm/reference/block_assortativity.md)`(``net``)`\
-`ba`\
-`#> <gensbm_block_assortativity: 5 blocks (Be = 4.99), N = 120, E = 286>`\
-`#>   Global Newman r = 0.912 | Modularity Q = 0.726 | Internal stubs = 93.0%`\
-`#>   Roles: 5 assortative, 0 neutral, 0 disassortative, 0 isolated`\
-`#>  module size edges_in edges_out stub_frac assort affinity     padj        role`\
-`#>      M4   24       59         5     0.959  0.948     4.46 1.80e-57 assortative`\
-`#>      M3   25       60         7     0.945  0.929     4.26 1.61e-55 assortative`\
-`#>      M1   22       51         7     0.936  0.921     4.91 8.89e-55 assortative`\
-`#>      M2   25       60         8     0.938  0.919     4.19 1.07e-54 assortative`\
-`#>      M5   24       36        13     0.847  0.820     5.70 3.67e-44 assortative`
+``` r
 
-\
-`if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
-`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba``, type ``=`` ``"profile"``)`\
-`}`
+ba <- block_assortativity(net)
+ba
+#> <gensbm_block_assortativity: 5 blocks (Be = 4.99), N = 120, E = 286>
+#>   Global Newman r = 0.912 | Modularity Q = 0.726 | Internal stubs = 93.0%
+#>   Roles: 5 assortative, 0 neutral, 0 disassortative, 0 isolated
+#>  module size edges_in edges_out stub_frac assort affinity     padj        role
+#>      M3   24       60         5     0.960  0.949     4.39 1.56e-57 assortative
+#>      M4   26       61         7     0.946  0.930     4.19 1.33e-55 assortative
+#>      M2   22       51         7     0.936  0.921     4.91 8.89e-55 assortative
+#>      M5   24       59         8     0.937  0.919     4.25 1.34e-54 assortative
+#>      M1   24       35        13     0.843  0.817     5.81 8.34e-44 assortative
+```
+
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_block_assortativity(ba, type = "profile")
+}
+```
 
 ![](replacing-wgcna_files/figure-html/assortativity-profile-1.png)
 
-\
-`if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
-`  `[`plot_block_assortativity`](https://diogro.github.io/gensbm/reference/plot_block_assortativity.md)`(``ba``, type ``=`` ``"mixing"``)`\
-`}`
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_block_assortativity(ba, type = "mixing")
+}
+```
 
 ![](replacing-wgcna_files/figure-html/assortativity-mixing-1.png)
 
 ## 5. Hub genes, eigengene-trait associations & functional enrichment
 
-\
-`hubs`` ``<-`` `[`hub_genes`](https://diogro.github.io/gensbm/reference/hub_genes.md)`(``net``, top_n ``=`` ``3L``)`\
-[`head`](https://rdrr.io/r/utils/head.html)`(``hubs``, ``10L``)`\
-`#>      gene block      k_in     k_out   k_total k_in_frac deg_in deg_total`\
-`#> 1    ISG5     1 1.1106931 0.0000000 1.1106931 1.0000000      7         7`\
-`#> 2  STAT1D     1 1.0384301 0.1626248 1.2010549 0.8645983      6         7`\
-`#> 3  STAT1G     1 1.0190139 0.1315738 1.1505876 0.8856465      7         8`\
-`#> 4    COX4     2 1.0063481 0.1248765 1.1312246 0.8896095      6         7`\
-`#> 5   NDUF4     2 0.9668909 0.0000000 0.9668909 1.0000000      5         5`\
-`#> 6    COX3     2 0.9547793 0.0000000 0.9547793 1.0000000      5         5`\
-`#> 7    RPL1     3 1.0342012 0.0000000 1.0342012 1.0000000      5         5`\
-`#> 8    RPL8     3 0.9951309 0.0000000 0.9951309 1.0000000      5         5`\
-`#> 9    RPS8     3 0.9860236 0.0000000 0.9860236 1.0000000      5         5`\
-`#> 10   CDK8     4 1.0196177 0.1230012 1.1426190 0.8923515      5         6`\
-\
-`traits`` ``<-`` ``example_expression``$``col_data``[``, `[`c`](https://rdrr.io/r/base/c.html)`(`\
-`  ``"growth_rate"``, ``"metabolic_score"``, ``"proliferation_index"``,`\
-`  ``"inflammation_score"``, ``"stress_index"`\
-`)``]`\
-`assoc`` ``<-`` `[`correlate_eigengenes`](https://diogro.github.io/gensbm/reference/correlate_eigengenes.md)`(``net``, traits ``=`` ``traits``)`\
-`assoc`\
-`#> <gensbm_eigengene_traits (pearson): 5 modules x 5 traits (7 pairs with BH padj <= 0.05)>`\
-`#>  module               trait        cor        pvalue          padj n_obs`\
-`#>     ME3         growth_rate -0.9568775 9.078376e-130 2.269594e-128   240`\
-`#>     ME2     metabolic_score -0.9532703 1.037710e-125 1.297137e-124   240`\
-`#>     ME4 proliferation_index -0.9521860 1.490538e-124 1.242115e-123   240`\
-`#>     ME5        stress_index  0.9452195 1.049975e-117 6.562345e-117   240`\
-`#>     ME1  inflammation_score -0.9164857  1.144050e-96  5.720250e-96   240`\
-`#>     ME2 proliferation_index -0.2304633  3.178914e-04  1.324547e-03   240`\
-\
-`enr`` ``<-`` `[`enrich_modules`](https://diogro.github.io/gensbm/reference/enrich_modules.md)`(``net``, ``example_expression``$``gene_sets``)`\
-`enr`\
-`#> <gensbm_enrichment: 20 tested pairs across 5 modules & 8 gene sets (universe = 120, 5 with padj <= 0.05)>`\
-`#>  module                      term overlap module_size set_size fold_enrichment`\
-`#>      M4    Cell_Cycle_Checkpoints      20          24       20            5.00`\
-`#>      M2 Oxidative_Phosphorylation      20          25       20            4.80`\
-`#>      M3       Ribosome_Biogenesis      20          25       20            4.80`\
-`#>      M1      Interferon_Signaling      18          22       18            5.45`\
-`#>      M5       Heat_Shock_Response      16          24       16            5.00`\
-`#>      M5         Master_Regulators       4          24       10            2.00`\
-`#>      M3      Housekeeping_Control       3          25       12            1.20`\
-`#>      M3         Random_Background       3          25       12            1.20`\
-`#>    pvalue     padj`\
-`#>  3.61e-19 1.44e-18`\
-`#>  1.80e-18 7.21e-18`\
-`#>  1.80e-18 7.21e-18`\
-`#>  6.73e-18 2.69e-17`\
-`#>  2.37e-14 9.48e-14`\
-`#>  1.12e-01 2.23e-01`\
-`#>  4.75e-01 6.34e-01`\
-`#>  4.75e-01 6.34e-01`\
-\
-`if`` ``(`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"ggplot2"``, quietly ``=`` ``TRUE``)``)`` ``{`\
-`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``assoc``)``)`\
-`  `[`print`](https://rdrr.io/r/base/print.html)`(`[`plot`](https://rdrr.io/r/graphics/plot.default.html)`(``enr``)``)`\
-`}`
+``` r
+
+hubs <- hub_genes(net, top_n = 3L)
+head(hubs, 10L)
+#>      gene block      k_in     k_out   k_total k_in_frac deg_in deg_total
+#> 1  HSP70F     1 0.8966218 0.0000000 0.8966218 1.0000000      4         4
+#> 2  HSP70E     1 0.7849604 0.0000000 0.7849604 1.0000000      4         4
+#> 3  HSP70B     1 0.7719953 0.0000000 0.7719953 1.0000000      4         4
+#> 4    ISG5     2 1.1247267 0.0000000 1.1247267 1.0000000      7         7
+#> 5  STAT1D     2 1.0482096 0.1641789 1.2123885 0.8645823      6         7
+#> 6  STAT1G     2 1.0358709 0.1286633 1.1645341 0.8895153      7         8
+#> 7    CDK8     3 1.0415183 0.1187029 1.1602212 0.8976894      5         6
+#> 8    MCM7     3 1.0218114 0.0000000 1.0218114 1.0000000      5         5
+#> 9  RAD51G     3 1.0140836 0.0000000 1.0140836 1.0000000      6         6
+#> 10   RPL1     4 1.0420031 0.0000000 1.0420031 1.0000000      5         5
+
+traits <- example_expression$col_data[, c(
+  "growth_rate", "metabolic_score", "proliferation_index",
+  "inflammation_score", "stress_index"
+)]
+assoc <- correlate_eigengenes(net, traits = traits)
+assoc
+#> <gensbm_eigengene_traits (pearson): 5 modules x 5 traits (5 pairs with BH padj <= 0.05)>
+#>  module               trait        cor        pvalue          padj n_obs
+#>     ME4         growth_rate  0.9476053 6.055814e-120 1.513953e-118   240
+#>     ME1        stress_index  0.9290295 9.516735e-105 1.189592e-103   240
+#>     ME5     metabolic_score -0.9088027  2.527879e-92  2.106566e-91   240
+#>     ME3 proliferation_index -0.8970685  2.213407e-86  1.383380e-85   240
+#>     ME2  inflammation_score -0.5192648  5.678379e-18  2.839189e-17   240
+#>     ME3     metabolic_score -0.1592774  1.349532e-02  5.616977e-02   240
+
+enr <- enrich_modules(net, example_expression$gene_sets)
+enr
+#> <gensbm_enrichment: 20 tested pairs across 5 modules & 8 gene sets (universe = 120, 5 with padj <= 0.05)>
+#>  module                      term overlap module_size set_size fold_enrichment
+#>      M5 Oxidative_Phosphorylation      20          24       20            5.00
+#>      M3    Cell_Cycle_Checkpoints      20          24       20            5.00
+#>      M2      Interferon_Signaling      18          22       18            5.45
+#>      M4       Ribosome_Biogenesis      20          26       20            4.62
+#>      M1       Heat_Shock_Response      16          24       16            5.00
+#>      M1         Master_Regulators       4          24       10            2.00
+#>      M4         Master_Regulators       3          26       10            1.38
+#>      M2         Random_Background       3          22       12            1.36
+#>    pvalue     padj
+#>  3.61e-19 7.21e-18
+#>  3.61e-19 7.21e-18
+#>  6.73e-18 7.81e-17
+#>  7.81e-18 7.81e-17
+#>  2.37e-14 1.90e-13
+#>  1.12e-01 7.44e-01
+#>  3.72e-01 1.00e+00
+#>  3.82e-01 1.00e+00
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  print(plot(assoc))
+  print(plot(enr))
+}
+```
 
 ![](replacing-wgcna_files/figure-html/downstream-1.png)![](replacing-wgcna_files/figure-html/downstream-2.png)
 
@@ -178,15 +194,17 @@ at high significance, while negative-control gene sets
 
 ## 6. Tidy tables & Cytoscape export
 
-\
-`mod_tbl`` ``<-`` `[`as_data_frame`](https://diogro.github.io/gensbm/reference/as_data_frame.md)`(``net``, what ``=`` ``"modules"``)`\
-`mod_tbl`\
-`#>   block module size edges_in edges_incident assortativity top_hub       pve`\
-`#> 1     1     M1   22       51             58     0.8793103    ISG5 0.1742367`\
-`#> 2     2     M2   25       60             68     0.8823529    COX4 0.2172762`\
-`#> 3     3     M3   25       60             67     0.8955224    RPL1 0.2741611`\
-`#> 4     4     M4   24       59             64     0.9218750    CDK8 0.2170767`\
-`#> 5     5     M5   24       36             49     0.7346939  HSP70F 0.1918563`\
-\
-`tmp_prefix`` ``<-`` `[`tempfile`](https://rdrr.io/r/base/tempfile.html)`(``"gensbm_wgcna_"``)`\
-[`export_cytoscape`](https://diogro.github.io/gensbm/reference/export_cytoscape.md)`(``net``, ``tmp_prefix``, format ``=`` ``"graphml"``)`
+``` r
+
+mod_tbl <- as_data_frame(net, what = "modules")
+mod_tbl
+#>   block module size edges_in edges_incident assortativity top_hub       pve
+#> 1     1     M1   24       35             48     0.7291667  HSP70F 0.2045976
+#> 2     2     M2   22       51             58     0.8793103    ISG5 0.1800979
+#> 3     3     M3   24       60             65     0.9230769    CDK8 0.2192368
+#> 4     4     M4   26       61             68     0.8970588    RPL1 0.3039913
+#> 5     5     M5   24       59             67     0.8805970   NDUF4 0.2307456
+
+tmp_prefix <- tempfile("gensbm_wgcna_")
+export_cytoscape(net, tmp_prefix, format = "graphml")
+```

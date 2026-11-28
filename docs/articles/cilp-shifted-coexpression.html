@@ -13,8 +13,8 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Block-Structured CILP Detection of Shifted Co-Expression">
 </head>
@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,7 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
+<li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
@@ -180,10 +181,11 @@ and activated in <code>treated</code> (<span class="math inline">\(\rho
 <span>  strata <span class="op">=</span> <span class="st">"condition"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">dec_sim</span></span>
-<span><span class="co">#&gt; &lt;gensbm_decoherence: 1 blocks (contrast = condition_treated_vs_control, mean shift = -0.027)&gt;</span></span>
-<span><span class="co">#&gt;   Status: 0 decoherent, 0 hypercoherent, 1 mixed, 0 stable</span></span>
+<span><span class="co">#&gt; &lt;gensbm_decoherence: 2 blocks (contrast = condition_treated_vs_control, mean shift = -0.044)&gt;</span></span>
+<span><span class="co">#&gt;   Status: 0 decoherent, 0 hypercoherent, 2 mixed, 0 stable</span></span>
 <span><span class="co">#&gt;  module size assort blk_est blk_padj wk_ed st_ed status</span></span>
-<span><span class="co">#&gt;      M1   45     NA  -0.027    0.592    20    13  mixed</span></span></code></pre></div>
+<span><span class="co">#&gt;      M2   19  -0.14  -0.174    0.082     7     2  mixed</span></span>
+<span><span class="co">#&gt;      M1   26  -0.14   0.086    0.200     3     5  mixed</span></span></code></pre></div>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">dec_sim</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span></span>
@@ -224,9 +226,9 @@ trajectories across the full exposure gradient:</p>
 <span><span class="co">#&gt; &lt;gensbm_cilp (scope = blocks, contrast = dose, SE = HC3): 3 tested features&gt;</span></span>
 <span><span class="co">#&gt;   Shifts (padj &lt;= 0.05): 1 decoherent (-), 1 hypercoherent (+), 1 stable</span></span>
 <span><span class="co">#&gt;  id size n_pairs mean_product estimate    se   stat     padj     direction</span></span>
-<span><span class="co">#&gt;  M1   15     105        0.475   -1.000 0.211 -4.732 1.64e-05    decoherent</span></span>
-<span><span class="co">#&gt;  M3   15     105        0.371    0.645 0.244  2.646 1.36e-02 hypercoherent</span></span>
-<span><span class="co">#&gt;  M2   15     105        0.650   -0.043 0.276 -0.156 8.77e-01        stable</span></span>
+<span><span class="co">#&gt;  M1   15     105        0.395   -0.849 0.172 -4.943 6.64e-06    decoherent</span></span>
+<span><span class="co">#&gt;  M3   15     105        0.364    0.803 0.205  3.918 2.11e-04 hypercoherent</span></span>
+<span><span class="co">#&gt;  M2   15     105        0.627    0.342 0.254  1.342 1.82e-01        stable</span></span>
 <span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">fit_dose</span>, type <span class="op">=</span> <span class="st">"trajectory"</span><span class="op">)</span></span>
@@ -253,7 +255,7 @@ co-expression SBM after projecting out <code>sample_type</code>,
 <span>  density <span class="op">=</span> <span class="fl">0.03</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">net_brca</span></span>
-<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, pp): 150 genes, 335 edges, B0 = 2, df_resid = 193, DL = 1293.09&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, sbm_flat): 150 genes, 335 edges, B0 = 2, df_resid = 193, DL = 1164.70&gt;</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="block-pair-shifted-co-expression-across-modules">Block-pair shifted co-expression across modules<a class="anchor" aria-label="anchor" href="#block-pair-shifted-co-expression-across-modules"></a>
 </h3>
@@ -275,9 +277,9 @@ individual-level products:</p>
 <span><span class="co">#&gt; &lt;gensbm_cilp (scope = block_pairs, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 3 tested features&gt;</span></span>
 <span><span class="co">#&gt;   Shifts (padj &lt;= 0.05): 0 decoherent (-), 0 hypercoherent (+), 3 stable</span></span>
 <span><span class="co">#&gt;        id n_pairs mean_product estimate    se   stat  padj direction</span></span>
-<span><span class="co">#&gt;        M2     250        0.387   -0.065 0.048 -1.338 0.420    stable</span></span>
-<span><span class="co">#&gt;  M1 -- M2      35        0.364   -0.054 0.050 -1.083 0.420    stable</span></span>
-<span><span class="co">#&gt;        M1      50        0.780    0.037 0.077  0.486 0.627    stable</span></span></code></pre></div>
+<span><span class="co">#&gt;        M1     127        0.255   -0.048 0.038 -1.269 0.453    stable</span></span>
+<span><span class="co">#&gt;  M1 -- M2     162        0.477   -0.057 0.055 -1.035 0.453    stable</span></span>
+<span><span class="co">#&gt;        M2      46        0.800    0.000 0.066  0.007 0.995    stable</span></span></code></pre></div>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">cilp_bp</span>, type <span class="op">=</span> <span class="st">"matrix"</span><span class="op">)</span></span>
@@ -305,11 +307,11 @@ CILP shifts alongside <code><a href="../reference/block_assortativity.html">bloc
 <span>  strata <span class="op">=</span> <span class="st">"sample_type"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">dec_brca</span></span>
-<span><span class="co">#&gt; &lt;gensbm_decoherence: 2 blocks (contrast = sample_typetumor, mean shift = -0.014)&gt;</span></span>
-<span><span class="co">#&gt;   Status: 0 decoherent, 0 hypercoherent, 2 mixed, 0 stable</span></span>
+<span><span class="co">#&gt; &lt;gensbm_decoherence: 2 blocks (contrast = sample_typetumor, mean shift = -0.024)&gt;</span></span>
+<span><span class="co">#&gt;   Status: 0 decoherent, 0 hypercoherent, 1 mixed, 1 stable</span></span>
 <span><span class="co">#&gt;  module size assort blk_est blk_padj wk_ed st_ed status</span></span>
-<span><span class="co">#&gt;      M2   95   0.68  -0.065    0.365    28    15  mixed</span></span>
-<span><span class="co">#&gt;      M1   55   0.68   0.037    0.627     1     4  mixed</span></span>
+<span><span class="co">#&gt;      M1   72  -0.03  -0.048    0.412    23    12  mixed</span></span>
+<span><span class="co">#&gt;      M2   78  -0.03   0.000    0.995     0     0 stable</span></span>
 <span></span>
 <span><span class="va">cilp_age</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_cilp.html">fit_cilp</a></span><span class="op">(</span></span>
 <span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>, <span class="va">net_brca</span>,</span>
@@ -322,9 +324,9 @@ CILP shifts alongside <code><a href="../reference/block_assortativity.html">bloc
 <span><span class="va">cilp_age</span></span>
 <span><span class="co">#&gt; &lt;gensbm_cilp (scope = blocks, contrast = age, SE = HC3, strata=sample_type): 2 tested features&gt;</span></span>
 <span><span class="co">#&gt;   Shifts (padj &lt;= 0.05): 0 decoherent (-), 0 hypercoherent (+), 2 stable</span></span>
-<span><span class="co">#&gt;  id size n_pairs mean_product estimate    se   stat  padj direction</span></span>
-<span><span class="co">#&gt;  M2   95     250        0.387    0.002 0.002  1.140 0.512    stable</span></span>
-<span><span class="co">#&gt;  M1   55      50        0.780    0.000 0.003 -0.187 0.852    stable</span></span></code></pre></div>
+<span><span class="co">#&gt;  id size n_pairs mean_product estimate    se  stat padj direction</span></span>
+<span><span class="co">#&gt;  M1   72     127        0.255    0.001 0.001 0.873 0.55    stable</span></span>
+<span><span class="co">#&gt;  M2   78      46        0.800    0.001 0.002 0.598 0.55    stable</span></span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">dec_brca</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span></span>

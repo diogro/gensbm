@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Decompose marginal differential expression into direct vs. network-propagated shifts — direct_vs_propagated_de"><meta name="description" content="Conditions each gene's differential expression test on its GMRF Markov
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Decompose marginal differential expression into direct vs. network-propagated shifts — direct_vs_propagated_de"><meta name="description" content="Conditions each gene's differential expression test on its GMRF Markov
 blanket neighbors in network to separate direct/canonical perturbations
 (upstream drivers) from secondary network-propagated shifts and
 network-masked signals."><meta property="og:description" content="Conditions each gene's differential expression test on its GMRF Markov
@@ -19,7 +19,7 @@ network-masked signals."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,7 +27,8 @@ network-masked signals."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -126,14 +127,16 @@ term), column name in the design matrix, length-3 vector
 
 
 <dt id="arg-ridge">ridge<a class="anchor" aria-label="anchor" href="#arg-ridge"></a></dt>
-<dd><p>Tiny ridge fallback applied only when a gene's Markov blanket is
-near-collinear (default <code>1e-4</code>).</p></dd>
+<dd><p>Ignored (kept for backward compatibility). Collinear
+neighbours are now dropped and the direct effect refitted exactly, so its
+standard error accounts for the remaining neighbours.</p></dd>
 
 
 <dt id="arg-padj-threshold">padj_threshold<a class="anchor" aria-label="anchor" href="#arg-padj-threshold"></a></dt>
 <dd><p>BH FDR significance threshold used to classify genes
-into <code>"driver"</code>, <code>"propagated"</code>, <code>"masked"</code>, or <code>"unchanged"</code>
-(default <code>0.05</code>).</p></dd>
+into <code>"driver"</code>, <code>"propagated"</code>, <code>"masked"</code>, <code>"unchanged"</code>, or
+<code>"unconditioned"</code> (significant marginally, but no neighbours to condition
+on) (default <code>0.05</code>).</p></dd>
 
 
 <dt id="arg-padj-method">padj_method<a class="anchor" aria-label="anchor" href="#arg-padj-method"></a></dt>
@@ -166,19 +169,19 @@ into <code>"driver"</code>, <code>"propagated"</code>, <code>"masked"</code>, or
 <span class="r-in"><span>  contrast <span class="op">=</span> <span class="st">"sample_typetumor"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">dde</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_direct_de: 150 genes (1 blocks, contrast = sample_typetumor, df = 193)&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Classes (padj &lt;= 0.05): 70 driver, 69 propagated, 8 masked, 3 unchanged</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    gene module nbrs marg_eff dir_eff marg_padj dir_padj de_class</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     DCN     M1    4   -1.797  -2.429  1.66e-23 8.11e-65   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    TPX2     M1    0    3.086   3.086  4.01e-50 1.20e-49   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   BIRC5     M1    1    2.885   2.841  1.00e-39 2.56e-38   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   CIDEC     M1    0   -4.606  -4.606  1.76e-34 1.98e-33   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     CFD     M1    4   -3.343  -3.526  3.78e-33 1.04e-29   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     FN1     M1    3    3.277   1.756  8.07e-46 1.43e-27   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    PRF1     M1    3   -0.574  -0.793  1.75e-05 8.44e-23   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     LPL     M1    3   -3.974  -3.928  7.58e-36 9.89e-18   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  CTHRC1     M1    2    2.653   1.134  1.35e-41 1.27e-16   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    OXTR     M1    3   -4.368  -3.004  1.31e-40 3.78e-15   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_direct_de: 150 genes (2 blocks, contrast = sample_typetumor, df = 193)&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Classes (padj &lt;= 0.05): 70 driver, 66 propagated, 7 masked, 4 unchanged, 3 unconditioned</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    gene module nbrs marg_eff dir_eff marg_padj dir_padj      de_class</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     DCN     M1    4   -1.797  -2.429  1.66e-23 8.11e-65        driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    TPX2     M2    0    3.086   3.086  4.01e-50 1.20e-49 unconditioned</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    AQP7     M2    0   -4.020  -4.020  2.81e-40 2.90e-39 unconditioned</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   BIRC5     M1    1    2.885   2.841  1.00e-39 1.92e-38        driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   CIDEC     M2    0   -4.606  -4.606  1.76e-34 1.58e-33 unconditioned</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     FN1     M2    3    3.277   1.756  8.07e-46 1.43e-27        driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    PRF1     M2    3   -0.574  -0.793  1.75e-05 8.44e-23        driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     CFD     M2    5   -3.343  -4.350  3.78e-33 1.90e-21        driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     LPL     M2    3   -3.974  -3.928  7.58e-36 8.79e-18        driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  CTHRC1     M1    2    2.653   1.134  1.35e-41 1.14e-16        driver</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -1,0 +1,201 @@
+# Get started with gensbm
+
+`gensbm` infers gene co-expression networks and finds modules in them
+with stochastic block models (SBMs). Every step reports a calibrated
+quantity rather than a tuned heuristic: the number of modules is chosen
+by description length, and differential tests are calibrated against
+permutation or random-set nulls.
+
+This page walks through one analysis end to end on the bundled
+`example_expression` data: 120 genes and 240 samples in two conditions
+and two batches, with planted modules and gene sets.
+
+``` r
+
+library(gensbm)
+data(example_expression)
+dim(example_expression$expr)
+#> [1] 120 240
+head(example_expression$col_data[, c("condition", "batch")])
+#>   condition  batch
+#> 1   control Batch1
+#> 2   control Batch2
+#> 3   control Batch3
+#> 4   control Batch1
+#> 5   control Batch2
+#> 6   control Batch3
+```
+
+## 1. Check the input
+
+[`prepare_expression()`](https://diogro.github.io/gensbm/reference/prepare_expression.md)
+filters low-information genes and checks the design. It warns if the
+nuisance and signal terms are collinear.
+
+``` r
+
+prep <- prepare_expression(
+  example_expression$expr,
+  col_data = example_expression$col_data,
+  check_design = ~ batch
+)
+prep
+#> <gensbm_prepared: 120 / 120 genes kept (0 removed), 240 samples, normalize = 'none'>
+#>   design check: rank 3 / 3 (df_resid = 237, kappa = 3.8)
+```
+
+## 2. Fit the network
+
+[`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
+projects the nuisance `design` out of every gene exactly (QR
+projection), estimates the network, and fits an SBM. Module eigengenes
+are computed on the same design residuals, so they carry no batch
+signal. With `blocks = "auto"` the SBM is compared against a
+single-block null by description length: `is_modular` is `FALSE` when
+the data hold no module structure beyond noise.
+
+``` r
+
+set.seed(1)
+net <- fit_expression_network(
+  prep$expr,
+  col_data = example_expression$col_data,
+  design = ~ batch,
+  method = "pcor_shrink",
+  density = 0.025
+)
+net
+#> <gensbm_network (pcor_shrink, pp_uniform): 120 genes, 178 edges, B0 = 4, df_resid = 237, DL = 782.35>
+```
+
+The fit found 4 modules. Compare them with the planted ones:
+
+``` r
+
+table(found = net$blocks, planted = example_expression$true_blocks)
+#>      planted
+#> found  1  2  3  4  5
+#>     1 24  0  0  0  0
+#>     2  2 24  0  0  1
+#>     3  0  0 24  0  0
+#>     4  0  1  1 23 20
+```
+
+## 3. Describe the modules
+
+Hub genes rank genes by within-module connectivity. Eigengene-trait
+correlations test each module against sample traits.
+
+``` r
+
+head(hub_genes(net, top_n = 3L))
+#>     gene block      k_in k_out   k_total k_in_frac deg_in deg_total
+#> 1   RPL1     1 1.0434774     0 1.0434774         1      5         5
+#> 2   RPS8     1 1.0018133     0 1.0018133         1      5         5
+#> 3  RPL12     1 0.9573324     0 0.9573324         1      5         5
+#> 4 ATP5A8     2 1.0772097     0 1.0772097         1      6         6
+#> 5  NDUF4     2 0.9757365     0 0.9757365         1      5         5
+#> 6   COX3     2 0.9736809     0 0.9736809         1      5         5
+traits <- example_expression$col_data[, c("growth_rate", "stress_index")]
+assoc <- correlate_eigengenes(net, traits = traits)
+head(assoc$table)
+#>   module        trait         cor        pvalue          padj n_obs
+#> 1    ME1  growth_rate -0.95025786 1.466648e-122 1.173318e-121   240
+#> 2    ME4 stress_index  0.85121383  1.395567e-68  5.582269e-68   240
+#> 3    ME2 stress_index -0.12072504  6.185478e-02  1.649461e-01   240
+#> 4    ME3 stress_index  0.05848675  3.669959e-01  6.510856e-01   240
+#> 5    ME2  growth_rate -0.05377379  4.069285e-01  6.510856e-01   240
+#> 6    ME4  growth_rate -0.02299046  7.230736e-01  7.921381e-01   240
+```
+
+Gene-set enrichment adjusts over every (module, gene set) pair:
+
+``` r
+
+enr <- enrich_modules(net, example_expression$gene_sets)
+head(enr$table[, c("module", "term", "overlap", "fold_enrichment", "padj")])
+#>   module                      term overlap fold_enrichment         padj
+#> 1     M3    Cell_Cycle_Checkpoints      20        5.000000 1.154129e-17
+#> 2     M2 Oxidative_Phosphorylation      20        4.444444 4.822609e-16
+#> 3     M1       Ribosome_Biogenesis      19        4.750000 1.481132e-15
+#> 4     M4      Interferon_Signaling      18        2.666667 1.263137e-08
+#> 5     M4       Heat_Shock_Response      16        2.666667 1.333076e-07
+#> 6     M2         Master_Regulators       3        1.333333 1.000000e+00
+```
+
+## 4. Plot the network
+
+``` r
+
+plot(net, type = "hierarchy", label_top = 8L)
+```
+
+![](gensbm_files/figure-html/plot-hierarchy-1.png)
+
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  print(plot(net, type = "blocks"))
+}
+```
+
+![](gensbm_files/figure-html/plot-blocks-1.png)
+
+## 5. Compare conditions
+
+A layered network fits each condition separately, using one shared
+shrinkage intensity so that conditions of different sizes stay
+comparable. It then tests for rewiring against a permutation null.
+
+``` r
+
+set.seed(2)
+lnet <- fit_layered_expression_network(
+  prep$expr,
+  condition = "condition",
+  col_data = example_expression$col_data,
+  design = ~ batch
+)
+rew <- module_rewiring(lnet, n_perm = 100L, seed = 1L)
+head(rew[, c("block", "size", "mean_jaccard", "z_jaccard", "padj_rewired")])
+#>   block size mean_jaccard  z_jaccard padj_rewired
+#> 1     2    7    0.5000000 -1.2505535    0.7247621
+#> 2     7    6    0.0000000 -1.1710284    0.7247621
+#> 3     1    7    0.0000000 -0.7561030    0.8066770
+#> 4    12   11    0.5000000 -0.5755219    0.8066770
+#> 5    10    6    0.3333333 -0.4230883    0.8066770
+#> 6     3    8    0.5000000 -0.1635749    0.8700658
+```
+
+## 6. Export
+
+``` r
+
+out <- export_cytoscape(net, file.path(tempdir(), "coexpression_net"), format = "graphml")
+basename(out)
+#> [1] "coexpression_net.graphml"
+```
+
+## Where to go next
+
+The articles go deeper, in roughly the order of an analysis:
+
+1.  **Replacing WGCNA**: the full single-network workflow and how each
+    WGCNA step maps to `gensbm`.
+2.  **Model selection, cross-validation and uncertainty**: choosing the
+    estimator and SBM class, held-out validation, and posterior module
+    certainty.
+3.  **Differential co-expression**: layered networks, rewired edges,
+    hubs and modules across conditions.
+4.  **Network differential expression**: block-informed DE and the
+    separation of direct from propagated effects.
+5.  **CILP shifted co-expression**: sample-level coordination shifts and
+    regulatory decoherence.
+6.  **Public datasets cache**: downloading, residualizing and caching
+    public RNA-seq studies.
+
+All entry points accept plain numeric matrices (genes x samples),
+`SummarizedExperiment` objects (including `DESeqTransform` and
+`SingleCellExperiment`), and `DGEList` objects. Normalize counts before
+fitting: the network models assume log-scale expression, and they warn
+when the input looks like raw counts.

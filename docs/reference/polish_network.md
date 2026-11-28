@@ -27,6 +27,7 @@ polish_network(
   quench_niter = 15L,
   keep_best = TRUE,
   nruns = 3L,
+  cores = NULL,
   joint = FALSE,
   history = FALSE,
   mcmc_args = list(),
@@ -108,6 +109,11 @@ polish_network(
 
   Number of multi-start runs when `method = "restarts"` (default `3L`).
 
+- cores:
+
+  Number of worker processes running the `restarts` in parallel (see
+  [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)).
+
 - joint:
 
   Logical; for `"mdl_cov"` / `"shrink_cov"` dynamics states, whether to
@@ -150,7 +156,13 @@ polish_network(
 
 The updated `"gensbm_network"` or `"gensbm_layered_network"` object with
 refreshed `blocks`, `blocks_l1`, `state`, `entropy`, `is_modular`, and a
-`polish` summary list.
+`polish` summary list. Stored posterior samples (`bs_samples`) are
+cleared, so
+[`sample_module_posterior()`](https://diogro.github.io/gensbm/reference/sample_module_posterior.md)
+draws fresh samples. For a dynamics network polished with
+`joint = FALSE`, `entropy` keeps the joint dynamics description length
+and the SBM description lengths are reported in `polish$dl_before` /
+`polish$dl_after`.
 
 ## Examples
 
@@ -166,5 +178,5 @@ net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.2)
 net_p <- polish_network(net, method = "anneal", niter = 10L, wait = 15L,
                         max_niter = 40L, history = TRUE)
 net_p
-#> <gensbm_network (pcor_shrink, null): 20 genes, 38 edges, B0 = 1, df_resid = 36, DL = 84.15 [null: no modular structure] [polished: anneal, dS = 0.00]>
+#> <gensbm_network (pcor_shrink, null): 20 genes, 38 edges, B0 = 1, df_resid = 35, DL = 77.25 [null: no modular structure] [polished: anneal, dS = 0.00]>
 ```

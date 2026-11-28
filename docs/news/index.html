@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Changelog"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Changelog"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,7 +21,8 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -53,6 +54,357 @@
       <small>Source: <a href="https://github.com/diogro/gensbm/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="gensbm-development-version">gensbm (development version)<a class="anchor" aria-label="anchor" href="#gensbm-development-version"></a></h2>
+<div class="section level3">
+<h3 id="plot-colours-development-version">Plot colours<a class="anchor" aria-label="anchor" href="#plot-colours-development-version"></a></h3>
+<ul><li>Hierarchy plots draw the tree in graph-tool’s light blue (<code>#729fcf</code> at alpha 0.6). It was firebrick. The new <code>tree_col</code> argument of <code><a href="../reference/plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code> sets it.</li>
+<li>Condition-rewiring hierarchy overlays draw the tree in light grey (<code>#d3d7cf</code>), clear of the edge-status colours.</li>
+<li>Edge colours follow the network’s <code>weight_model</code>, showing the part of the weights the block model used:
+<ul><li>
+<code>"signed"</code>: a red-grey-blue diverging scale, since sign and size are one continuous weight.</li>
+<li>
+<code>"magnitude"</code>: viridis on <code>|weight|</code>, since signs carry no block structure.</li>
+<li>
+<code>"sign"</code>: two hues (<code>neg_col</code>, <code>pos_col</code>), each darker for larger <code>|weight|</code>, since the sign is modelled per block pair.</li>
+<li>
+<code>"topology"</code>: one grey, since weights did not enter the partition.</li>
+</ul>
+Networks without a weight model get viridis when every weight is non-negative and the diverging scale otherwise. The scales apply to <code><a href="../reference/plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code>, <code><a href="../reference/plot_gene_network.html">plot_gene_network()</a></code> and <code><a href="../reference/plot_block_network.html">plot_block_network()</a></code>, in both the base and ggplot engines. A palette name in <code>edge_palette</code> overrides them.</li>
+<li>Edge widths scale with <code>|weight|</code> in the same plots (constant under <code>"topology"</code>). Thin edges are drawn first. <code><a href="../reference/plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code> gains <code>edge_lwd</code> to set them. <code><a href="../reference/plot_block_network.html">plot_block_network()</a></code> keeps widths by edge count. Requires rgraphtool 0.5.4.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="decision-how-edge-weight-signs-enter-the-block-model-weight_model--auto-development-version">Decision: how edge-weight signs enter the block model (<code>weight_model = "auto"</code>)<a class="anchor" aria-label="anchor" href="#decision-how-edge-weight-signs-enter-the-block-model-weight_model--auto-development-version"></a></h3>
+<p>This changes the default, and the reasoning matters for the paper.</p>
+<p><strong>The question.</strong> The sign of a partial correlation has two biological readings:</p>
+<ul><li>
+<strong>Edge-level (regulation).</strong> A module can mix activating and repressing partners. Sign varies within modules, and only the magnitude should depend on blocks.</li>
+<li>
+<strong>Block-level (broad shifts).</strong> Shifts between modules make module pairs anti-correlated. Sign then depends on the block pair.</li>
+</ul><p>Which one holds is an empirical question about the data. It shouldn’t be fixed in advance.</p>
+<p><strong>Why the old default failed.</strong> <code>weight_model = "signed"</code> modelled z = atanh(pcor) with one normal distribution per block pair.</p>
+<ul><li>A thresholded graph keeps only large |z|, so the kept z are bimodal: positive and negative mass, nothing near zero.</li>
+<li>One normal per block pair fits that badly. The model then rewards splitting blocks by sign, regardless of the biology.</li>
+<li>This was hidden until rgraphtool’s weight-informed spectral starts (rgraphtool 0.5.3) let the search reach that optimum. On <code>example_expression</code>, the signed model’s best partition had 27 nats less description length than the module partition the old search returned. It matched the simulated modules at NMI 0.10, against 0.77 before.</li>
+<li>The older claim that <code>"signed"</code> recovers modules where <code>"magnitude"</code> does not was partly a search artifact. Also, <code>"magnitude"</code> dropped the signs, so its description length was never comparable with <code>"signed"</code>’s.</li>
+</ul><p><strong>What <code>"auto"</code> does.</strong> It fits four hypotheses. Each encodes the same data, every signed weight, so their description lengths can be compared directly. <code>"auto"</code> keeps the shortest, and <code>weight_model_comparison</code> reports all four.</p>
+<ul><li>
+<code>"topology"</code>: blocks shape only which edges exist; the weights follow one global distribution. Its weight code is the best block-independent code, plus log 3 for choosing it.</li>
+<li>
+<code>"magnitude"</code>: a normal model of |z| per block pair. It used an exponential, whose mode at 0 doesn’t fit thresholded weights. Signs are coded once for the whole graph (sign as edge-level).</li>
+<li>
+<code>"sign"</code>: |z| and a sign probability per block pair (sign as block-level).</li>
+<li>
+<code>"signed"</code>: the old default.</li>
+</ul><p><strong>Evidence.</strong> Simulations used Gaussian networks of three 30-gene modules (600 samples, partial correlations about 0.3), turned into graphs by <code>fit_expression_network(method = "pcor_shrink")</code>, with flat SBMs and best of 3 runs. Each cell gives how far behind the best model it is (nats), wins out of 3 replicates, and NMI with the true modules:</p>
+<table class="table"><colgroup><col width="20%"><col width="20%"><col width="20%"><col width="20%"><col width="20%"></colgroup><thead><tr><th>Data</th>
+<th>signed</th>
+<th>magnitude</th>
+<th>sign</th>
+<th>topology</th>
+</tr></thead><tbody><tr><td>signs mixed within modules</td>
+<td>+102, 0/3, 0.93</td>
+<td>+9, 1/3, 0.66</td>
+<td>+12, 0/3, 0.63</td>
+<td>+2, 2/3, 0.95</td>
+</tr><tr><td>negative edges between modules 1 and 2</td>
+<td>+38, 0/3, 0.79</td>
+<td>+20, 0/3, 0.62</td>
+<td>0, 3/3, 0.62</td>
+<td>+68, 0/3, 0.66</td>
+</tr><tr><td>positive edges only</td>
+<td>+10, 1/3, 0.71</td>
+<td>+17, 0/3, 0.54</td>
+<td>+15, 0/3, 0.66</td>
+<td>+10, 2/3, 0.91</td>
+</tr></tbody></table><ul><li>
+<strong>Each mechanism is identified.</strong> Edge-level signs favour <code>"topology"</code> or <code>"magnitude"</code>, and the modules then come from topology. Block-level signs favour <code>"sign"</code>, which wins every replicate while <code>"topology"</code> loses by 68 nats.</li>
+<li>
+<strong><code>example_expression</code></strong> (single fit), which has mixed-sign modules:
+<ul><li>
+<code>"magnitude"</code> wins with the PP block model (NMI 0.78, assortativity 1);</li>
+<li>
+<code>"sign"</code> is 1.0 nat behind and <code>"topology"</code> 3.4 nats behind;</li>
+<li>
+<code>"signed"</code> is 195 nats behind.</li>
+</ul></li>
+</ul><p><strong>Caveats.</strong></p>
+<ul><li><p>When weights may shape blocks, partitions can partly follow edge strength, which tracks degree in these simulations (NMI 0.54-0.66). <code>"topology"</code> avoids that when the weights don’t really differ between blocks.</p></li>
+<li><p>The simulations used flat SBMs; <code>"auto"</code> also compares nested SBMs and PP.</p></li>
+<li><p><code>"auto"</code> costs four structure fits.</p></li>
+<li><p>The <code><a href="../reference/select_network_method.html">select_network_method()</a></code> sample-size cut-offs and the expCovar benchmarks predate this change and need rerunning.</p></li>
+<li><p><code>"unweighted"</code> is now an alias for <code>"topology"</code> (same partition).</p></li>
+<li>
+<p><code>method = "mdl_cov"</code> halves PseudoNormal’s pseudo-likelihood (rgraphtool’s new <code>pl_weight = 0.5</code>, the composite-likelihood correction).</p>
+<ul><li>The pseudo-likelihood counts each edge’s evidence in both endpoint conditionals. Together with the cheap quantized weight prior, that admitted about 7.5% of null pairs at any sample size.</li>
+<li>On GMRF chains, false edges went from 13-143 to 0. Recall is unchanged when samples outnumber genes: 1.00 at 40 x 1000 and 100 x 400, 0.94 at 200 x 150.</li>
+<li>When genes outnumber samples the corrected fit can return no edges (as at 200 x 60), and the <code>auto</code> guardrail falls back to <code>shrink_cov</code>, then <code>pcor_shrink</code>.</li>
+<li>Requires rgraphtool &gt;= 0.5.2.</li>
+</ul></li>
+<li>
+<p><code>method = "shrink_cov"</code> no longer returns 0 edges. It shrank the residual covariance (Ledoit-Wolf style, intensity 0.4-0.9 at the sample sizes where it is used) and then fed it to PseudoNormal as the exact second moment of <code>df_resid</code> samples. That shrank every partial correlation, so no edge was worth its cost. In simulations it returned 0 edges at every size tried.</p>
+<ul><li>It now fits the unshrunk residual Gram matrix with continuous Laplace (L1) weight priors.</li>
+<li>On GMRF chains it recovers edges at precision 1.00: recall 0.97 with 40 genes x 120 samples, 0.74 with 200 x 100, and 0.29 with 200 x 60.</li>
+<li>It is more conservative than <code>mdl_cov</code> (recall 0.75-1.00 at precision 0.60-0.86 on the same data).</li>
+<li>
+<code>method = "auto"</code> used to fall back from it to <code>pcor_shrink</code>, so auto results change where <code>80 &lt;= df_resid &lt; 120</code>.</li>
+</ul></li>
+<li>
+<p><code><a href="../reference/residualize_expression_dataset.html">residualize_expression_dataset()</a></code> no longer falls back silently when an optional package is missing. It warns, and records the method actually used in <code>qc</code> (<code>normalization</code>, <code>cpm</code>, <code>outlier_method</code>). The fallbacks are:</p>
+<ul><li>without DESeq2, log2(1 + CPM) instead of VST;</li>
+<li>without edgeR, library-size CPM instead of TMM;</li>
+<li>without rrcov, MAD outliers instead of robust PCA.</li>
+</ul></li>
+<li>
+<p><code><a href="../reference/residualize_expression_dataset.html">residualize_expression_dataset()</a></code> gains arguments for cohorts the automatic covariate rules don’t fit, such as non-human data:</p>
+<ul><li>
+<code>covariates</code> and <code>continuous_covariates</code>: a given nuisance design (still checked for missingness, a single level or a dominant level);</li>
+<li>
+<code>min_mean_count</code> and <code>max_low_cpm_prop</code>: extra gene filters;</li>
+<li>
+<code>drop_genes</code>: gene IDs, or a function;</li>
+<li>
+<code>annotate_genes</code>: may now be a function.</li>
+</ul></li>
+<li><p><code>qc</code> also records <code>covariate_selection</code> and <code>design_columns</code>.</p></li>
+<li>
+<p>Automatic nuisance-covariate selection was rewritten. It used to regress out biology and drop the covariates that matter. Cached datasets other than GTEx and TCGA change.</p>
+<ul><li>Continuous covariates (RIN, age, …) were always dropped outside GTEx/TCGA: any column with 20 or more distinct values was discarded before continuous detection ran. Numeric columns with 10 or more values, including numbers stored as text, are now continuous.</li>
+<li>Columns describing the biology (disease, condition, treatment, genotype, cell type, …) are no longer regressed out; they are listed in <code>qc$condition_columns</code>.</li>
+<li>Rare factor levels (2 or fewer samples) are pooled into “other”, instead of dropping the whole factor. One dominance rule applies everywhere: a level above 98% (it was 75% outside GTEx/TCGA, which dropped e.g. 80/20 sex).</li>
+<li>A degrees-of-freedom budget replaces the TCGA batch cap: if the design would use more than a quarter of the samples, the factors with the most levels are dropped, with a warning (<code>qc$budget_dropped</code>).</li>
+</ul></li>
+<li><p>Several samples per <code>individual</code> (or <code>sample</code>) were summed as technical replicates, which merged timepoints and tissues of a donor. Only explicit technical-replicate columns are summed now; repeated individuals are kept, with a warning.</p></li>
+<li><p>The control-sample filter no longer counts missing labels as controls. It warns when it skips a column for having too few controls.</p></li>
+<li><p>GTEx BLOOD drops the hemoglobin genes by ID, not the three most expressed genes. The BLOOD and STOMACH rules apply only to GTEx.</p></li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.10.0" id="gensbm-0100">gensbm 0.10.0<a class="anchor" aria-label="anchor" href="#gensbm-0100"></a></h2>
+<p>Correctness fixes from the Milestone 9 review. Several change results that were previously wrong without any error or warning.</p>
+<div class="section level3">
+<h3 id="breaking-changes-one-residual-representation-0-10-0">Breaking changes: one residual representation<a class="anchor" aria-label="anchor" href="#breaking-changes-one-residual-representation-0-10-0"></a></h3>
+<p>These change numerical results.</p>
+<ul><li>Results no longer depend on the arbitrary orthonormal basis <code>Q</code> used by <code><a href="../reference/project_fixed_effects.html">project_fixed_effects()</a></code>. Before, <code>transform = "zscore"</code> re-centred the rotated residual coordinates, and <code>"nonparanormal"</code> ranked them, so gene-gene correlations shifted by up to about 0.1 with the choice of basis. Now:
+<ul><li>
+<code>"nonparanormal"</code> is applied to samples before projection.</li>
+<li>Scaling after projection uses the exact residual df, with no re-centring.</li>
+</ul></li>
+<li>The network estimators read basis-free statistics:
+<ul><li>
+<code>pcor_shrink</code> and <code>shrink_cov</code> use sample-space residuals.</li>
+<li>
+<code>mdl_cov</code> uses the Gram backend with a known zero mean (for up to 4000 genes).</li>
+</ul></li>
+<li>Without a <code>design</code>, an intercept-only design is projected out, so <code>df_resid</code> is <code>M - 1</code>, not <code>M</code>, in <code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code> and <code><a href="../reference/build_layered_expression_graph.html">build_layered_expression_graph()</a></code>. <code>net$projection</code> is now always present.</li>
+<li>
+<code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code> and <code><a href="../reference/compare_expression_models.html">compare_expression_models()</a></code> keep the best of <code>nruns = 5L</code> SBM minimizations (they used to run one). With one run and <code>weight_model = "signed"</code>, one seed in six stopped at 3 modules with assortativity 0.14 instead of 4 modules at 0.98. Fits take about 2x longer.</li>
+<li>New <code>cores</code> argument (default <code>getOption("gensbm.cores")</code>) runs the <code>nruns</code> independent starts in parallel worker processes, through <code><a href="https://diogro.github.io/rgraphtool/reference/parallel_starts.html" class="external-link">rgraphtool::parallel_starts()</a></code>. Results are identical for any <code>cores</code>. It is available in:
+<ul><li><code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code></li>
+<li><code><a href="../reference/compare_expression_models.html">compare_expression_models()</a></code></li>
+<li>
+<code><a href="../reference/compare_expression_weights.html">compare_expression_weights()</a></code> (now <code>nruns = 5L</code> by default)</li>
+<li><code><a href="../reference/compare_condition_networks.html">compare_condition_networks()</a></code></li>
+<li><code>polish_network(method = "restarts")</code></li>
+</ul></li>
+<li>
+<code>fit_expression_network(weight_model = )</code> now defaults to <code>"signed"</code>. <code>"magnitude"</code> discards the sign of partial correlations. On two 30-gene rings it returned a single block where <code>"signed"</code> recovered the modules, because the thresholded topology alone did not support the split.</li>
+<li>Module eigengenes are computed on the design residuals by default, so they no longer carry the nuisance signal (e.g. batch) that the network was fitted without. This affects:
+<ul><li>
+<code>fit_expression_network(eigengenes = "residuals")</code>; use <code>eigengenes = "raw"</code> for the old behaviour.</li>
+<li>Layered fits.</li>
+<li>
+<code><a href="../reference/polish_network.html">polish_network()</a></code>.</li>
+</ul></li>
+<li>
+<code>build_layered_expression_graph(top_n = )</code> ranks genes by residual variance on the original scale. Before, it ranked by the variance of z-scored values, which made the selection effectively random.</li>
+<li>
+<code><a href="../reference/cv_expression_network.html">cv_expression_network()</a></code>:
+<ul><li>Fits each training fold on the raw training samples with the training design.</li>
+<li>Maps test folds through the training marginals under <code>"nonparanormal"</code>.</li>
+<li>Stratifies folds by the design’s categorical variables.</li>
+</ul></li>
+<li>
+<code><a href="../reference/module_preservation.html">module_preservation()</a></code> evaluates the test cohort on sample-space residuals.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="calibrated-differential-co-expression-0-10-0">Calibrated differential co-expression<a class="anchor" aria-label="anchor" href="#calibrated-differential-co-expression-0-10-0"></a></h3>
+<ul><li>
+<code><a href="../reference/build_layered_expression_graph.html">build_layered_expression_graph()</a></code>:
+<ul><li>Shrinks all layers with one common intensity by default (<code>shrinkage = "common"</code>). Before, per-layer intensities made partial correlations of a 25-sample group about 3 times smaller than those of a 250-sample group.</li>
+<li>
+<code>method = "auto"</code> picks one estimator for every layer.</li>
+</ul></li>
+<li>
+<code><a href="../reference/differential_edges.html">differential_edges()</a></code> replaces the analytic Fisher-z test, which was very conservative for shrinkage estimates (about 0.1% of null edges at p &lt; 0.05, near-zero power):
+<ul><li>It uses a permutation null (<code>n_perm = 200L</code>) that replays each layer’s edge selection.</li>
+<li>Edges are only called “gained”, “lost”, “rewired” or “sign_flipped” when the change is significant.</li>
+<li>In simulations, about 5% of null edges have p &lt; 0.05, the false discovery proportion is about 0.04, and power to detect sign flips is 0.80 to 0.93.</li>
+</ul></li>
+<li>
+<code><a href="../reference/differential_hubs.html">differential_hubs()</a></code> adds permutation-calibrated <code>z_k_in</code>, <code>pvalue_k_in</code> and <code>padj_k_in</code> (and <code>k_total</code> analogues). Before, raw shifts favoured the larger condition for most genes.</li>
+<li>
+<code><a href="../reference/hub_genes.html">hub_genes()</a></code> is vectorised.</li>
+<li>
+<code><a href="../reference/module_rewiring.html">module_rewiring()</a></code> adds a permutation-calibrated two-layer Jaccard test: <code>z_jaccard</code>, <code>pvalue_rewired</code> and <code>padj_rewired</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="conditions-that-measure-different-genes-0-10-0">Conditions that measure different genes<a class="anchor" aria-label="anchor" href="#conditions-that-measure-different-genes-0-10-0"></a></h3>
+<ul><li>
+<code>build_layered_expression_graph(genes = "union")</code> keeps every gene measured in any condition, instead of only the shared ones (<code>"intersect"</code>, still the default).
+<ul><li>Each condition’s network is estimated on its own genes.</li>
+<li>
+<code>gene_present</code> (genes x conditions) records where each gene was measured.</li>
+</ul></li>
+<li>Independent-layers fits treat each condition’s measured genes as a known vertex set (rgraphtool’s new <code>present</code> argument). A gene missing from a condition is then not read as that gene losing all its edges.</li>
+<li>Partial correlations condition on all genes of a condition, so shared pairs can differ between conditions only because the gene sets differ. Every between-condition analysis therefore re-estimates the compared conditions on their shared genes first:
+<ul><li>
+<code><a href="../reference/compare_condition_networks.html">compare_condition_networks()</a></code> compares conserved and rewired models on the shared genes and returns them as <code>shared_genes</code>.</li>
+<li>
+<code><a href="../reference/fit_layered_expression_network.html">fit_layered_expression_network()</a></code> chooses the model on the shared genes, then fits the partition on all genes.</li>
+<li>
+<code><a href="../reference/differential_edges.html">differential_edges()</a></code> tests the shared pairs. Edges of genes measured in one condition only are reported as <code>"new"</code> or <code>"dropped"</code>, untested and outside the BH family.</li>
+<li>
+<code><a href="../reference/differential_hubs.html">differential_hubs()</a></code> appends the one-condition genes with that condition’s connectivity and no test.</li>
+<li>
+<code><a href="../reference/module_rewiring.html">module_rewiring()</a></code> adds <code>size_shared</code> and <code>n_measured_&lt;layer&gt;</code>.</li>
+</ul></li>
+<li>
+<code><a href="../reference/differential_edges.html">differential_edges()</a></code> and <code><a href="../reference/differential_hubs.html">differential_hubs()</a></code> gain a <code>measured</code> column: <code>"both"</code>, <code>"a_only"</code> or <code>"b_only"</code>.</li>
+<li>
+<code><a href="../reference/fit_layered_expression_network.html">fit_layered_expression_network()</a></code> gains <code>nruns</code> (default <code>5L</code>) and <code>cores</code>. The explicit-model path now keeps the best of <code>nruns</code> fits; it used to run one.</li>
+<li>With rgraphtool’s weight-hyperprior fix, the conserved-vs-rewired call for weighted layers no longer depends on the units of the weights.</li>
+<li>Calibration (<code>tools/calibration/calib-differential-edges.R</code>, new <code>null_union</code> scenario): with 6 extra genes in each condition, 5.3% of null shared-gene edges have p &lt; 0.05.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="calibrated-de-cilp-enrichment-preservation-and-posterior-0-10-0">Calibrated DE, CILP, enrichment, preservation and posterior<a class="anchor" aria-label="anchor" href="#calibrated-de-cilp-enrichment-preservation-and-posterior-0-10-0"></a></h3>
+<ul><li>
+<code>differential_expression(method = "block_eb")</code>: the local false sign rate now includes the uncertainty of the block mean. With zero between-gene variance it used to collapse to ~0, putting about half of pure-noise genes at <code>eb_lfsr &lt; 0.05</code>; that is now about 5%. A new <code>block_prior_mean_se</code> column reports the block mean’s standard error.</li>
+<li>
+<code><a href="../reference/direct_vs_propagated_de.html">direct_vs_propagated_de()</a></code>:
+<ul><li>Collinear neighbours are dropped and the direct effect refitted exactly. The old ridge fallback understated the SE about 2-fold. <code>ridge</code> is now ignored.</li>
+<li>Significant genes without neighbours are classed <code>"unconditioned"</code>, not <code>"driver"</code>.</li>
+</ul></li>
+<li>CILP:
+<ul><li>Strata with fewer than 3 samples are an error instead of being zero-filled.</li>
+<li>
+<code>direction</code> and <code><a href="../reference/block_decoherence.html">block_decoherence()</a></code> use the new <code>coherence_shift</code> column (<code>estimate * sign(mean_product)</code>), so a negative correlation weakening towards zero counts as decoherent.</li>
+</ul></li>
+<li>
+<code><a href="../reference/enrich_modules.html">enrich_modules()</a></code>:
+<ul><li>
+<code>padj</code> adjusts over every (module, gene set) pair, including zero overlaps, before <code>min_overlap</code> filtering; <code>padj_module</code> is the per-module adjustment.</li>
+<li>It warns when gene IDs barely overlap the universe.</li>
+<li>It is vectorised.</li>
+</ul></li>
+<li>
+<code><a href="../reference/module_preservation.html">module_preservation()</a></code>:
+<ul><li>Gains a size-matched random gene-set null (<code>n_perm</code>) and the columns <code>z_gene_jaccard</code>, <code>z_test_edge_density</code>, <code>z_pve_test</code> and <code>z_summary</code>.</li>
+<li>
+<code>tier</code> now follows WGCNA’s Z thresholds (&gt;= 10 strong, &gt;= 2 moderate).</li>
+<li>The best-match hypergeometric p-value is Bonferroni-corrected.</li>
+</ul></li>
+<li>
+<code><a href="../reference/sample_module_posterior.html">sample_module_posterior()</a></code> aligns consensus labels, marginal columns and <code>second_block</code> to <code>network$blocks</code>.</li>
+<li>Shrinkage partial correlations now come from <code><a href="https://diogro.github.io/rgraphtool/reference/shrink_pcor.html" class="external-link">rgraphtool::shrink_pcor()</a></code>, so <code>corpcor</code> is no longer used.
+<ul><li>Results are identical to corpcor’s to about 1e-15.</li>
+<li>
+<code>pcor_shrink</code> fits and the permutation nulls take the strongest pairs directly, without forming an N x N matrix.</li>
+</ul></li>
+<li>
+<code><a href="../reference/compare_condition_networks.html">compare_condition_networks()</a></code> defaults to <code>nruns = 5L</code>. With a single minimization per model, the conserved-vs-rewired call could flip between local optima.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="scale-0-10-0">Scale<a class="anchor" aria-label="anchor" href="#scale-0-10-0"></a></h3>
+<ul><li>
+<code>pcor_shrink</code> network fits, layered graphs and the permutation nulls no longer form N x N matrices. They use <code><a href="https://diogro.github.io/rgraphtool/reference/shrink_pcor.html" class="external-link">rgraphtool::shrink_pcor()</a></code> top-k and pair queries, and the top-k scan is threaded (<code>nthreads</code>, or <code><a href="https://diogro.github.io/rgraphtool/reference/rgraphtool_threads.html" class="external-link">rgraphtool::rgraphtool_set_num_threads()</a></code>).</li>
+<li>
+<code>fit_cilp(scope = "edges" / "within_blocks")</code> builds and regresses products in bounded row chunks, so memory no longer scales with pairs x samples.</li>
+<li>Vectorised:
+<ul><li>neighbour lists in CV and DE</li>
+<li>CV gene stability (closed form instead of O(N^2) peer lists)</li>
+<li>
+<code><a href="../reference/module_rewiring.html">module_rewiring()</a></code> per-block counts</li>
+<li>CILP block pairs</li>
+<li>
+<code><a href="../reference/plot_block_network.html">plot_block_network()</a></code> counts</li>
+</ul></li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-10-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-10-0"></a></h3>
+<ul><li>
+<code>mdl_cov</code> fits above 4000 genes use rgraphtool’s sample-matrix backend. It now pins the per-gene mean at its known value 0, so results no longer depend on the residual basis. The dependence was small: about 0.002 nats on a 30-gene test.</li>
+<li>
+<code><a href="../reference/fit_cilp.html">fit_cilp()</a></code> and <code><a href="../reference/block_decoherence.html">block_decoherence()</a></code> gain <code>cluster</code>, for paired or repeated designs where several samples come from one donor.
+<ul><li>Standard errors become cluster-robust (CR2, Bell and McCaffrey 2002), with Satterthwaite degrees of freedom.</li>
+<li>HC3 treats every sample as independent and is anti-conservative there. With 10 donors x 4 samples, 10.2% of null tests had p &lt; 0.05, against 2.8% for CR2 (<code>tools/calibration/calib-cilp-paired.R</code>).</li>
+</ul></li>
+<li>
+<code><a href="../reference/aggregate_pseudobulk.html">aggregate_pseudobulk()</a></code> grouped cells by <code>paste(sample, cell_type)</code>, so pairs such as (“a__b”, “c”) and (“a”, “b__c”) were merged. Groups are now built from the pair itself; colliding column names are made unique, with a warning.</li>
+<li>
+<code>method = "mdl_cov"</code> returned no edges on clear GMRF structure (two 8-gene chains, even at M = 400). The greedy reconstruction could not pay the weight prior’s one-time entry cost for the first edge. With the <code>rgraphtool</code> fix it recovers 13 of 14 chain edges at M = 100 and all 14 at M = 400. <code>method = "auto"</code> picks <code>mdl_cov</code> when <code>df_resid &gt;= 120</code>, so its results change there too.</li>
+<li>
+<code>plot_gene_network(engine = "base")</code> and <code>plot_rewiring(type = "hierarchy")</code> coloured edges in the wrong order (<code>rgraphtool</code> stores edges in canonical order). Colours are now read from graph edge properties.</li>
+<li>
+<code><a href="../reference/compare_expression_models.html">compare_expression_models()</a></code>:
+<ul><li>The unweighted <span class="math inline">\(B = 1\)</span> null now honours <code>degree_prior</code>.</li>
+<li>A network fitted with <code>weight_model = "unweighted"</code> is no longer silently re-weighted.</li>
+<li>Numeric <code>weights</code> vectors are read in <code>network$edges</code> row order and aligned to the graph.</li>
+</ul></li>
+<li>Dynamics fits (<code>mdl_cov</code>, <code>shrink_cov</code>) store their couplings as a <code>"weight"</code> edge property and record <code>weight_attr</code>.</li>
+<li>
+<code><a href="../reference/differential_expression.html">differential_expression()</a></code> and the other DE functions:
+<ul><li>A contrast given as a variable name is resolved through the design terms, so <code>"sample"</code> no longer matches <code>sample_typetumor</code>.</li>
+<li>
+<code>c(var, num, den)</code> contrasts are averaged over the observed samples rather than evaluated at the first sample’s covariates. They now work with character covariates, <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> and <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>.</li>
+</ul></li>
+<li>
+<code><a href="../reference/summarize_de_by_block.html">summarize_de_by_block()</a></code>:
+<ul><li>The enrichment p-value is now 1 for blocks with no hits.</li>
+<li>It errors when no genes match.</li>
+<li>It accepts <code>gensbm_block_de</code> input.</li>
+</ul></li>
+<li>
+<code><a href="../reference/block_decoherence.html">block_decoherence()</a></code> uses the partition the CILP fit used, so module names and assortativity are correct with a <code>blocks =</code> override.</li>
+<li>
+<code><a href="../reference/polish_network.html">polish_network()</a></code>:
+<ul><li>Clears stale <code>bs_samples</code>.</li>
+<li>No longer overwrites a dynamics fit’s <code>entropy</code> with an SBM description length when <code>joint = FALSE</code>.</li>
+</ul></li>
+<li>
+<code><a href="../reference/module_eigengenes.html">module_eigengenes()</a></code> no longer errors on a block of constant genes.</li>
+<li>
+<code><a href="../reference/correlate_eigengenes.html">correlate_eigengenes()</a></code> aligns trait rows to the eigengene samples and keeps trait names as given.</li>
+<li>
+<code><a href="../reference/module_rewiring.html">module_rewiring()</a></code> reports <code>mean_jaccard = NA</code> (sorted last) for blocks with no within-block edges, instead of 1 (fully conserved).</li>
+<li>
+<code><a href="../reference/residualize_expression_dataset.html">residualize_expression_dataset()</a></code>:
+<ul><li>No longer errors when a gene has constant counts.</li>
+<li>Reorders metadata whose row names are a permutation of the sample names, instead of relabelling it.</li>
+</ul></li>
+</ul></div>
+<div class="section level3">
+<h3 id="input-validation-0-10-0">Input validation<a class="anchor" aria-label="anchor" href="#input-validation-0-10-0"></a></h3>
+<ul><li>
+<code>col_data</code> rows are aligned to <code>colnames(expr)</code> by name. Mismatched named rows are an error. Default or integer-like row names are assumed to be in sample order.</li>
+<li>Design variables with <code>NA</code> values now stop with a message naming them. This used to fail with “subscript out of bounds”.</li>
+<li>A named <code>assay</code> that is missing from a <code>SummarizedExperiment</code> is an error. It used to fall back to the first assay.</li>
+<li>
+<code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code>, <code><a href="../reference/build_layered_expression_graph.html">build_layered_expression_graph()</a></code>, <code><a href="../reference/cv_expression_network.html">cv_expression_network()</a></code> and the DE/CILP functions warn when the input looks like raw counts.</li>
+<li>
+<code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code> and <code><a href="../reference/build_layered_expression_graph.html">build_layered_expression_graph()</a></code> reject genes with zero residual variance. <code><a href="../reference/filter_expression_genes.html">filter_expression_genes()</a></code> always drops them.</li>
+<li>
+<code>prepare_expression(normalize = "log1p_cpm")</code> computes library sizes from all genes, before filtering.</li>
+<li>
+<code><a href="../reference/aggregate_pseudobulk.html">aggregate_pseudobulk()</a></code> sorts <code>by_cell_type</code> columns by sample ID.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="infrastructure-0-10-0">Infrastructure<a class="anchor" aria-label="anchor" href="#infrastructure-0-10-0"></a></h3>
+<ul><li>Requires <code>rgraphtool (&gt;= 0.5.1)</code>, the first version with the layered planted-partition models, <code>shrinkage_covariance(center = FALSE)</code> and <code>shrink_pcor()</code>.</li>
+<li>
+<code>corpcor</code> is no longer in Suggests.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.9.0" id="gensbm-090">gensbm 0.9.0<a class="anchor" aria-label="anchor" href="#gensbm-090"></a></h2>
 <p>Milestones 7 &amp; 8 plus per-block assortativity and a curated paired TCGA-BRCA benchmark dataset:</p>

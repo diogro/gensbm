@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Summarize per-module co-expression rewiring across conditions — module_rewiring"><meta name="description" content="Computes per-module cross-condition internal edge Jaccard overlap, shared
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Summarize per-module co-expression rewiring across conditions — module_rewiring"><meta name="description" content="Computes per-module cross-condition internal edge Jaccard overlap, shared
 partial-correlation consistency, and per-layer internal density, mean weight,
 and intramodular edge fraction."><meta property="og:description" content="Computes per-module cross-condition internal edge Jaccard overlap, shared
 partial-correlation consistency, and per-layer internal density, mean weight,
@@ -17,7 +17,7 @@ and intramodular edge fraction."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -25,7 +25,8 @@ and intramodular edge fraction."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -66,7 +67,7 @@ and intramodular edge fraction.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">module_rewiring</span><span class="op">(</span><span class="va">network</span>, blocks <span class="op">=</span> <span class="cn">NULL</span>, level <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">module_rewiring</span><span class="op">(</span><span class="va">network</span>, blocks <span class="op">=</span> <span class="cn">NULL</span>, level <span class="op">=</span> <span class="fl">0L</span>, n_perm <span class="op">=</span> <span class="fl">200L</span>, seed <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -85,11 +86,39 @@ and intramodular edge fraction.</p>
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
 <dd><p>Hierarchy level (<code>0L</code> = finest).</p></dd>
 
+
+<dt id="arg-n-perm">n_perm<a class="anchor" aria-label="anchor" href="#arg-n-perm"></a></dt>
+<dd><p>Number of condition-label permutations used to calibrate the
+two-layer Jaccard overlap (default <code>200L</code>; <code>0L</code> skips testing).</p></dd>
+
+
+<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
+<dd><p>Optional integer seed for the permutations.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>data.frame</code> ordered from most rewired (lowest <code>mean_jaccard</code>,
-highest <code>max_delta_z</code>) to most conserved.</p>
+    <p>A <code>data.frame</code> ordered from most rewired to most conserved (by
+<code>pvalue_rewired</code> when tested, otherwise lowest <code>mean_jaccard</code>, highest
+<code>max_delta_z</code>). Blocks with no within-block edges in any layer have
+<code>mean_jaccard = NA</code> (undefined) and sort last.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Overlap of density-thresholded graphs depends on sample size and
+module size even when nothing changes. For two <code>pcor_shrink</code> layers, each
+module's within-module edge Jaccard is therefore compared with a
+permutation null (condition labels reshuffled over the pooled residualized
+samples, each layer's thresholding replayed): <code>z_jaccard</code> is its
+standardized difference from the null mean (negative = less overlap than
+expected without rewiring), and <code>pvalue_rewired</code> / <code>padj_rewired</code> are
+one-sided.</p>
+<p>For a graph built with <code>genes = "union"</code>, the overlap statistics use the
+genes measured in every layer, with each layer re-estimated on them (see
+<code><a href="build_layered_expression_graph.html">build_layered_expression_graph()</a></code>). <code>size_shared</code> is the number of such
+genes per module, <code>size</code> the full module size, and <code>n_measured_&lt;layer&gt;</code>
+the module genes measured in each layer. Modules with fewer than 2 shared
+genes are dropped.</p>
     </div>
 
     <div class="section level2">
@@ -109,11 +138,11 @@ highest <code>max_delta_z</code>) to most conserved.</p>
 <span class="r-in"><span><span class="va">lnet</span> <span class="op">&lt;-</span> <span class="fu"><a href="fit_layered_expression_network.html">fit_layered_expression_network</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ctrl <span class="op">=</span> <span class="va">e1</span>, treat <span class="op">=</span> <span class="va">e2</span><span class="op">)</span>, density <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">module_rewiring</span><span class="op">(</span><span class="va">lnet</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   block size mean_jaccard mean_z_cor max_delta_density max_delta_z edges_ctrl</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     1   20    0.1034483  0.1357555                 0 0.001991237         48</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     1   20   0.09090909  0.1453994                 0 0.001912235         48</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   density_ctrl mean_z_ctrl in_frac_ctrl edges_treat density_treat mean_z_treat</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    0.2526316 -0.01428118            1          48     0.2526316  -0.01627242</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   in_frac_treat</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1             1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    0.2526316 -0.01997176            1          48     0.2526316    -0.021884</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   in_frac_treat null_mean_jaccard z_jaccard pvalue_rewired padj_rewired</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1             1         0.1252254 -1.157436      0.1235471    0.1235471</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

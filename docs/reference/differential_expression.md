@@ -78,8 +78,9 @@ differential_expression(
 
 - ridge:
 
-  Tiny ridge fallback applied only when a gene's Markov blanket is
-  near-collinear (default `1e-4`).
+  Ignored (kept for backward compatibility). Collinear neighbours are
+  now dropped and the direct effect refitted exactly, so its standard
+  error accounts for the remaining neighbours.
 
 - padj_method:
 
@@ -111,17 +112,17 @@ de_eb <- differential_expression(
   method = "block_eb"
 )
 de_eb
-#> <gensbm_de (method = block_eb): 150 genes (1 blocks, contrast = sample_typetumor, df_resid = 193, df_post = 197.0)>
+#> <gensbm_de (method = block_eb): 150 genes (2 blocks, contrast = sample_typetumor, df_resid = 193, df_post = 197.0)>
 #>   Significant (padj <= 0.05): 139 / 150 genes
 #>     gene module effect_marginal effect_eb effect  t_stat     padj   eb_lfsr
-#>  COL10A1     M1           5.876     5.844  5.844  33.273 1.32e-80 7.51e-242
-#>    MMP11     M1           5.478     5.448  5.448  30.614 6.23e-75 4.31e-205
-#>    INHBA     M1           3.323     3.313  3.313  24.398 9.67e-60 1.93e-131
-#>  COL11A1     M1           4.961     4.923  4.923  23.518 1.60e-57 9.04e-122
-#>    MYH11     M1          -3.557    -3.537 -3.537 -22.150 6.83e-54 2.36e-108
-#>     TPX2     M1           3.086     3.075  3.075  20.824 2.91e-50  2.51e-96
-#>     CNN1     M1          -3.567    -3.544 -3.544 -20.797 2.96e-50  1.04e-95
-#>     CAV1     M1          -2.947    -2.934 -2.934 -20.671 5.92e-50  9.36e-95
-#>     CDK1     M1           2.663     2.656  2.656  20.347 4.40e-49  3.89e-92
-#>    CENPF     M1           3.035     3.023  3.023  19.752 2.02e-47  7.12e-87
+#>  COL10A1     M1           5.876     5.838  5.838  33.284 1.25e-80 1.41e-241
+#>    MMP11     M2           5.478     5.443  5.443  30.610 6.37e-75 1.15e-204
+#>    INHBA     M1           3.323     3.310  3.310  24.412 8.91e-60 2.41e-131
+#>  COL11A1     M2           4.961     4.916  4.916  23.516 1.62e-57 2.08e-121
+#>    MYH11     M2          -3.557    -3.541 -3.541 -22.146 6.99e-54 1.43e-108
+#>     TPX2     M2           3.086     3.071  3.071  20.820 2.82e-50  4.46e-96
+#>     CNN1     M1          -3.567    -3.549 -3.549 -20.805 2.82e-50  5.05e-96
+#>     CAV1     M1          -2.947    -2.937 -2.937 -20.681 5.53e-50  4.70e-95
+#>     CDK1     M2           2.663     2.653  2.653  20.342 4.55e-49  6.59e-92
+#>    CENPF     M2           3.035     3.020  3.020  19.749 2.06e-47  1.24e-86
 ```

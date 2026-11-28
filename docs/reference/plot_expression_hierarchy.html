@@ -5,14 +5,14 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Plot a radial edge-bundled co-expression SBM hierarchy — plot.gensbm_network"><meta name="description" content='Wraps rgraphtool::plot_hierarchy() for fitted "gensbm_network" or
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Plot a radial edge-bundled co-expression SBM hierarchy — plot.gensbm_network"><meta name="description" content='Wraps rgraphtool::plot_hierarchy() for fitted "gensbm_network" or
 "gensbm_layered_network" objects (across nested SBMs, flat/PP models,
 mdl_cov/shrink_cov block hierarchies, and multilayer SBMs). Edges are
-colored by partial-correlation sign by default, vertices by module or custom
+coloured to match the weight model (see Details), vertices by module or custom
 gene attribute, and top hub genes can be labeled around the perimeter.'><meta property="og:description" content='Wraps rgraphtool::plot_hierarchy() for fitted "gensbm_network" or
 "gensbm_layered_network" objects (across nested SBMs, flat/PP models,
 mdl_cov/shrink_cov block hierarchies, and multilayer SBMs). Edges are
-colored by partial-correlation sign by default, vertices by module or custom
+coloured to match the weight model (see Details), vertices by module or custom
 gene attribute, and top hub genes can be labeled around the perimeter.'></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -21,7 +21,7 @@ gene attribute, and top hub genes can be labeled around the perimeter.'></head><
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,7 +29,8 @@ gene attribute, and top hub genes can be labeled around the perimeter.'></head><
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -66,7 +67,7 @@ gene attribute, and top hub genes can be labeled around the perimeter.'></head><
     <p>Wraps <code><a href="https://diogro.github.io/rgraphtool/reference/plot_hierarchy.html" class="external-link">rgraphtool::plot_hierarchy()</a></code> for fitted <code>"gensbm_network"</code> or
 <code>"gensbm_layered_network"</code> objects (across nested SBMs, flat/PP models,
 <code>mdl_cov</code>/<code>shrink_cov</code> block hierarchies, and multilayer SBMs). Edges are
-colored by partial-correlation sign by default, vertices by module or custom
+coloured to match the weight model (see Details), vertices by module or custom
 gene attribute, and top hub genes can be labeled around the perimeter.</p>
     </div>
 
@@ -79,12 +80,15 @@ gene attribute, and top hub genes can be labeled around the perimeter.</p>
 <span>  <span class="va">network</span>,</span>
 <span>  vertex_attr <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  palette <span class="op">=</span> <span class="st">"Viridis"</span>,</span>
-<span>  pos_col <span class="op">=</span> <span class="fu">grDevices</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/grDevices/adjustcolor.html" class="external-link">adjustcolor</a></span><span class="op">(</span><span class="st">"#2563EB"</span>, <span class="fl">0.35</span><span class="op">)</span>,</span>
-<span>  neg_col <span class="op">=</span> <span class="fu">grDevices</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/grDevices/adjustcolor.html" class="external-link">adjustcolor</a></span><span class="op">(</span><span class="st">"#DC2626"</span>, <span class="fl">0.35</span><span class="op">)</span>,</span>
+<span>  pos_col <span class="op">=</span> <span class="st">"#2563EB"</span>,</span>
+<span>  neg_col <span class="op">=</span> <span class="st">"#DC2626"</span>,</span>
 <span>  edge_col <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  edge_palette <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  edge_lwd <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  beta <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>  vertex_cex <span class="op">=</span> <span class="fl">0.7</span>,</span>
 <span>  show_tree <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  tree_col <span class="op">=</span> <span class="st">"#729fcf"</span>,</span>
 <span>  label_top <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  label_cex <span class="op">=</span> <span class="fl">0.65</span>,</span>
 <span>  main <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -129,13 +133,26 @@ genes are colored by module.</p></dd>
 
 
 <dt id="arg-pos-col-neg-col">pos_col, neg_col<a class="anchor" aria-label="anchor" href="#arg-pos-col-neg-col"></a></dt>
-<dd><p>Colors for positive and negative partial-correlation
-edges when <code>edge_col = NULL</code>.</p></dd>
+<dd><p>Hues for positive and negative edges under the
+<code>"sign"</code> weight model (see Details).</p></dd>
 
 
 <dt id="arg-edge-col">edge_col<a class="anchor" aria-label="anchor" href="#arg-edge-col"></a></dt>
 <dd><p>Optional explicit edge color vector or scalar overriding
 sign-based coloring.</p></dd>
+
+
+<dt id="arg-edge-palette">edge_palette<a class="anchor" aria-label="anchor" href="#arg-edge-palette"></a></dt>
+<dd><p><code>NULL</code> (default) colours edges to match the network's
+<code>weight_model</code> (see Details). A <code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">grDevices::hcl.colors()</a></code> palette name
+instead maps the weights onto that palette over a range symmetric around
+zero.</p></dd>
+
+
+<dt id="arg-edge-lwd">edge_lwd<a class="anchor" aria-label="anchor" href="#arg-edge-lwd"></a></dt>
+<dd><p>Edge line widths. <code>NULL</code> (default) scales them with
+<code>|weight|</code> (a constant under <code>weight_model = "topology"</code>); a number or a
+vector over the edges sets them.</p></dd>
 
 
 <dt id="arg-beta">beta<a class="anchor" aria-label="anchor" href="#arg-beta"></a></dt>
@@ -148,6 +165,11 @@ sign-based coloring.</p></dd>
 
 <dt id="arg-show-tree">show_tree<a class="anchor" aria-label="anchor" href="#arg-show-tree"></a></dt>
 <dd><p>Logical; whether to draw the overlaid SBM dendrogram tree.</p></dd>
+
+
+<dt id="arg-tree-col">tree_col<a class="anchor" aria-label="anchor" href="#arg-tree-col"></a></dt>
+<dd><p>Colour of the hierarchy tree (default <code>"#729fcf"</code>, the
+light blue graph-tool uses).</p></dd>
 
 
 <dt id="arg-label-top">label_top<a class="anchor" aria-label="anchor" href="#arg-label-top"></a></dt>
@@ -175,6 +197,19 @@ the perimeter (<code>0L</code> suppresses labels).</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The hierarchy layout coordinates invisibly.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Edge colours follow the <code>weight_model</code> the partition was fitted with, so they
+show the part of the weights the block model used:</p><ul><li><p><code>"signed"</code>: one diverging scale, red (negative) through grey to blue
+(positive), since sign and size form one continuous weight.</p></li>
+<li><p><code>"magnitude"</code>: viridis on <code>|weight|</code>; the signs carry no block structure.</p></li>
+<li><p><code>"sign"</code>: two hues, <code>neg_col</code> and <code>pos_col</code>, each darker for larger
+<code>|weight|</code>, since the sign is modelled per block pair.</p></li>
+<li><p><code>"topology"</code>: a single grey; the weights did not enter the partition.</p></li>
+</ul><p>Networks without a weight model (other estimators, layered fits) get viridis
+when every weight is non-negative and the diverging scale otherwise.
+<code><a href="plot_gene_network.html">plot_gene_network()</a></code> and <code><a href="plot_block_network.html">plot_block_network()</a></code> use the same scales.</p>
     </div>
 
     <div class="section level2">

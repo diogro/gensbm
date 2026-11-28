@@ -5,11 +5,11 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Build an aligned multilayer co-expression graph across conditions or cohorts — build_layered_expression_graph"><meta name="description" content="Harmonizes shared genes across two or more conditions/cohorts, projects out
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Build an aligned multilayer co-expression graph across conditions or cohorts — build_layered_expression_graph"><meta name="description" content="Harmonizes genes across two or more conditions/cohorts, projects out
 optional nuisance covariates per layer, estimates each condition's network
 (&quot;pcor_shrink&quot;, &quot;shrink_cov&quot;, &quot;mdl_cov&quot;, or &quot;auto&quot;), and constructs
 an aligned undirected multilayer rgraphtool graph with &quot;layer&quot; and
-&quot;z_pcor&quot; edge attributes."><meta property="og:description" content="Harmonizes shared genes across two or more conditions/cohorts, projects out
+&quot;z_pcor&quot; edge attributes."><meta property="og:description" content="Harmonizes genes across two or more conditions/cohorts, projects out
 optional nuisance covariates per layer, estimates each condition's network
 (&quot;pcor_shrink&quot;, &quot;shrink_cov&quot;, &quot;mdl_cov&quot;, or &quot;auto&quot;), and constructs
 an aligned undirected multilayer rgraphtool graph with &quot;layer&quot; and
@@ -21,7 +21,7 @@ an aligned undirected multilayer rgraphtool graph with &quot;layer&quot; and
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.9.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,7 +29,8 @@ an aligned undirected multilayer rgraphtool graph with &quot;layer&quot; and
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/gensbm.html">Get started</a></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
@@ -63,7 +64,7 @@ an aligned undirected multilayer rgraphtool graph with &quot;layer&quot; and
     </div>
 
     <div class="ref-description section level2">
-    <p>Harmonizes shared genes across two or more conditions/cohorts, projects out
+    <p>Harmonizes genes across two or more conditions/cohorts, projects out
 optional nuisance covariates per layer, estimates each condition's network
 (<code>"pcor_shrink"</code>, <code>"shrink_cov"</code>, <code>"mdl_cov"</code>, or <code>"auto"</code>), and constructs
 an aligned undirected multilayer <code>rgraphtool</code> graph with <code>"layer"</code> and
@@ -88,7 +89,9 @@ an aligned undirected multilayer <code>rgraphtool</code> graph with <code>"layer
 <span>  refresh_every <span class="op">=</span> <span class="fl">3L</span>,</span>
 <span>  merge_split <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  niter <span class="op">=</span> <span class="fl">25L</span>,</span>
-<span>  nthreads <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  nthreads <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  shrinkage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"common"</span>, <span class="st">"per_layer"</span><span class="op">)</span>,</span>
+<span>  genes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"intersect"</span>, <span class="st">"union"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -133,8 +136,8 @@ gives dense aligned layers for cross-condition comparison), <code>"auto"</code>,
 
 
 <dt id="arg-top-n">top_n<a class="anchor" aria-label="anchor" href="#arg-top-n"></a></dt>
-<dd><p>Optional cap on shared genes ranked by mean across-layer
-residual variance.</p></dd>
+<dd><p>Optional cap on genes ranked by mean across-layer residual
+variance (averaged over the layers measuring each gene).</p></dd>
 
 
 <dt id="arg-transform">transform<a class="anchor" aria-label="anchor" href="#arg-transform"></a></dt>
@@ -155,10 +158,45 @@ using <code>"mdl_cov"</code> or <code>"shrink_cov"</code>.</p></dd>
 <dt id="arg-nthreads">nthreads<a class="anchor" aria-label="anchor" href="#arg-nthreads"></a></dt>
 <dd><p>Optional number of OpenMP/C++ threads.</p></dd>
 
+
+<dt id="arg-shrinkage">shrinkage<a class="anchor" aria-label="anchor" href="#arg-shrinkage"></a></dt>
+<dd><p>Partial-correlation shrinkage across layers: <code>"common"</code>
+(default) uses one intensity estimated from the pooled layers, so
+conditions of different size are shrunk equally and their partial
+correlations are comparable; <code>"per_layer"</code> estimates one per layer. With
+<code>genes = "union"</code> the common intensity is estimated on the genes measured
+in every layer.</p></dd>
+
+
+<dt id="arg-genes">genes<a class="anchor" aria-label="anchor" href="#arg-genes"></a></dt>
+<dd><p>Which genes enter the graph: <code>"intersect"</code> (default) keeps
+the genes measured in every condition; <code>"union"</code> keeps every gene
+measured in any condition (see Details).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An S3 object of class <code>"gensbm_layered_graph"</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>With <code>method = "auto"</code>, one estimator is chosen for all layers from
+the smallest layer's residual df, so every layer is estimated the same
+way.</p>
+<p>With <code>genes = "union"</code>, each condition's network is estimated on the genes
+measured in that condition, and the graph has one vertex per gene in the
+union. <code>gene_present</code> (genes x layers) records where each gene was
+measured; it is passed as the known per-layer vertex set to the
+independent-layers fits (see <code><a href="https://diogro.github.io/rgraphtool/reference/layered_block_state.html" class="external-link">rgraphtool::layered_block_state()</a></code>), so a
+gene's absence from a condition is not read as loss of all its edges.
+Partial correlations condition on all genes of a layer, so for shared
+pairs they differ between conditions partly because the gene sets differ.
+The between-condition analyses (<code><a href="compare_condition_networks.html">compare_condition_networks()</a></code>,
+<code><a href="differential_edges.html">differential_edges()</a></code>, <code><a href="differential_hubs.html">differential_hubs()</a></code>, <code><a href="module_rewiring.html">module_rewiring()</a></code>)
+therefore re-estimate the compared layers on their shared genes. Edges of
+genes measured in only one condition are reported separately rather than
+tested. Union-edge <code>weight</code> and <code>z</code> are <code>NA</code> in layers that do not measure
+both genes.</p>
     </div>
 
     <div class="section level2">
@@ -177,10 +215,10 @@ using <code>"mdl_cov"</code> or <code>"shrink_cov"</code>.</p></dd>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">e1</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">e2</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"G"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">lg</span> <span class="op">&lt;-</span> <span class="fu">build_layered_expression_graph</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ctrl <span class="op">=</span> <span class="va">e1</span>, treat <span class="op">=</span> <span class="va">e2</span><span class="op">)</span>, density <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">lg</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_layered_graph: 20 genes, 2 layers (ctrl, treat), 76 total edges (69 unique pairs)&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  layer layer_name n_samples df_resid      method n_edges</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      1       ctrl        30       30 pcor_shrink      38</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      2      treat        30       30 pcor_shrink      38</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_layered_graph: 20 genes, 2 layers (ctrl, treat), 76 total edges (70 unique pairs)&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  layer layer_name n_genes n_samples df_resid      method n_edges    lambda</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1       ctrl      20        30       29 pcor_shrink      38 0.6726657</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      2      treat      20        30       29 pcor_shrink      38 0.6726657</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

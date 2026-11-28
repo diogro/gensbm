@@ -8,7 +8,7 @@ across five views:
 - `"blocks"`: per-block CILP coherence shift profile with 95% `HC3`
   confidence intervals and BH FDR significance stars.
 
-- `"matrix"`: \\(B \times B\\) diverging heatmap of intra- and
+- `"matrix"`: \\B \times B\\ diverging heatmap of intra- and
   inter-module CILP shifts (`scope = "block_pairs"`).
 
 - `"edges"`: baseline co-expression (`mean_product`) vs.

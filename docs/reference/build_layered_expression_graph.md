@@ -1,7 +1,7 @@
 # Build an aligned multilayer co-expression graph across conditions or cohorts
 
-Harmonizes shared genes across two or more conditions/cohorts, projects
-out optional nuisance covariates per layer, estimates each condition's
+Harmonizes genes across two or more conditions/cohorts, projects out
+optional nuisance covariates per layer, estimates each condition's
 network (`"pcor_shrink"`, `"shrink_cov"`, `"mdl_cov"`, or `"auto"`), and
 constructs an aligned undirected multilayer `rgraphtool` graph with
 `"layer"` and `"z_pcor"` edge attributes.
@@ -25,7 +25,9 @@ build_layered_expression_graph(
   refresh_every = 3L,
   merge_split = TRUE,
   niter = 25L,
-  nthreads = NULL
+  nthreads = NULL,
+  shrinkage = c("common", "per_layer"),
+  genes = c("intersect", "union")
 )
 ```
 
@@ -70,8 +72,8 @@ build_layered_expression_graph(
 
 - top_n:
 
-  Optional cap on shared genes ranked by mean across-layer residual
-  variance.
+  Optional cap on genes ranked by mean across-layer residual variance
+  (averaged over the layers measuring each gene).
 
 - transform:
 
@@ -91,9 +93,48 @@ build_layered_expression_graph(
 
   Optional number of OpenMP/C++ threads.
 
+- shrinkage:
+
+  Partial-correlation shrinkage across layers: `"common"` (default) uses
+  one intensity estimated from the pooled layers, so conditions of
+  different size are shrunk equally and their partial correlations are
+  comparable; `"per_layer"` estimates one per layer. With
+  `genes = "union"` the common intensity is estimated on the genes
+  measured in every layer.
+
+- genes:
+
+  Which genes enter the graph: `"intersect"` (default) keeps the genes
+  measured in every condition; `"union"` keeps every gene measured in
+  any condition (see Details).
+
 ## Value
 
 An S3 object of class `"gensbm_layered_graph"`.
+
+## Details
+
+With `method = "auto"`, one estimator is chosen for all layers from the
+smallest layer's residual df, so every layer is estimated the same way.
+
+With `genes = "union"`, each condition's network is estimated on the
+genes measured in that condition, and the graph has one vertex per gene
+in the union. `gene_present` (genes x layers) records where each gene
+was measured; it is passed as the known per-layer vertex set to the
+independent-layers fits (see
+[`rgraphtool::layered_block_state()`](https://diogro.github.io/rgraphtool/reference/layered_block_state.html)),
+so a gene's absence from a condition is not read as loss of all its
+edges. Partial correlations condition on all genes of a layer, so for
+shared pairs they differ between conditions partly because the gene sets
+differ. The between-condition analyses
+([`compare_condition_networks()`](https://diogro.github.io/gensbm/reference/compare_condition_networks.md),
+[`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md),
+[`differential_hubs()`](https://diogro.github.io/gensbm/reference/differential_hubs.md),
+[`module_rewiring()`](https://diogro.github.io/gensbm/reference/module_rewiring.md))
+therefore re-estimate the compared layers on their shared genes. Edges
+of genes measured in only one condition are reported separately rather
+than tested. Union-edge `weight` and `z` are `NA` in layers that do not
+measure both genes.
 
 ## Examples
 
@@ -112,8 +153,8 @@ e2 <- rgraphtool::simulate_normal_dynamics(g_true, weights = 0.3, sigma = 0.7,
 rownames(e1) <- rownames(e2) <- paste0("G", seq_len(N))
 lg <- build_layered_expression_graph(list(ctrl = e1, treat = e2), density = 0.2)
 lg
-#> <gensbm_layered_graph: 20 genes, 2 layers (ctrl, treat), 76 total edges (69 unique pairs)>
-#>  layer layer_name n_samples df_resid      method n_edges
-#>      1       ctrl        30       30 pcor_shrink      38
-#>      2      treat        30       30 pcor_shrink      38
+#> <gensbm_layered_graph: 20 genes, 2 layers (ctrl, treat), 76 total edges (70 unique pairs)>
+#>  layer layer_name n_genes n_samples df_resid      method n_edges    lambda
+#>      1       ctrl      20        30       29 pcor_shrink      38 0.6726657
+#>      2      treat      20        30       29 pcor_shrink      38 0.6726657
 ```
