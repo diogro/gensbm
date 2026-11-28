@@ -1,5 +1,26 @@
 # Bayesian MCMC posterior module sampling, consensus, and gene certainty.
 
+# Relabel `lab` (integer vector) to agree with `ref` by greedy maximum
+# overlap. Returns the map from old labels (as character) to new labels.
+.label_map_to_reference <- function(lab, ref) {
+  ul <- sort(unique(lab))
+  ur <- sort(unique(ref))
+  ov <- unclass(table(factor(lab, levels = ul), factor(ref, levels = ur)))
+  map <- stats::setNames(rep(NA_integer_, length(ul)), ul)
+  while (any(ov > 0)) {
+    w <- which(ov == max(ov), arr.ind = TRUE)[1L, ]
+    map[w[1L]] <- ur[w[2L]]
+    ov[w[1L], ] <- -1
+    ov[, w[2L]] <- -1
+  }
+  nxt <- max(c(ur, 0L)) + 1L
+  for (k in which(is.na(map))) {
+    map[k] <- nxt
+    nxt <- nxt + 1L
+  }
+  map
+}
+
 #' Sample posterior module partitions and quantify gene membership certainty
 #'
 #' Draws or reuses MCMC posterior block partitions for a fitted `"gensbm_network"`
@@ -20,6 +41,15 @@
 #' @param multiflip Logical; whether to use merge-split / multiflip MCMC moves
 #'   when calling [rgraphtool::sample_posterior()] (default `TRUE`).
 #' @param nthreads Optional number of OpenMP/C++ threads.
+#' @details Per-gene marginals, `max_prob` and `role` are conditional on the
+#'   dominant partition mode (the mode with the largest posterior weight);
+#'   genes that switch modules *between* modes can look certain within it.
+#'   Check `is_multimodal` / `mode_table` before reading `role` as global
+#'   certainty. Consensus labels (and the marginal columns and
+#'   `second_block`) are matched to `network$blocks` at `level` by maximum
+#'   gene overlap, so block `k` refers to the same module as in the fitted
+#'   network, its eigengene `ME<k>` and [hub_genes()]; posterior blocks with
+#'   no counterpart get new labels above the network's.
 #' @return An S3 object of class `"gensbm_posterior"` containing `consensus`,
 #'   `marginals`, `gene_certainty`, `modes`, `primary_mode`, `mode_summary`,
 #'   `n_modes`, `mode_weights`, `is_multimodal`, `uncertainty`,
@@ -177,6 +207,21 @@ sample_module_posterior <- function(network, nsamples = 100L, thin = 5L,
     }
     p_nz <- p[p > 0]
     ent[i] <- if (length(p_nz) > 0L) -sum(p_nz * log(p_nz)) else 0
+  }
+
+  # Align labels with the fitted network's blocks at this level.
+  ref_blocks <- tryCatch(.resolve_block_vector(network, level = level),
+                         error = function(e) NULL)
+  if (!is.null(ref_blocks) && length(ref_blocks) == N) {
+    lmap <- .label_map_to_reference(cons, ref_blocks)
+    cons <- unname(lmap[as.character(cons)])
+    col_new <- unname(lmap[as.character(seq_len(B_cols))])
+    if (anyNA(col_new)) {
+      free <- setdiff(seq_len(max(c(col_new, ref_blocks), na.rm = TRUE) + B_cols), col_new)
+      col_new[is.na(col_new)] <- free[seq_len(sum(is.na(col_new)))]
+    }
+    colnames(marg) <- paste0("B", col_new)
+    sec_blk <- ifelse(is.na(sec_blk), NA_integer_, col_new[sec_blk])
   }
 
   role <- ifelse(max_prob >= certainty_threshold, "core", "bridge")

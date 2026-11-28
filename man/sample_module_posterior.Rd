@@ -50,6 +50,17 @@ or \code{"gensbm_layered_network"}, aligns and clusters competing posterior mode
 via \code{\link[rgraphtool:mode_cluster_state]{rgraphtool::mode_cluster_state()}}, and computes per-gene posterior
 module probabilities, Shannon entropy, and core vs. bridge classification.
 }
+\details{
+Per-gene marginals, \code{max_prob} and \code{role} are conditional on the
+dominant partition mode (the mode with the largest posterior weight);
+genes that switch modules \emph{between} modes can look certain within it.
+Check \code{is_multimodal} / \code{mode_table} before reading \code{role} as global
+certainty. Consensus labels (and the marginal columns and
+\code{second_block}) are matched to \code{network$blocks} at \code{level} by maximum
+gene overlap, so block \code{k} refers to the same module as in the fitted
+network, its eigengene \verb{ME<k>} and \code{\link[=hub_genes]{hub_genes()}}; posterior blocks with
+no counterpart get new labels above the network's.
+}
 \examples{
 set.seed(42)
 N <- 20L

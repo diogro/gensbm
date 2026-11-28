@@ -228,3 +228,42 @@ test_that("block_decoherence keeps a blocks= override's labels and gene sets", {
   expect_equal(unname(st[["alpha"]]), "hypercoherent")
   expect_equal(dec$modules$size, rep(15L, 3L))
 })
+
+test_that("CILP labels weakening of negative correlations as decoherent", {
+  set.seed(41L)
+  M <- 160L
+  cond <- factor(rep(c("ctrl", "trt"), each = M / 2L))
+  gen_pair <- function(n, r) {
+    z1 <- rnorm(n)
+    cbind(z1, r * z1 + sqrt(1 - r^2) * rnorm(n))
+  }
+  a <- rbind(gen_pair(M / 2L, -0.7), gen_pair(M / 2L, -0.05))  # weakens
+  expr <- rbind(t(a), matrix(rnorm(4 * M), 4, M))
+  rownames(expr) <- paste0("G", 1:6)
+  colnames(expr) <- paste0("S", seq_len(M))
+  g <- rgraphtool::graph_create(6L, directed = FALSE)
+  rgraphtool::graph_add_edges(g, cbind(1L, 2L), properties = list(weight = -0.5))
+  net <- structure(
+    list(genes = rownames(expr), n_genes = 6L, blocks = c(1L, 1L, 2L, 2L, 2L, 2L), graph = g,
+         edges = data.frame(from = 1L, to = 2L, weight = -0.5),
+         state = rgraphtool::block_state(g, blocks = c(1L, 1L, 2L, 2L, 2L, 2L))),
+    class = "gensbm_network"
+  )
+  fit <- fit_cilp(expr, net, ~ cond, data.frame(cond = cond), scope = "edges",
+                  strata = data.frame(cond = cond)$cond)
+  r <- fit$results[fit$results$from == 1L & fit$results$to == 2L, ]
+  expect_gt(r$estimate, 0)          # products move up towards zero
+  expect_lt(r$coherence_shift, 0)   # ...which is a loss of coordination
+  expect_equal(r$direction, "decoherent")
+})
+
+test_that("CILP rejects strata too small to standardize", {
+  fx <- .simulate_cilp_fixture()
+  st <- as.character(fx$col_data$condition)
+  st[1:2] <- "tiny"
+  expect_error(
+    fit_cilp(fx$expr, fx$network, ~ condition + batch, fx$col_data,
+             strata = st, scope = "blocks"),
+    "tiny \\(n = 2\\)"
+  )
+})

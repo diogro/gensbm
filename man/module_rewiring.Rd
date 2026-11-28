@@ -4,7 +4,7 @@
 \alias{module_rewiring}
 \title{Summarize per-module co-expression rewiring across conditions}
 \usage{
-module_rewiring(network, blocks = NULL, level = 0L)
+module_rewiring(network, blocks = NULL, level = 0L, n_perm = 200L, seed = NULL)
 }
 \arguments{
 \item{network}{A \code{"gensbm_layered_network"} or \code{"gensbm_layered_graph"}.}
@@ -13,16 +13,32 @@ module_rewiring(network, blocks = NULL, level = 0L)
 \code{"gensbm_layered_graph"}.}
 
 \item{level}{Hierarchy level (\code{0L} = finest).}
+
+\item{n_perm}{Number of condition-label permutations used to calibrate the
+two-layer Jaccard overlap (default \code{200L}; \code{0L} skips testing).}
+
+\item{seed}{Optional integer seed for the permutations.}
 }
 \value{
-A \code{data.frame} ordered from most rewired (lowest \code{mean_jaccard},
-highest \code{max_delta_z}) to most conserved. Blocks with no within-block
-edges in any layer have \code{mean_jaccard = NA} (undefined) and sort last.
+A \code{data.frame} ordered from most rewired to most conserved (by
+\code{pvalue_rewired} when tested, otherwise lowest \code{mean_jaccard}, highest
+\code{max_delta_z}). Blocks with no within-block edges in any layer have
+\code{mean_jaccard = NA} (undefined) and sort last.
 }
 \description{
 Computes per-module cross-condition internal edge Jaccard overlap, shared
 partial-correlation consistency, and per-layer internal density, mean weight,
 and intramodular edge fraction.
+}
+\details{
+Overlap of density-thresholded graphs depends on sample size and
+module size even when nothing changes. For two \code{pcor_shrink} layers, each
+module's within-module edge Jaccard is therefore compared with a
+permutation null (condition labels reshuffled over the pooled residualized
+samples, each layer's thresholding replayed): \code{z_jaccard} is its
+standardized difference from the null mean (negative = less overlap than
+expected without rewiring), and \code{pvalue_rewired} / \code{padj_rewired} are
+one-sided.
 }
 \examples{
 set.seed(42)

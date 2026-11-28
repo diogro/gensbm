@@ -14,6 +14,8 @@ module_preservation(
   level = 0L,
   min_size = 3L,
   ridge_lambda = 0.01,
+  n_perm = 100L,
+  seed = NULL,
   ...
 )
 }
@@ -38,12 +40,18 @@ preservation (default \code{3L}).}
 \item{ridge_lambda}{Ridge penalty passed to cross-validated test-cohort
 predictive evaluation (default \code{1e-2}).}
 
+\item{n_perm}{Number of random gene sets per module used to calibrate the
+preservation statistics (default \code{100L}; \code{0L} skips calibration).}
+
+\item{seed}{Optional integer seed for the random gene sets.}
+
 \item{...}{Additional arguments forwarded to \code{\link[=fit_expression_network]{fit_expression_network()}} when
 \code{net_test = NULL}.}
 }
 \value{
 An S3 object of class \code{"gensbm_preservation"} containing \code{modules}
-(per-module metrics and composite \code{preservation_score} + \code{tier}), \code{global}
+(per-module metrics, the uncalibrated \code{preservation_score}, null-calibrated
+\verb{z_*} statistics, \code{z_summary} and \code{tier}), \code{global}
 (list of \code{nmi}, \code{ari}, \code{vi}, \code{edge_jaccard}, \code{edge_weight_cor},
 \code{mean_r2_test}), \code{n_common}, and \code{net_test}.
 }
@@ -53,6 +61,22 @@ in an independent expression cohort (\code{expr_test}) by combining partition
 similarity (NMI, ARI, VI), hypergeometric gene-overlap testing, internal edge
 Jaccard, edge-weight correlation, test-cohort eigengene variance explained,
 and out-of-sample held-out node-wise ridge \eqn{R^2} preservation.
+}
+\details{
+The raw statistics are not comparable across module sizes: for
+pure noise, the test-cohort eigengene PVE of a 3-gene module is about
+0.4 against 0.05 for a 46-gene module. Each statistic is therefore also
+compared with \code{n_perm} random sets of shared genes of the same size, as in
+WGCNA's \code{modulePreservation()}. \code{z_gene_jaccard} (best-match gene
+overlap), \code{z_test_edge_density} (fraction of the module's gene pairs
+that are edges of the test network) and \code{z_pve_test} (test-cohort
+eigengene PVE) are standardized excesses over that null, and \code{z_summary}
+is their mean. Edge Jaccard and weight correlation of sparse random sets
+rest on very few edges, so they are reported raw only. \code{tier} is \code{"strong"}
+(\code{z_summary >= 10}), \code{"moderate"} (\verb{>= 2}) or \code{"weak"}, following
+Langfelder et al. (2011). \code{hypergeom_pvalue} is the best-matching test
+module's overlap p-value, Bonferroni-corrected for the number of test
+modules it was chosen from.
 }
 \examples{
 data(example_expression)

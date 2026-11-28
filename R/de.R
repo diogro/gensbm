@@ -265,11 +265,13 @@
 #' @param assay Optional assay selector for `SummarizedExperiment` inputs.
 #' @param max_neighbors Maximum Markov blanket neighbors conditioned on per gene
 #'   (defaults to `max(1L, floor(df_resid / 3L))`, prioritized by `|weight|`).
-#' @param ridge Tiny ridge fallback applied only when a gene's Markov blanket is
-#'   near-collinear (default `1e-4`).
+#' @param ridge Ignored (kept for backward compatibility). Collinear
+#'   neighbours are now dropped and the direct effect refitted exactly, so its
+#'   standard error accounts for the remaining neighbours.
 #' @param padj_threshold BH FDR significance threshold used to classify genes
-#'   into `"driver"`, `"propagated"`, `"masked"`, or `"unchanged"`
-#'   (default `0.05`).
+#'   into `"driver"`, `"propagated"`, `"masked"`, `"unchanged"`, or
+#'   `"unconditioned"` (significant marginally, but no neighbours to condition
+#'   on) (default `0.05`).
 #' @param padj_method Multiple-testing method passed to [stats::p.adjust()]
 #'   (default `"BH"`).
 #' @return An S3 object of class `c("gensbm_direct_de", "gensbm_de")` containing
@@ -349,7 +351,6 @@ direct_vs_propagated_de <- function(expr,
   X <- lm_info$X
   p <- ncol(X)
   c_vec <- lm_info$c_vec
-  Q_resid <- lm_info$Q_resid
 
   for (i in seq_len(N)) {
     nb <- nbr_list[[i]]
@@ -362,13 +363,27 @@ direct_vs_propagated_de <- function(expr,
     k_use <- min(length(nb), max_neighbors, lm_info$df_resid - 2L)
     if (k_use < 1L) next
     used <- nb[ord[seq_len(k_use)]]
-    n_nbrs_used[i] <- k_use
 
     Y_nb <- t(mat[used, , drop = FALSE])
     X_aug <- cbind(X, Y_nb)
     qr_aug <- qr(X_aug)
     r_aug <- qr_aug$rank
+    if (r_aug < lm_info$rank + k_use) {
+      # Collinear Markov blanket: keep the neighbours QR retains (it moves
+      # dependent columns to the end) and refit exactly, so the contrast SE
+      # includes the variance inflation from the kept neighbours.
+      kept_cols <- qr_aug$pivot[seq_len(r_aug)]
+      kept_nb <- sort(kept_cols[kept_cols > p]) - p
+      used <- used[kept_nb]
+      k_use <- length(used)
+      if (k_use == 0L) next
+      Y_nb <- t(mat[used, , drop = FALSE])
+      X_aug <- cbind(X, Y_nb)
+      qr_aug <- qr(X_aug)
+      r_aug <- qr_aug$rank
+    }
     df_i <- M - r_aug
+    n_nbrs_used[i] <- k_use
 
     if (df_i >= 2L && r_aug == (lm_info$rank + k_use)) {
       y_i <- mat[i, ]
@@ -387,21 +402,8 @@ direct_vs_propagated_de <- function(expr,
       direct_se[i] <- sqrt(pmax(s2_i * vc_i, 0))
       direct_t[i] <- if (direct_se[i] > 1e-12) direct_eff[i] / direct_se[i] else 0
       direct_p[i] <- 2 * stats::pt(-abs(direct_t[i]), df = df_i)
-    } else if (df_i >= 2L) {
-      # Ridge-stabilized orthogonal projection for collinear Markov blanket
-      y_res <- as.numeric(crossprod(Q_resid, mat[i, ]))
-      Z_nb <- crossprod(Q_resid, Y_nb)
-      XtX_n <- crossprod(Z_nb) + diag(ridge, k_use)
-      b_nb <- solve(XtX_n, crossprod(Z_nb, y_res))
-      y_adj <- mat[i, ] - as.numeric(Y_nb %*% b_nb)
-      coef_x <- qr.coef(lm_info$qr_x, y_adj)
-      coef_x[is.na(coef_x)] <- 0
-      res_i <- as.numeric(crossprod(Q_resid, y_adj))
-      s2_i <- sum(res_i^2) / max(1L, lm_info$df_resid - k_use)
-      direct_eff[i] <- sum(coef_x * c_vec)
-      direct_se[i] <- sqrt(pmax(s2_i * lm_info$v_c, 0))
-      direct_t[i] <- if (direct_se[i] > 1e-12) direct_eff[i] / direct_se[i] else 0
-      direct_p[i] <- 2 * stats::pt(-abs(direct_t[i]), df = max(1L, lm_info$df_resid - k_use))
+    } else {
+      n_nbrs_used[i] <- 0L  # could not condition; keep the marginal test
     }
   }
 
@@ -416,6 +418,9 @@ direct_vs_propagated_de <- function(expr,
     ifelse(sig_m & !sig_d, "propagated",
            ifelse(!sig_m & sig_d, "masked", "unchanged"))
   )
+  # Genes with no neighbours to condition on have direct == marginal; calling
+  # them "driver" would claim evidence the model never tested.
+  de_class[n_nbrs_used == 0L & sig_m] <- "unconditioned"
 
   gene_df <- data.frame(
     gene = genes,
@@ -452,6 +457,7 @@ direct_vs_propagated_de <- function(expr,
       n_drivers = sum(sub$de_class == "driver"),
       n_propagated = sum(sub$de_class == "propagated"),
       n_masked = sum(sub$de_class == "masked"),
+      n_unconditioned = sum(sub$de_class == "unconditioned"),
       mean_marginal_effect = mean(sub$marginal_effect),
       mean_direct_effect = mean(sub$direct_effect),
       mean_direct_fraction = mean(sub$direct_fraction),
@@ -587,19 +593,24 @@ differential_expression <- function(expr,
   tau2_g <- if (c_g > 0) max(0, (q_g - (length(genes) - 1L)) / c_g) else 0
 
   u_blk <- sort(unique(b_vec))
+  n_blk <- length(u_blk)
   prior_mu <- numeric(length(genes))
   prior_sd <- numeric(length(genes))
   shrink_w <- numeric(length(genes))
-  blk_rows <- vector("list", length(u_blk))
+  var_mu_gene <- numeric(length(genes))
 
-  for (k in seq_along(u_blk)) {
-    b <- u_blk[k]
-    idx <- which(b_vec == b)
+  # Stage 1: within-block heterogeneity tau2_b and random-effects block means
+  # (weights 1 / (v_i + tau2_b)) with their sampling variances.
+  tau2_vec <- numeric(n_blk)
+  mu_raw <- numeric(n_blk)
+  var_mu_raw <- numeric(n_blk)
+  for (k in seq_len(n_blk)) {
+    idx <- which(b_vec == u_blk[k])
     wb <- w_g[idx]
     yb <- marg$effect[idx]
-    mu_b <- sum(wb * yb) / sum(wb)
+    mu_fe <- sum(wb * yb) / sum(wb)
     if (length(idx) >= 3L) {
-      qb <- sum(wb * (yb - mu_b)^2)
+      qb <- sum(wb * (yb - mu_fe)^2)
       cb <- sum(wb) - sum(wb^2) / sum(wb)
       tau2_b <- if (cb > 0) max(0, (qb - (length(idx) - 1L)) / cb) else tau2_g
       # Mild stabilization toward global tau2 for small blocks
@@ -607,16 +618,48 @@ differential_expression <- function(expr,
     } else {
       tau2_b <- tau2_g
     }
-    prior_mu[idx] <- mu_b
+    w_re <- 1 / (v_i[idx] + tau2_b)
+    tau2_vec[k] <- tau2_b
+    mu_raw[k] <- sum(w_re * yb) / sum(w_re)
+    var_mu_raw[k] <- 1 / sum(w_re)
+  }
+
+  # Stage 2: shrink block means towards the global mean with a between-block
+  # variance (DerSimonian-Laird across blocks), propagating the uncertainty
+  # of the block means into each gene's posterior.
+  w_b <- 1 / var_mu_raw
+  mu_glob <- sum(w_b * mu_raw) / sum(w_b)
+  if (n_blk >= 3L) {
+    q_b <- sum(w_b * (mu_raw - mu_glob)^2)
+    c_b <- sum(w_b) - sum(w_b^2) / sum(w_b)
+    tau2_between <- if (c_b > 0) max(0, (q_b - (n_blk - 1L)) / c_b) else 0
+  } else {
+    tau2_between <- 0
+  }
+  w_b_re <- 1 / (var_mu_raw + tau2_between)
+  mu_glob <- sum(w_b_re * mu_raw) / sum(w_b_re)
+  var_mu_glob <- 1 / sum(w_b_re)
+  B_blk <- var_mu_raw / (var_mu_raw + tau2_between)
+  mu_post <- (1 - B_blk) * mu_raw + B_blk * mu_glob
+  var_mu_post <- (1 - B_blk) * var_mu_raw + B_blk^2 * var_mu_glob
+
+  blk_rows <- vector("list", n_blk)
+  for (k in seq_len(n_blk)) {
+    b <- u_blk[k]
+    idx <- which(b_vec == b)
+    tau2_b <- tau2_vec[k]
+    prior_mu[idx] <- mu_post[k]
     prior_sd[idx] <- sqrt(tau2_b)
     B_i <- v_i[idx] / pmax(v_i[idx] + tau2_b, 1e-12)
     shrink_w[idx] <- B_i
+    var_mu_gene[idx] <- var_mu_post[k]
 
     blk_rows[[k]] <- data.frame(
       block = as.integer(b),
       module = paste0("M", b),
       size = length(idx),
-      block_prior_mean = mu_b,
+      block_prior_mean = mu_post[k],
+      block_prior_mean_se = sqrt(var_mu_post[k]),
       block_prior_sd = sqrt(tau2_b),
       mean_shrinkage = mean(B_i),
       n_sig = sum(padj_mod[idx] <= 0.05),
@@ -625,7 +668,10 @@ differential_expression <- function(expr,
   }
 
   eff_eb <- (1 - shrink_w) * marg$effect + shrink_w * prior_mu
-  se_eb <- sqrt(pmax((1 - shrink_w) * v_i, 1e-12))
+  # Posterior variance: within-gene part plus the uncertainty of the block
+  # mean it is shrunk towards (without the second term the posterior SD
+  # collapses to ~0 whenever tau2 = 0, giving lfsr ~ 0 for pure noise).
+  se_eb <- sqrt((1 - shrink_w) * v_i + shrink_w^2 * var_mu_gene)
   lfsr <- stats::pnorm(-abs(eff_eb) / se_eb)
 
   gene_df <- data.frame(
@@ -1030,7 +1076,7 @@ summarize_de_by_block <- function(de_table,
 print.gensbm_direct_de <- function(x, n = 10L, ...) {
   g <- x$genes
   cls_cnt <- vapply(
-    c("driver", "propagated", "masked", "unchanged"),
+    c("driver", "propagated", "masked", "unchanged", "unconditioned"),
     function(cl) sum(g$de_class == cl),
     integer(1)
   )
@@ -1039,9 +1085,9 @@ print.gensbm_direct_de <- function(x, n = 10L, ...) {
     nrow(g), length(unique(g$block)), x$contrast, x$df_resid
   ))
   cat(sprintf(
-    "  Classes (padj <= %.3g): %d driver, %d propagated, %d masked, %d unchanged\n",
+    "  Classes (padj <= %.3g): %d driver, %d propagated, %d masked, %d unchanged, %d unconditioned\n",
     x$padj_threshold, cls_cnt[["driver"]], cls_cnt[["propagated"]],
-    cls_cnt[["masked"]], cls_cnt[["unchanged"]]
+    cls_cnt[["masked"]], cls_cnt[["unchanged"]], cls_cnt[["unconditioned"]]
   ))
   ord <- order(g$direct_padj, g$direct_pvalue)
   show <- utils::head(g[ord, , drop = FALSE], max(1L, as.integer(n)))
@@ -1205,6 +1251,7 @@ plot_network_de <- function(x,
       driver = "#DC2626",
       propagated = "#D97706",
       masked = "#7C3AED",
+      unconditioned = "#0EA5E9",
       unchanged = "#CBD5E1"
     )
     df$de_class <- factor(df$de_class, levels = names(pal))
@@ -1399,7 +1446,8 @@ plot_network_de <- function(x,
 
   if ("de_class" %in% names(df)) {
     p <- p + ggplot2::scale_colour_manual(
-      values = c(driver = "#DC2626", propagated = "#D97706", masked = "#7C3AED", unchanged = "#94A3B8"),
+      values = c(driver = "#DC2626", propagated = "#D97706", masked = "#7C3AED",
+                 unconditioned = "#0EA5E9", unchanged = "#94A3B8"),
       drop = TRUE
     )
   }

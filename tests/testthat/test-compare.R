@@ -56,7 +56,8 @@ test_that("B = 1 null comparison matches exact weighted_description_length on pu
   M <- 40L
   noise <- matrix(rnorm(N * M), nrow = N, ncol = M)
 
-  net <- fit_expression_network(noise, method = "pcor_shrink", blocks = "auto", density = 0.15)
+  net <- fit_expression_network(noise, method = "pcor_shrink", blocks = "auto", density = 0.15,
+                                weight_model = "magnitude")
   expect_equal(net$weight_attr, "abs_z_pcor")
   expect_equal(net$weight_type, "real-exponential")
   expect_false(net$is_modular)

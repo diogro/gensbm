@@ -98,6 +98,11 @@ test_that("sample_module_posterior quantifies gene certainty across single and l
   expect_true(all(c("gene", "consensus_block", "max_prob", "entropy",
                     "second_block", "second_prob", "role") %in% names(post$gene_certainty)))
   expect_true(all(post$gene_certainty$role %in% c("core", "bridge")))
+  # consensus labels refer to the fitted network's blocks
+  gc <- post$gene_certainty
+  expect_gt(mean(gc$consensus_block == net$blocks), 0.7)
+  top_col <- colnames(post$marginals)[apply(post$marginals, 1L, which.max)]
+  expect_gt(mean(top_col == paste0("B", gc$consensus_block)), 0.7)
   expect_gte(post$n_modes, 1L)
   expect_output(print(post), "<gensbm_posterior")
 

@@ -15,7 +15,7 @@ fit_expression_network(
   fallback = TRUE,
   degree_corrected = TRUE,
   degree_prior = c("distributed", "uniform"),
-  weight_model = c("magnitude", "signed", "unweighted"),
+  weight_model = c("signed", "magnitude", "unweighted"),
   density = 0.02,
   transform = c("zscore", "nonparanormal", "none"),
   xdelta = 0.001,
@@ -68,10 +68,14 @@ collapses to \code{0} edges (default \code{TRUE}).}
 \item{degree_prior}{Degree sequence prior (\code{"distributed"} or \code{"uniform"}).}
 
 \item{weight_model}{Edge-weight likelihood mode when \code{method = "pcor_shrink"}:
-\code{"magnitude"} (default, positive \code{abs(atanh(pcor))} with
-\code{"real-exponential"} to avoid bimodal sign-splitting artifacts on
-two-sided \code{abs(pcor)}-thresholded graphs), \code{"signed"} (signed \code{atanh(pcor)}
-with \code{"real-normal"}), or \code{"unweighted"} (topology only).}
+\code{"signed"} (default, signed \code{atanh(pcor)} with \code{"real-normal"}),
+\code{"magnitude"} (positive \code{abs(atanh(pcor))} with \code{"real-exponential"}), or
+\code{"unweighted"} (topology only). The sign of partial correlations carries
+module information that \code{"magnitude"} discards: on two 30-gene rings
+(64 samples) the thresholded topology alone did not support the true
+split, and \code{"magnitude"} returned a single block while \code{"signed"}
+recovered the modules. \code{"magnitude"} avoids blocks that split purely by
+edge sign.}
 
 \item{density}{Target upper-triangle edge density when \code{method = "pcor_shrink"}
 (default \code{0.02}).}

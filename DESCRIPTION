@@ -43,7 +43,6 @@ Suggests:
     rrcov,
     AnnotationDbi,
     org.Hs.eg.db,
-    corpcor,
     ggplot2,
     knitr,
     rmarkdown

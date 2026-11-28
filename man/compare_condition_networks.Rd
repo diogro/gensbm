@@ -20,7 +20,7 @@ compare_condition_networks(
   degree_prior = c("distributed", "uniform"),
   method = c("map", "posterior"),
   evidence_method = c("variational", "importance"),
-  nruns = 1L,
+  nruns = 5L,
   nsamples = 200L,
   thin = 5L,
   burnin = NULL,
@@ -62,7 +62,10 @@ models in \code{\link[rgraphtool:compare_layered_models]{rgraphtool::compare_lay
 \item{evidence_method}{Evidence estimator when \code{method = "posterior"}.}
 
 \item{nruns, nsamples, thin, burnin, mle, B_min, B_max, refine, nthreads}{Passed to
-\code{\link[rgraphtool:compare_layered_models]{rgraphtool::compare_layered_models()}}.}
+\code{\link[rgraphtool:compare_layered_models]{rgraphtool::compare_layered_models()}}. \code{nruns} (default \code{5L}) is the
+number of independent minimizations per model; the conserved-vs-rewired
+call compares the best of each, and a single run can land in a poor
+local optimum that flips the call.}
 
 \item{...}{Additional arguments forwarded to \code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}}
 when \code{network} is raw expression data.}

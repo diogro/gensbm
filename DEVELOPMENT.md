@@ -8,7 +8,7 @@ Guide for building, testing, documenting, extending, and releasing `gensbm`.
 - **Core dependency**: Local or installed [`rgraphtool`](https://github.com/diogro/rgraphtool)
   (`>= 0.5.1`) built with C++23 support.
 - **Recommended dev tools**: `roxygen2`, `testthat (>= 3.0.0)`, `devtools`,
-  `pkgdown`, `knitr`, `rmarkdown`, `ggplot2`, `corpcor`.
+  `pkgdown`, `knitr`, `rmarkdown`, `ggplot2`.
 - **Optional Bioconductor / QC packages** (only needed for optional adapters and
   online dataset downloads): `SummarizedExperiment`, `DESeq2`, `edgeR`,
   `recount3`, `ExpressionAtlas`, `rrcov`, `AnnotationDbi`, `org.Hs.eg.db`.

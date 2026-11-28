@@ -306,3 +306,51 @@ test_that("summarize_de_by_block gives p = 1 to blocks without hits and errors o
   tbl_bad <- data.frame(effect = rnorm(12), padj = runif(12))  # default rownames
   expect_error(summarize_de_by_block(tbl_bad, net), "No de_table genes match")
 })
+
+test_that("block_eb local false sign rates do not collapse under the null", {
+  N <- 120L; M <- 30L
+  blocks <- rep(1:4, each = 30L)
+  genes <- paste0("G", seq_len(N))
+  net <- structure(
+    list(genes = genes, n_genes = N, blocks = blocks,
+         graph = rgraphtool::graph_create(N, directed = FALSE),
+         edges = data.frame(from = integer(0), to = integer(0)),
+         state = list(blocks = blocks)),
+    class = "gensbm_network"
+  )
+  cd <- data.frame(cond = factor(rep(c("a", "b"), each = M / 2)))
+  fr <- vapply(1:4, function(s) {
+    set.seed(s)
+    expr <- matrix(rnorm(N * M), N, M, dimnames = list(genes, NULL))
+    de <- differential_expression(expr, net, ~ cond, cd, method = "block_eb")$genes
+    expect_true(all(de$se_eb > 1e-3))
+    mean(de$eb_lfsr < 0.05)
+  }, numeric(1))
+  expect_lt(mean(fr), 0.25)  # was ~0.5 when tau2 = 0 collapsed se_eb
+})
+
+test_that("direct effects with collinear neighbours use the exact conditional SE", {
+  set.seed(12L)
+  M <- 40L
+  cond <- factor(rep(c("a", "b"), each = M / 2))
+  nb <- rnorm(M) + 1.5 * (cond == "b")           # strongly DE neighbour
+  y <- 0.6 * nb + rnorm(M) + 0.4 * (cond == "b")
+  iso <- rnorm(M) + 2 * (cond == "b")             # significant, no neighbours
+  expr <- rbind(G1 = y, G2 = nb, G3 = nb, G4 = iso)  # G2 and G3 identical
+  g <- rgraphtool::graph_create(4L, directed = FALSE)
+  rgraphtool::graph_add_edges(g, cbind(c(1L, 1L), c(2L, 3L)),
+                              properties = list(weight = c(0.5, 0.5)))
+  net <- structure(
+    list(genes = rownames(expr), n_genes = 4L, blocks = c(1L, 1L, 1L, 2L), graph = g,
+         edges = data.frame(from = c(1L, 1L), to = c(2L, 3L), weight = c(0.5, 0.5)),
+         state = list(blocks = c(1L, 1L, 1L, 2L))),
+    class = "gensbm_network"
+  )
+  dde <- direct_vs_propagated_de(expr, net, ~ cond, data.frame(cond = cond))
+  ref <- summary(stats::lm(y ~ cond + nb))$coefficients["condb", ]
+  g1 <- dde$genes[dde$genes$gene == "G1", ]
+  expect_equal(g1$direct_effect, unname(ref["Estimate"]), tolerance = 1e-8)
+  expect_equal(g1$direct_se, unname(ref["Std. Error"]), tolerance = 1e-8)
+  expect_equal(g1$n_neighbors, 1L)
+  expect_equal(dde$genes$de_class[dde$genes$gene == "G4"], "unconditioned")
+})

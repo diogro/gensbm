@@ -124,10 +124,14 @@ select_network_method <- function(n_genes, df_resid) {
 #'   (default `TRUE`).
 #' @param degree_prior Degree sequence prior (`"distributed"` or `"uniform"`).
 #' @param weight_model Edge-weight likelihood mode when `method = "pcor_shrink"`:
-#'   `"magnitude"` (default, positive `abs(atanh(pcor))` with
-#'   `"real-exponential"` to avoid bimodal sign-splitting artifacts on
-#'   two-sided `abs(pcor)`-thresholded graphs), `"signed"` (signed `atanh(pcor)`
-#'   with `"real-normal"`), or `"unweighted"` (topology only).
+#'   `"signed"` (default, signed `atanh(pcor)` with `"real-normal"`),
+#'   `"magnitude"` (positive `abs(atanh(pcor))` with `"real-exponential"`), or
+#'   `"unweighted"` (topology only). The sign of partial correlations carries
+#'   module information that `"magnitude"` discards: on two 30-gene rings
+#'   (64 samples) the thresholded topology alone did not support the true
+#'   split, and `"magnitude"` returned a single block while `"signed"`
+#'   recovered the modules. `"magnitude"` avoids blocks that split purely by
+#'   edge sign.
 #' @param density Target upper-triangle edge density when `method = "pcor_shrink"`
 #'   (default `0.02`).
 #' @param transform Residual scaling/transformation (see
@@ -183,7 +187,7 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
                                    fallback = TRUE,
                                    degree_corrected = TRUE,
                                    degree_prior = c("distributed", "uniform"),
-                                   weight_model = c("magnitude", "signed", "unweighted"),
+                                   weight_model = c("signed", "magnitude", "unweighted"),
                                    density = 0.02,
                                    transform = c("zscore", "nonparanormal", "none"),
                                    xdelta = 1e-3, xl1 = NULL,
@@ -324,14 +328,12 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
       w_type <- "real-normal"
     }
   } else {
-    pcor_mat <- .compute_pcor_matrix(res$R)
-    ut <- which(upper.tri(pcor_mat))
-    vals <- pcor_mat[ut]
-    k_keep <- max(1L, min(length(vals), as.integer(round(density * length(vals)))))
-    ord <- order(abs(vals), decreasing = TRUE)[seq_len(k_keep)]
-    keep_idx <- ut[ord]
-    rc <- arrayInd(keep_idx, dim(pcor_mat))
-    w <- as.numeric(vals[ord])
+    # Strongest `density` fraction of pairs, streamed without an N x N matrix.
+    n_pairs <- N * (N - 1) / 2
+    k_keep <- max(1L, min(n_pairs, as.integer(round(density * n_pairs))))
+    top <- rgraphtool::shrink_pcor(res$R, top_k = k_keep)$top
+    rc <- cbind(top$from, top$to)
+    w <- as.numeric(top$pcor)
     zf <- atanh(pmin(pmax(w, -0.999), 0.999))
     abs_zf <- abs(zf)
 

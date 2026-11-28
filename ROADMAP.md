@@ -395,24 +395,41 @@ scale and structure.
       `delta_k_total` (raw shifts leaned to the larger group for 75% of
       genes even with common shrinkage); one network estimator for all
       layers under `method = "auto"`.
-- [ ] `module_rewiring()`: Jaccard / density summaries still depend on group
-      sizes; add the same permutation null.
-- [ ] Compiled `shrink_pcor()` in `rgraphtool` (estimated or fixed lambda,
-      `center`, Woodbury for N > M, return selected pairs / top-k without a
-      dense N x N in R, threaded permutations); then drop `corpcor` from
-      Suggests.
-- [ ] `block_eb` lfsr includes uncertainty in the block mean.
-- [ ] `direct_vs_propagated_de()` ridge SE; "unconditioned" class for
-      isolated genes.
-- [ ] CILP: drop strata with fewer than 3 samples; decoherent / hypercoherent
-      labels account for the sign of the baseline correlation.
-- [ ] `c(var, num, den)` contrasts evaluated on the full `col_data`.
-- [ ] Enrichment BH family fixed before filtering; ID-mismatch warning.
-- [ ] Preservation permutation null; best-match p-value corrected.
-- [ ] Posterior consensus labels aligned to `network$blocks`.
-- [ ] Investigate `weight_model = "magnitude"` returning $B = 1$ on clear
-      ring-of-modules data, and `mdl_cov` / `shrink_cov` returning 0 edges on
-      two 8-gene GMRF chains at $M = 400$ (also before Milestone 9).
+- [x] `module_rewiring()`: permutation null for the two-layer within-module
+      Jaccard (`z_jaccard`, one-sided `pvalue_rewired` / `padj_rewired`).
+- [x] Compiled `rgraphtool::shrink_pcor()` / `shrink_pcor_lambda()`
+      (Woodbury in observation space, fixed or estimated lambda, `center`,
+      selected pairs or streamed top-k without an N x N matrix; matches
+      `corpcor::pcor.shrink()` to ~1e-15). `corpcor` dropped from Suggests;
+      `pcor_shrink` fits and the permutation nulls use top-k / pairs.
+- [x] `compare_condition_networks(nruns = 5L)`: with one minimization the
+      conserved-vs-rewired call flipped between local optima (log BF -1.64
+      vs +0.62 on the same data).
+- [x] `block_eb` lfsr includes uncertainty in the block mean (random-effects
+      block means shrunk to a global mean): null genes with lfsr < 0.05 went
+      from 53% to 5%; wrong-sign rate among called genes 1.9%
+      (`tools/calibration/calib-block-eb.R`).
+- [x] `direct_vs_propagated_de()`: collinear neighbours dropped and refitted
+      exactly (SE matches `lm`); "unconditioned" class for genes without
+      neighbours.
+- [x] CILP: strata with fewer than 3 samples are an error; directions use
+      `coherence_shift = estimate * sign(mean_product)`.
+- [x] `c(var, num, den)` contrasts evaluated on the full `col_data` (Phase 0).
+- [x] Enrichment BH family fixed before filtering (all module x set pairs);
+      ID-mismatch warning; vectorised overlaps.
+- [x] Preservation: size-matched random gene-set null, WGCNA-style
+      `z_summary` and tiers; best-match p-value Bonferroni-corrected.
+- [x] Posterior consensus labels aligned to `network$blocks`.
+- [ ] Paired designs in CILP (donor-level dependence ignored by HC3).
+- [ ] `differential_edges()` / hubs / rewiring for dynamics-estimated
+      (`mdl_cov` / `shrink_cov`) layers: no selection-replay null yet.
+- [x] Investigated `weight_model = "magnitude"` returning $B = 1$: not a
+      bug. On two 30-gene rings (M = 64, 180 edges) the unweighted topology
+      gives DL 649 at the true partition vs 617 for $B = 1$; `"signed"`
+      recovers modules (B = 3, DL 372 vs null 413) because true edges share a
+      sign. `"signed"` is now the default.
+- [ ] `mdl_cov` / `shrink_cov` return 0 edges on two 8-gene GMRF chains even
+      at M = 400 (also before Milestone 9).
 
 ### Phase 4 — Scale (5k–20k genes)
 

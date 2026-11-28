@@ -26,6 +26,46 @@
   )
 }
 
+# First-PC variance fraction of the row-standardized rows of `Zs`.
+.pve_first <- function(Zs) {
+  if (nrow(Zs) < 2L) return(NA_real_)
+  Zc <- Zs - rowMeans(Zs)
+  sdv <- sqrt(rowSums(Zc^2))
+  Zc <- Zc[sdv > 0, , drop = FALSE] / sdv[sdv > 0]
+  if (nrow(Zc) < 2L) return(NA_real_)
+  d <- svd(Zc, nu = 0L, nv = 0L)$d
+  d[1L]^2 / sum(d^2)
+}
+
+# Preservation statistics of one gene set (indices into the common genes).
+.preservation_stats <- function(set, b_test_c, ref_e, test_e, Z_t, gene_r2_t, U) {
+  n_b <- length(set)
+  in_set <- logical(U)
+  in_set[set] <- TRUE
+  tm_size <- tabulate(b_test_c)
+  ov <- tabulate(b_test_c[set], nbins = length(tm_size))
+  jc <- ifelse(ov > 0, ov / (n_b + tm_size - ov), 0)
+  r_in <- in_set[ref_e$cu] & in_set[ref_e$cv]
+  t_in <- in_set[test_e$cu] & in_set[test_e$cv]
+  kr <- ref_e$key[r_in]
+  kt <- test_e$key[t_in]
+  n_un <- length(union(kr, kt))
+  inter <- intersect(kr, kt)
+  wcor <- NA_real_
+  if (length(inter) >= 3L) {
+    w1 <- ref_e$weight[r_in][match(inter, kr)]
+    w2 <- test_e$weight[t_in][match(inter, kt)]
+    if (stats::sd(w1) > 0 && stats::sd(w2) > 0) wcor <- stats::cor(w1, w2)
+  }
+  c(
+    gene_jaccard = max(jc),
+    test_edge_density = sum(t_in) / max(1, n_b * (n_b - 1) / 2),
+    pve_test = .pve_first(Z_t[set, , drop = FALSE]),
+    edge_jaccard = if (n_un > 0L) length(inter) / n_un else 0,
+    weight_cor = wcor
+  )
+}
+
 #' Evaluate module preservation and predictive replication in an external cohort
 #'
 #' Tests whether modules discovered in a reference network (`net_ref`) replicate
@@ -47,10 +87,28 @@
 #'   preservation (default `3L`).
 #' @param ridge_lambda Ridge penalty passed to cross-validated test-cohort
 #'   predictive evaluation (default `1e-2`).
+#' @param n_perm Number of random gene sets per module used to calibrate the
+#'   preservation statistics (default `100L`; `0L` skips calibration).
+#' @param seed Optional integer seed for the random gene sets.
 #' @param ... Additional arguments forwarded to [fit_expression_network()] when
 #'   `net_test = NULL`.
+#' @details The raw statistics are not comparable across module sizes: for
+#'   pure noise, the test-cohort eigengene PVE of a 3-gene module is about
+#'   0.4 against 0.05 for a 46-gene module. Each statistic is therefore also
+#'   compared with `n_perm` random sets of shared genes of the same size, as in
+#'   WGCNA's `modulePreservation()`. `z_gene_jaccard` (best-match gene
+#'   overlap), `z_test_edge_density` (fraction of the module's gene pairs
+#'   that are edges of the test network) and `z_pve_test` (test-cohort
+#'   eigengene PVE) are standardized excesses over that null, and `z_summary`
+#'   is their mean. Edge Jaccard and weight correlation of sparse random sets
+#'   rest on very few edges, so they are reported raw only. `tier` is `"strong"`
+#'   (`z_summary >= 10`), `"moderate"` (`>= 2`) or `"weak"`, following
+#'   Langfelder et al. (2011). `hypergeom_pvalue` is the best-matching test
+#'   module's overlap p-value, Bonferroni-corrected for the number of test
+#'   modules it was chosen from.
 #' @return An S3 object of class `"gensbm_preservation"` containing `modules`
-#'   (per-module metrics and composite `preservation_score` + `tier`), `global`
+#'   (per-module metrics, the uncalibrated `preservation_score`, null-calibrated
+#'   `z_*` statistics, `z_summary` and `tier`), `global`
 #'   (list of `nmi`, `ari`, `vi`, `edge_jaccard`, `edge_weight_cor`,
 #'   `mean_r2_test`), `n_common`, and `net_test`.
 #' @export
@@ -81,6 +139,8 @@ module_preservation <- function(net_ref,
                                 level = 0L,
                                 min_size = 3L,
                                 ridge_lambda = 1e-2,
+                                n_perm = 100L,
+                                seed = NULL,
                                 ...) {
   .assert_gensbm_network_obj(net_ref)
   min_size <- max(2L, as.integer(min_size))
@@ -183,6 +243,33 @@ module_preservation <- function(net_ref,
   test_mods <- sort(unique(b_test_c))
   U <- length(common)
 
+  # Edge tables in common-gene indices for the calibrated statistics.
+  ed_test$cu <- match(net_test$genes[ed_test$u], common)
+  ed_test$cv <- match(net_test$genes[ed_test$v], common)
+  num_key <- function(a, b) (pmin(a, b) - 1) * U + pmax(a, b)
+  ref_e <- data.frame(cu = ed_ref$cu, cv = ed_ref$cv, weight = ed_ref$weight,
+                      key = num_key(ed_ref$cu, ed_ref$cv))
+  test_e <- data.frame(cu = ed_test$cu, cv = ed_test$cv, weight = ed_test$weight,
+                       key = num_key(ed_test$cu, ed_test$cv))
+  b_test_idx <- match(b_test_c, test_mods)
+  n_perm <- max(0L, as.integer(n_perm))
+  if (n_perm > 0L && !is.null(seed)) set.seed(as.integer(seed))
+  null_cache <- list()
+  null_for_size <- function(n_b) {
+    key <- as.character(n_b)
+    if (is.null(null_cache[[key]])) {
+      null_cache[[key]] <<- t(vapply(seq_len(n_perm), function(r) {
+        .preservation_stats(sample.int(U, n_b), b_test_idx, ref_e, test_e,
+                            Z_t, gene_r2_t, U)
+      }, numeric(5)))[, seq_along(z_names), drop = FALSE]
+    }
+    null_cache[[key]]
+  }
+  # Statistics calibrated against random gene sets (the first three are
+  # summarized; Jaccard / weight correlation of sparse random sets rest on
+  # very few edges, so their nulls are too noisy to summarize).
+  z_names <- c("gene_jaccard", "test_edge_density", "pve_test")
+
   mod_rows <- vector("list", length(kept_mods))
   for (i in seq_along(kept_mods)) {
     b <- kept_mods[i]
@@ -212,6 +299,21 @@ module_preservation <- function(net_ref,
         best_jacc <- jc
       }
     }
+    # The best match was chosen among all test modules.
+    best_p <- min(1, best_p * length(test_mods))
+
+    z_vals <- stats::setNames(rep(NA_real_, length(z_names)), paste0("z_", z_names))
+    obs <- .preservation_stats(in_b, b_test_idx, ref_e, test_e, Z_t, gene_r2_t, U)
+    if (n_perm > 0L) {
+      nl <- null_for_size(n_b)
+      for (s_i in seq_along(z_names)) {
+        nv <- nl[, s_i]
+        nv <- nv[is.finite(nv)]
+        if (is.finite(obs[s_i]) && length(nv) >= 5L && stats::sd(nv) > 0) {
+          z_vals[s_i] <- (obs[s_i] - mean(nv)) / stats::sd(nv)
+        }
+      }
+    }
 
     # Internal edge conservation
     in_b_names <- common[in_b]
@@ -237,7 +339,15 @@ module_preservation <- function(net_ref,
     comps <- c(best_jacc, e_jacc, max(0, wcor), max(0, r2_mod), pve_val)
     comps <- comps[is.finite(comps)]
     pscore <- if (length(comps) > 0L) mean(comps) else 0
-    tier <- if (pscore >= 0.5) "strong" else if (pscore >= 0.25) "moderate" else "weak"
+    z_summary <- if (any(is.finite(z_vals))) mean(z_vals, na.rm = TRUE) else NA_real_
+    tier <- if (n_perm > 0L) {
+      if (!is.finite(z_summary)) {
+        NA_character_
+      } else if (z_summary >= 10) "strong" else if (z_summary >= 2) "moderate" else "weak"
+    } else {
+      # uncalibrated legacy tiers
+      if (pscore >= 0.5) "strong" else if (pscore >= 0.25) "moderate" else "weak"
+    }
 
     mod_rows[[i]] <- data.frame(
       block = as.integer(b),
@@ -254,6 +364,11 @@ module_preservation <- function(net_ref,
       pve_test = pve_val,
       pred_r2_test = r2_mod,
       preservation_score = pscore,
+      test_edge_density = unname(obs[["test_edge_density"]]),
+      z_gene_jaccard = z_vals[["z_gene_jaccard"]],
+      z_test_edge_density = z_vals[["z_test_edge_density"]],
+      z_pve_test = z_vals[["z_pve_test"]],
+      z_summary = z_summary,
       tier = tier,
       stringsAsFactors = FALSE
     )
@@ -262,7 +377,11 @@ module_preservation <- function(net_ref,
   mod_df <- if (length(mod_rows) > 0L) {
     out <- do.call(rbind, mod_rows)
     out$hypergeom_padj <- stats::p.adjust(out$hypergeom_pvalue, method = "BH")
-    out <- out[order(-out$preservation_score, out$block), , drop = FALSE]
+    out <- if (n_perm > 0L) {
+      out[order(-out$z_summary, out$block, na.last = TRUE), , drop = FALSE]
+    } else {
+      out[order(-out$preservation_score, out$block), , drop = FALSE]
+    }
     rownames(out) <- NULL
     out
   } else {
@@ -274,6 +393,9 @@ module_preservation <- function(net_ref,
       hypergeom_padj = numeric(0), edge_jaccard = numeric(0),
       weight_cor = numeric(0), pve_test = numeric(0),
       pred_r2_test = numeric(0), preservation_score = numeric(0),
+      test_edge_density = numeric(0), z_gene_jaccard = numeric(0),
+      z_test_edge_density = numeric(0), z_pve_test = numeric(0),
+      z_summary = numeric(0),
       tier = character(0), stringsAsFactors = FALSE
     )
   }
@@ -305,9 +427,10 @@ print.gensbm_preservation <- function(x, ...) {
   ))
   if (nrow(x$modules) > 0L) {
     cols <- c("module", "size_common", "gene_jaccard", "hypergeom_padj",
-              "edge_jaccard", "pred_r2_test", "preservation_score", "tier")
-    out <- x$modules[, cols, drop = FALSE]
-    for (nm in c("gene_jaccard", "edge_jaccard", "pred_r2_test", "preservation_score")) {
+              "edge_jaccard", "pred_r2_test", "preservation_score", "z_summary", "tier")
+    out <- x$modules[, intersect(cols, names(x$modules)), drop = FALSE]
+    for (nm in intersect(c("gene_jaccard", "edge_jaccard", "pred_r2_test",
+                           "preservation_score", "z_summary"), names(out))) {
       out[[nm]] <- round(out[[nm]], 3)
     }
     out$hypergeom_padj <- signif(out$hypergeom_padj, 3)

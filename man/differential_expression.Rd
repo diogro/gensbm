@@ -43,8 +43,9 @@ term), column name in the design matrix, length-3 vector
 \item{max_neighbors}{Maximum Markov blanket neighbors conditioned on per gene
 (defaults to \code{max(1L, floor(df_resid / 3L))}, prioritized by \verb{|weight|}).}
 
-\item{ridge}{Tiny ridge fallback applied only when a gene's Markov blanket is
-near-collinear (default \code{1e-4}).}
+\item{ridge}{Ignored (kept for backward compatibility). Collinear
+neighbours are now dropped and the direct effect refitted exactly, so its
+standard error accounts for the remaining neighbours.}
 
 \item{padj_method}{Multiple-testing method passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}
 (default \code{"BH"}).}

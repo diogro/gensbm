@@ -15,7 +15,7 @@ introducing silent statistical bugs, broken plots, or `R CMD check` failures.
   `rgraphtool`, `stats`, and `utils` may appear in `DESCRIPTION` `Imports`. All
   Bioconductor and visualization packages (`SummarizedExperiment`, `DESeq2`,
   `edgeR`, `recount3`, `ExpressionAtlas`, `rrcov`, `AnnotationDbi`,
-  `org.Hs.eg.db`, `corpcor`, `ggplot2`) must stay in `Suggests` behind explicit
+  `org.Hs.eg.db`, `ggplot2`) must stay in `Suggests` behind explicit
   `requireNamespace(..., quietly = TRUE)` checks and fallbacks.
 - **Do not commit or push automatically** unless explicitly requested by the user.
 

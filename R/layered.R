@@ -5,45 +5,23 @@
 # the shrinkage intensity (correlation scale, towards the identity); NULL
 # estimates it from `R`. The intensity used is returned as attr "lambda".
 .compute_pcor_matrix <- function(R, lambda = NULL) {
-  if (requireNamespace("corpcor", quietly = TRUE)) {
-    pc <- if (is.null(lambda)) {
-      corpcor::pcor.shrink(t(R), verbose = FALSE)
-    } else {
-      corpcor::pcor.shrink(t(R), lambda = lambda, verbose = FALSE)
-    }
-    lam <- attr(pc, "lambda")
-    pcor_mat <- unclass(pc)
-    attributes(pcor_mat) <- list(dim = dim(pcor_mat), dimnames = dimnames(pcor_mat))
-  } else {
-    if (is.null(lambda)) {
-      sh <- rgraphtool::shrinkage_covariance(R, target = "diagonal", center = FALSE)
-      cov_sh <- sh$cov
-      lam <- sh$lambda
-    } else {
-      S <- tcrossprod(R) / ncol(R)
-      cov_sh <- (1 - lambda) * S
-      diag(cov_sh) <- diag(S)
-      lam <- lambda
-    }
-    prec <- solve(cov_sh)
-    d_inv <- 1 / sqrt(pmax(diag(prec), 1e-12))
-    pcor_mat <- -prec * tcrossprod(d_inv)
-  }
-  diag(pcor_mat) <- 0
-  attr(pcor_mat, "lambda") <- as.numeric(lam)
+  sp <- rgraphtool::shrink_pcor(R, lambda = lambda, matrix = TRUE)
+  pcor_mat <- sp$matrix
+  attr(pcor_mat, "lambda") <- sp$lambda
   pcor_mat
+}
+
+# Top-k pairs (and optionally partial correlations at given pairs) without
+# forming the N x N matrix.
+.shrink_pcor_top <- function(R, k, lambda = NULL, pairs = NULL) {
+  rgraphtool::shrink_pcor(R, lambda = lambda, top_k = k, pairs = pairs)
 }
 
 # One shrinkage intensity for several layers, estimated from their pooled
 # (per-layer residualized, unit-variance) samples. A common intensity keeps
 # shrinkage bias from differing between conditions of different size.
 .pooled_shrinkage_lambda <- function(r_list) {
-  P <- do.call(cbind, unname(r_list))
-  if (requireNamespace("corpcor", quietly = TRUE)) {
-    as.numeric(corpcor::estimate.lambda(t(P), verbose = FALSE))
-  } else {
-    rgraphtool::shrinkage_covariance(P, target = "diagonal", center = FALSE)$lambda
-  }
+  rgraphtool::shrink_pcor_lambda(do.call(cbind, unname(r_list)))
 }
 
 .split_layered_inputs <- function(expr, condition = NULL, col_data = NULL,
@@ -547,7 +525,10 @@ print.gensbm_layered_graph <- function(x, ...) {
 #'   `"posterior"` (marginal likelihood via `model_evidence()`).
 #' @param evidence_method Evidence estimator when `method = "posterior"`.
 #' @param nruns,nsamples,thin,burnin,mle,B_min,B_max,refine,nthreads Passed to
-#'   [rgraphtool::compare_layered_models()].
+#'   [rgraphtool::compare_layered_models()]. `nruns` (default `5L`) is the
+#'   number of independent minimizations per model; the conserved-vs-rewired
+#'   call compares the best of each, and a single run can land in a poor
+#'   local optimum that flips the call.
 #' @param ... Additional arguments forwarded to [build_layered_expression_graph()]
 #'   when `network` is raw expression data.
 #' @return An S3 object of class `"gensbm_condition_comparison"`.
@@ -582,7 +563,7 @@ compare_condition_networks <- function(network,
                                        degree_prior = c("distributed", "uniform"),
                                        method = c("map", "posterior"),
                                        evidence_method = c("variational", "importance"),
-                                       nruns = 1L,
+                                       nruns = 5L,
                                        nsamples = 200L,
                                        thin = 5L,
                                        burnin = NULL,
@@ -973,9 +954,21 @@ print.gensbm_layered_network <- function(x, ...) {
 #' @param blocks Optional block vector or state when `network` is a
 #'   `"gensbm_layered_graph"`.
 #' @param level Hierarchy level (`0L` = finest).
-#' @return A `data.frame` ordered from most rewired (lowest `mean_jaccard`,
-#'   highest `max_delta_z`) to most conserved. Blocks with no within-block
-#'   edges in any layer have `mean_jaccard = NA` (undefined) and sort last.
+#' @param n_perm Number of condition-label permutations used to calibrate the
+#'   two-layer Jaccard overlap (default `200L`; `0L` skips testing).
+#' @param seed Optional integer seed for the permutations.
+#' @details Overlap of density-thresholded graphs depends on sample size and
+#'   module size even when nothing changes. For two `pcor_shrink` layers, each
+#'   module's within-module edge Jaccard is therefore compared with a
+#'   permutation null (condition labels reshuffled over the pooled residualized
+#'   samples, each layer's thresholding replayed): `z_jaccard` is its
+#'   standardized difference from the null mean (negative = less overlap than
+#'   expected without rewiring), and `pvalue_rewired` / `padj_rewired` are
+#'   one-sided.
+#' @return A `data.frame` ordered from most rewired to most conserved (by
+#'   `pvalue_rewired` when tested, otherwise lowest `mean_jaccard`, highest
+#'   `max_delta_z`). Blocks with no within-block edges in any layer have
+#'   `mean_jaccard = NA` (undefined) and sort last.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -992,7 +985,8 @@ print.gensbm_layered_network <- function(x, ...) {
 #' rownames(e1) <- rownames(e2) <- paste0("G", seq_len(N))
 #' lnet <- fit_layered_expression_network(list(ctrl = e1, treat = e2), density = 0.25)
 #' module_rewiring(lnet)
-module_rewiring <- function(network, blocks = NULL, level = 0L) {
+module_rewiring <- function(network, blocks = NULL, level = 0L,
+                            n_perm = 200L, seed = NULL) {
   ctx <- .extract_layered_context(network, blocks = blocks, level = level)
   lg <- ctx$lg
   b_vec <- ctx$blocks
@@ -1093,7 +1087,51 @@ module_rewiring <- function(network, blocks = NULL, level = 0L) {
   }
 
   df <- do.call(rbind, rows)
-  ord <- order(df$mean_jaccard, -df$max_delta_z, df$block)
+
+  n_perm <- max(0L, as.integer(n_perm))
+  testable <- n_perm > 0L && C == 2L && !is.null(lg$scaled_residuals) &&
+    all(lg$layer_stats$method == "pcor_shrink")
+  if (testable) {
+    R_a <- lg$scaled_residuals[[1L]]
+    R_b <- lg$scaled_residuals[[2L]]
+    lam <- if (identical(lg$shrinkage, "common")) lg$layer_stats$lambda[1L] else NULL
+    if (is.null(lam) || !is.finite(lam)) lam <- .pooled_shrinkage_lambda(list(R_a, R_b))
+    k_a <- lg$layer_stats$n_edges[1L]
+    k_b <- lg$layer_stats$n_edges[2L]
+    N_g <- lg$n_genes
+    blk_ids <- df$block
+    within_keys <- function(tp) {
+      same <- b_vec[tp$from] == b_vec[tp$to]
+      list(key = ((tp$from - 1) * N_g + tp$to)[same], block = b_vec[tp$from][same])
+    }
+    jac_by_block <- function(ka, kb) {
+      vapply(blk_ids, function(b) {
+        a <- ka$key[ka$block == b]
+        bb <- kb$key[kb$block == b]
+        u <- length(union(a, bb))
+        if (u == 0L) NA_real_ else length(intersect(a, bb)) / u
+      }, numeric(1))
+    }
+    if (!is.null(seed)) set.seed(as.integer(seed))
+    P <- cbind(R_a, R_b)
+    n_a <- ncol(R_a)
+    null_j <- matrix(NA_real_, length(blk_ids), n_perm)
+    for (r in seq_len(n_perm)) {
+      ia_p <- sample.int(ncol(P), n_a)
+      ta <- rgraphtool::shrink_pcor(P[, ia_p, drop = FALSE], lambda = lam, top_k = k_a)$top
+      tb <- rgraphtool::shrink_pcor(P[, -ia_p, drop = FALSE], lambda = lam, top_k = k_b)$top
+      null_j[, r] <- jac_by_block(within_keys(ta), within_keys(tb))
+    }
+    mu <- apply(null_j, 1L, function(x) if (sum(is.finite(x)) >= 5L) mean(x, na.rm = TRUE) else NA_real_)
+    sdv <- apply(null_j, 1L, function(x) if (sum(is.finite(x)) >= 5L) stats::sd(x, na.rm = TRUE) else NA_real_)
+    df$null_mean_jaccard <- mu
+    df$z_jaccard <- ifelse(is.finite(sdv) & sdv > 0, (df$mean_jaccard - mu) / sdv, NA_real_)
+    df$pvalue_rewired <- stats::pnorm(df$z_jaccard)
+    df$padj_rewired <- stats::p.adjust(df$pvalue_rewired, method = "BH")
+    ord <- order(df$pvalue_rewired, df$mean_jaccard, -df$max_delta_z, df$block, na.last = TRUE)
+  } else {
+    ord <- order(df$mean_jaccard, -df$max_delta_z, df$block)
+  }
   df <- df[ord, , drop = FALSE]
   rownames(df) <- NULL
   df
@@ -1219,11 +1257,9 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
     N <- lg$n_genes
     k_a <- lg$layer_stats$n_edges[ia]
     k_b <- lg$layer_stats$n_edges[ib]
-    strengths_top <- function(pc, k) {
-      ut <- which(upper.tri(pc))
-      top <- ut[order(abs(pc[ut]), decreasing = TRUE)[seq_len(min(k, length(ut)))]]
-      rc <- arrayInd(top, dim(pc))
-      .vertex_strengths(rc[, 1L], rc[, 2L], abs(pc[top]), b_vec, N)
+    strengths_top <- function(R, k) {
+      tp <- rgraphtool::shrink_pcor(R, lambda = lam, top_k = k)$top
+      .vertex_strengths(tp$from, tp$to, abs(tp$pcor), b_vec, N)
     }
     if (!is.null(seed)) set.seed(as.integer(seed))
     P <- cbind(R_a, R_b)
@@ -1231,8 +1267,8 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
     s_in <- ss_in <- s_tot <- ss_tot <- numeric(N)
     for (r in seq_len(n_perm)) {
       ia_p <- sample.int(ncol(P), n_a)
-      sa <- strengths_top(.compute_pcor_matrix(P[, ia_p, drop = FALSE], lambda = lam), k_a)
-      sb <- strengths_top(.compute_pcor_matrix(P[, -ia_p, drop = FALSE], lambda = lam), k_b)
+      sa <- strengths_top(P[, ia_p, drop = FALSE], k_a)
+      sb <- strengths_top(P[, -ia_p, drop = FALSE], k_b)
       d_in <- sb$k_in - sa$k_in
       d_tot <- sb$k_total - sa$k_total
       s_in <- s_in + d_in
@@ -1448,28 +1484,39 @@ differential_edges <- function(network, layers = NULL, blocks = NULL,
               "p-values ignore the selection of tested edges. Consider pairs = 'pooled'.",
               call. = FALSE)
     }
-    top_keys <- function(pc, k) {
-      ut <- which(upper.tri(pc))
-      ut[order(abs(pc[ut]), decreasing = TRUE)[seq_len(min(k, length(ut)))]]
-    }
     if (!is.null(seed)) set.seed(as.integer(seed))
     n_a <- ncol(R_a)
     ss <- numeric(length(dz))
     null_one <- null_both <- numeric(0)
     cap <- 2e6
+    N_g <- lg$n_genes
+    pair_key <- function(i, j) (pmin(i, j) - 1) * N_g + pmax(i, j)
     for (r in seq_len(n_perm)) {
       ia_p <- sample.int(ncol(P), n_a)
-      pa_p <- .compute_pcor_matrix(P[, ia_p, drop = FALSE], lambda = lam)
-      pb_p <- .compute_pcor_matrix(P[, -ia_p, drop = FALSE], lambda = lam)
-      ss <- ss + (fz(pb_p[idx_t]) - fz(pa_p[idx_t]))^2
+      sa_r <- rgraphtool::shrink_pcor(P[, ia_p, drop = FALSE], lambda = lam,
+                                      pairs = idx_t, top_k = if (replay) k_a else NULL)
+      sb_r <- rgraphtool::shrink_pcor(P[, -ia_p, drop = FALSE], lambda = lam,
+                                      pairs = idx_t, top_k = if (replay) k_b else NULL)
+      ss <- ss + (fz(sb_r$pairs) - fz(sa_r$pairs))^2
       if (replay) {
-        sa <- top_keys(pa_p, k_a)
-        sb <- top_keys(pb_p, k_b)
-        su <- union(sa, sb)
-        both_p <- su %in% sa & su %in% sb
-        d_sel <- abs(fz(pb_p[su]) - fz(pa_p[su]))
-        if (length(null_one) < cap) null_one <- c(null_one, d_sel[!both_p])
-        if (length(null_both) < cap) null_both <- c(null_both, d_sel[both_p])
+        ka <- pair_key(sa_r$top$from, sa_r$top$to)
+        kb <- pair_key(sb_r$top$from, sb_r$top$to)
+        only_a <- !(ka %in% kb)
+        only_b <- !(kb %in% ka)
+        # pairs selected in one pseudo-layer need the other layer's value
+        ex_a <- cbind(sb_r$top$from[only_b], sb_r$top$to[only_b])
+        ex_b <- cbind(sa_r$top$from[only_a], sa_r$top$to[only_a])
+        va_ex <- rgraphtool::shrink_pcor(P[, ia_p, drop = FALSE], lambda = lam,
+                                         pairs = ex_a)$pairs
+        vb_ex <- rgraphtool::shrink_pcor(P[, -ia_p, drop = FALSE], lambda = lam,
+                                         pairs = ex_b)$pairs
+        d_one <- abs(c(fz(vb_ex) - fz(sa_r$top$pcor[only_a]),
+                       fz(sb_r$top$pcor[only_b]) - fz(va_ex)))
+        both_b <- !only_b
+        d_both <- abs(fz(sb_r$top$pcor[both_b]) -
+                        fz(sa_r$top$pcor[match(kb[both_b], ka)]))
+        if (length(null_one) < cap) null_one <- c(null_one, d_one)
+        if (length(null_both) < cap) null_both <- c(null_both, d_both)
       }
     }
     v_edge <- ss / n_perm

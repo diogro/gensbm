@@ -39,7 +39,8 @@ defaults to \code{network$genes} (the exact genes entering network inference).}
 intersecting with \code{background} (defaults \code{3L} and \code{500L}).}
 
 \item{min_overlap}{Minimum overlapping genes required to report a
-\verb{(module, term)} test row (default \code{1L}).}
+\verb{(module, term)} test row (default \code{1L}). Filtering happens after
+multiple-testing adjustment, so it does not shrink the family.}
 
 \item{padj_method}{Multiple-testing adjustment method passed to
 \code{\link[stats:p.adjust]{stats::p.adjust()}} (default \code{"BH"}).}
@@ -47,7 +48,10 @@ intersecting with \code{background} (defaults \code{3L} and \code{500L}).}
 \value{
 An S3 object of class \code{"gensbm_enrichment"} containing \code{table} (sorted
 by \code{padj}, \code{pvalue}, and descending \code{fold_enrichment}), \code{universe_size},
-\code{n_modules}, \code{n_sets}, and \code{padj_method}.
+\code{n_modules}, \code{n_sets}, \code{n_tests}, and \code{padj_method}. \code{padj} adjusts over
+every (module, gene set) pair that passes the set-size filters, including
+pairs with no overlap; \code{padj_module} adjusts within each module.
+\code{padj_global} is kept as an alias of \code{padj}.
 }
 \description{
 Tests every inferred co-expression module for over-representation against a

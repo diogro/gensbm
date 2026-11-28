@@ -58,14 +58,20 @@
 
   out <- matrix(0, nrow = N, ncol = M, dimnames = dimnames(work))
   if (!is.null(strata)) {
-    st_fac <- factor(strata)
+    st_fac <- droplevels(factor(strata))
+    n_st <- table(st_fac)
+    small <- names(n_st)[n_st < 3L]
+    if (length(small) > 0L) {
+      # Zero-filling would give those samples all-zero products that still
+      # enter the regression and manufacture spurious coherence shifts.
+      stop(sprintf(
+        "CILP strata need at least 3 samples each for within-stratum standardization; too small: %s. Remove those samples or merge strata.",
+        paste(sprintf("%s (n = %d)", small, n_st[small]), collapse = ", ")
+      ), call. = FALSE)
+    }
     for (lv in levels(st_fac)) {
       idx <- which(st_fac == lv)
-      if (length(idx) >= 3L) {
-        out[, idx] <- transform_sub(work[, idx, drop = FALSE])
-      } else if (length(idx) >= 1L) {
-        out[, idx] <- 0
-      }
+      out[, idx] <- transform_sub(work[, idx, drop = FALSE])
     }
   } else {
     out <- transform_sub(work)
@@ -578,18 +584,24 @@ fit_cilp <- function(expr,
   padj <- stats::p.adjust(fit$pvalue, method = padj_method)
   mean_prod <- rowMeans(cp$products)
 
+  # Coherence shift: the slope of the products, signed so that positive
+  # means stronger coordination. For a negatively correlated pair (mean
+  # product < 0), a positive slope moves the correlation towards zero, i.e.
+  # weakens it.
+  coh_shift <- fit$effect * ifelse(mean_prod < 0, -1, 1)
   res_df <- cbind(
     cp$meta,
     data.frame(
       mean_product = mean_prod,
       estimate = fit$effect,
+      coherence_shift = coh_shift,
       se = fit$se,
       stat = fit$stat,
       pvalue = fit$pvalue,
       padj = padj,
       direction = ifelse(
-        padj <= 0.05 & fit$effect < 0, "decoherent",
-        ifelse(padj <= 0.05 & fit$effect > 0, "hypercoherent", "stable")
+        padj <= 0.05 & coh_shift < 0, "decoherent",
+        ifelse(padj <= 0.05 & coh_shift > 0, "hypercoherent", "stable")
       ),
       stringsAsFactors = FALSE
     )
@@ -839,9 +851,14 @@ block_decoherence <- function(x,
       b_se <- cilp_blk$results$se[ib]
       b_p <- cilp_blk$results$pvalue[ib]
       b_padj <- cilp_blk$results$padj[ib]
+      b_shift <- if (!is.null(cilp_blk$results$coherence_shift)) {
+        cilp_blk$results$coherence_shift[ib]
+      } else {
+        b_est
+      }
       sz <- cilp_blk$results$size[ib]
     } else {
-      b_est <- b_se <- b_p <- b_padj <- NA_real_
+      b_est <- b_se <- b_p <- b_padj <- b_shift <- NA_real_
       sz <- ba_m$size[match(b, ba_m$block)]
     }
 
@@ -850,13 +867,14 @@ block_decoherence <- function(x,
       sub <- re[re$from_block == b & re$to_block == b, , drop = FALSE]
       n_ed <- nrow(sub)
       if (n_ed > 0L) {
-        m_sh <- mean(sub$estimate)
-        f_wk <- mean(sub$estimate < 0)
-        f_st <- mean(sub$estimate > 0)
+        sh <- if (!is.null(sub$coherence_shift)) sub$coherence_shift else sub$estimate
+        m_sh <- mean(sh)
+        f_wk <- mean(sh < 0)
+        f_st <- mean(sh > 0)
         n_sw <- sum(!is.na(sub$padj) & sub$padj <= padj_threshold &
-                    !is.na(sub$estimate) & sub$estimate < 0)
+                    !is.na(sh) & sh < 0)
         n_ss <- sum(!is.na(sub$padj) & sub$padj <= padj_threshold &
-                    !is.na(sub$estimate) & sub$estimate > 0)
+                    !is.na(sh) & sh > 0)
       } else {
         m_sh <- f_wk <- f_st <- NA_real_
         n_sw <- n_ss <- 0L
@@ -869,7 +887,7 @@ block_decoherence <- function(x,
 
     status <- "stable"
     if (!is.na(b_padj) && b_padj <= padj_threshold) {
-      status <- if (b_est < 0) "decoherent" else "hypercoherent"
+      status <- if (b_shift < 0) "decoherent" else "hypercoherent"
     } else if (n_sw > 0L && n_ss > 0L) {
       status <- "mixed"
     } else if (n_sw > n_ss && n_sw > 0L) {

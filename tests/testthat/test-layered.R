@@ -255,3 +255,45 @@ test_that("differential_edges is calibrated under unequal group sizes and detect
   # gained / lost / rewired calls require significance
   expect_true(all(de$padj[de$status != "conserved"] <= 0.05))
 })
+
+test_that("module_rewiring is calibrated across unequal groups and flags rewired modules", {
+  mk_om <- function(rewire_b2 = FALSE) {
+    N <- 30L
+    Om <- matrix(0, N, N)
+    for (g in list(1:10, 11:20, 21:30)) {
+      for (k in seq_along(g)) for (sh in 1:2) {
+        i <- g[k]; j <- g[((k - 1L + sh) %% 10L) + 1L]
+        Om[i, j] <- Om[j, i] <- -0.3
+      }
+    }
+    if (rewire_b2) {
+      Om[11:20, 11:20] <- 0
+      for (k in 1:9) Om[10L + k, 11L + k] <- Om[11L + k, 10L + k] <- 0
+      Om[11:20, 11:20][abs(row(diag(10)) - col(diag(10))) == 5L] <- -0.3
+    }
+    diag(Om) <- rowSums(abs(Om)) + 0.3
+    Om
+  }
+  sim <- function(Om, n) {
+    x <- t(matrix(rnorm(n * nrow(Om)), n) %*% chol(solve(Om)))
+    rownames(x) <- paste0("G", seq_len(nrow(Om)))
+    x
+  }
+  blk <- rep(1:3, each = 10L)
+  p_null <- c()
+  for (r in 1:4) {
+    set.seed(900L + r)
+    lg <- build_layered_expression_graph(list(a = sim(mk_om(), 40L), b = sim(mk_om(), 200L)),
+                                         density = 0.08)
+    rw <- module_rewiring(lg, blocks = blk, n_perm = 60L, seed = r)
+    p_null <- c(p_null, rw$pvalue_rewired)
+  }
+  expect_lt(mean(p_null < 0.05, na.rm = TRUE), 0.2)
+
+  set.seed(950L)
+  lg <- build_layered_expression_graph(list(a = sim(mk_om(), 120L), b = sim(mk_om(TRUE), 120L)),
+                                       density = 0.08)
+  rw <- module_rewiring(lg, blocks = blk, n_perm = 100L, seed = 1L)
+  expect_equal(rw$block[1L], 2L)
+  expect_lt(rw$padj_rewired[rw$block == 2L], 0.05)
+})

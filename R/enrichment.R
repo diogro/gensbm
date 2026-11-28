@@ -19,6 +19,15 @@
          call. = FALSE)
   }
 
+  all_set_genes <- unique(as.character(unlist(gs_list, use.names = FALSE)))
+  frac_in <- if (length(all_set_genes) > 0L) mean(all_set_genes %in% universe) else 1
+  if (length(all_set_genes) > 0L && frac_in < 0.05) {
+    warning(sprintf(
+      "Only %.1f%% of gene-set genes are in the universe (e.g. set gene '%s' vs network gene '%s'); check that both use the same identifiers (Ensembl vs symbol, versioned Ensembl IDs).",
+      100 * frac_in, all_set_genes[1L], universe[1L]
+    ), call. = FALSE)
+  }
+
   out <- list()
   for (nm in names(gs_list)) {
     g_clean <- intersect(unique(as.character(gs_list[[nm]])), universe)
@@ -52,12 +61,16 @@
 #' @param min_set_size,max_set_size Minimum and maximum gene-set size after
 #'   intersecting with `background` (defaults `3L` and `500L`).
 #' @param min_overlap Minimum overlapping genes required to report a
-#'   `(module, term)` test row (default `1L`).
+#'   `(module, term)` test row (default `1L`). Filtering happens after
+#'   multiple-testing adjustment, so it does not shrink the family.
 #' @param padj_method Multiple-testing adjustment method passed to
 #'   [stats::p.adjust()] (default `"BH"`).
 #' @return An S3 object of class `"gensbm_enrichment"` containing `table` (sorted
 #'   by `padj`, `pvalue`, and descending `fold_enrichment`), `universe_size`,
-#'   `n_modules`, `n_sets`, and `padj_method`.
+#'   `n_modules`, `n_sets`, `n_tests`, and `padj_method`. `padj` adjusts over
+#'   every (module, gene set) pair that passes the set-size filters, including
+#'   pairs with no overlap; `padj_module` adjusts within each module.
+#'   `padj_global` is kept as an alias of `padj`.
 #' @export
 #' @examples
 #' data(example_expression)
@@ -120,7 +133,8 @@ enrich_modules <- function(network,
     block = integer(0), module = character(0), term = character(0),
     overlap = integer(0), module_size = integer(0), set_size = integer(0),
     universe_size = integer(0), fold_enrichment = numeric(0),
-    pvalue = numeric(0), padj = numeric(0), padj_global = numeric(0),
+    pvalue = numeric(0), padj = numeric(0), padj_module = numeric(0),
+    padj_global = numeric(0),
     genes = character(0), stringsAsFactors = FALSE
   )
 
@@ -132,53 +146,62 @@ enrich_modules <- function(network,
     ))
   }
 
-  rows <- list()
-  for (b in mod_ids) {
-    mod_genes <- unique(genes_u[b_u == b])
-    k <- length(mod_genes)
-    mod_rows <- vector("list", length(gs))
-    keep_cnt <- 0L
-    for (j in seq_along(gs)) {
-      hits <- intersect(mod_genes, gs[[j]])
-      q <- length(hits)
-      if (q < min_overlap) next
-      K <- length(gs[[j]])
-      pval <- stats::phyper(q - 1L, m = K, n = U - K, k = k, lower.tail = FALSE)
-      fe <- (q / k) / (K / U)
-      keep_cnt <- keep_cnt + 1L
-      mod_rows[[keep_cnt]] <- data.frame(
-        block = as.integer(b),
-        module = paste0("M", b),
-        term = names(gs)[j],
-        overlap = as.integer(q),
-        module_size = as.integer(k),
-        set_size = as.integer(K),
-        universe_size = as.integer(U),
-        fold_enrichment = fe,
-        pvalue = pval,
-        padj = NA_real_,
-        padj_global = NA_real_,
-        genes = paste(hits, collapse = ","),
-        stringsAsFactors = FALSE
-      )
-    }
-    if (keep_cnt > 0L) {
-      mdf <- do.call(rbind, mod_rows[seq_len(keep_cnt)])
-      mdf$padj <- stats::p.adjust(mdf$pvalue, method = padj_method)
-      rows[[length(rows) + 1L]] <- mdf
-    }
+  # Overlap counts for every (module, set) pair in one pass per set.
+  gu <- !duplicated(genes_u)
+  g_mod <- match(b_u[gu], mod_ids)
+  g_names <- genes_u[gu]
+  n_mod <- length(mod_ids)
+  k_vec <- tabulate(g_mod, nbins = n_mod)
+  S <- length(gs)
+  ov <- matrix(0L, n_mod, S)
+  for (j in seq_len(S)) {
+    hit_mod <- g_mod[match(gs[[j]], g_names)]
+    ov[, j] <- tabulate(hit_mod[!is.na(hit_mod)], nbins = n_mod)
+  }
+  K_vec <- lengths(gs)
+  q <- as.vector(ov)
+  kk <- rep(k_vec, times = S)
+  KK <- rep(K_vec, each = n_mod)
+  pv <- stats::phyper(q - 1L, m = KK, n = U - KK, k = kk, lower.tail = FALSE)
+  # The test family is fixed before any result-dependent filtering.
+  padj_all <- stats::p.adjust(pv, method = padj_method)
+  mod_of <- rep(seq_len(n_mod), times = S)
+  padj_mod <- numeric(length(pv))
+  for (m in seq_len(n_mod)) {
+    sel <- mod_of == m
+    padj_mod[sel] <- stats::p.adjust(pv[sel], method = padj_method)
   }
 
-  if (length(rows) == 0L) {
+  keep <- q >= max(1L, as.integer(min_overlap))
+  if (!any(keep)) {
     return(structure(
-      list(table = empty_tbl, universe_size = U, n_modules = length(mod_ids),
-           n_sets = length(gs), padj_method = padj_method),
+      list(table = empty_tbl, universe_size = U, n_modules = n_mod,
+           n_sets = S, n_tests = length(pv), padj_method = padj_method),
       class = "gensbm_enrichment"
     ))
   }
-
-  tbl <- do.call(rbind, rows)
-  tbl$padj_global <- stats::p.adjust(tbl$pvalue, method = padj_method)
+  idx <- which(keep)
+  set_of <- rep(seq_len(S), each = n_mod)
+  hit_genes <- vapply(idx, function(t) {
+    m <- mod_of[t]
+    paste(intersect(g_names[g_mod == m], gs[[set_of[t]]]), collapse = ",")
+  }, character(1))
+  tbl <- data.frame(
+    block = as.integer(mod_ids[mod_of[idx]]),
+    module = paste0("M", mod_ids[mod_of[idx]]),
+    term = names(gs)[set_of[idx]],
+    overlap = as.integer(q[idx]),
+    module_size = as.integer(kk[idx]),
+    set_size = as.integer(KK[idx]),
+    universe_size = as.integer(U),
+    fold_enrichment = (q[idx] / kk[idx]) / (KK[idx] / U),
+    pvalue = pv[idx],
+    padj = padj_all[idx],
+    padj_module = padj_mod[idx],
+    padj_global = padj_all[idx],
+    genes = hit_genes,
+    stringsAsFactors = FALSE
+  )
   tbl <- tbl[order(tbl$padj, tbl$pvalue, -tbl$fold_enrichment), , drop = FALSE]
   rownames(tbl) <- NULL
 
@@ -186,8 +209,9 @@ enrich_modules <- function(network,
     list(
       table = tbl,
       universe_size = U,
-      n_modules = length(mod_ids),
-      n_sets = length(gs),
+      n_modules = n_mod,
+      n_sets = S,
+      n_tests = length(pv),
       padj_method = padj_method
     ),
     class = "gensbm_enrichment"

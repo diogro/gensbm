@@ -20,6 +20,10 @@ These change numerical results.
 * Without a `design`, an intercept-only design is projected out, so `df_resid`
   is `M - 1`, not `M`, in `fit_expression_network()` and
   `build_layered_expression_graph()`. `net$projection` is now always present.
+* `fit_expression_network(weight_model = )` now defaults to `"signed"`.
+  `"magnitude"` discards the sign of partial correlations. On two 30-gene
+  rings it returned a single block where `"signed"` recovered the modules,
+  because the thresholded topology alone did not support the split.
 * Module eigengenes are computed on the design residuals by default, so they no
   longer carry the nuisance signal (e.g. batch) that the network was fitted
   without. This affects:
@@ -59,6 +63,49 @@ These change numerical results.
   and `padj_k_in` (and `k_total` analogues). Before, raw shifts favoured the
   larger condition for most genes.
 * `hub_genes()` is vectorised.
+* `module_rewiring()` adds a permutation-calibrated two-layer Jaccard test:
+  `z_jaccard`, `pvalue_rewired` and `padj_rewired`.
+
+## Calibrated DE, CILP, enrichment, preservation and posterior
+
+* `differential_expression(method = "block_eb")`: the local false sign rate
+  now includes the uncertainty of the block mean. With zero between-gene
+  variance it used to collapse to ~0, putting about half of pure-noise genes
+  at `eb_lfsr < 0.05`; that is now about 5%. A new `block_prior_mean_se`
+  column reports the block mean's standard error.
+* `direct_vs_propagated_de()`:
+  * Collinear neighbours are dropped and the direct effect refitted exactly.
+    The old ridge fallback understated the SE about 2-fold. `ridge` is now
+    ignored.
+  * Significant genes without neighbours are classed `"unconditioned"`, not
+    `"driver"`.
+* CILP:
+  * Strata with fewer than 3 samples are an error instead of being
+    zero-filled.
+  * `direction` and `block_decoherence()` use the new `coherence_shift`
+    column (`estimate * sign(mean_product)`), so a negative correlation
+    weakening towards zero counts as decoherent.
+* `enrich_modules()`:
+  * `padj` adjusts over every (module, gene set) pair, including zero
+    overlaps, before `min_overlap` filtering; `padj_module` is the
+    per-module adjustment.
+  * It warns when gene IDs barely overlap the universe.
+  * It is vectorised.
+* `module_preservation()`:
+  * Gains a size-matched random gene-set null (`n_perm`) and the columns
+    `z_gene_jaccard`, `z_test_edge_density`, `z_pve_test` and `z_summary`.
+  * `tier` now follows WGCNA's Z thresholds (>= 10 strong, >= 2 moderate).
+  * The best-match hypergeometric p-value is Bonferroni-corrected.
+* `sample_module_posterior()` aligns consensus labels, marginal columns and
+  `second_block` to `network$blocks`.
+* Shrinkage partial correlations now come from `rgraphtool::shrink_pcor()`,
+  so `corpcor` is no longer used.
+  * Results are identical to corpcor's to about 1e-15.
+  * `pcor_shrink` fits and the permutation nulls take the strongest pairs
+    directly, without forming an N x N matrix.
+* `compare_condition_networks()` defaults to `nruns = 5L`. With a single
+  minimization per model, the conserved-vs-rewired call could flip between
+  local optima.
 
 ## Bug fixes
 
@@ -121,7 +168,9 @@ These change numerical results.
 ## Infrastructure
 
 * Requires `rgraphtool (>= 0.5.1)`, the first version with the layered
-  planted-partition models and `shrinkage_covariance(center = FALSE)`.
+  planted-partition models, `shrinkage_covariance(center = FALSE)` and
+  `shrink_pcor()`.
+* `corpcor` is no longer in Suggests.
 
 # gensbm 0.9.0
 
