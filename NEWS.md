@@ -6,7 +6,8 @@
   0.6). It was firebrick. The new `tree_col` argument of
   `plot_expression_hierarchy()` sets it.
 * Condition-rewiring hierarchy overlays draw the tree in light grey
-  (`#d3d7cf`), clear of the edge-status colours.
+  (`#d3d7cf`), clear of the edge-status colours. Conserved edges are now
+  dark slate (`#475569`), so they stand apart from the tree.
 * Edge colours follow the network's `weight_model`, showing the part of the
   weights the block model used:
   * `"signed"`: a red-grey-blue diverging scale, since sign and size are one

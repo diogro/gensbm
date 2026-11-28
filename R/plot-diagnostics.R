@@ -414,7 +414,7 @@ plot_rewiring <- function(network,
     }
 
     status_cols <- c(
-      conserved = grDevices::adjustcolor("#94A3B8", if (separate) 0.45 else 0.28),
+      conserved = grDevices::adjustcolor("#475569", if (separate) 0.6 else 0.42),
       gained = grDevices::adjustcolor("#059669", 0.78),
       lost = grDevices::adjustcolor("#D97706", 0.78),
       rewired = grDevices::adjustcolor("#7C3AED", 0.82),
@@ -607,7 +607,7 @@ plot_rewiring <- function(network,
   ttl <- if (is.null(title)) sprintf("Differential Co-expression Edges (%s vs %s)", la, lb) else title
 
   status_pal <- c(
-    conserved = "#94A3B8",
+    conserved = "#475569",
     gained = "#059669",
     lost = "#D97706",
     rewired = "#7C3AED",
