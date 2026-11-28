@@ -22,6 +22,8 @@ plot_expression_hierarchy(
   tree_col = "#729fcf",
   label_top = 0L,
   label_cex = 0.65,
+  arc_level = NULL,
+  arc_labels = TRUE,
   main = NULL,
   output = NULL,
   width = 7,
@@ -75,6 +77,15 @@ light blue graph-tool uses).}
 the perimeter (\code{0L} suppresses labels).}
 
 \item{label_cex}{Text size multiplier for perimeter gene labels.}
+
+\item{arc_level}{Hierarchy level whose modules are marked by arcs outside
+the circle (\code{0L} = finest, as in \code{\link[=plot_block_network]{plot_block_network()}}). \code{NULL} (default)
+draws no arcs. Level-0 arcs repeat the module colours of the vertices;
+coarser levels alternate two greys.}
+
+\item{arc_labels}{\code{TRUE} (default) labels each arc \verb{M<id>}, matching
+\code{\link[=plot_block_network]{plot_block_network()}} at the same level; \code{FALSE} draws no labels, and a
+vector with one value per gene labels each arc with its genes' value.}
 
 \item{main}{Optional plot title.}
 

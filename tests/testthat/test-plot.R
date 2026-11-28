@@ -303,3 +303,21 @@ test_that("edge widths scale with |weight| except under topology", {
   expect_true(all(.edge_widths(w, "topology", c(0.5, 2)) == 1.25))
   expect_true(all(.edge_widths(rep(0.3, 3), "magnitude", c(0.5, 2)) == 1.25))
 })
+
+test_that("plot_expression_hierarchy draws module arcs at a chosen level", {
+  set.seed(42)
+  N <- 20L
+  Om <- matrix(0, N, N)
+  for (i in 1:9) Om[i, i + 1L] <- Om[i + 1L, i] <- -0.35
+  for (i in 11:19) Om[i, i + 1L] <- Om[i + 1L, i] <- -0.35
+  diag(Om) <- rowSums(abs(Om)) + 0.4
+  expr <- t(matrix(rnorm(60 * N), 60, N) %*% chol(solve(Om)))
+  net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.25)
+  pdf(NULL); on.exit(dev.off(), add = TRUE)
+  lay <- plot_expression_hierarchy(net, arc_level = 0, label_top = 3)
+  expect_equal(sort(lay$arcs$size), sort(as.integer(table(net$blocks))))
+  expect_setequal(lay$arcs$label, paste0("M", unique(net$blocks)))
+  expect_true(all(lay$arcs$end > lay$arcs$start))
+  expect_null(plot_expression_hierarchy(net)$arcs)
+  expect_error(plot_expression_hierarchy(net, arc_level = 50), "arc_level")
+})

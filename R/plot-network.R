@@ -309,6 +309,13 @@
 #' @param label_top Integer number of top hub genes (by `k_in`) to label around
 #'   the perimeter (`0L` suppresses labels).
 #' @param label_cex Text size multiplier for perimeter gene labels.
+#' @param arc_level Hierarchy level whose modules are marked by arcs outside
+#'   the circle (`0L` = finest, as in [plot_block_network()]). `NULL` (default)
+#'   draws no arcs. Level-0 arcs repeat the module colours of the vertices;
+#'   coarser levels alternate two greys.
+#' @param arc_labels `TRUE` (default) labels each arc `M<id>`, matching
+#'   [plot_block_network()] at the same level; `FALSE` draws no labels, and a
+#'   vector with one value per gene labels each arc with its genes' value.
 #' @param main Optional plot title.
 #' @param output Optional file path exported via [rgraphtool::save_graph_plot()].
 #' @param width,height,dpi Output device dimensions passed to
@@ -340,6 +347,8 @@ plot_expression_hierarchy <- function(network,
                                       tree_col = "#729fcf",
                                       label_top = 0L,
                                       label_cex = 0.65,
+                                      arc_level = NULL,
+                                      arc_labels = TRUE,
                                       main = NULL,
                                       output = NULL,
                                       width = 7,
@@ -351,9 +360,14 @@ plot_expression_hierarchy <- function(network,
   nst <- .as_nested_hierarchy_state(network)
 
   b_vec <- as.integer(nst$levels[[1L]])
+  arc_col <- NULL
   if (is.null(vertex_attr)) {
     pal_b <- grDevices::hcl.colors(max(b_vec, 2L), "Dynamic")
     v_col <- pal_b[b_vec]
+    # level-0 arcs take the module colours of their genes
+    if (!is.null(arc_level) && identical(as.integer(arc_level), 0L)) {
+      arc_col <- stats::setNames(pal_b, seq_along(pal_b))
+    }
   } else {
     va <- .resolve_vertex_attr(vertex_attr, network$genes)
     if (is.numeric(va)) {
@@ -387,6 +401,17 @@ plot_expression_hierarchy <- function(network,
 
   k_vec <- if (label_top > 0L) .gene_k_in(network) else NULL
 
+  # module arcs: labelled "M<id>" like plot_block_network(level = arc_level)
+  arc_lab <- arc_labels
+  if (!is.null(arc_level) && isTRUE(arc_labels)) {
+    bl <- tryCatch(.resolve_block_vector(network, level = arc_level), error = function(e) NULL)
+    if (length(bl) == network$n_genes) arc_lab <- paste0("M", bl)
+  }
+  # with arcs, hub labels move outside the ring and module labels further out
+  arc_r <- 1.06
+  gene_r <- if (is.null(arc_level)) 1.07 else arc_r + 0.05
+  arc_label_r <- if (label_top > 0L && !is.null(arc_level)) arc_r + 0.18 else arc_r + 0.05
+
   draw_fn <- function() {
     lay <- rgraphtool::plot_hierarchy(
       nst,
@@ -397,17 +422,29 @@ plot_expression_hierarchy <- function(network,
       vertex_cex = vertex_cex,
       show_tree = show_tree,
       tree_col = tree_col,
+      arc_level = arc_level,
+      arc_col = arc_col,
+      arc_labels = arc_lab,
+      arc_radius = arc_r,
+      arc_label_radius = arc_label_r,
       main = main,
       ...
     )
     if (label_top > 0L && network$n_genes > 0L) {
       top_idx <- order(k_vec, decreasing = TRUE)[seq_len(min(label_top, network$n_genes))]
       xy <- lay$vertices[top_idx, , drop = FALSE]
-      graphics::text(
-        1.07 * xy[, 1L], 1.07 * xy[, 2L],
-        labels = network$genes[top_idx],
-        cex = label_cex, xpd = NA, col = "#0F172A"
-      )
+      if (is.null(arc_level)) {
+        graphics::text(gene_r * xy[, 1L], gene_r * xy[, 2L], labels = network$genes[top_idx],
+                       cex = label_cex, xpd = NA, col = "#0F172A")
+      } else {
+        # outside the arcs, anchored on the side facing the circle
+        for (i in seq_along(top_idx)) {
+          a <- atan2(xy[i, 2L], xy[i, 1L])
+          graphics::text(gene_r * cos(a), gene_r * sin(a), labels = network$genes[top_idx[i]],
+                         adj = c((1 - cos(a)) / 2, (1 - sin(a)) / 2),
+                         cex = label_cex, xpd = NA, col = "#0F172A")
+        }
+      }
     }
     lay
   }
