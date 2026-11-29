@@ -256,7 +256,9 @@ models:
 1.  **Functional modules from correlations**: modules and programs of
     co-varying genes, with no network and no threshold
     ([`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)),
-    and how they differ from the blocks of the network.
+    how they differ from the blocks of the network, and one set of
+    modules for several conditions
+    ([`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md)).
 2.  **Model selection, cross-validation and uncertainty**: whether the
     network has modules, how dense it should be, and how certain each
     gene’s module is.

@@ -531,7 +531,73 @@ par(op)
 
 Genes whose module stands alone at the program level come last.
 
-## 8. Limits and cost
+## 8. Across conditions
+
+With several conditions, fitting each one separately gives modules that
+do not line up, and fitting all samples together mixes the differences
+between conditions into the modules.
+[`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md)
+fits one model with the conditions as layers. Each condition is
+residualized and scaled by itself. The conditions share the modules and
+programs, and every gene has one loading per condition. A gene that
+follows a module in one condition only stays in that module, with a
+loading near zero in the other.
+
+``` r
+
+set.seed(6)
+lfm <- fit_layered_functional_modules(
+  brca$expr, condition = "sample_type", col_data = brca$col_data,
+  chains = 4, sweeps = 300, independent = FALSE
+)
+lfm
+#> Functional modules across 2 conditions (normal: 99 df, tumor: 99 df)
+#> Functional modules (nested block-factor model): 150 genes, 198 residual df, 4 chains
+#>   genes sharing a driver: 100.0%
+#>   level 1: 8 modules holding 93% of genes; 7 robust across chains, holding 79%
+#>   level 2: 3 programs holding 93% of genes; 3 robust across chains (too few for a stable share)
+#>   level 3: 1 groups holding 93% of genes; 1 robust across chains (too few for a stable share)
+#>   -> report the robust modules; chain agreement does not prove modules are discrete
+#>   modularity of the shared modules: normal 0.166, tumor 0.381
+#>   shared modules by condition (coherence: share of variance on the first component; modularity: contribution to Q):
+#>  module size robustness coherence_normal modularity_normal coherence_tumor
+#>       1   25       1.00             0.80             0.054            0.79
+#>       2   24       0.87             0.62             0.018            0.49
+#>       4   24       0.97             0.88             0.040            0.74
+#>       3   21       0.79             0.81             0.022            0.45
+#>       5   20       0.85             0.51             0.018            0.75
+#>       7    9       0.96             0.69             0.005            0.87
+#>       8    8       0.92             0.64             0.004            0.74
+#>      10    8       0.83             0.69             0.003            0.42
+#>  modularity_tumor
+#>             0.107
+#>             0.045
+#>             0.094
+#>             0.026
+#>             0.074
+#>             0.020
+#>             0.011
+#>             0.003
+```
+
+The modules are then a common reference for the conditions, and the
+differences are read on them:
+
+- `lfm$condition_modules` has, for each module and condition, its
+  coherence and its contribution to the modularity of that condition.
+  `lfm$condition_summary` has the modularity of each condition.
+- `lfm$genes` has a `loading_<condition>` column per condition.
+- [`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md)
+  tests whether correlation within and between modules differs between
+  conditions.
+- [`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md)
+  tests whether differential expression follows the modules.
+
+The [differential
+co-expression](https://diogro.github.io/gensbm/articles/differential-coexpression.md)
+article works through this on the same data.
+
+## 9. Limits and cost
 
 - **Time.** A sweep costs about genes x modules x residual df. On 1000
   genes with several hundred residual df, 8 chains of 1000 sweeps take
@@ -548,11 +614,12 @@ Genes whose module stands alone at the program level come last.
 - **Programs need degrees of freedom.** On a 1000-gene liver cohort with
   193 residual df, modules were robust but programs mostly were not.
 
-## 9. Which function to use
+## 10. Which function to use
 
 | Question | Function | Structure returned |
 |----|----|----|
 | Which genes co-vary, whatever the cause? | [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md) | modules, programs, loadings |
+| The same, comparably across conditions? | [`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md) | shared modules, loadings per condition |
 | Which genes are directly linked? | [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md) | a sparse graph and its blocks |
 
 The two are complementary. Shared drivers produce correlation without

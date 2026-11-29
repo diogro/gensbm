@@ -565,7 +565,74 @@ weaker blocks, positive or negative.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="limits-and-cost">8. Limits and cost<a class="anchor" aria-label="anchor" href="#limits-and-cost"></a>
+<h2 id="across-conditions">8. Across conditions<a class="anchor" aria-label="anchor" href="#across-conditions"></a>
+</h2>
+<p>With several conditions, fitting each one separately gives modules
+that do not line up, and fitting all samples together mixes the
+differences between conditions into the modules.
+<code><a href="../reference/fit_layered_functional_modules.html">fit_layered_functional_modules()</a></code> fits one model with the
+conditions as layers. Each condition is residualized and scaled by
+itself. The conditions share the modules and programs, and every gene
+has one loading per condition. A gene that follows a module in one
+condition only stays in that module, with a loading near zero in the
+other.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">6</span><span class="op">)</span></span>
+<span><span class="va">lfm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_layered_functional_modules.html">fit_layered_functional_modules</a></span><span class="op">(</span></span>
+<span>  <span class="va">brca</span><span class="op">$</span><span class="va">expr</span>, condition <span class="op">=</span> <span class="st">"sample_type"</span>, col_data <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">col_data</span>,</span>
+<span>  chains <span class="op">=</span> <span class="fl">4</span>, sweeps <span class="op">=</span> <span class="fl">300</span>, independent <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">lfm</span></span>
+<span><span class="co">#&gt; Functional modules across 2 conditions (normal: 99 df, tumor: 99 df)</span></span>
+<span><span class="co">#&gt; Functional modules (nested block-factor model): 150 genes, 198 residual df, 4 chains</span></span>
+<span><span class="co">#&gt;   genes sharing a driver: 100.0%</span></span>
+<span><span class="co">#&gt;   level 1: 8 modules holding 93% of genes; 7 robust across chains, holding 79%</span></span>
+<span><span class="co">#&gt;   level 2: 3 programs holding 93% of genes; 3 robust across chains (too few for a stable share)</span></span>
+<span><span class="co">#&gt;   level 3: 1 groups holding 93% of genes; 1 robust across chains (too few for a stable share)</span></span>
+<span><span class="co">#&gt;   -&gt; report the robust modules; chain agreement does not prove modules are discrete</span></span>
+<span><span class="co">#&gt;   modularity of the shared modules: normal 0.166, tumor 0.381</span></span>
+<span><span class="co">#&gt;   shared modules by condition (coherence: share of variance on the first component; modularity: contribution to Q):</span></span>
+<span><span class="co">#&gt;  module size robustness coherence_normal modularity_normal coherence_tumor</span></span>
+<span><span class="co">#&gt;       1   25       1.00             0.80             0.054            0.79</span></span>
+<span><span class="co">#&gt;       2   24       0.87             0.62             0.018            0.49</span></span>
+<span><span class="co">#&gt;       4   24       0.97             0.88             0.040            0.74</span></span>
+<span><span class="co">#&gt;       3   21       0.79             0.81             0.022            0.45</span></span>
+<span><span class="co">#&gt;       5   20       0.85             0.51             0.018            0.75</span></span>
+<span><span class="co">#&gt;       7    9       0.96             0.69             0.005            0.87</span></span>
+<span><span class="co">#&gt;       8    8       0.92             0.64             0.004            0.74</span></span>
+<span><span class="co">#&gt;      10    8       0.83             0.69             0.003            0.42</span></span>
+<span><span class="co">#&gt;  modularity_tumor</span></span>
+<span><span class="co">#&gt;             0.107</span></span>
+<span><span class="co">#&gt;             0.045</span></span>
+<span><span class="co">#&gt;             0.094</span></span>
+<span><span class="co">#&gt;             0.026</span></span>
+<span><span class="co">#&gt;             0.074</span></span>
+<span><span class="co">#&gt;             0.020</span></span>
+<span><span class="co">#&gt;             0.011</span></span>
+<span><span class="co">#&gt;             0.003</span></span></code></pre></div>
+<p>The modules are then a common reference for the conditions, and the
+differences are read on them:</p>
+<ul>
+<li>
+<code>lfm$condition_modules</code> has, for each module and
+condition, its coherence and its contribution to the modularity of that
+condition. <code>lfm$condition_summary</code> has the modularity of each
+condition.</li>
+<li>
+<code>lfm$genes</code> has a <code>loading_&lt;condition&gt;</code>
+column per condition.</li>
+<li>
+<code><a href="../reference/fit_cilp.html">fit_cilp()</a></code> tests whether correlation within and between
+modules differs between conditions.</li>
+<li>
+<code><a href="../reference/block_differential_expression.html">block_differential_expression()</a></code> tests whether
+differential expression follows the modules.</li>
+</ul>
+<p>The <a href="differential-coexpression.html">differential
+co-expression</a> article works through this on the same data.</p>
+</div>
+<div class="section level2">
+<h2 id="limits-and-cost">9. Limits and cost<a class="anchor" aria-label="anchor" href="#limits-and-cost"></a>
 </h2>
 <ul>
 <li>
@@ -591,7 +658,7 @@ mostly were not.</li>
 </ul>
 </div>
 <div class="section level2">
-<h2 id="which-function-to-use">9. Which function to use<a class="anchor" aria-label="anchor" href="#which-function-to-use"></a>
+<h2 id="which-function-to-use">10. Which function to use<a class="anchor" aria-label="anchor" href="#which-function-to-use"></a>
 </h2>
 <table class="table">
 <colgroup>
@@ -611,6 +678,11 @@ mostly were not.</li>
 <td>modules, programs, loadings</td>
 </tr>
 <tr class="even">
+<td>The same, comparably across conditions?</td>
+<td><code><a href="../reference/fit_layered_functional_modules.html">fit_layered_functional_modules()</a></code></td>
+<td>shared modules, loadings per condition</td>
+</tr>
+<tr class="odd">
 <td>Which genes are directly linked?</td>
 <td><code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code></td>
 <td>a sparse graph and its blocks</td>

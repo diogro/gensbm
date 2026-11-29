@@ -21,6 +21,10 @@ It answers two questions about co-expression:
   largely miss. See the [Functional
   modules](https://diogro.github.io/gensbm/articles/functional-modules.html)
   article.
+  [`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md)
+  finds one set of modules for several conditions, with a loading per
+  gene and condition, so that conditions can be compared on the same
+  modules.
 
 ## Installation
 

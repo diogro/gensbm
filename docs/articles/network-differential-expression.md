@@ -328,28 +328,55 @@ plot_network_de(dde_brca, type = "hierarchy", label_top = 12L, arc_level = 0L)
 ### Tests of whole modules
 
 The network’s blocks are too broad to test as units here: each mixes
-several gene sets. The co-expression modules from
-[`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
-are the better units. The block-level functions take that fit in place
-of the network, and use its reported modules as the blocks. Genes in no
-module are in no block.
+several gene sets. Co-expression modules are the better units. To ask
+whether the differential expression follows the modules, the modules
+must not be defined by it, so we use
+[`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md):
+one set of modules for tumour and normal tissue, from the co-variation
+within each. The block-level functions take that fit in place of the
+network, and use its reported modules as the blocks. Genes in no module
+are in no block. The same fit is used in the [differential
+co-expression](https://diogro.github.io/gensbm/articles/differential-coexpression.md)
+article.
 
 ``` r
 
 set.seed(6L)
-fm_brca <- fit_functional_modules(
+fm_brca <- fit_layered_functional_modules(
   tcga_brca_example$expr,
+  condition = "sample_type",
   col_data = tcga_brca_example$col_data,
-  design = ~ sample_type + age + tissue_site,
-  chains = 4, sweeps = 300
+  design = ~ age + tissue_site,
+  chains = 4, sweeps = 300, independent = FALSE
 )
 fm_brca
-#> Functional modules (nested block-factor model): 150 genes, 193 residual df, 4 chains
+#> Functional modules across 2 conditions (normal: 94 df, tumor: 94 df)
+#> Functional modules (nested block-factor model): 150 genes, 188 residual df, 4 chains
 #>   genes sharing a driver: 100.0%
-#>   level 1: 11 modules holding 85% of genes; 9 robust across chains, holding 73%
-#>   level 2: 4 programs holding 75% of genes; 3 robust across chains (too few for a stable share)
-#>   level 3: 1 groups holding 62% of genes; 0 robust across chains (too few for a stable share)
+#>   level 1: 8 modules holding 89% of genes; 8 robust across chains, holding 89%
+#>   level 2: 2 programs holding 75% of genes; 1 robust across chains (too few for a stable share)
+#>   level 3: 1 groups holding 75% of genes; 0 robust across chains (too few for a stable share)
 #>   -> report the robust modules; chain agreement does not prove modules are discrete
+#>   modularity of the shared modules: normal 0.174, tumor 0.362
+#>   shared modules by condition (coherence: share of variance on the first component; modularity: contribution to Q):
+#>  module size robustness coherence_normal modularity_normal coherence_tumor
+#>       1   25       1.00             0.79             0.057            0.80
+#>       2   23       0.92             0.61             0.018            0.52
+#>       4   22       0.94             0.88             0.040            0.77
+#>       3   20       0.98             0.82             0.024            0.46
+#>       6   20       1.00             0.52             0.021            0.75
+#>       8    9       1.00             0.72             0.007            0.87
+#>       9    8       1.00             0.65             0.005            0.72
+#>      11    7       0.82             0.74             0.003            0.42
+#>  modularity_tumor
+#>             0.102
+#>             0.045
+#>             0.088
+#>             0.024
+#>             0.072
+#>             0.020
+#>             0.011
+#>             0.002
 
 enr_fm <- enrich_modules(fm_brca, tcga_brca_example$gene_sets)$table
 enr_fm <- enr_fm[enr_fm$padj <= 0.05, ]
@@ -368,42 +395,37 @@ bde_brca <- block_differential_expression(
   n_rot = 499L
 )
 bde_brca
-#> <gensbm_block_de: 11 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)>
-#>   Patterns (padj <= 0.05): 11 coherent, 0 discordant, 0 weak_directional, 0 unchanged
-#>  module size me_eff  me_padj mv_stat mv_padj frac_sig  pattern
-#>      M8    6  1.796 9.87e-73  380.65   0.002     1.00 coherent
-#>      M1   25  1.591 5.68e-45  227.56   0.002     1.00 coherent
-#>      M5   22 -1.503 2.76e-37  173.40   0.002     1.00 coherent
-#>     M14   13 -1.428 1.95e-33  169.32   0.002     1.00 coherent
-#>     M16    6 -1.415 6.91e-32  146.17   0.002     1.00 coherent
-#>      M7    5  1.264 9.19e-24  142.08   0.002     1.00 coherent
-#>      M9    9  1.228 1.11e-21  226.40   0.002     1.00 coherent
-#>     M17    7 -1.033 4.20e-15   84.79   0.002     1.00 coherent
-#>     M12    5  0.791 7.19e-09   84.88   0.002     1.00 coherent
-#>      M2   20  0.713 1.46e-07  151.19   0.002     0.85 coherent
-#>     M11   10  0.327 1.94e-02  136.21   0.002     0.40 coherent
+#> <gensbm_block_de: 8 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)>
+#>   Patterns (padj <= 0.05): 6 coherent, 2 discordant, 0 weak_directional, 0 unchanged
+#>  module size me_eff  me_padj mv_stat mv_padj frac_sig    pattern
+#>      M1   25  1.591 8.26e-45  227.56   0.002     1.00   coherent
+#>      M6   20  1.539 7.30e-40  364.23   0.002     1.00   coherent
+#>      M4   22 -1.503 2.01e-37  173.40   0.002     1.00   coherent
+#>      M3   20 -1.437 4.29e-34  190.25   0.002     1.00   coherent
+#>      M9    8  1.031 6.42e-15  124.98   0.002     1.00   coherent
+#>     M11    7 -0.972 2.67e-13   93.09   0.002     0.86   coherent
+#>      M2   23  0.818 1.04e-09  151.52   0.002     0.91 discordant
+#>      M8    9  0.219 1.18e-01  130.98   0.002     0.33 discordant
 
 mod <- bde_brca$modules
 mod$set <- set_of[mod$module]
 mod[, c("module", "set", "size", "me_effect", "concordance", "pattern")]
-#>    module                      set size  me_effect concordance  pattern
-#> 1      M8           ECM_Remodeling    6  1.7963026   1.0000000 coherent
-#> 2      M1 Cell_Cycle_Proliferation   25  1.5905077   1.0000000 coherent
-#> 3      M5    Adipose_Normal_Stroma   22 -1.5033852   1.0000000 coherent
-#> 4     M14      Basal_Myoepithelial   13 -1.4279425   1.0000000 coherent
-#> 5     M16      Basal_Myoepithelial    6 -1.4149195   1.0000000 coherent
-#> 6      M7           ECM_Remodeling    5  1.2638881   0.6000000 coherent
-#> 7      M9           ECM_Remodeling    9  1.2278940   0.7777778 coherent
-#> 8     M17                     <NA>    7 -1.0334756   1.0000000 coherent
-#> 9     M12        Immune_Interferon    5  0.7906412   1.0000000 coherent
-#> 10     M2     Luminal_ER_Signaling   20  0.7134407   0.5000000 coherent
-#> 11    M11        Immune_Interferon   10  0.3268014   0.8000000 coherent
+#>   module                      set size  me_effect concordance    pattern
+#> 1     M1 Cell_Cycle_Proliferation   25  1.5905077   1.0000000   coherent
+#> 2     M6           ECM_Remodeling   20  1.5393121   0.8000000   coherent
+#> 3     M4    Adipose_Normal_Stroma   22 -1.5033852   1.0000000   coherent
+#> 4     M3      Basal_Myoepithelial   20 -1.4371939   0.9000000   coherent
+#> 5     M9        Immune_Interferon    8  1.0313490   1.0000000   coherent
+#> 6    M11                     <NA>    7 -0.9715891   0.7142857   coherent
+#> 7     M2     Luminal_ER_Signaling   23  0.8179703   0.4782609 discordant
+#> 8     M8        Immune_Interferon    9  0.2193295   0.7777778 discordant
 ```
 
-11 of the 11 modules shift coherently between tumour and normal samples.
-Modules higher in tumours are enriched in ECM Remodeling, Cell Cycle
-Proliferation, Immune Interferon, Luminal ER Signaling. Modules lower in
-tumours are enriched in Adipose Normal Stroma, Basal Myoepithelial.
+6 of the 8 modules shift coherently between tumour and normal samples.
+Modules higher in tumours are enriched in Cell Cycle Proliferation, ECM
+Remodeling, Immune Interferon. Modules lower in tumours are enriched in
+Adipose Normal Stroma, Basal Myoepithelial. 2 module(s) are discordant:
+their genes change in both directions.
 
 ``` r
 
@@ -432,45 +454,39 @@ de_eb <- differential_expression(
   method = "block_eb"
 )
 de_eb
-#> <gensbm_de (method = block_eb): 150 genes (11 blocks, contrast = sample_typetumor, df_resid = 193, df_post = 197.0)>
+#> <gensbm_de (method = block_eb): 150 genes (8 blocks, contrast = sample_typetumor, df_resid = 193, df_post = 197.0)>
 #>   Significant (padj <= 0.05): 139 / 150 genes
 #>     gene module effect_marginal effect_eb effect  t_stat     padj   eb_lfsr
-#>  COL10A1     M8           5.876     5.857  5.857  33.324 1.02e-80 2.55e-244
-#>    MMP11     M8           5.478     5.463  5.463  30.660 4.89e-75 2.12e-207
-#>    INHBA     M8           3.323     3.327  3.327  24.461 6.60e-60 1.99e-133
-#>  COL11A1     M8           4.961     4.948  4.948  23.543 1.37e-57 1.14e-123
-#>    MYH11   <NA>          -3.557    -3.551 -3.551 -22.150 6.83e-54 7.37e-109
-#>     TPX2     M1           3.086     3.069  3.069  20.987 1.01e-50  5.88e-99
-#>     CNN1   <NA>          -3.567    -3.560 -3.560 -20.797 2.96e-50  3.22e-96
-#>     CAV1   <NA>          -2.947    -2.943 -2.943 -20.671 5.92e-50  3.95e-95
-#>     CDK1     M1           2.663     2.657  2.657  20.552 1.15e-49  3.80e-95
-#>    CENPF     M1           3.035     3.018  3.018  19.896 7.77e-48  2.86e-89
+#>  COL10A1     M6           5.876     5.846  5.846  33.372 8.03e-81 7.18e-244
+#>    MMP11     M6           5.478     5.451  5.451  30.702 3.90e-75 7.37e-207
+#>    INHBA     M6           3.323     3.318  3.318  24.520 4.62e-60 3.21e-133
+#>  COL11A1     M6           4.961     4.929  4.929  23.567 1.19e-57 7.56e-123
+#>    MYH11   <NA>          -3.557    -3.552 -3.552 -22.150 6.83e-54 6.53e-109
+#>     TPX2     M1           3.086     3.069  3.069  20.987 1.01e-50  5.94e-99
+#>     CNN1   <NA>          -3.567    -3.561 -3.561 -20.797 2.96e-50  2.86e-96
+#>     CAV1   <NA>          -2.947    -2.944 -2.944 -20.671 5.92e-50  3.56e-95
+#>     CDK1     M1           2.663     2.657  2.657  20.552 1.15e-49  3.83e-95
+#>    CENPF     M1           3.035     3.018  3.018  19.896 7.77e-48  2.89e-89
 
 by_module <- summarize_de_by_block(de_eb$genes, fm_brca)
 by_module$set <- set_of[by_module$module]
 by_module[, c("module", "set", "size", "frac_sig", "mean_lfc", "concordance", "top_gene")]
-#>    module                      set size frac_sig   mean_lfc concordance
-#> 1      M1 Cell_Cycle_Proliferation   25     1.00  2.2901157   1.0000000
-#> 2      M5    Adipose_Normal_Stroma   22     1.00 -4.0779834   1.0000000
-#> 3     M14      Basal_Myoepithelial   13     1.00 -3.3494865   1.0000000
-#> 4      M9           ECM_Remodeling    9     1.00  1.3035995   0.7777778
-#> 5     M17                     <NA>    7     1.00 -2.5569536   1.0000000
-#> 6      M8           ECM_Remodeling    6     1.00  4.3218460   1.0000000
-#> 7     M16      Basal_Myoepithelial    6     1.00 -3.1788782   1.0000000
-#> 8      M7           ECM_Remodeling    5     1.00  1.3502355   0.6000000
-#> 9     M12        Immune_Interferon    5     1.00  0.8540454   1.0000000
-#> 10     M2     Luminal_ER_Signaling   20     0.85  0.7090049   0.5000000
-#> 11    M11        Immune_Interferon   10     0.40  0.5735366   0.8000000
-#>    top_gene
-#> 1      TPX2
-#> 2    CHRDL1
-#> 3      MYLK
-#> 4       FN1
-#> 5       TAT
-#> 6   COL10A1
-#> 7     SFRP1
-#> 8    COL5A1
-#> 9     STAT1
-#> 10     EGFR
-#> 11   CXCL10
+#>   module                      set size  frac_sig   mean_lfc concordance
+#> 1     M1 Cell_Cycle_Proliferation   25 1.0000000  2.2900591   1.0000000
+#> 2     M4    Adipose_Normal_Stroma   22 1.0000000 -4.0781388   1.0000000
+#> 3     M3      Basal_Myoepithelial   20 1.0000000 -3.1462091   0.9000000
+#> 4     M6           ECM_Remodeling   20 1.0000000  2.2208401   0.8000000
+#> 5     M9        Immune_Interferon    8 1.0000000  1.2532658   1.0000000
+#> 6     M2     Luminal_ER_Signaling   23 0.9130435  0.6919054   0.4782609
+#> 7    M11                     <NA>    7 0.8571429 -2.1557166   0.7142857
+#> 8     M8        Immune_Interferon    9 0.3333333  0.3610106   0.7777778
+#>   top_gene
+#> 1     TPX2
+#> 2   CHRDL1
+#> 3     MYLK
+#> 4  COL10A1
+#> 5   CXCL10
+#> 6     EGFR
+#> 7      TAT
+#> 8    CXCL9
 ```
