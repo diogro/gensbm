@@ -63,6 +63,9 @@ vignettes and the roxygen docs, not here.
     [`differential_hubs()`](https://diogro.github.io/gensbm/reference/differential_hubs.md),
     [`module_rewiring()`](https://diogro.github.io/gensbm/reference/module_rewiring.md)
 - `functional.R`:
+  [`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md)
+  (one set of modules for several conditions, described per condition)
+  and
   [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md),
   modules and programs from the nested block-factor model
   ([`rgraphtool::sample_block_factor()`](https://diogro.github.io/rgraphtool/reference/sample_block_factor.html)),

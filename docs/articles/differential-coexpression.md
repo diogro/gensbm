@@ -253,31 +253,125 @@ lg_brca
 #>      2      tumor     150       100       94 pcor_shrink     335 0.06967697
 ```
 
-The three tests take the layered graph directly, with any partition of
-the genes as `blocks`. The blocks of a partial-correlation network are
-broad in these data, so we use the co-expression modules from
-[`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md),
-named by their most enriched gene set. See the [functional
+### Co-expression modules in both conditions
+
+The blocks of a partial-correlation network are broad in these data, so
+we compare the conditions on co-expression modules.
+[`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md)
+finds one set of modules for both conditions. The conditions share the
+modules, and every gene has one loading per condition, so a gene that
+follows a module in one condition only stays in that module. The modules
+are then a common reference, and the differences between conditions are
+read on them. See the [functional
 modules](https://diogro.github.io/gensbm/articles/functional-modules.md)
-article.
+article for the model.
 
 ``` r
 
 set.seed(6L)
-fm_brca <- fit_functional_modules(
-  brca$expr, col_data = brca$col_data,
-  design = ~ sample_type + age + tissue_site,
+lfm_brca <- fit_layered_functional_modules(
+  brca$expr,
+  condition = "sample_type",
+  col_data = brca$col_data,
+  design = ~ age + tissue_site,
   chains = 4, sweeps = 300
 )
-enr <- enrich_modules(fm_brca, brca$gene_sets)$table
+enr <- enrich_modules(lfm_brca, brca$gene_sets)$table
 enr <- enr[enr$padj <= 0.05, ]
 set_of <- vapply(split(as.character(enr$term), enr$module), function(v) v[1], "")
-modules <- fm_brca$modules[lg_brca$genes]
+
+cm <- lfm_brca$condition_modules
+cm$set <- set_of[paste0("M", cm$module)]
+num <- vapply(cm, is.double, logical(1))
+cm[num] <- lapply(cm[num], round, 2)
+cm[, c("module", "set", "size", "coherence_normal", "coherence_tumor",
+       "found_normal", "found_tumor")]
+#>   module                      set size coherence_normal coherence_tumor
+#> 1      1 Cell_Cycle_Proliferation   25             0.79            0.80
+#> 2      2     Luminal_ER_Signaling   23             0.61            0.52
+#> 3      4    Adipose_Normal_Stroma   22             0.88            0.77
+#> 4      3      Basal_Myoepithelial   20             0.82            0.46
+#> 5      6           ECM_Remodeling   20             0.52            0.75
+#> 6      8        Immune_Interferon    9             0.72            0.87
+#> 7      9        Immune_Interferon    8             0.65            0.72
+#> 8     11                     <NA>    7             0.74            0.42
+#>   found_normal found_tumor
+#> 1         0.92        0.96
+#> 2         0.69        0.80
+#> 3         0.61        0.96
+#> 4         0.83        0.40
+#> 5         0.45        0.90
+#> 6         0.67        0.90
+#> 7         0.62        0.88
+#> 8         0.86        0.45
 ```
 
-`fm_brca$modules` has a label for every gene, including genes in no
-reported module, so we keep the rows of modules with at least five
-genes.
+- `coherence` is the share of a module’s variance on its first component
+  within a condition. The largest drop from normal to tumour is module 3
+  (Basal Myoepithelial): 0.82 against 0.46.
+- `found` is the best overlap of the module with a module of that
+  condition’s own fit. No module is found in one condition’s own fit and
+  missing from the other’s.
+
+Is one condition more modular than the other? Take the genes as a
+weighted graph whose edge weights are the squared correlations within a
+condition. Each module contributes \\q_r = e\_{rr}/2E - (e_r/2E)^2\\ to
+the modularity of that graph: the share of the weight that lies inside
+the module, minus the share expected from the total weight on its genes.
+This is the per-module assortativity of Zhang and Peixoto (2020), up to
+a constant factor, and the contributions sum to the modularity \\Q\\.
+
+``` r
+
+lfm_brca$condition_summary
+#>   condition df modularity variance_explained variance_explained_in_modules
+#> 1    normal 94  0.1735929          0.6471842                     0.7244599
+#> 2     tumor 94  0.3623839          0.5980653                     0.6694761
+q <- lfm_brca$condition_modules[, c("module", "modularity_normal", "modularity_tumor")]
+q$set <- set_of[paste0("M", q$module)]
+q[, 2:3] <- round(q[, 2:3], 3)
+q
+#>   module modularity_normal modularity_tumor                      set
+#> 1      1             0.057            0.102 Cell_Cycle_Proliferation
+#> 2      2             0.018            0.045     Luminal_ER_Signaling
+#> 3      4             0.040            0.088    Adipose_Normal_Stroma
+#> 4      3             0.024            0.024      Basal_Myoepithelial
+#> 5      6             0.021            0.072           ECM_Remodeling
+#> 6      8             0.007            0.020        Immune_Interferon
+#> 7      9             0.005            0.011        Immune_Interferon
+#> 8     11             0.003            0.002                     <NA>
+```
+
+By modularity, tumor tissue is the more modular (normal 0.17, tumor
+0.36). The share of variance the module eigengenes explain points the
+other way (normal 65%, tumor 60%). The two measure different things: a
+condition whose modules are each tight but also correlated with one
+another has a high variance explained and a low modularity.
+
+These are descriptions. Two tests take the fit as their blocks:
+
+- [`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md)
+  with `blocks = lfm_brca` tests whether the correlation within and
+  between modules differs (see the
+  [CILP](https://diogro.github.io/gensbm/articles/cilp-shifted-coexpression.md)
+  article).
+- [`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md)
+  with the fit in place of the network tests whether differential
+  expression follows the modules (see the [network differential
+  expression](https://diogro.github.io/gensbm/articles/network-differential-expression.md)
+  article).
+
+### Rewiring of the direct links within modules
+
+The three tests of this article take the layered graph with any
+partition of the genes as `blocks`. `lfm_brca$modules` has a label for
+every gene, including genes in no reported module, so we keep the rows
+of modules with at least five genes.
+
+``` r
+
+modules <- lfm_brca$modules[lg_brca$genes]
+```
 
 ``` r
 
@@ -287,35 +381,29 @@ rew_brca$set <- set_of[paste0("M", rew_brca$block)]
 rew_brca[, c("block", "set", "size", "edges_normal", "edges_tumor",
              "mean_jaccard", "padj_rewired")]
 #>    block                      set size edges_normal edges_tumor mean_jaccard
-#> 1     11        Immune_Interferon   10           18           8   0.36842105
-#> 2     14      Basal_Myoepithelial   13            7          15   0.10000000
-#> 3     16      Basal_Myoepithelial    6            7           6   0.18181818
-#> 4      9           ECM_Remodeling    9           12           2   0.16666667
-#> 5      2     Luminal_ER_Signaling   20           18          17   0.06060606
-#> 6      1 Cell_Cycle_Proliferation   25           17          14   0.06896552
-#> 8      5    Adipose_Normal_Stroma   22            9          15   0.14285714
-#> 9      8           ECM_Remodeling    6            8           3   0.22222222
-#> 11    12        Immune_Interferon    5            8           7   0.66666667
-#> 12    17                     <NA>    7            7          13   0.33333333
-#> 13     7           ECM_Remodeling    5            6           6   1.00000000
+#> 1      3      Basal_Myoepithelial   20           20          24   0.10000000
+#> 2      8        Immune_Interferon    9           17           7   0.33333333
+#> 3      2     Luminal_ER_Signaling   23           24          22   0.06976744
+#> 4      6           ECM_Remodeling   20           38          12   0.28205128
+#> 5      1 Cell_Cycle_Proliferation   25           17          14   0.06896552
+#> 7      4    Adipose_Normal_Stroma   22            9          15   0.14285714
+#> 9      9        Immune_Interferon    8           15          12   0.58823529
+#> 10    11                     <NA>    7           10          11   0.31250000
 #>    padj_rewired
-#> 1   0.009307359
-#> 2   0.009307359
-#> 3   0.009307359
-#> 4   0.009307359
-#> 5   0.022002446
-#> 6   0.022002446
-#> 8   0.145372428
-#> 9   0.213330066
-#> 11  0.658295625
-#> 12  0.658295625
-#> 13  0.668284791
+#> 1  0.0003323989
+#> 2  0.0038413247
+#> 3  0.0203099501
+#> 4  0.0203099501
+#> 5  0.0203099501
+#> 7  0.1277999369
+#> 9  0.4009602795
+#> 10 0.4549095115
 ```
 
-6 of the 11 modules have fewer edges in common between tumour and normal
+5 of the 8 modules have fewer edges in common between tumour and normal
 tissue than under permuted labels (`padj_rewired <= 0.05`). Their gene
-sets: Immune Interferon, Basal Myoepithelial, ECM Remodeling, Luminal ER
-Signaling, Cell Cycle Proliferation. The genes of these modules still
+sets: Basal Myoepithelial, Immune Interferon, Luminal ER Signaling, ECM
+Remodeling, Cell Cycle Proliferation. The genes of these modules still
 co-vary in both tissues, but which pairs stay linked given the rest
 differs.
 
@@ -339,11 +427,11 @@ dh_brca <- differential_hubs(lg_brca, blocks = modules, seed = 1L)
 head(dh_brca[order(dh_brca$padj_k_total),
              c("gene", "k_total_a", "k_total_b", "padj_k_total")], 5L)
 #>       gene k_total_a k_total_b padj_k_total
-#> 23 COL10A1 2.1154021 0.4282012  0.002073158
-#> 26    PRF1 1.5832514 0.1411754  0.002073158
-#> 18     FAP 0.9090840 0.0000000  0.011241573
+#> 21 COL10A1 2.1154021 0.4282012  0.002073158
+#> 24    PRF1 1.5832514 0.1411754  0.002073158
+#> 6      FAP 0.9090840 0.0000000  0.011241573
 #> 7    KRT17 0.3264523 1.0775641  0.012944813
-#> 9      LUM 1.0199968 0.1709487  0.012944813
+#> 11     LUM 1.0199968 0.1709487  0.012944813
 ```
 
 2 edges differ at `padj <= 0.05` (`weight_a` is normal tissue,

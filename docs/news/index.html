@@ -58,6 +58,15 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="gensbm-development-version">gensbm (development version)<a class="anchor" aria-label="anchor" href="#gensbm-development-version"></a></h2>
 <div class="section level3">
+<h3 id="functional-modules-across-conditions-development-version">Functional modules across conditions<a class="anchor" aria-label="anchor" href="#functional-modules-across-conditions-development-version"></a></h3>
+<p><code><a href="../reference/fit_layered_functional_modules.html">fit_layered_functional_modules()</a></code> finds one set of co-expression modules for several conditions. The conditions are layers of one model (<code>rgraphtool::sample_block_factor(layers = )</code>, rgraphtool &gt;= 0.6.3): they share the modules and programs, and every gene has one loading per condition. A gene that follows a module in one condition only stays in the module, so the modules are a common reference and the differences are read from the loadings.</p>
+<ul><li>Each condition is residualized and scaled by itself.</li>
+<li>Per condition: module coherence, gene loadings, correlations between module eigengenes, and whether the condition’s own fit finds each module.</li>
+<li>Is one condition more modular? Each module’s contribution to the modularity of the squared-correlation graph of a condition (<code>modularity_&lt;condition&gt;</code>, the per-module assortativity of Zhang and Peixoto up to a constant), summing to <code>condition_summary$modularity</code>. It is computed without a gene x gene matrix.</li>
+<li>The fit works wherever a <code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> fit does: <code>fit_cilp(blocks = )</code> tests changes in coordination, and <code><a href="../reference/block_differential_expression.html">block_differential_expression()</a></code> tests whether differential expression follows the modules.</li>
+<li>In a simulation with a module present in one of two conditions (50 samples each), the module was recovered whole in 6 of 6 runs; a fit with one loading per gene split it in about half.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="gene-ontology-sets-for-any-species-development-version">Gene Ontology sets for any species<a class="anchor" aria-label="anchor" href="#gene-ontology-sets-for-any-species-development-version"></a></h3>
 <p><code><a href="../reference/go_gene_sets.html">go_gene_sets()</a></code> builds the <code>gene_sets</code> input of <code><a href="../reference/enrich_modules.html">enrich_modules()</a></code> from a Bioconductor annotation package (<code>org.Mm.eg.db</code>, <code>org.Dm.eg.db</code>, …). It finds the identifier type of the genes, keeps the chosen GO branches, adds ancestor terms, and names sets by GO id and description. <code><a href="../reference/enrich_modules.html">enrich_modules()</a></code> itself was never tied to a species; this removes the manual step.</p>
 </div>

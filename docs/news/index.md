@@ -2,6 +2,35 @@
 
 ## gensbm (development version)
 
+### Functional modules across conditions
+
+[`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md)
+finds one set of co-expression modules for several conditions. The
+conditions are layers of one model
+(`rgraphtool::sample_block_factor(layers = )`, rgraphtool \>= 0.6.3):
+they share the modules and programs, and every gene has one loading per
+condition. A gene that follows a module in one condition only stays in
+the module, so the modules are a common reference and the differences
+are read from the loadings.
+
+- Each condition is residualized and scaled by itself.
+- Per condition: module coherence, gene loadings, correlations between
+  module eigengenes, and whether the condition’s own fit finds each
+  module.
+- Is one condition more modular? Each module’s contribution to the
+  modularity of the squared-correlation graph of a condition
+  (`modularity_<condition>`, the per-module assortativity of Zhang and
+  Peixoto up to a constant), summing to `condition_summary$modularity`.
+  It is computed without a gene x gene matrix.
+- The fit works wherever a
+  [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+  fit does: `fit_cilp(blocks = )` tests changes in coordination, and
+  [`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md)
+  tests whether differential expression follows the modules.
+- In a simulation with a module present in one of two conditions (50
+  samples each), the module was recovered whole in 6 of 6 runs; a fit
+  with one loading per gene split it in about half.
+
 ### Gene Ontology sets for any species
 
 [`go_gene_sets()`](https://diogro.github.io/gensbm/reference/go_gene_sets.md)

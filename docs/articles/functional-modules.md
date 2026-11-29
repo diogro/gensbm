@@ -368,9 +368,66 @@ sig[, c("module", "term", "overlap", "module_size", "padj")]
 #> 11    M10        Immune_Interferon       4           5 7.140188e-03
 ```
 
-11 of the 12 modules are enriched in a hallmark set. The programs group
-modules whose drivers co-vary. Here are the hallmark sets of the modules
-in each program (each module named by its most enriched set):
+11 of the 12 modules are enriched in a hallmark set.
+
+### Gene Ontology terms
+
+The hallmark sets came with the data.
+[`enrich_modules()`](https://diogro.github.io/gensbm/reference/enrich_modules.md)
+has no terms of its own and is not tied to a species: it tests whatever
+sets it is given.
+[`go_gene_sets()`](https://diogro.github.io/gensbm/reference/go_gene_sets.md)
+builds Gene Ontology sets from a Bioconductor annotation package, here
+`org.Hs.eg.db` for human. For another species, pass its package, such as
+`"org.Mm.eg.db"` or `"org.Dm.eg.db"`.
+
+``` r
+
+go <- go_gene_sets(fm_brca, "org.Hs.eg.db", ontology = "BP")
+#> go_gene_sets: using keytype "SYMBOL" (99% of genes match)
+length(go)
+#> [1] 3697
+
+en_go <- enrich_modules(fm_brca, go, min_set_size = 5L, max_set_size = 50L)
+sig_go <- en_go$table[en_go$table$padj <= 0.05, ]
+top_go <- sig_go[!duplicated(sig_go$module), c("module", "term", "overlap", "module_size", "padj")]
+rownames(top_go) <- NULL
+top_go
+#>    module                                         term overlap module_size
+#> 1      M1        GO:1903047 mitotic cell cycle process      24          25
+#> 2     M12     GO:0034340 response to type I interferon       6           7
+#> 3      M5           GO:0006629 lipid metabolic process      14          22
+#> 4     M11             GO:0046649 lymphocyte activation       8           9
+#> 5      M7      GO:0030199 collagen fibril organization       4           5
+#> 6     M13             GO:0008544 epidermis development       6          13
+#> 7     M15         GO:0048863 stem cell differentiation       4           6
+#> 8      M8 GO:0030198 extracellular matrix organization       5           6
+#> 9      M9        GO:0043542 endothelial cell migration       4           9
+#> 10     M2           GO:0010586 miRNA metabolic process       5          20
+#>            padj
+#> 1  1.846588e-19
+#> 2  2.338952e-07
+#> 3  6.048083e-07
+#> 4  6.959011e-05
+#> 5  9.365704e-04
+#> 6  9.541922e-04
+#> 7  2.350089e-03
+#> 8  3.446632e-03
+#> 9  6.256575e-03
+#> 10 8.789383e-03
+```
+
+The function reports which kind of gene identifier it found. Only the
+fitted genes enter the sets, so a set’s size is its number of fitted
+genes, and we keep sets of 5 to 50 of them: with 150 genes, a term
+holding most of them says little. 10 of the 12 modules are enriched in
+at least one term; the table shows the most significant term of each.
+
+### Programs
+
+The programs group modules whose drivers co-vary. Here are the hallmark
+sets of the modules in each program (each module named by its most
+enriched set):
 
 ``` r
 
