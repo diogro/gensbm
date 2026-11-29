@@ -196,6 +196,22 @@ vector for every gene, singletons included, that other functions accept as
 `blocks`. `fm$eigengenes` holds `module_eigengenes()` for the reported
 modules.
 
+### Using the modules in other analyses
+
+Several functions take the fit in place of a network, with its reported
+modules as the blocks (`level = 1` for programs):
+
+- `enrich_modules()`, shown below on real data.
+- `block_differential_expression()`, `differential_expression()` and
+  `summarize_de_by_block()`, for differential expression of whole modules.
+  See the [network differential expression](network-differential-expression.html)
+  article.
+- `fit_cilp()`, for changes in correlation within and between modules. See
+  the [CILP](cilp-shifted-coexpression.html) article.
+
+For other functions with a `blocks` argument, such as `module_rewiring()`,
+pass `fm$modules`.
+
 ### What robustness does and does not tell you
 
 A robust module is one that independent chains agree on. That is evidence

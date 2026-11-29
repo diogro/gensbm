@@ -85,9 +85,9 @@ processes them.
 ## 4. An example that runs offline
 
 This example runs the whole pipeline without a download. It builds a small
-count matrix with GTEx-style metadata, containing one gene with no counts,
-one mitochondrial gene (`ENSG00000198888`), a batch effect and one outlier
-sample, and places it in a temporary cache:
+count matrix with GTEx-style metadata, containing two groups of co-expressed
+genes, one gene with no counts, one mitochondrial gene (`ENSG00000198888`),
+a batch effect and one outlier sample, and places it in a temporary cache:
 
 ```{r offline-demo}
 set.seed(2026L)
@@ -99,6 +99,12 @@ cnt <- matrix(
   dimnames = list(paste0("ENSG", sprintf("%011d", seq_len(N))),
                   paste0("Sample", seq_len(M)))
 )
+
+# two groups of genes, each following its own sample-level factor
+for (rows in list(3:9, 26:40)) {
+  f <- exp(runif(M, -0.35, 0.35))
+  cnt[rows, ] <- rpois(length(rows) * M, lambda = 120 * rep(f, each = length(rows)))
+}
 
 batch <- rep(c("B1", "B2"), each = M / 2L)
 cnt[10:25, batch == "B2"] <- cnt[10:25, batch == "B2"] + 80L
