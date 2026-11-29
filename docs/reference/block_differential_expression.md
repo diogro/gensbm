@@ -36,6 +36,15 @@ block_differential_expression(
 - network:
 
   A `"gensbm_network"` or `"gensbm_layered_network"` object.
+  [`differential_expression()`](https://diogro.github.io/gensbm/reference/differential_expression.md)
+  (methods `"block_eb"` and `"marginal"`) and
+  `block_differential_expression()` also take a
+  `"gensbm_functional_modules"` fit
+  ([`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)):
+  its reported modules are the blocks (`level = 1L` for programs), and
+  genes in no reported module are each left alone.
+  [`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md)
+  needs a network, because it conditions on network neighbours.
 
 - design:
 

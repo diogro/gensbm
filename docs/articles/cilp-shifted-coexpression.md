@@ -69,56 +69,65 @@ expr_sim[, (M2 + 1L):M] <- expr_sim[, (M2 + 1L):M] * 1.4 + 2.5
 expr_sim <- expr_sim + outer(rnorm(N, sd = 0.4), as.numeric(batch == "B2"))
 rownames(expr_sim) <- paste0("G", seq_len(N))
 colnames(expr_sim) <- paste0("S", seq_len(M))
-
-net_sim <- fit_expression_network(
-  expr_sim, col_data = cd_sim, design = ~ condition + batch,
-  method = "pcor_shrink", density = 0.08
-)
-net_sim
-#> <gensbm_network (pcor_shrink, null): 45 genes, 79 edges, B0 = 1, df_resid = 137, DL = 132.39 [null: no modular structure]>
-#>   blocks gain 0.0 nats over one block
 ```
 
-The network fit finds 1 block, not three. Each simulated group follows
-one shared factor, so its genes are strongly correlated but only weakly
-partially correlated: with 15 genes and correlation \\\rho\\, the
-partial correlation of two genes given the rest is \\\rho / (1 + 13\rho)
-\approx 0.07\\ at \\\rho = 0.72\\. Groups like these are what
+CILP needs blocks to test. Each simulated group follows one shared
+factor, which is what
 [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
-is for (see the [functional
-modules](https://diogro.github.io/gensbm/articles/functional-modules.md)
-article). CILP tests the blocks it is given, so we pass the simulated
-groups as `blocks`.
+looks for, so we use it to find the groups. (A partial-correlation
+network finds no blocks in data like these: with 15 genes and
+correlation \\\rho\\, the partial correlation of two genes given the
+rest is \\\rho / (1 + 13\rho) \approx 0.07\\ at \\\rho = 0.72\\.)
 
 ``` r
 
-dec_sim <- block_decoherence(
-  expr_sim, net_sim, blocks = rep(1:3, each = 15L),
+set.seed(1L)
+fm_sim <- fit_functional_modules(
+  expr_sim, col_data = cd_sim, design = ~ condition + batch,
+  chains = 4, sweeps = 300
+)
+table(module = fm_sim$genes$module, group = rep(1:3, each = 15L), useNA = "ifany")
+#>       group
+#> module  1  2  3
+#>      1 15  0  0
+#>      2  0 15  0
+#>      3  0  0 15
+```
+
+[`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md)
+takes the fit as `blocks`. `pair_source = "all"` averages the products
+over every pair of genes in a module.
+
+``` r
+
+cilp_sim <- fit_cilp(
+  expr_sim, blocks = fm_sim,
   formula = ~ condition + batch,
   col_data = cd_sim,
   contrast = c("condition", "treated", "control"),
-  strata = "condition"
+  strata = "condition",
+  scope = "blocks", pair_source = "all"
 )
-dec_sim
-#> <gensbm_decoherence: 3 blocks (contrast = condition_treated_vs_control, mean shift = +0.016)>
-#>   Status: 1 decoherent, 1 hypercoherent, 0 mixed, 1 stable
-#>  module size assort blk_est blk_padj wk_ed st_ed        status
-#>      M1   15   0.29  -0.524 6.21e-05    17     0    decoherent
-#>      M3   15   0.50   0.577 6.21e-05     0    13 hypercoherent
-#>      M2   15   0.38  -0.007 9.65e-01     0     0        stable
+cilp_sim
+#> <gensbm_cilp (scope = blocks, contrast = condition_treated_vs_control, SE = HC3, strata=condition): 3 tested features>
+#>   Shifts (padj <= 0.05): 1 decoherent (-), 1 hypercoherent (+), 1 stable
+#>  id size n_pairs mean_product estimate    se   stat     padj     direction
+#>  M1   15     105        0.391   -0.627 0.115 -5.448 6.89e-07    decoherent
+#>  M3   15     105        0.393    0.654 0.134  4.899 4.01e-06 hypercoherent
+#>  M2   15     105        0.658   -0.025 0.147 -0.173 8.63e-01        stable
 ```
 
 ``` r
 
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot_cilp(dec_sim, type = "blocks")
+  plot_cilp(cilp_sim, type = "blocks")
 }
 ```
 
 ![](cilp-shifted-coexpression_files/figure-html/sim-cilp-blocks-1.png)
 
-The test labels group 1 decoherent, group 2 stable and group 3
-hypercoherent.
+The test labels the module of group 1 decoherent, that of group 2 stable
+and that of group 3 hypercoherent.
 
 The predictor can also be continuous. Here the correlation of group 1
 falls and that of group 3 rises along `dose`, and
@@ -157,10 +166,10 @@ fit_dose <- fit_cilp(
 fit_dose
 #> <gensbm_cilp (scope = blocks, contrast = dose, SE = HC3): 3 tested features>
 #>   Shifts (padj <= 0.05): 1 decoherent (-), 1 hypercoherent (+), 1 stable
-#>  id size n_pairs mean_product estimate    se   stat     padj     direction
-#>  M1   15     105        0.395   -0.849 0.172 -4.943 6.64e-06    decoherent
-#>  M3   15     105        0.364    0.803 0.205  3.918 2.11e-04 hypercoherent
-#>  M2   15     105        0.627    0.342 0.254  1.342 1.82e-01        stable
+#>  id size n_pairs mean_product estimate    se   stat    padj     direction
+#>  M3   15     105        0.346    0.473 0.140  3.383 0.00162 hypercoherent
+#>  M1   15     105        0.355   -0.734 0.220 -3.339 0.00162    decoherent
+#>  M2   15     105        0.645   -0.113 0.235 -0.482 0.63100        stable
 
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot_cilp(fit_dose, type = "trajectory")
@@ -172,53 +181,158 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 ## 2. TCGA breast cancer: tumour against normal, and age
 
 `tcga_brca_example` holds 150 genes in 100 tumour and 100 normal breast
-samples from the same donors. We fit one network to all samples after
-projecting out `sample_type`, `age` and `tissue_site`:
+samples from the same donors. We find its co-expression modules after
+projecting out `sample_type`, `age` and `tissue_site`, and name each
+module by its most enriched gene set.
 
 ``` r
 
 data(tcga_brca_example)
-set.seed(42L)
+brca <- tcga_brca_example
+des <- ~ sample_type + age + tissue_site
 
-net_brca <- fit_expression_network(
-  tcga_brca_example$expr,
-  col_data = tcga_brca_example$col_data,
-  design = ~ sample_type + age + tissue_site,
-  method = "pcor_shrink",
-  density = 0.03
-)
-net_brca
-#> <gensbm_network (pcor_shrink, sbm_nested): 150 genes, 335 edges, B0 = 3, B1 = 1, df_resid = 193, DL = 1035.61>
-#>   blocks gain 35.1 nats over one block
+set.seed(6L)
+fm_brca <- fit_functional_modules(brca$expr, col_data = brca$col_data,
+                                  design = des, chains = 4, sweeps = 300)
+fm_brca
+#> Functional modules (nested block-factor model): 150 genes, 193 residual df, 4 chains
+#>   genes sharing a driver: 100.0%
+#>   level 1: 11 modules holding 85% of genes; 9 robust across chains, holding 73%
+#>   level 2: 4 programs holding 75% of genes; 3 robust across chains (too few for a stable share)
+#>   level 3: 1 groups holding 62% of genes; 0 robust across chains (too few for a stable share)
+#>   -> report the robust modules; chain agreement does not prove modules are discrete
+
+enr <- enrich_modules(fm_brca, brca$gene_sets)$table
+enr <- enr[enr$padj <= 0.05, ]
+set_of <- vapply(split(as.character(enr$term), enr$module), function(v) v[1], "")
+set_of
+#>                         M1                        M11 
+#> "Cell_Cycle_Proliferation"        "Immune_Interferon" 
+#>                        M12                        M14 
+#>        "Immune_Interferon"      "Basal_Myoepithelial" 
+#>                        M16                         M2 
+#>      "Basal_Myoepithelial"     "Luminal_ER_Signaling" 
+#>                         M5                         M7 
+#>    "Adipose_Normal_Stroma"           "ECM_Remodeling" 
+#>                         M8                         M9 
+#>           "ECM_Remodeling"           "ECM_Remodeling"
 ```
 
-### Within and between blocks
+### Within modules
 
 Tumours differ from normal tissue in both mean and variance.
 `strata = "sample_type"` rank-transforms each gene to a normal
-distribution within each sample type before the products are computed:
+distribution within each sample type before the products are computed.
+
+``` r
+
+cilp_blk <- fit_cilp(
+  brca$expr, blocks = fm_brca,
+  formula = des, col_data = brca$col_data,
+  contrast = c("sample_type", "tumor", "normal"),
+  strata = "sample_type",
+  scope = "blocks", pair_source = "all"
+)
+cilp_blk
+#> <gensbm_cilp (scope = blocks, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 11 tested features>
+#>   Shifts (padj <= 0.05): 0 decoherent (-), 1 hypercoherent (+), 10 stable
+#>   id size n_pairs mean_product estimate    se   stat    padj     direction
+#>   M8    6      15        0.449    0.402 0.111  3.615 0.00421 hypercoherent
+#>  M17    7      21        0.473   -0.225 0.118 -1.905 0.32100        stable
+#>  M14   13      78        0.535   -0.177 0.116 -1.521 0.47700        stable
+#>  M11   10      45        0.713    0.180 0.139  1.290 0.54600        stable
+#>   M2   20     190        0.408   -0.088 0.089 -0.985 0.70300        stable
+#>   M5   22     231        0.807   -0.124 0.148 -0.837 0.70300        stable
+#>   M9    9      36        0.746    0.112 0.147  0.761 0.70300        stable
+#>  M12    5      10        0.747    0.088 0.150  0.585 0.76900        stable
+#>   M7    5      10        0.723   -0.044 0.151 -0.289 0.91800        stable
+#>  M16    6      15        0.644    0.025 0.130  0.191 0.91800        stable
+#>   M1   25     300        0.763    0.015 0.145  0.104 0.91800        stable
+```
+
+1 of the 11 modules changes in internal coordination at `padj <= 0.05`.
+The genes of a module are about as tightly correlated in tumours as in
+normal tissue.
+
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_cilp(cilp_blk, type = "blocks")
+}
+```
+
+![](cilp-shifted-coexpression_files/figure-html/brca-cilp-blocks-1.png)
+
+### Between modules
+
+`scope = "block_pairs"` also tests every pair of modules: does the
+correlation between the genes of one module and the genes of another
+change?
 
 ``` r
 
 cilp_bp <- fit_cilp(
-  tcga_brca_example$expr, net_brca,
-  formula = ~ sample_type + age + tissue_site,
-  col_data = tcga_brca_example$col_data,
+  brca$expr, blocks = fm_brca,
+  formula = des, col_data = brca$col_data,
   contrast = c("sample_type", "tumor", "normal"),
   strata = "sample_type",
-  scope = "block_pairs"
+  scope = "block_pairs", pair_source = "all"
 )
 cilp_bp
-#> <gensbm_cilp (scope = block_pairs, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 6 tested features>
-#>   Shifts (padj <= 0.05): 1 decoherent (-), 0 hypercoherent (+), 5 stable
-#>        id n_pairs mean_product estimate    se   stat   padj  direction
-#>  M1 -- M2      56        0.113   -0.126 0.042 -3.037 0.0163 decoherent
-#>        M2      98        0.265   -0.104 0.049 -2.098 0.1120     stable
-#>  M2 -- M3      58        0.408   -0.112 0.071 -1.593 0.2240     stable
-#>        M1      98        0.713    0.092 0.063  1.448 0.2240     stable
-#>  M1 -- M3    2475        0.024    0.018 0.027  0.654 0.6160     stable
-#>        M3      25        0.825   -0.021 0.089 -0.232 0.8170     stable
+#> <gensbm_cilp (scope = block_pairs, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 66 tested features>
+#>   Shifts (padj <= 0.05): 13 decoherent (-), 11 hypercoherent (+), 42 stable
+#>         id n_pairs mean_product estimate    se   stat     padj     direction
+#>  M5 -- M16     132       -0.165    0.725 0.110  6.570 3.01e-08    decoherent
+#>  M5 -- M14     286       -0.143    0.590 0.113  5.244 1.36e-05    decoherent
+#>  M1 -- M17     175       -0.048   -0.516 0.110 -4.715 1.02e-04 hypercoherent
+#>  M1 -- M14     325        0.014   -0.516 0.116 -4.467 1.90e-04    decoherent
+#>  M5 -- M17     154       -0.149    0.519 0.117  4.452 1.90e-04    decoherent
+#>  M2 -- M16     120        0.042   -0.442 0.102 -4.349 2.43e-04    decoherent
+#>  M5 -- M11     220       -0.007    0.482 0.116  4.156 4.59e-04    decoherent
+#>   M2 -- M5     440       -0.191    0.393 0.098  4.011 7.07e-04    decoherent
+#>   M1 -- M2     500       -0.001   -0.409 0.103 -3.978 7.07e-04 hypercoherent
+#>   M8 -- M9      54        0.455    0.437 0.111  3.951 7.07e-04 hypercoherent
+#>   M1 -- M8     150        0.031   -0.378 0.096 -3.931 7.07e-04    decoherent
+#>  M1 -- M16     150        0.092   -0.475 0.125 -3.812 1.02e-03    decoherent
+
+bp <- cilp_bp$results
+between <- bp[bp$module_a != bp$module_b & bp$padj <= 0.05, ]
+between$set_a <- set_of[between$module_a]
+between$set_b <- set_of[between$module_b]
+head(between[, c("set_a", "set_b", "mean_product", "estimate", "padj", "direction")], 10L)
+#>                       set_a                 set_b mean_product   estimate
+#> 1     Adipose_Normal_Stroma   Basal_Myoepithelial -0.165340286  0.7245786
+#> 2     Adipose_Normal_Stroma   Basal_Myoepithelial -0.143200803  0.5901635
+#> 3  Cell_Cycle_Proliferation                  <NA> -0.048160791 -0.5164580
+#> 4  Cell_Cycle_Proliferation   Basal_Myoepithelial  0.013893002 -0.5160524
+#> 5     Adipose_Normal_Stroma                  <NA> -0.148683653  0.5188594
+#> 6      Luminal_ER_Signaling   Basal_Myoepithelial  0.041881738 -0.4416477
+#> 7     Adipose_Normal_Stroma     Immune_Interferon -0.006981291  0.4817590
+#> 8      Luminal_ER_Signaling Adipose_Normal_Stroma -0.190751221  0.3932225
+#> 9  Cell_Cycle_Proliferation  Luminal_ER_Signaling -0.001058592 -0.4090358
+#> 10           ECM_Remodeling        ECM_Remodeling  0.455271426  0.4372999
+#>            padj     direction
+#> 1  3.008747e-08    decoherent
+#> 2  1.356974e-05    decoherent
+#> 3  1.015680e-04 hypercoherent
+#> 4  1.898405e-04    decoherent
+#> 5  1.898405e-04    decoherent
+#> 6  2.434138e-04    decoherent
+#> 7  4.588572e-04    decoherent
+#> 8  7.066540e-04    decoherent
+#> 9  7.066540e-04 hypercoherent
+#> 10 7.066540e-04 hypercoherent
 ```
+
+23 of the 55 pairs of modules change at `padj <= 0.05`. So the
+difference between tumour and normal tissue in these data is less in how
+tightly each module holds together than in how the modules relate to
+each other. `mean_product` is the average correlation between the two
+modules over all samples, and `estimate` is its change in tumours. The
+`direction` label compares the two: decoherent when the change is
+opposite in sign to the average correlation, hypercoherent when they
+agree. When the average is close to zero the label means little, and the
+estimate is the thing to read.
 
 ``` r
 
@@ -229,23 +343,55 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](cilp-shifted-coexpression_files/figure-html/brca-cilp-matrix-1.png)
 
-1 of the 6 tests is significant at `padj <= 0.05` (M1 – M2: decoherent
-in tumours). The estimates are small next to the simulated ones.
-
-### Blocks, their edges, and age
-
-[`block_decoherence()`](https://diogro.github.io/gensbm/reference/block_decoherence.md)
-runs the block test and the edge test together and adds each block’s
-assortativity. A block with no overall shift but with significant edges
-in both directions is `"mixed"`. The second call tests whether
-coordination within blocks changes with the donor’s age.
+### A continuous predictor: age
 
 ``` r
 
+cilp_age <- fit_cilp(
+  brca$expr, blocks = fm_brca,
+  formula = ~ age + sample_type + tissue_site,
+  col_data = brca$col_data,
+  contrast = "age",
+  strata = "sample_type",
+  scope = "blocks", pair_source = "all"
+)
+cilp_age
+#> <gensbm_cilp (scope = blocks, contrast = age, SE = HC3, strata=sample_type): 11 tested features>
+#>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 11 stable
+#>   id size n_pairs mean_product estimate    se   stat  padj direction
+#>  M11   10      45        0.713    0.008 0.005  1.631 0.607    stable
+#>  M14   13      78        0.535    0.005 0.004  1.485 0.607    stable
+#>   M9    9      36        0.746   -0.006 0.005 -1.310 0.607    stable
+#>   M2   20     190        0.408    0.004 0.003  1.228 0.607    stable
+#>  M16    6      15        0.644    0.004 0.004  1.072 0.627    stable
+#>   M8    6      15        0.449   -0.002 0.003 -0.511 0.779    stable
+#>  M12    5      10        0.747    0.003 0.006  0.482 0.779    stable
+#>  M17    7      21        0.473    0.002 0.004  0.479 0.779    stable
+#>   M5   22     231        0.807   -0.003 0.006 -0.472 0.779    stable
+#>   M7    5      10        0.723   -0.002 0.005 -0.359 0.792    stable
+#>   M1   25     300        0.763    0.000 0.004 -0.027 0.978    stable
+```
+
+0 of the 11 modules change in coordination with the donor’s age.
+
+### Single edges of the network
+
+With a fitted network, `scope = "edges"` tests each edge by itself, and
+[`block_decoherence()`](https://diogro.github.io/gensbm/reference/block_decoherence.md)
+combines the block test and the edge test in one table. Here the blocks
+are the network’s own.
+
+``` r
+
+set.seed(42L)
+net_brca <- fit_expression_network(
+  brca$expr, col_data = brca$col_data, design = des,
+  method = "pcor_shrink", density = 0.03
+)
+
 dec_brca <- block_decoherence(
-  tcga_brca_example$expr, net_brca,
-  formula = ~ sample_type + age + tissue_site,
-  col_data = tcga_brca_example$col_data,
+  brca$expr, net_brca,
+  formula = des, col_data = brca$col_data,
   contrast = "sample_typetumor",
   strata = "sample_type"
 )
@@ -256,35 +402,11 @@ dec_brca
 #>      M2   42   0.32  -0.104    0.112    17     6  mixed
 #>      M1   75   0.64   0.092    0.224     3     5  mixed
 #>      M3   33   0.36  -0.021    0.817     0     0 stable
-
-cilp_age <- fit_cilp(
-  tcga_brca_example$expr, net_brca,
-  formula = ~ age + sample_type + tissue_site,
-  col_data = tcga_brca_example$col_data,
-  contrast = "age",
-  strata = "sample_type",
-  scope = "blocks"
-)
-cilp_age
-#> <gensbm_cilp (scope = blocks, contrast = age, SE = HC3, strata=sample_type): 3 tested features>
-#>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 3 stable
-#>  id size n_pairs mean_product estimate    se  stat  padj direction
-#>  M3   33      25        0.825    0.004 0.003 1.507 0.216    stable
-#>  M2   42      98        0.265    0.002 0.002 1.467 0.216    stable
-#>  M1   75      98        0.713    0.000 0.002 0.083 0.934    stable
 ```
 
-For tumour against normal, the blocks are labelled 2 mixed, 1 stable.
-For age, 0 of the 3 blocks change at `padj <= 0.05`.
-
-``` r
-
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot_cilp(dec_brca, type = "blocks")
-}
-```
-
-![](cilp-shifted-coexpression_files/figure-html/brca-cilp-blocks-1.png)
+`wk_ed` and `st_ed` count the edges of each block that weaken and
+strengthen in tumours. A block with no overall shift but with
+significant edges in both directions is `"mixed"`.
 
 ``` r
 
@@ -294,15 +416,6 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 ```
 
 ![](cilp-shifted-coexpression_files/figure-html/brca-cilp-edges-1.png)
-
-``` r
-
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot_cilp(dec_brca$cilp_blocks, type = "trajectory")
-}
-```
-
-![](cilp-shifted-coexpression_files/figure-html/brca-cilp-traj-1.png)
 
 ``` r
 

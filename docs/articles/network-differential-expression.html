@@ -111,28 +111,38 @@ block.</li>
 <div class="section level2">
 <h2 id="a-simulation-with-known-direct-effects">1. A simulation with known direct effects<a class="anchor" aria-label="anchor" href="#a-simulation-with-known-direct-effects"></a>
 </h2>
-<p>We simulate four chains of 12 linked genes. The treatment acts
-directly on two genes only, <code>G6</code> in the first chain and
-<code>G18</code> in the second. In the third chain it acts on every
-gene, with alternating signs. The fourth chain is untouched. Because the
-genes are linked, the neighbours of <code>G6</code> and <code>G18</code>
+<p>We simulate four groups of 12 genes. Within a group, about a third of
+the gene pairs are directly linked; there are no links between groups.
+The treatment acts directly on:</p>
+<ul>
+<li>one gene in group 1 and one gene in group 2, the most connected gene
+of each (<code>driver_genes</code>);</li>
+<li>every gene of group 3, with alternating signs;</li>
+<li>no gene of group 4.</li>
+</ul>
+<p>Because the genes are linked, the neighbours of the two driver genes
 also change in mean.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/diogro/gensbm" class="external-link">gensbm</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">101L</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">B</span> <span class="op">&lt;-</span> <span class="fl">4L</span>; <span class="va">p_b</span> <span class="op">&lt;-</span> <span class="fl">12L</span>; <span class="va">N</span> <span class="op">&lt;-</span> <span class="va">B</span> <span class="op">*</span> <span class="va">p_b</span>; <span class="va">M</span> <span class="op">&lt;-</span> <span class="fl">140L</span></span>
+<span><span class="va">B</span> <span class="op">&lt;-</span> <span class="fl">4L</span>; <span class="va">p_b</span> <span class="op">&lt;-</span> <span class="fl">12L</span>; <span class="va">N</span> <span class="op">&lt;-</span> <span class="va">B</span> <span class="op">*</span> <span class="va">p_b</span>; <span class="va">M</span> <span class="op">&lt;-</span> <span class="fl">200L</span></span>
+<span><span class="va">group</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">B</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">p_b</span><span class="op">)</span></span>
 <span><span class="va">Om</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">N</span>, <span class="va">N</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">b</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">B</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">off</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">b</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">*</span> <span class="va">p_b</span></span>
-<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">j</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="op">(</span><span class="va">p_b</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">u</span> <span class="op">&lt;-</span> <span class="va">off</span> <span class="op">+</span> <span class="va">j</span>; <span class="va">v</span> <span class="op">&lt;-</span> <span class="va">off</span> <span class="op">+</span> <span class="va">j</span> <span class="op">+</span> <span class="fl">1L</span></span>
-<span>    <span class="va">Om</span><span class="op">[</span><span class="va">u</span>, <span class="va">v</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">Om</span><span class="op">[</span><span class="va">v</span>, <span class="va">u</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="fl">0.46</span></span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="va">j</span> <span class="op">&lt;=</span> <span class="va">p_b</span> <span class="op">-</span> <span class="fl">2L</span><span class="op">)</span> <span class="va">Om</span><span class="op">[</span><span class="va">u</span>, <span class="va">v</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">Om</span><span class="op">[</span><span class="va">v</span> <span class="op">+</span> <span class="fl">1L</span>, <span class="va">u</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="fl">0.15</span></span>
-<span>  <span class="op">}</span></span>
+<span>  <span class="va">pairs</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/combn.html" class="external-link">combn</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">group</span> <span class="op">==</span> <span class="va">b</span><span class="op">)</span>, <span class="fl">2L</span><span class="op">)</span></span>
+<span>  <span class="va">linked</span> <span class="op">&lt;-</span> <span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">pairs</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.3</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
+<span>  <span class="va">Om</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">linked</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">Om</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">linked</span><span class="op">[</span><span class="fl">2</span><span class="op">:</span><span class="fl">1</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="fl">0.2</span></span>
 <span><span class="op">}</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">Om</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">Om</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.15</span></span>
 <span><span class="va">Sig</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/solve.html" class="external-link">solve</a></span><span class="op">(</span><span class="va">Om</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">Om</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">Om</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"G"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">n_links</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">Om</span> <span class="op">!=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span></span>
+<span><span class="va">drivers</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">group</span> <span class="op">==</span> <span class="fl">1L</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">n_links</span><span class="op">[</span><span class="va">group</span> <span class="op">==</span> <span class="fl">1L</span><span class="op">]</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>             <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">group</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">n_links</span><span class="op">[</span><span class="va">group</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">]</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">driver_genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">Om</span><span class="op">)</span><span class="op">[</span><span class="va">drivers</span><span class="op">]</span></span>
+<span><span class="va">neighbour_genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">Om</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">Om</span><span class="op">[</span><span class="va">drivers</span>, <span class="op">]</span> <span class="op">!=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">]</span>, <span class="va">driver_genes</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">cond</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"control"</span>, <span class="st">"treated"</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">M</span> <span class="op">/</span> <span class="fl">2L</span><span class="op">)</span>,</span>
 <span>               levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"control"</span>, <span class="st">"treated"</span><span class="op">)</span><span class="op">)</span></span>
@@ -140,65 +150,87 @@ also change in mean.</p>
 <span><span class="va">cd_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>condition <span class="op">=</span> <span class="va">cond</span>, batch <span class="op">=</span> <span class="va">batch</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">delta_eta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span></span>
-<span><span class="va">delta_eta</span><span class="op">[</span><span class="fl">6L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1.65</span></span>
-<span><span class="va">delta_eta</span><span class="op">[</span><span class="fl">18L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="fl">1.55</span></span>
-<span><span class="va">delta_eta</span><span class="op">[</span><span class="fl">25</span><span class="op">:</span><span class="fl">36</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">12L</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">2L</span> <span class="op">==</span> <span class="fl">1L</span>, <span class="fl">1.5</span>, <span class="op">-</span><span class="fl">1.5</span><span class="op">)</span></span>
+<span><span class="va">delta_eta</span><span class="op">[</span><span class="va">drivers</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.6</span>, <span class="op">-</span><span class="fl">1.6</span><span class="op">)</span></span>
+<span><span class="va">delta_eta</span><span class="op">[</span><span class="va">group</span> <span class="op">==</span> <span class="fl">3L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">p_b</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">2L</span> <span class="op">==</span> <span class="fl">1L</span>, <span class="fl">1.6</span>, <span class="op">-</span><span class="fl">1.6</span><span class="op">)</span></span>
 <span><span class="va">delta_mu</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">Sig</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="va">delta_eta</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">Z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">M</span> <span class="op">*</span> <span class="va">N</span><span class="op">)</span>, <span class="va">M</span>, <span class="va">N</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/chol.html" class="external-link">chol</a></span><span class="op">(</span><span class="va">Sig</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">expr_sim</span> <span class="op">&lt;-</span> <span class="va">Z</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="va">delta_mu</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">cond</span> <span class="op">==</span> <span class="st">"treated"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">N</span>, sd <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">batch</span> <span class="op">==</span> <span class="st">"B2"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">expr_sim</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"G"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">expr_sim</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">Om</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">expr_sim</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"S"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">M</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1L</span><span class="op">)</span></span>
 <span><span class="va">net_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">expr_sim</span>, col_data <span class="op">=</span> <span class="va">cd_sim</span>, design <span class="op">=</span> <span class="op">~</span> <span class="va">condition</span> <span class="op">+</span> <span class="va">batch</span>,</span>
-<span>  method <span class="op">=</span> <span class="st">"pcor_shrink"</span>, density <span class="op">=</span> <span class="fl">0.07</span></span>
+<span>  method <span class="op">=</span> <span class="st">"pcor_shrink"</span>, density <span class="op">=</span> <span class="fl">0.12</span></span>
 <span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">dde_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/direct_vs_propagated_de.html">direct_vs_propagated_de</a></span><span class="op">(</span></span>
+<span><span class="va">net_sim</span></span>
+<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, pp_uniform): 48 genes, 135 edges, B0 = 4, df_resid = 197, DL = 256.34&gt;</span></span>
+<span><span class="co">#&gt;   blocks gain 9.8 nats over one block</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>block <span class="op">=</span> <span class="va">net_sim</span><span class="op">$</span><span class="va">blocks</span>, <span class="va">group</span><span class="op">)</span></span>
+<span><span class="co">#&gt;      group</span></span>
+<span><span class="co">#&gt; block  1  2  3  4</span></span>
+<span><span class="co">#&gt;     1  0 12  0  0</span></span>
+<span><span class="co">#&gt;     2  0  0  0 12</span></span>
+<span><span class="co">#&gt;     3  0  0 12  0</span></span>
+<span><span class="co">#&gt;     4 12  0  0  0</span></span></code></pre></div>
+<p>The network’s blocks are the simulated groups. Now the test:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dde_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/direct_vs_propagated_de.html">direct_vs_propagated_de</a></span><span class="op">(</span></span>
 <span>  <span class="va">expr_sim</span>, <span class="va">net_sim</span>,</span>
 <span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">condition</span> <span class="op">+</span> <span class="va">batch</span>, col_data <span class="op">=</span> <span class="va">cd_sim</span>,</span>
 <span>  contrast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"condition"</span>, <span class="st">"treated"</span>, <span class="st">"control"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">dde_sim</span></span>
-<span><span class="co">#&gt; &lt;gensbm_direct_de: 48 genes (1 blocks, contrast = condition_treated_vs_control, df = 137)&gt;</span></span>
-<span><span class="co">#&gt;   Classes (padj &lt;= 0.05): 13 driver, 19 propagated, 2 masked, 14 unchanged, 0 unconditioned</span></span>
+<span><span class="co">#&gt; &lt;gensbm_direct_de: 48 genes (4 blocks, contrast = condition_treated_vs_control, df = 197)&gt;</span></span>
+<span><span class="co">#&gt;   Classes (padj &lt;= 0.05): 15 driver, 17 propagated, 4 masked, 12 unchanged, 0 unconditioned</span></span>
 <span><span class="co">#&gt;  gene module nbrs marg_eff dir_eff marg_padj dir_padj de_class</span></span>
-<span><span class="co">#&gt;   G25     M1    2    2.217   1.892  4.13e-13 4.62e-13   driver</span></span>
-<span><span class="co">#&gt;   G31     M1    2    0.777   1.323  4.19e-04 3.10e-11   driver</span></span>
-<span><span class="co">#&gt;   G29     M1    3    1.059   1.300  8.59e-08 9.68e-11   driver</span></span>
-<span><span class="co">#&gt;   G18     M1    2   -2.303  -1.172  2.40e-21 2.87e-10   driver</span></span>
-<span><span class="co">#&gt;   G30     M1    2   -0.560  -1.190  4.61e-03 4.30e-10   driver</span></span>
-<span><span class="co">#&gt;   G26     M1    2    0.030  -1.331  8.96e-01 1.14e-09   masked</span></span>
-<span><span class="co">#&gt;   G35     M1    3    0.197   1.354  4.81e-01 2.05e-09   masked</span></span>
-<span><span class="co">#&gt;   G36     M1    2   -1.919  -1.640  9.59e-10 1.44e-08   driver</span></span>
-<span><span class="co">#&gt;   G33     M1    3    0.562   1.152  8.02e-03 1.50e-08   driver</span></span>
-<span><span class="co">#&gt;   G28     M1    3   -0.480  -1.420  3.15e-02 1.65e-08   driver</span></span>
+<span><span class="co">#&gt;   G30     M3    5   -2.648  -4.429  5.19e-20 1.45e-25   driver</span></span>
+<span><span class="co">#&gt;   G28     M3    6   -1.393  -3.048  3.59e-08 1.49e-16   driver</span></span>
+<span><span class="co">#&gt;   G34     M3    5   -3.336  -2.521  3.75e-40 2.99e-14   driver</span></span>
+<span><span class="co">#&gt;   G36     M3    5   -3.644  -2.637  1.77e-40 4.54e-14   driver</span></span>
+<span><span class="co">#&gt;    G6     M4    6    2.255   1.323  6.47e-28 5.15e-14   driver</span></span>
+<span><span class="co">#&gt;   G29     M3    5    3.057   2.786  1.07e-31 6.38e-14   driver</span></span>
+<span><span class="co">#&gt;   G35     M3    9    1.952   2.179  1.92e-24 1.98e-12   driver</span></span>
+<span><span class="co">#&gt;   G15     M1    5   -2.155  -1.244  1.51e-28 1.08e-11   driver</span></span>
+<span><span class="co">#&gt;   G33     M3    4    2.976   3.352  4.18e-27 5.00e-11   driver</span></span>
+<span><span class="co">#&gt;   G31     M3    6    0.281   1.965  1.77e-01 2.05e-07   masked</span></span>
 <span></span>
-<span><span class="va">dde_sim</span><span class="op">$</span><span class="va">genes</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span><span class="op">:</span><span class="fl">8</span>, <span class="fl">17</span><span class="op">:</span><span class="fl">19</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gene"</span>, <span class="st">"marginal_effect"</span>, <span class="st">"direct_effect"</span>, <span class="st">"marginal_padj"</span>, <span class="st">"direct_padj"</span>, <span class="st">"de_class"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;     gene marginal_effect direct_effect marginal_padj  direct_padj   de_class</span></span>
-<span><span class="co">#&gt; G4    G4        1.159570    -0.2930473  1.728302e-07 2.766754e-01 propagated</span></span>
-<span><span class="co">#&gt; G5    G5        1.450690     0.1778420  1.942837e-11 5.200282e-01 propagated</span></span>
-<span><span class="co">#&gt; G6    G6        2.400991     1.0672099  8.256220e-22 2.400307e-08     driver</span></span>
-<span><span class="co">#&gt; G7    G7        1.529727    -0.0412319  2.289692e-10 9.571918e-01 propagated</span></span>
-<span><span class="co">#&gt; G8    G8        1.186357     0.4153431  3.273984e-08 4.173189e-02     driver</span></span>
-<span><span class="co">#&gt; G17  G17       -1.264125     0.3012793  1.351029e-07 2.823241e-01 propagated</span></span>
-<span><span class="co">#&gt; G18  G18       -2.302990    -1.1718710  2.401901e-21 2.870393e-10     driver</span></span>
-<span><span class="co">#&gt; G19  G19       -1.568693    -0.4028083  5.352024e-12 1.221331e-01 propagated</span></span></code></pre></div>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="va">dde_sim</span><span class="op">$</span><span class="va">genes</span></span>
+<span><span class="va">g</span><span class="op">$</span><span class="va">role</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">g</span><span class="op">$</span><span class="va">gene</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">driver_genes</span>, <span class="st">"acted on (groups 1, 2)"</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">g</span><span class="op">$</span><span class="va">gene</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">neighbour_genes</span>, <span class="st">"neighbour of a driver"</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">group</span> <span class="op">==</span> <span class="fl">3L</span>, <span class="st">"acted on (group 3)"</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">group</span> <span class="op">==</span> <span class="fl">4L</span>, <span class="st">"group 4"</span>, <span class="st">"rest of groups 1, 2"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>role <span class="op">=</span> <span class="va">g</span><span class="op">$</span><span class="va">role</span>, class <span class="op">=</span> <span class="va">g</span><span class="op">$</span><span class="va">de_class</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                         class</span></span>
+<span><span class="co">#&gt; role                     driver masked propagated unchanged</span></span>
+<span><span class="co">#&gt;   acted on (group 3)         11      1          0         0</span></span>
+<span><span class="co">#&gt;   acted on (groups 1, 2)      2      0          0         0</span></span>
+<span><span class="co">#&gt;   group 4                     0      2          0        10</span></span>
+<span><span class="co">#&gt;   neighbour of a driver       1      0         10         0</span></span>
+<span><span class="co">#&gt;   rest of groups 1, 2         1      1          7         2</span></span></code></pre></div>
 <p><code>marginal_effect</code> is the usual DE estimate, and
 <code>direct_effect</code> is the estimate given the gene’s neighbours.
-A gene significant in both is a <code>"driver"</code>, and a gene
-significant only marginally is <code>"propagated"</code>. For the two
-genes the treatment acts on: <code>G6</code> is <code>driver</code>,
-<code>G18</code> is <code>driver</code>. For their neighbours:
-<code>G5</code> is <code>propagated</code>, <code>G7</code> is
-<code>propagated</code>, <code>G17</code> is <code>propagated</code>,
-<code>G19</code> is <code>propagated</code>. A gene significant only
-after conditioning is <code>"masked"</code>: its direct change was
-hidden by an opposite change arriving through its neighbours, as happens
-in the third chain.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+The classes are:</p>
+<ul>
+<li>
+<code>"driver"</code>: significant in both. The treatment acts on
+the gene.</li>
+<li>
+<code>"propagated"</code>: significant only marginally. The change
+arrives through the neighbours.</li>
+<li>
+<code>"masked"</code>: significant only after conditioning. A direct
+change was hidden by an opposite change arriving through the
+neighbours.</li>
+</ul>
+<p>Both genes the treatment acts on in groups 1 and 2 are classed
+driver. Of their 11 neighbours, 10 are classed propagated. In group 3,
+where the treatment acts on every gene, 12 of 12 genes are classed
+driver or masked. In group 4, where it acts on none, 2 of 12 genes are
+given a class other than unchanged.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">dde_sim</span>, type <span class="op">=</span> <span class="st">"direct_vs_marginal"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
@@ -215,25 +247,29 @@ a block whose genes shift in different directions. A block significant
 in both, with most genes moving the same way, is
 <code>"coherent"</code>. A block significant in the multivariate test
 without that agreement is <code>"discordant"</code>.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">bde_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_differential_expression.html">block_differential_expression</a></span><span class="op">(</span></span>
 <span>  <span class="va">expr_sim</span>, <span class="va">net_sim</span>,</span>
 <span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">condition</span> <span class="op">+</span> <span class="va">batch</span>, col_data <span class="op">=</span> <span class="va">cd_sim</span>,</span>
 <span>  contrast <span class="op">=</span> <span class="st">"conditiontreated"</span>, n_rot <span class="op">=</span> <span class="fl">499L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">bde_sim</span></span>
-<span><span class="co">#&gt; &lt;gensbm_block_de: 1 blocks (contrast = conditiontreated, df = 137, n_rot = 499)&gt;</span></span>
-<span><span class="co">#&gt;   Patterns (padj &lt;= 0.05): 0 coherent, 1 discordant, 0 weak_directional, 0 unchanged</span></span>
-<span><span class="co">#&gt;  module size me_eff  me_padj mv_stat mv_padj frac_sig    pattern</span></span>
-<span><span class="co">#&gt;      M1   48 -1.503 9.87e-32   175.1   0.002     0.67 discordant</span></span></code></pre></div>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt; &lt;gensbm_block_de: 4 blocks (contrast = conditiontreated, df = 197, n_rot = 499)&gt;</span></span>
+<span><span class="co">#&gt;   Patterns (padj &lt;= 0.05): 2 coherent, 1 discordant, 0 weak_directional, 1 unchanged</span></span>
+<span><span class="co">#&gt;  module size me_eff   me_padj mv_stat mv_padj frac_sig    pattern</span></span>
+<span><span class="co">#&gt;      M3   12 -1.890 1.64e-101  719.72 0.00267     0.92 discordant</span></span>
+<span><span class="co">#&gt;      M1   12 -1.127  5.78e-18  109.94 0.00267     1.00   coherent</span></span>
+<span><span class="co">#&gt;      M4   12  1.061  2.54e-16   97.84 0.00267     0.75   coherent</span></span>
+<span><span class="co">#&gt;      M2   12 -0.108  4.48e-01    9.80 0.64200     0.00  unchanged</span></span></code></pre></div>
+<p>The blocks of groups 1 and 2, where one gene pulls its neighbours
+along, are coherent and coherent. The block of group 3, with its
+alternating changes, is discordant: its eigengene test alone would have
+missed or understated it. The block of group 4 is unchanged.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">bde_sim</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="network-differential-expression_files/figure-html/sim-block-de-plot-1.png" class="r-plt" alt="" width="624"></p>
-<p>The network fit found one block here, not four, so the test sees all
-48 genes as one block. It calls the block discordant, because the genes
-change in both directions.</p>
 </div>
 <div class="section level2">
 <h2 id="tcga-breast-cancer-tumour-against-normal">3. TCGA breast cancer: tumour against normal<a class="anchor" aria-label="anchor" href="#tcga-breast-cancer-tumour-against-normal"></a>
@@ -242,12 +278,12 @@ change in both directions.</p>
 normal breast samples from the same donors. The genes come from six
 hallmark gene sets plus high-variance genes. To build the full cohort
 from <code>recount3</code>:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">raw_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/download_expression_dataset.html">download_expression_dataset</a></span><span class="op">(</span><span class="st">"BRCA"</span>, target <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span></span></code></pre></div>
 <p>Here we use the bundled data. The network is fitted after projecting
 out <code>sample_type</code>, <code>age</code> and
 <code>tissue_site</code>:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">tcga_brca_example</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
 <span></span>
@@ -284,13 +320,13 @@ out <code>sample_type</code>, <code>age</code> and
 <span><span class="co">#&gt;  1.55e-01 0.34800</span></span></code></pre></div>
 <p>The network has 3 blocks. They are broad: one block is enriched in 4
 of the six gene sets. The blocks group genes by their direct links, not
-by co-variation. For the finer co-expression modules of these data, see
-the <a href="functional-modules.html">functional modules</a>
-article.</p>
+by co-variation. We use the network for the test that needs its edges,
+and co-expression modules for the tests of whole modules further
+down.</p>
 <div class="section level3">
 <h3 id="direct-and-propagated-changes">Direct and propagated changes<a class="anchor" aria-label="anchor" href="#direct-and-propagated-changes"></a>
 </h3>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dde_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/direct_vs_propagated_de.html">direct_vs_propagated_de</a></span><span class="op">(</span></span>
 <span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>, <span class="va">net_brca</span>,</span>
 <span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">sample_type</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">tissue_site</span>,</span>
@@ -320,7 +356,7 @@ article.</p>
 <span><span class="co">#&gt; 1            0.1984425        -0.08458914            0.2675827</span></span>
 <span><span class="co">#&gt; 2           -1.0039589        -0.02057072            0.2858961</span></span>
 <span><span class="co">#&gt; 3           -1.0752072        -0.16970898            0.2494910</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">dde_brca</span>, type <span class="op">=</span> <span class="st">"direct_vs_marginal"</span>, top_n <span class="op">=</span> <span class="fl">14L</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
@@ -330,77 +366,153 @@ test, 70 still differ given their neighbours (<code>"driver"</code>) and
 66 do not (<code>"propagated"</code>). 3 have no neighbours in the
 network, so there is nothing to condition on, and they are labelled
 <code>"unconditioned"</code>, not drivers.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">dde_brca</span>, type <span class="op">=</span> <span class="st">"volcano"</span>, top_n <span class="op">=</span> <span class="fl">14L</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="network-differential-expression_files/figure-html/brca-volcano-1.png" class="r-plt" alt="" width="624"></p>
+<p>The direct effects can be drawn on the network:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">dde_brca</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">12L</span>, arc_level <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
+<p><img src="network-differential-expression_files/figure-html/brca-hier-1.png" class="r-plt" alt="" width="624"></p>
 </div>
 <div class="section level3">
-<h3 id="shrinkage-within-blocks-and-tests-of-whole-blocks">Shrinkage within blocks and tests of whole blocks<a class="anchor" aria-label="anchor" href="#shrinkage-within-blocks-and-tests-of-whole-blocks"></a>
+<h3 id="tests-of-whole-modules">Tests of whole modules<a class="anchor" aria-label="anchor" href="#tests-of-whole-modules"></a>
 </h3>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">de_eb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/differential_expression.html">differential_expression</a></span><span class="op">(</span></span>
-<span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>, <span class="va">net_brca</span>,</span>
-<span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">sample_type</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">tissue_site</span>,</span>
+<p>The network’s blocks are too broad to test as units here: each mixes
+several gene sets. The co-expression modules from
+<code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> are the better units. The
+block-level functions take that fit in place of the network, and use its
+reported modules as the blocks. Genes in no module are in no block.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">6L</span><span class="op">)</span></span>
+<span><span class="va">fm_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_functional_modules.html">fit_functional_modules</a></span><span class="op">(</span></span>
+<span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>,</span>
 <span>  col_data <span class="op">=</span> <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">col_data</span>,</span>
-<span>  contrast <span class="op">=</span> <span class="st">"sample_typetumor"</span>,</span>
-<span>  method <span class="op">=</span> <span class="st">"block_eb"</span></span>
+<span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">sample_type</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">tissue_site</span>,</span>
+<span>  chains <span class="op">=</span> <span class="fl">4</span>, sweeps <span class="op">=</span> <span class="fl">300</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">de_eb</span></span>
-<span><span class="co">#&gt; &lt;gensbm_de (method = block_eb): 150 genes (3 blocks, contrast = sample_typetumor, df_resid = 193, df_post = 197.0)&gt;</span></span>
-<span><span class="co">#&gt;   Significant (padj &lt;= 0.05): 139 / 150 genes</span></span>
-<span><span class="co">#&gt;     gene module effect_marginal effect_eb effect  t_stat     padj   eb_lfsr</span></span>
-<span><span class="co">#&gt;  COL10A1     M1           5.876     5.837  5.837  33.355 8.75e-81 1.16e-242</span></span>
-<span><span class="co">#&gt;    MMP11     M1           5.478     5.441  5.441  30.687 4.23e-75 9.78e-206</span></span>
-<span><span class="co">#&gt;    INHBA     M1           3.323     3.310  3.310  24.499 5.25e-60 2.34e-132</span></span>
-<span><span class="co">#&gt;  COL11A1     M1           4.961     4.914  4.914  23.558 1.25e-57 6.67e-122</span></span>
-<span><span class="co">#&gt;    MYH11     M3          -3.557    -3.542 -3.542 -22.073 1.11e-53 5.53e-108</span></span>
-<span><span class="co">#&gt;     TPX2     M1           3.086     3.072  3.072  20.896 1.81e-50  7.58e-97</span></span>
-<span><span class="co">#&gt;     CAV1     M1          -2.947    -2.933 -2.933 -20.749 3.91e-50  1.79e-95</span></span>
-<span><span class="co">#&gt;     CNN1     M3          -3.567    -3.550 -3.550 -20.734 3.91e-50  1.65e-95</span></span>
-<span><span class="co">#&gt;     CDK1     M1           2.663     2.654  2.654  20.438 2.42e-49  7.84e-93</span></span>
-<span><span class="co">#&gt;    CENPF     M2           3.035     3.018  3.018  19.673 3.42e-47  7.32e-86</span></span>
+<span><span class="va">fm_brca</span></span>
+<span><span class="co">#&gt; Functional modules (nested block-factor model): 150 genes, 193 residual df, 4 chains</span></span>
+<span><span class="co">#&gt;   genes sharing a driver: 100.0%</span></span>
+<span><span class="co">#&gt;   level 1: 11 modules holding 85% of genes; 9 robust across chains, holding 73%</span></span>
+<span><span class="co">#&gt;   level 2: 4 programs holding 75% of genes; 3 robust across chains (too few for a stable share)</span></span>
+<span><span class="co">#&gt;   level 3: 1 groups holding 62% of genes; 0 robust across chains (too few for a stable share)</span></span>
+<span><span class="co">#&gt;   -&gt; report the robust modules; chain agreement does not prove modules are discrete</span></span>
 <span></span>
-<span><span class="va">bde_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_differential_expression.html">block_differential_expression</a></span><span class="op">(</span></span>
-<span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>, <span class="va">net_brca</span>,</span>
+<span><span class="va">enr_fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrich_modules.html">enrich_modules</a></span><span class="op">(</span><span class="va">fm_brca</span>, <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">gene_sets</span><span class="op">)</span><span class="op">$</span><span class="va">table</span></span>
+<span><span class="va">enr_fm</span> <span class="op">&lt;-</span> <span class="va">enr_fm</span><span class="op">[</span><span class="va">enr_fm</span><span class="op">$</span><span class="va">padj</span> <span class="op">&lt;=</span> <span class="fl">0.05</span>, <span class="op">]</span></span>
+<span><span class="va">set_of</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">enr_fm</span><span class="op">$</span><span class="va">term</span><span class="op">)</span>, <span class="va">enr_fm</span><span class="op">$</span><span class="va">module</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="va">v</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="st">""</span><span class="op">)</span></span></code></pre></div>
+<p><code>set_of</code> names each module by its most enriched gene
+set.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">bde_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_differential_expression.html">block_differential_expression</a></span><span class="op">(</span></span>
+<span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>, <span class="va">fm_brca</span>,</span>
 <span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">sample_type</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">tissue_site</span>,</span>
 <span>  col_data <span class="op">=</span> <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">col_data</span>,</span>
 <span>  contrast <span class="op">=</span> <span class="st">"sample_typetumor"</span>,</span>
 <span>  n_rot <span class="op">=</span> <span class="fl">499L</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">bde_brca</span></span>
-<span><span class="co">#&gt; &lt;gensbm_block_de: 3 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)&gt;</span></span>
-<span><span class="co">#&gt;   Patterns (padj &lt;= 0.05): 0 coherent, 3 discordant, 0 weak_directional, 0 unchanged</span></span>
-<span><span class="co">#&gt;  module size me_eff  me_padj mv_stat mv_padj frac_sig    pattern</span></span>
-<span><span class="co">#&gt;      M2   42 -1.774 2.84e-68  313.32   0.002     0.95 discordant</span></span>
-<span><span class="co">#&gt;      M1   75  1.761 6.56e-68  365.09   0.002     0.91 discordant</span></span>
-<span><span class="co">#&gt;      M3   33 -1.739 2.08e-62  284.26   0.002     0.94 discordant</span></span>
+<span><span class="co">#&gt; &lt;gensbm_block_de: 11 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)&gt;</span></span>
+<span><span class="co">#&gt;   Patterns (padj &lt;= 0.05): 11 coherent, 0 discordant, 0 weak_directional, 0 unchanged</span></span>
+<span><span class="co">#&gt;  module size me_eff  me_padj mv_stat mv_padj frac_sig  pattern</span></span>
+<span><span class="co">#&gt;      M8    6  1.796 9.87e-73  380.65   0.002     1.00 coherent</span></span>
+<span><span class="co">#&gt;      M1   25  1.591 5.68e-45  227.56   0.002     1.00 coherent</span></span>
+<span><span class="co">#&gt;      M5   22 -1.503 2.76e-37  173.40   0.002     1.00 coherent</span></span>
+<span><span class="co">#&gt;     M14   13 -1.428 1.95e-33  169.32   0.002     1.00 coherent</span></span>
+<span><span class="co">#&gt;     M16    6 -1.415 6.91e-32  146.17   0.002     1.00 coherent</span></span>
+<span><span class="co">#&gt;      M7    5  1.264 9.19e-24  142.08   0.002     1.00 coherent</span></span>
+<span><span class="co">#&gt;      M9    9  1.228 1.11e-21  226.40   0.002     1.00 coherent</span></span>
+<span><span class="co">#&gt;     M17    7 -1.033 4.20e-15   84.79   0.002     1.00 coherent</span></span>
+<span><span class="co">#&gt;     M12    5  0.791 7.19e-09   84.88   0.002     1.00 coherent</span></span>
+<span><span class="co">#&gt;      M2   20  0.713 1.46e-07  151.19   0.002     0.85 coherent</span></span>
+<span><span class="co">#&gt;     M11   10  0.327 1.94e-02  136.21   0.002     0.40 coherent</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/summarize_de_by_block.html">summarize_de_by_block</a></span><span class="op">(</span><span class="va">de_eb</span><span class="op">$</span><span class="va">genes</span>, <span class="va">net_brca</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   block module size n_matched n_sig  frac_sig   mean_lfc median_lfc concordance</span></span>
-<span><span class="co">#&gt; 1     2     M2   42        42    40 0.9523810 -0.9954362  -1.693873  0.28571429</span></span>
-<span><span class="co">#&gt; 2     3     M3   33        33    31 0.9393939 -1.0699718  -1.416909  0.03030303</span></span>
-<span><span class="co">#&gt; 3     1     M1   75        75    68 0.9066667  0.2115238   1.037614  0.38666667</span></span>
-<span><span class="co">#&gt;   top_gene enrichment_pvalue enrichment_padj</span></span>
-<span><span class="co">#&gt; 1    CENPF         0.3586813       0.8234809</span></span>
-<span><span class="co">#&gt; 2    MYH11         0.5489872       0.8234809</span></span>
-<span><span class="co">#&gt; 3  COL10A1         0.8955466       0.8955466</span></span></code></pre></div>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<span><span class="va">mod</span> <span class="op">&lt;-</span> <span class="va">bde_brca</span><span class="op">$</span><span class="va">modules</span></span>
+<span><span class="va">mod</span><span class="op">$</span><span class="va">set</span> <span class="op">&lt;-</span> <span class="va">set_of</span><span class="op">[</span><span class="va">mod</span><span class="op">$</span><span class="va">module</span><span class="op">]</span></span>
+<span><span class="va">mod</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"module"</span>, <span class="st">"set"</span>, <span class="st">"size"</span>, <span class="st">"me_effect"</span>, <span class="st">"concordance"</span>, <span class="st">"pattern"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    module                      set size  me_effect concordance  pattern</span></span>
+<span><span class="co">#&gt; 1      M8           ECM_Remodeling    6  1.7963026   1.0000000 coherent</span></span>
+<span><span class="co">#&gt; 2      M1 Cell_Cycle_Proliferation   25  1.5905077   1.0000000 coherent</span></span>
+<span><span class="co">#&gt; 3      M5    Adipose_Normal_Stroma   22 -1.5033852   1.0000000 coherent</span></span>
+<span><span class="co">#&gt; 4     M14      Basal_Myoepithelial   13 -1.4279425   1.0000000 coherent</span></span>
+<span><span class="co">#&gt; 5     M16      Basal_Myoepithelial    6 -1.4149195   1.0000000 coherent</span></span>
+<span><span class="co">#&gt; 6      M7           ECM_Remodeling    5  1.2638881   0.6000000 coherent</span></span>
+<span><span class="co">#&gt; 7      M9           ECM_Remodeling    9  1.2278940   0.7777778 coherent</span></span>
+<span><span class="co">#&gt; 8     M17                     &lt;NA&gt;    7 -1.0334756   1.0000000 coherent</span></span>
+<span><span class="co">#&gt; 9     M12        Immune_Interferon    5  0.7906412   1.0000000 coherent</span></span>
+<span><span class="co">#&gt; 10     M2     Luminal_ER_Signaling   20  0.7134407   0.5000000 coherent</span></span>
+<span><span class="co">#&gt; 11    M11        Immune_Interferon   10  0.3268014   0.8000000 coherent</span></span></code></pre></div>
+<p>11 of the 11 modules shift coherently between tumour and normal
+samples. Modules higher in tumours are enriched in ECM Remodeling, Cell
+Cycle Proliferation, Immune Interferon, Luminal ER Signaling. Modules
+lower in tumours are enriched in Adipose Normal Stroma, Basal
+Myoepithelial.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">bde_brca</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="network-differential-expression_files/figure-html/brca-block-plot-1.png" class="r-plt" alt="" width="624"></p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">dde_brca</span>, type <span class="op">=</span> <span class="st">"volcano"</span>, top_n <span class="op">=</span> <span class="fl">14L</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p><img src="network-differential-expression_files/figure-html/brca-volcano-1.png" class="r-plt" alt="" width="624"></p>
 </div>
 <div class="section level3">
-<h3 id="direct-effects-on-the-network">Direct effects on the network<a class="anchor" aria-label="anchor" href="#direct-effects-on-the-network"></a>
+<h3 id="shrinking-gene-effects-towards-their-module">Shrinking gene effects towards their module<a class="anchor" aria-label="anchor" href="#shrinking-gene-effects-towards-their-module"></a>
 </h3>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">dde_brca</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">12L</span>, arc_level <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
-<p><img src="network-differential-expression_files/figure-html/brca-hier-1.png" class="r-plt" alt="" width="624"></p>
-<p>Of the 3 blocks, 0 are coherent and 3 are discordant. A discordant
-block holds genes that go up in tumours together with genes that go
-down, which is expected when blocks are as broad as these.</p>
+<p><code>method = "block_eb"</code> shrinks each gene’s effect towards
+the mean effect of its module, and moderates its variance.
+<code><a href="../reference/summarize_de_by_block.html">summarize_de_by_block()</a></code> then summarizes any gene-level DE
+table by module. It also takes tables from <code>DESeq2</code>,
+<code>edgeR</code> or <code>limma</code>.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">de_eb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/differential_expression.html">differential_expression</a></span><span class="op">(</span></span>
+<span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>, <span class="va">fm_brca</span>,</span>
+<span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">sample_type</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">tissue_site</span>,</span>
+<span>  col_data <span class="op">=</span> <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">col_data</span>,</span>
+<span>  contrast <span class="op">=</span> <span class="st">"sample_typetumor"</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"block_eb"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">de_eb</span></span>
+<span><span class="co">#&gt; &lt;gensbm_de (method = block_eb): 150 genes (11 blocks, contrast = sample_typetumor, df_resid = 193, df_post = 197.0)&gt;</span></span>
+<span><span class="co">#&gt;   Significant (padj &lt;= 0.05): 139 / 150 genes</span></span>
+<span><span class="co">#&gt;     gene module effect_marginal effect_eb effect  t_stat     padj   eb_lfsr</span></span>
+<span><span class="co">#&gt;  COL10A1     M8           5.876     5.857  5.857  33.324 1.02e-80 2.55e-244</span></span>
+<span><span class="co">#&gt;    MMP11     M8           5.478     5.463  5.463  30.660 4.89e-75 2.12e-207</span></span>
+<span><span class="co">#&gt;    INHBA     M8           3.323     3.327  3.327  24.461 6.60e-60 1.99e-133</span></span>
+<span><span class="co">#&gt;  COL11A1     M8           4.961     4.948  4.948  23.543 1.37e-57 1.14e-123</span></span>
+<span><span class="co">#&gt;    MYH11   &lt;NA&gt;          -3.557    -3.551 -3.551 -22.150 6.83e-54 7.37e-109</span></span>
+<span><span class="co">#&gt;     TPX2     M1           3.086     3.069  3.069  20.987 1.01e-50  5.88e-99</span></span>
+<span><span class="co">#&gt;     CNN1   &lt;NA&gt;          -3.567    -3.560 -3.560 -20.797 2.96e-50  3.22e-96</span></span>
+<span><span class="co">#&gt;     CAV1   &lt;NA&gt;          -2.947    -2.943 -2.943 -20.671 5.92e-50  3.95e-95</span></span>
+<span><span class="co">#&gt;     CDK1     M1           2.663     2.657  2.657  20.552 1.15e-49  3.80e-95</span></span>
+<span><span class="co">#&gt;    CENPF     M1           3.035     3.018  3.018  19.896 7.77e-48  2.86e-89</span></span>
+<span></span>
+<span><span class="va">by_module</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/summarize_de_by_block.html">summarize_de_by_block</a></span><span class="op">(</span><span class="va">de_eb</span><span class="op">$</span><span class="va">genes</span>, <span class="va">fm_brca</span><span class="op">)</span></span>
+<span><span class="va">by_module</span><span class="op">$</span><span class="va">set</span> <span class="op">&lt;-</span> <span class="va">set_of</span><span class="op">[</span><span class="va">by_module</span><span class="op">$</span><span class="va">module</span><span class="op">]</span></span>
+<span><span class="va">by_module</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"module"</span>, <span class="st">"set"</span>, <span class="st">"size"</span>, <span class="st">"frac_sig"</span>, <span class="st">"mean_lfc"</span>, <span class="st">"concordance"</span>, <span class="st">"top_gene"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    module                      set size frac_sig   mean_lfc concordance</span></span>
+<span><span class="co">#&gt; 1      M1 Cell_Cycle_Proliferation   25     1.00  2.2901157   1.0000000</span></span>
+<span><span class="co">#&gt; 2      M5    Adipose_Normal_Stroma   22     1.00 -4.0779834   1.0000000</span></span>
+<span><span class="co">#&gt; 3     M14      Basal_Myoepithelial   13     1.00 -3.3494865   1.0000000</span></span>
+<span><span class="co">#&gt; 4      M9           ECM_Remodeling    9     1.00  1.3035995   0.7777778</span></span>
+<span><span class="co">#&gt; 5     M17                     &lt;NA&gt;    7     1.00 -2.5569536   1.0000000</span></span>
+<span><span class="co">#&gt; 6      M8           ECM_Remodeling    6     1.00  4.3218460   1.0000000</span></span>
+<span><span class="co">#&gt; 7     M16      Basal_Myoepithelial    6     1.00 -3.1788782   1.0000000</span></span>
+<span><span class="co">#&gt; 8      M7           ECM_Remodeling    5     1.00  1.3502355   0.6000000</span></span>
+<span><span class="co">#&gt; 9     M12        Immune_Interferon    5     1.00  0.8540454   1.0000000</span></span>
+<span><span class="co">#&gt; 10     M2     Luminal_ER_Signaling   20     0.85  0.7090049   0.5000000</span></span>
+<span><span class="co">#&gt; 11    M11        Immune_Interferon   10     0.40  0.5735366   0.8000000</span></span>
+<span><span class="co">#&gt;    top_gene</span></span>
+<span><span class="co">#&gt; 1      TPX2</span></span>
+<span><span class="co">#&gt; 2    CHRDL1</span></span>
+<span><span class="co">#&gt; 3      MYLK</span></span>
+<span><span class="co">#&gt; 4       FN1</span></span>
+<span><span class="co">#&gt; 5       TAT</span></span>
+<span><span class="co">#&gt; 6   COL10A1</span></span>
+<span><span class="co">#&gt; 7     SFRP1</span></span>
+<span><span class="co">#&gt; 8    COL5A1</span></span>
+<span><span class="co">#&gt; 9     STAT1</span></span>
+<span><span class="co">#&gt; 10     EGFR</span></span>
+<span><span class="co">#&gt; 11   CXCL10</span></span></code></pre></div>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

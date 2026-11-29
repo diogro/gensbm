@@ -115,7 +115,11 @@ object providing SBM blocks and/or edges.</p></dd>
 
 <dt id="arg-blocks">blocks<a class="anchor" aria-label="anchor" href="#arg-blocks"></a></dt>
 <dd><p>Optional integer/factor/character block vector (length <code>N</code>) when
-<code>network = NULL</code> or overriding <code>network</code> modules.</p></dd>
+<code>network = NULL</code> or overriding <code>network</code> modules. A
+<code>"gensbm_functional_modules"</code> fit (<code><a href="fit_functional_modules.html">fit_functional_modules()</a></code>) is also
+accepted: its reported modules are the blocks (<code>level = 1L</code> for
+programs), matched to <code>expr</code> by gene name. Genes in no reported module
+are each left alone, so they are not tested as blocks.</p></dd>
 
 
 <dt id="arg-scope">scope<a class="anchor" aria-label="anchor" href="#arg-scope"></a></dt>

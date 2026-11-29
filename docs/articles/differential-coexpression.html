@@ -295,13 +295,122 @@ does, and reports 20 sign-flipped edges.</li>
 <p><img src="differential-coexpression_files/figure-html/rewiring-plots-5.png" class="r-plt" alt="" width="624"></p>
 </div>
 <div class="section level2">
-<h2 id="single-cell-data-one-layer-per-cell-type">4. Single-cell data: one layer per cell type<a class="anchor" aria-label="anchor" href="#single-cell-data-one-layer-per-cell-type"></a>
+<h2 id="tcga-breast-cancer-tumour-against-normal">4. TCGA breast cancer: tumour against normal<a class="anchor" aria-label="anchor" href="#tcga-breast-cancer-tumour-against-normal"></a>
+</h2>
+<p><code>tcga_brca_example</code> holds 150 genes in 100 tumour and 100
+normal breast samples. One network per sample type, with age and
+collection site projected out:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">tcga_brca_example</span><span class="op">)</span></span>
+<span><span class="va">brca</span> <span class="op">&lt;-</span> <span class="va">tcga_brca_example</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
+<span><span class="va">lg_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/build_layered_expression_graph.html">build_layered_expression_graph</a></span><span class="op">(</span></span>
+<span>  <span class="va">brca</span><span class="op">$</span><span class="va">expr</span>,</span>
+<span>  condition <span class="op">=</span> <span class="st">"sample_type"</span>,</span>
+<span>  col_data <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">col_data</span>,</span>
+<span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">tissue_site</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"pcor_shrink"</span>,</span>
+<span>  density <span class="op">=</span> <span class="fl">0.03</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">lg_brca</span></span>
+<span><span class="co">#&gt; &lt;gensbm_layered_graph: 150 genes, 2 layers (normal, tumor), 670 total edges (607 unique pairs)&gt;</span></span>
+<span><span class="co">#&gt;  layer layer_name n_genes n_samples df_resid      method n_edges     lambda</span></span>
+<span><span class="co">#&gt;      1     normal     150       100       94 pcor_shrink     335 0.06967697</span></span>
+<span><span class="co">#&gt;      2      tumor     150       100       94 pcor_shrink     335 0.06967697</span></span></code></pre></div>
+<p>The three tests take the layered graph directly, with any partition
+of the genes as <code>blocks</code>. The blocks of a partial-correlation
+network are broad in these data, so we use the co-expression modules
+from <code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code>, named by their most enriched
+gene set. See the <a href="functional-modules.html">functional
+modules</a> article.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">6L</span><span class="op">)</span></span>
+<span><span class="va">fm_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_functional_modules.html">fit_functional_modules</a></span><span class="op">(</span></span>
+<span>  <span class="va">brca</span><span class="op">$</span><span class="va">expr</span>, col_data <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">col_data</span>,</span>
+<span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">sample_type</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">tissue_site</span>,</span>
+<span>  chains <span class="op">=</span> <span class="fl">4</span>, sweeps <span class="op">=</span> <span class="fl">300</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">enr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrich_modules.html">enrich_modules</a></span><span class="op">(</span><span class="va">fm_brca</span>, <span class="va">brca</span><span class="op">$</span><span class="va">gene_sets</span><span class="op">)</span><span class="op">$</span><span class="va">table</span></span>
+<span><span class="va">enr</span> <span class="op">&lt;-</span> <span class="va">enr</span><span class="op">[</span><span class="va">enr</span><span class="op">$</span><span class="va">padj</span> <span class="op">&lt;=</span> <span class="fl">0.05</span>, <span class="op">]</span></span>
+<span><span class="va">set_of</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">enr</span><span class="op">$</span><span class="va">term</span><span class="op">)</span>, <span class="va">enr</span><span class="op">$</span><span class="va">module</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="va">v</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="st">""</span><span class="op">)</span></span>
+<span><span class="va">modules</span> <span class="op">&lt;-</span> <span class="va">fm_brca</span><span class="op">$</span><span class="va">modules</span><span class="op">[</span><span class="va">lg_brca</span><span class="op">$</span><span class="va">genes</span><span class="op">]</span></span></code></pre></div>
+<p><code>fm_brca$modules</code> has a label for every gene, including
+genes in no reported module, so we keep the rows of modules with at
+least five genes.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">rew_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/module_rewiring.html">module_rewiring</a></span><span class="op">(</span><span class="va">lg_brca</span>, blocks <span class="op">=</span> <span class="va">modules</span>, n_perm <span class="op">=</span> <span class="fl">200L</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
+<span><span class="va">rew_brca</span> <span class="op">&lt;-</span> <span class="va">rew_brca</span><span class="op">[</span><span class="va">rew_brca</span><span class="op">$</span><span class="va">size</span> <span class="op">&gt;=</span> <span class="fl">5L</span>, <span class="op">]</span></span>
+<span><span class="va">rew_brca</span><span class="op">$</span><span class="va">set</span> <span class="op">&lt;-</span> <span class="va">set_of</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"M"</span>, <span class="va">rew_brca</span><span class="op">$</span><span class="va">block</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">rew_brca</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"block"</span>, <span class="st">"set"</span>, <span class="st">"size"</span>, <span class="st">"edges_normal"</span>, <span class="st">"edges_tumor"</span>,</span>
+<span>             <span class="st">"mean_jaccard"</span>, <span class="st">"padj_rewired"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    block                      set size edges_normal edges_tumor mean_jaccard</span></span>
+<span><span class="co">#&gt; 1     11        Immune_Interferon   10           18           8   0.36842105</span></span>
+<span><span class="co">#&gt; 2     14      Basal_Myoepithelial   13            7          15   0.10000000</span></span>
+<span><span class="co">#&gt; 3     16      Basal_Myoepithelial    6            7           6   0.18181818</span></span>
+<span><span class="co">#&gt; 4      9           ECM_Remodeling    9           12           2   0.16666667</span></span>
+<span><span class="co">#&gt; 5      2     Luminal_ER_Signaling   20           18          17   0.06060606</span></span>
+<span><span class="co">#&gt; 6      1 Cell_Cycle_Proliferation   25           17          14   0.06896552</span></span>
+<span><span class="co">#&gt; 8      5    Adipose_Normal_Stroma   22            9          15   0.14285714</span></span>
+<span><span class="co">#&gt; 9      8           ECM_Remodeling    6            8           3   0.22222222</span></span>
+<span><span class="co">#&gt; 11    12        Immune_Interferon    5            8           7   0.66666667</span></span>
+<span><span class="co">#&gt; 12    17                     &lt;NA&gt;    7            7          13   0.33333333</span></span>
+<span><span class="co">#&gt; 13     7           ECM_Remodeling    5            6           6   1.00000000</span></span>
+<span><span class="co">#&gt;    padj_rewired</span></span>
+<span><span class="co">#&gt; 1   0.009307359</span></span>
+<span><span class="co">#&gt; 2   0.009307359</span></span>
+<span><span class="co">#&gt; 3   0.009307359</span></span>
+<span><span class="co">#&gt; 4   0.009307359</span></span>
+<span><span class="co">#&gt; 5   0.022002446</span></span>
+<span><span class="co">#&gt; 6   0.022002446</span></span>
+<span><span class="co">#&gt; 8   0.145372428</span></span>
+<span><span class="co">#&gt; 9   0.213330066</span></span>
+<span><span class="co">#&gt; 11  0.658295625</span></span>
+<span><span class="co">#&gt; 12  0.658295625</span></span>
+<span><span class="co">#&gt; 13  0.668284791</span></span></code></pre></div>
+<p>6 of the 11 modules have fewer edges in common between tumour and
+normal tissue than under permuted labels
+(<code>padj_rewired &lt;= 0.05</code>). Their gene sets: Immune
+Interferon, Basal Myoepithelial, ECM Remodeling, Luminal ER Signaling,
+Cell Cycle Proliferation. The genes of these modules still co-vary in
+both tissues, but which pairs stay linked given the rest differs.</p>
+<p>Single edges are harder to detect with 100 samples per condition.
+Hubs sum over a gene’s edges:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">de_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/differential_edges.html">differential_edges</a></span><span class="op">(</span><span class="va">lg_brca</span>, n_perm <span class="op">=</span> <span class="fl">200L</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">de_brca</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; conserved      lost   rewired </span></span>
+<span><span class="co">#&gt;       605         1         1</span></span>
+<span><span class="va">de_brca</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">de_brca</span><span class="op">$</span><span class="va">padj</span> <span class="op">&lt;=</span> <span class="fl">0.05</span><span class="op">)</span>,</span>
+<span>        <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"from_gene"</span>, <span class="st">"to_gene"</span>, <span class="st">"weight_a"</span>, <span class="st">"weight_b"</span>, <span class="st">"padj"</span>, <span class="st">"status"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;   from_gene to_gene  weight_a   weight_b       padj  status</span></span>
+<span><span class="co">#&gt; 1     ERBB2    GRB7 0.2110546 0.66079516 0.01618857 rewired</span></span>
+<span><span class="co">#&gt; 2     MMP11 COL10A1 0.4943359 0.09119052 0.01618857    lost</span></span>
+<span></span>
+<span><span class="va">dh_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/differential_hubs.html">differential_hubs</a></span><span class="op">(</span><span class="va">lg_brca</span>, blocks <span class="op">=</span> <span class="va">modules</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">dh_brca</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">dh_brca</span><span class="op">$</span><span class="va">padj_k_total</span><span class="op">)</span>,</span>
+<span>             <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gene"</span>, <span class="st">"k_total_a"</span>, <span class="st">"k_total_b"</span>, <span class="st">"padj_k_total"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">5L</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       gene k_total_a k_total_b padj_k_total</span></span>
+<span><span class="co">#&gt; 23 COL10A1 2.1154021 0.4282012  0.002073158</span></span>
+<span><span class="co">#&gt; 26    PRF1 1.5832514 0.1411754  0.002073158</span></span>
+<span><span class="co">#&gt; 18     FAP 0.9090840 0.0000000  0.011241573</span></span>
+<span><span class="co">#&gt; 7    KRT17 0.3264523 1.0775641  0.012944813</span></span>
+<span><span class="co">#&gt; 9      LUM 1.0199968 0.1709487  0.012944813</span></span></code></pre></div>
+<p>2 edges differ at <code>padj &lt;= 0.05</code> (<code>weight_a</code>
+is normal tissue, <code>weight_b</code> tumour). One is ERBB2-GRB7,
+which is stronger in tumours. The two genes are neighbours on chromosome
+17 and are amplified together in HER2-positive tumours, which makes
+their expression rise and fall together across tumours.</p>
+</div>
+<div class="section level2">
+<h2 id="single-cell-data-one-layer-per-cell-type">5. Single-cell data: one layer per cell type<a class="anchor" aria-label="anchor" href="#single-cell-data-one-layer-per-cell-type"></a>
 </h2>
 <p><code><a href="../reference/aggregate_pseudobulk.html">aggregate_pseudobulk()</a></code> sums single-cell counts by donor
 and cell type. Its <code>by_cell_type</code> element goes straight into
 <code><a href="../reference/build_layered_expression_graph.html">build_layered_expression_graph()</a></code>, giving one layer per cell
 type:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123L</span><span class="op">)</span></span>
 <span><span class="va">sc_counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">30L</span> <span class="op">*</span> <span class="fl">180L</span>, lambda <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">30L</span>, ncol <span class="op">=</span> <span class="fl">180L</span>,</span>
 <span>                    dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"G"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">30</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Cell"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">180</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>

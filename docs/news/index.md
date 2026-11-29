@@ -13,6 +13,18 @@ keeps answering the regulatory one (direct links). Partial correlations
 remove the shared driver that defines a co-expression module, so those
 modules were largely invisible to it.
 
+- Functional modules can be the blocks of the block-level tests.
+  [`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md),
+  [`differential_expression()`](https://diogro.github.io/gensbm/reference/differential_expression.md)
+  (methods `"block_eb"` and `"marginal"`) and
+  [`summarize_de_by_block()`](https://diogro.github.io/gensbm/reference/summarize_de_by_block.md)
+  take the fit in place of the network, and
+  [`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md)
+  and
+  [`cilp_products()`](https://diogro.github.io/gensbm/reference/cilp_products.md)
+  take it as `blocks`. Genes in no reported module are in no block.
+  [`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md)
+  still needs a network.
 - The model is a tree of hidden drivers
   ([`rgraphtool::sample_block_factor()`](https://diogro.github.io/rgraphtool/reference/sample_block_factor.html),
   rgraphtool \>= 0.6.1): each gene is a noisy copy of its module’s

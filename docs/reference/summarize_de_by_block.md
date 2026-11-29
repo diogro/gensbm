@@ -29,7 +29,11 @@ summarize_de_by_block(
 
 - network:
 
-  A `"gensbm_network"` or `"gensbm_layered_network"` object.
+  A `"gensbm_network"` or `"gensbm_layered_network"` object, or a
+  `"gensbm_functional_modules"` fit
+  ([`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)),
+  whose reported modules (`level = 1L` for programs) are then
+  summarized.
 
 - level:
 

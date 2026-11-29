@@ -96,7 +96,13 @@ blanket neighbors in <code>network</code> to separate <strong>direct/canonical p
 
 
 <dt id="arg-network">network<a class="anchor" aria-label="anchor" href="#arg-network"></a></dt>
-<dd><p>A <code>"gensbm_network"</code> or <code>"gensbm_layered_network"</code> object.</p></dd>
+<dd><p>A <code>"gensbm_network"</code> or <code>"gensbm_layered_network"</code> object.
+<code><a href="differential_expression.html">differential_expression()</a></code> (methods <code>"block_eb"</code> and <code>"marginal"</code>) and
+<code><a href="block_differential_expression.html">block_differential_expression()</a></code> also take a
+<code>"gensbm_functional_modules"</code> fit (<code><a href="fit_functional_modules.html">fit_functional_modules()</a></code>): its
+reported modules are the blocks (<code>level = 1L</code> for programs), and genes in
+no reported module are each left alone. <code>direct_vs_propagated_de()</code>
+needs a network, because it conditions on network neighbours.</p></dd>
 
 
 <dt id="arg-design">design<a class="anchor" aria-label="anchor" href="#arg-design"></a></dt>

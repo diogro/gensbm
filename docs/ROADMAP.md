@@ -1030,8 +1030,25 @@ arcs).
 
 #### Phase G — Downstream integration
 
-CILP on functional blocks: CILP tests coordination on the correlation
-scale, so its blocks should come from the functional layer.
+CILP and block-level DE on functional blocks:
+[`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md),
+[`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md),
+[`differential_expression()`](https://diogro.github.io/gensbm/reference/differential_expression.md)
+and
+[`summarize_de_by_block()`](https://diogro.github.io/gensbm/reference/summarize_de_by_block.md)
+take a
+[`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+fit as their blocks.
+
+[`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md)
+on null genes: in the simulation of the network DE vignette, 2 of the 12
+genes of the untouched group are classed “masked” at padj \<= 0.05, and
+1-4 across the other settings tried (link probability 0.3-0.45, weight
+0.2-0.3, density 0.08-0.12). That is more than the nominal rate.
+Suspects: the neighbours are chosen from a network estimated on the same
+samples, and group 4 genes can pick up edges to changed genes. Write a
+calibration script in `tools/calibration/` (null genes at several df and
+densities) before relying on the “masked” and “driver” classes.
 
 Conditions: functional layer per condition with a shared partition vs
 independent partitions (`Theta` or loadings changing is functional

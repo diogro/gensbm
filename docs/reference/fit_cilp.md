@@ -62,7 +62,12 @@ fit_cilp(
 - blocks:
 
   Optional integer/factor/character block vector (length `N`) when
-  `network = NULL` or overriding `network` modules.
+  `network = NULL` or overriding `network` modules. A
+  `"gensbm_functional_modules"` fit
+  ([`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md))
+  is also accepted: its reported modules are the blocks (`level = 1L`
+  for programs), matched to `expr` by gene name. Genes in no reported
+  module are each left alone, so they are not tested as blocks.
 
 - scope:
 

@@ -21,29 +21,40 @@ in four ways:
 
 ## 1. A simulation with known direct effects
 
-We simulate four chains of 12 linked genes. The treatment acts directly
-on two genes only, `G6` in the first chain and `G18` in the second. In
-the third chain it acts on every gene, with alternating signs. The
-fourth chain is untouched. Because the genes are linked, the neighbours
-of `G6` and `G18` also change in mean.
+We simulate four groups of 12 genes. Within a group, about a third of
+the gene pairs are directly linked; there are no links between groups.
+The treatment acts directly on:
+
+- one gene in group 1 and one gene in group 2, the most connected gene
+  of each (`driver_genes`);
+- every gene of group 3, with alternating signs;
+- no gene of group 4.
+
+Because the genes are linked, the neighbours of the two driver genes
+also change in mean.
 
 ``` r
 
 library(gensbm)
 set.seed(101L)
 
-B <- 4L; p_b <- 12L; N <- B * p_b; M <- 140L
+B <- 4L; p_b <- 12L; N <- B * p_b; M <- 200L
+group <- rep(seq_len(B), each = p_b)
 Om <- matrix(0, N, N)
 for (b in seq_len(B)) {
-  off <- (b - 1L) * p_b
-  for (j in 1:(p_b - 1L)) {
-    u <- off + j; v <- off + j + 1L
-    Om[u, v] <- Om[v, u] <- -0.46
-    if (j <= p_b - 2L) Om[u, v + 1L] <- Om[v + 1L, u] <- -0.15
-  }
+  pairs <- utils::combn(which(group == b), 2L)
+  linked <- pairs[, runif(ncol(pairs)) < 0.3, drop = FALSE]
+  Om[t(linked)] <- Om[t(linked[2:1, , drop = FALSE])] <- -0.2
 }
 diag(Om) <- rowSums(abs(Om)) + 0.15
 Sig <- solve(Om)
+rownames(Om) <- colnames(Om) <- paste0("G", seq_len(N))
+
+n_links <- rowSums(Om != 0) - 1
+drivers <- c(which(group == 1L)[which.max(n_links[group == 1L])],
+             which(group == 2L)[which.max(n_links[group == 2L])])
+driver_genes <- rownames(Om)[drivers]
+neighbour_genes <- setdiff(rownames(Om)[colSums(Om[drivers, ] != 0) > 0], driver_genes)
 
 cond <- factor(rep(c("control", "treated"), each = M / 2L),
                levels = c("control", "treated"))
@@ -51,21 +62,36 @@ batch <- factor(rep(c("B1", "B2"), length.out = M))
 cd_sim <- data.frame(condition = cond, batch = batch)
 
 delta_eta <- numeric(N)
-delta_eta[6L] <- 1.65
-delta_eta[18L] <- -1.55
-delta_eta[25:36] <- ifelse(seq_len(12L) %% 2L == 1L, 1.5, -1.5)
+delta_eta[drivers] <- c(1.6, -1.6)
+delta_eta[group == 3L] <- ifelse(seq_len(p_b) %% 2L == 1L, 1.6, -1.6)
 delta_mu <- as.numeric(Sig %*% delta_eta)
 
 Z <- t(matrix(rnorm(M * N), M, N) %*% chol(Sig))
 expr_sim <- Z + outer(delta_mu, as.numeric(cond == "treated")) +
   outer(rnorm(N, sd = 0.5), as.numeric(batch == "B2"))
-rownames(expr_sim) <- paste0("G", seq_len(N))
+rownames(expr_sim) <- rownames(Om)
 colnames(expr_sim) <- paste0("S", seq_len(M))
 
+set.seed(1L)
 net_sim <- fit_expression_network(
   expr_sim, col_data = cd_sim, design = ~ condition + batch,
-  method = "pcor_shrink", density = 0.07
+  method = "pcor_shrink", density = 0.12
 )
+net_sim
+#> <gensbm_network (pcor_shrink, pp_uniform): 48 genes, 135 edges, B0 = 4, df_resid = 197, DL = 256.34>
+#>   blocks gain 9.8 nats over one block
+table(block = net_sim$blocks, group)
+#>      group
+#> block  1  2  3  4
+#>     1  0 12  0  0
+#>     2  0  0  0 12
+#>     3  0  0 12  0
+#>     4 12  0  0  0
+```
+
+The network’s blocks are the simulated groups. Now the test:
+
+``` r
 
 dde_sim <- direct_vs_propagated_de(
   expr_sim, net_sim,
@@ -73,41 +99,49 @@ dde_sim <- direct_vs_propagated_de(
   contrast = c("condition", "treated", "control")
 )
 dde_sim
-#> <gensbm_direct_de: 48 genes (1 blocks, contrast = condition_treated_vs_control, df = 137)>
-#>   Classes (padj <= 0.05): 13 driver, 19 propagated, 2 masked, 14 unchanged, 0 unconditioned
+#> <gensbm_direct_de: 48 genes (4 blocks, contrast = condition_treated_vs_control, df = 197)>
+#>   Classes (padj <= 0.05): 15 driver, 17 propagated, 4 masked, 12 unchanged, 0 unconditioned
 #>  gene module nbrs marg_eff dir_eff marg_padj dir_padj de_class
-#>   G25     M1    2    2.217   1.892  4.13e-13 4.62e-13   driver
-#>   G31     M1    2    0.777   1.323  4.19e-04 3.10e-11   driver
-#>   G29     M1    3    1.059   1.300  8.59e-08 9.68e-11   driver
-#>   G18     M1    2   -2.303  -1.172  2.40e-21 2.87e-10   driver
-#>   G30     M1    2   -0.560  -1.190  4.61e-03 4.30e-10   driver
-#>   G26     M1    2    0.030  -1.331  8.96e-01 1.14e-09   masked
-#>   G35     M1    3    0.197   1.354  4.81e-01 2.05e-09   masked
-#>   G36     M1    2   -1.919  -1.640  9.59e-10 1.44e-08   driver
-#>   G33     M1    3    0.562   1.152  8.02e-03 1.50e-08   driver
-#>   G28     M1    3   -0.480  -1.420  3.15e-02 1.65e-08   driver
+#>   G30     M3    5   -2.648  -4.429  5.19e-20 1.45e-25   driver
+#>   G28     M3    6   -1.393  -3.048  3.59e-08 1.49e-16   driver
+#>   G34     M3    5   -3.336  -2.521  3.75e-40 2.99e-14   driver
+#>   G36     M3    5   -3.644  -2.637  1.77e-40 4.54e-14   driver
+#>    G6     M4    6    2.255   1.323  6.47e-28 5.15e-14   driver
+#>   G29     M3    5    3.057   2.786  1.07e-31 6.38e-14   driver
+#>   G35     M3    9    1.952   2.179  1.92e-24 1.98e-12   driver
+#>   G15     M1    5   -2.155  -1.244  1.51e-28 1.08e-11   driver
+#>   G33     M3    4    2.976   3.352  4.18e-27 5.00e-11   driver
+#>   G31     M3    6    0.281   1.965  1.77e-01 2.05e-07   masked
 
-dde_sim$genes[c(4:8, 17:19), c("gene", "marginal_effect", "direct_effect", "marginal_padj", "direct_padj", "de_class")]
-#>     gene marginal_effect direct_effect marginal_padj  direct_padj   de_class
-#> G4    G4        1.159570    -0.2930473  1.728302e-07 2.766754e-01 propagated
-#> G5    G5        1.450690     0.1778420  1.942837e-11 5.200282e-01 propagated
-#> G6    G6        2.400991     1.0672099  8.256220e-22 2.400307e-08     driver
-#> G7    G7        1.529727    -0.0412319  2.289692e-10 9.571918e-01 propagated
-#> G8    G8        1.186357     0.4153431  3.273984e-08 4.173189e-02     driver
-#> G17  G17       -1.264125     0.3012793  1.351029e-07 2.823241e-01 propagated
-#> G18  G18       -2.302990    -1.1718710  2.401901e-21 2.870393e-10     driver
-#> G19  G19       -1.568693    -0.4028083  5.352024e-12 1.221331e-01 propagated
+g <- dde_sim$genes
+g$role <- ifelse(g$gene %in% driver_genes, "acted on (groups 1, 2)",
+          ifelse(g$gene %in% neighbour_genes, "neighbour of a driver",
+          ifelse(group == 3L, "acted on (group 3)",
+          ifelse(group == 4L, "group 4", "rest of groups 1, 2"))))
+table(role = g$role, class = g$de_class)
+#>                         class
+#> role                     driver masked propagated unchanged
+#>   acted on (group 3)         11      1          0         0
+#>   acted on (groups 1, 2)      2      0          0         0
+#>   group 4                     0      2          0        10
+#>   neighbour of a driver       1      0         10         0
+#>   rest of groups 1, 2         1      1          7         2
 ```
 
 `marginal_effect` is the usual DE estimate, and `direct_effect` is the
-estimate given the gene’s neighbours. A gene significant in both is a
-`"driver"`, and a gene significant only marginally is `"propagated"`.
-For the two genes the treatment acts on: `G6` is `driver`, `G18` is
-`driver`. For their neighbours: `G5` is `propagated`, `G7` is
-`propagated`, `G17` is `propagated`, `G19` is `propagated`. A gene
-significant only after conditioning is `"masked"`: its direct change was
-hidden by an opposite change arriving through its neighbours, as happens
-in the third chain.
+estimate given the gene’s neighbours. The classes are:
+
+- `"driver"`: significant in both. The treatment acts on the gene.
+- `"propagated"`: significant only marginally. The change arrives
+  through the neighbours.
+- `"masked"`: significant only after conditioning. A direct change was
+  hidden by an opposite change arriving through the neighbours.
+
+Both genes the treatment acts on in groups 1 and 2 are classed driver.
+Of their 11 neighbours, 10 are classed propagated. In group 3, where the
+treatment acts on every gene, 12 of 12 genes are classed driver or
+masked. In group 4, where it acts on none, 2 of 12 genes are given a
+class other than unchanged.
 
 ``` r
 
@@ -136,11 +170,19 @@ bde_sim <- block_differential_expression(
   contrast = "conditiontreated", n_rot = 499L
 )
 bde_sim
-#> <gensbm_block_de: 1 blocks (contrast = conditiontreated, df = 137, n_rot = 499)>
-#>   Patterns (padj <= 0.05): 0 coherent, 1 discordant, 0 weak_directional, 0 unchanged
-#>  module size me_eff  me_padj mv_stat mv_padj frac_sig    pattern
-#>      M1   48 -1.503 9.87e-32   175.1   0.002     0.67 discordant
+#> <gensbm_block_de: 4 blocks (contrast = conditiontreated, df = 197, n_rot = 499)>
+#>   Patterns (padj <= 0.05): 2 coherent, 1 discordant, 0 weak_directional, 1 unchanged
+#>  module size me_eff   me_padj mv_stat mv_padj frac_sig    pattern
+#>      M3   12 -1.890 1.64e-101  719.72 0.00267     0.92 discordant
+#>      M1   12 -1.127  5.78e-18  109.94 0.00267     1.00   coherent
+#>      M4   12  1.061  2.54e-16   97.84 0.00267     0.75   coherent
+#>      M2   12 -0.108  4.48e-01    9.80 0.64200     0.00  unchanged
 ```
+
+The blocks of groups 1 and 2, where one gene pulls its neighbours along,
+are coherent and coherent. The block of group 3, with its alternating
+changes, is discordant: its eigengene test alone would have missed or
+understated it. The block of group 4 is unchanged.
 
 ``` r
 
@@ -150,10 +192,6 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 ```
 
 ![](network-differential-expression_files/figure-html/sim-block-de-plot-1.png)
-
-The network fit found one block here, not four, so the test sees all 48
-genes as one block. It calls the block discordant, because the genes
-change in both directions.
 
 ## 3. TCGA breast cancer: tumour against normal
 
@@ -209,10 +247,8 @@ enrich_modules(net_brca, tcga_brca_example$gene_sets)
 
 The network has 3 blocks. They are broad: one block is enriched in 4 of
 the six gene sets. The blocks group genes by their direct links, not by
-co-variation. For the finer co-expression modules of these data, see the
-[functional
-modules](https://diogro.github.io/gensbm/articles/functional-modules.md)
-article.
+co-variation. We use the network for the test that needs its edges, and
+co-expression modules for the tests of whole modules further down.
 
 ### Direct and propagated changes
 
@@ -264,57 +300,103 @@ test, 70 still differ given their neighbours (`"driver"`) and 66 do not
 nothing to condition on, and they are labelled `"unconditioned"`, not
 drivers.
 
-### Shrinkage within blocks and tests of whole blocks
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_network_de(dde_brca, type = "volcano", top_n = 14L)
+}
+```
+
+![](network-differential-expression_files/figure-html/brca-volcano-1.png)
+
+The direct effects can be drawn on the network:
 
 ``` r
 
-de_eb <- differential_expression(
-  tcga_brca_example$expr, net_brca,
-  design = ~ sample_type + age + tissue_site,
+plot_network_de(dde_brca, type = "hierarchy", label_top = 12L, arc_level = 0L)
+```
+
+![](network-differential-expression_files/figure-html/brca-hier-1.png)
+
+### Tests of whole modules
+
+The network’s blocks are too broad to test as units here: each mixes
+several gene sets. The co-expression modules from
+[`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+are the better units. The block-level functions take that fit in place
+of the network, and use its reported modules as the blocks. Genes in no
+module are in no block.
+
+``` r
+
+set.seed(6L)
+fm_brca <- fit_functional_modules(
+  tcga_brca_example$expr,
   col_data = tcga_brca_example$col_data,
-  contrast = "sample_typetumor",
-  method = "block_eb"
+  design = ~ sample_type + age + tissue_site,
+  chains = 4, sweeps = 300
 )
-de_eb
-#> <gensbm_de (method = block_eb): 150 genes (3 blocks, contrast = sample_typetumor, df_resid = 193, df_post = 197.0)>
-#>   Significant (padj <= 0.05): 139 / 150 genes
-#>     gene module effect_marginal effect_eb effect  t_stat     padj   eb_lfsr
-#>  COL10A1     M1           5.876     5.837  5.837  33.355 8.75e-81 1.16e-242
-#>    MMP11     M1           5.478     5.441  5.441  30.687 4.23e-75 9.78e-206
-#>    INHBA     M1           3.323     3.310  3.310  24.499 5.25e-60 2.34e-132
-#>  COL11A1     M1           4.961     4.914  4.914  23.558 1.25e-57 6.67e-122
-#>    MYH11     M3          -3.557    -3.542 -3.542 -22.073 1.11e-53 5.53e-108
-#>     TPX2     M1           3.086     3.072  3.072  20.896 1.81e-50  7.58e-97
-#>     CAV1     M1          -2.947    -2.933 -2.933 -20.749 3.91e-50  1.79e-95
-#>     CNN1     M3          -3.567    -3.550 -3.550 -20.734 3.91e-50  1.65e-95
-#>     CDK1     M1           2.663     2.654  2.654  20.438 2.42e-49  7.84e-93
-#>    CENPF     M2           3.035     3.018  3.018  19.673 3.42e-47  7.32e-86
+fm_brca
+#> Functional modules (nested block-factor model): 150 genes, 193 residual df, 4 chains
+#>   genes sharing a driver: 100.0%
+#>   level 1: 11 modules holding 85% of genes; 9 robust across chains, holding 73%
+#>   level 2: 4 programs holding 75% of genes; 3 robust across chains (too few for a stable share)
+#>   level 3: 1 groups holding 62% of genes; 0 robust across chains (too few for a stable share)
+#>   -> report the robust modules; chain agreement does not prove modules are discrete
+
+enr_fm <- enrich_modules(fm_brca, tcga_brca_example$gene_sets)$table
+enr_fm <- enr_fm[enr_fm$padj <= 0.05, ]
+set_of <- vapply(split(as.character(enr_fm$term), enr_fm$module), function(v) v[1], "")
+```
+
+`set_of` names each module by its most enriched gene set.
+
+``` r
 
 bde_brca <- block_differential_expression(
-  tcga_brca_example$expr, net_brca,
+  tcga_brca_example$expr, fm_brca,
   design = ~ sample_type + age + tissue_site,
   col_data = tcga_brca_example$col_data,
   contrast = "sample_typetumor",
   n_rot = 499L
 )
 bde_brca
-#> <gensbm_block_de: 3 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)>
-#>   Patterns (padj <= 0.05): 0 coherent, 3 discordant, 0 weak_directional, 0 unchanged
-#>  module size me_eff  me_padj mv_stat mv_padj frac_sig    pattern
-#>      M2   42 -1.774 2.84e-68  313.32   0.002     0.95 discordant
-#>      M1   75  1.761 6.56e-68  365.09   0.002     0.91 discordant
-#>      M3   33 -1.739 2.08e-62  284.26   0.002     0.94 discordant
+#> <gensbm_block_de: 11 blocks (contrast = sample_typetumor, df = 193, n_rot = 499)>
+#>   Patterns (padj <= 0.05): 11 coherent, 0 discordant, 0 weak_directional, 0 unchanged
+#>  module size me_eff  me_padj mv_stat mv_padj frac_sig  pattern
+#>      M8    6  1.796 9.87e-73  380.65   0.002     1.00 coherent
+#>      M1   25  1.591 5.68e-45  227.56   0.002     1.00 coherent
+#>      M5   22 -1.503 2.76e-37  173.40   0.002     1.00 coherent
+#>     M14   13 -1.428 1.95e-33  169.32   0.002     1.00 coherent
+#>     M16    6 -1.415 6.91e-32  146.17   0.002     1.00 coherent
+#>      M7    5  1.264 9.19e-24  142.08   0.002     1.00 coherent
+#>      M9    9  1.228 1.11e-21  226.40   0.002     1.00 coherent
+#>     M17    7 -1.033 4.20e-15   84.79   0.002     1.00 coherent
+#>     M12    5  0.791 7.19e-09   84.88   0.002     1.00 coherent
+#>      M2   20  0.713 1.46e-07  151.19   0.002     0.85 coherent
+#>     M11   10  0.327 1.94e-02  136.21   0.002     0.40 coherent
 
-summarize_de_by_block(de_eb$genes, net_brca)
-#>   block module size n_matched n_sig  frac_sig   mean_lfc median_lfc concordance
-#> 1     2     M2   42        42    40 0.9523810 -0.9954362  -1.693873  0.28571429
-#> 2     3     M3   33        33    31 0.9393939 -1.0699718  -1.416909  0.03030303
-#> 3     1     M1   75        75    68 0.9066667  0.2115238   1.037614  0.38666667
-#>   top_gene enrichment_pvalue enrichment_padj
-#> 1    CENPF         0.3586813       0.8234809
-#> 2    MYH11         0.5489872       0.8234809
-#> 3  COL10A1         0.8955466       0.8955466
+mod <- bde_brca$modules
+mod$set <- set_of[mod$module]
+mod[, c("module", "set", "size", "me_effect", "concordance", "pattern")]
+#>    module                      set size  me_effect concordance  pattern
+#> 1      M8           ECM_Remodeling    6  1.7963026   1.0000000 coherent
+#> 2      M1 Cell_Cycle_Proliferation   25  1.5905077   1.0000000 coherent
+#> 3      M5    Adipose_Normal_Stroma   22 -1.5033852   1.0000000 coherent
+#> 4     M14      Basal_Myoepithelial   13 -1.4279425   1.0000000 coherent
+#> 5     M16      Basal_Myoepithelial    6 -1.4149195   1.0000000 coherent
+#> 6      M7           ECM_Remodeling    5  1.2638881   0.6000000 coherent
+#> 7      M9           ECM_Remodeling    9  1.2278940   0.7777778 coherent
+#> 8     M17                     <NA>    7 -1.0334756   1.0000000 coherent
+#> 9     M12        Immune_Interferon    5  0.7906412   1.0000000 coherent
+#> 10     M2     Luminal_ER_Signaling   20  0.7134407   0.5000000 coherent
+#> 11    M11        Immune_Interferon   10  0.3268014   0.8000000 coherent
 ```
+
+11 of the 11 modules shift coherently between tumour and normal samples.
+Modules higher in tumours are enriched in ECM Remodeling, Cell Cycle
+Proliferation, Immune Interferon, Luminal ER Signaling. Modules lower in
+tumours are enriched in Adipose Normal Stroma, Basal Myoepithelial.
 
 ``` r
 
@@ -325,24 +407,63 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](network-differential-expression_files/figure-html/brca-block-plot-1.png)
 
-``` r
+### Shrinking gene effects towards their module
 
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot_network_de(dde_brca, type = "volcano", top_n = 14L)
-}
-```
-
-![](network-differential-expression_files/figure-html/brca-volcano-1.png)
-
-### Direct effects on the network
+`method = "block_eb"` shrinks each gene’s effect towards the mean effect
+of its module, and moderates its variance.
+[`summarize_de_by_block()`](https://diogro.github.io/gensbm/reference/summarize_de_by_block.md)
+then summarizes any gene-level DE table by module. It also takes tables
+from `DESeq2`, `edgeR` or `limma`.
 
 ``` r
 
-plot_network_de(dde_brca, type = "hierarchy", label_top = 12L, arc_level = 0L)
+de_eb <- differential_expression(
+  tcga_brca_example$expr, fm_brca,
+  design = ~ sample_type + age + tissue_site,
+  col_data = tcga_brca_example$col_data,
+  contrast = "sample_typetumor",
+  method = "block_eb"
+)
+de_eb
+#> <gensbm_de (method = block_eb): 150 genes (11 blocks, contrast = sample_typetumor, df_resid = 193, df_post = 197.0)>
+#>   Significant (padj <= 0.05): 139 / 150 genes
+#>     gene module effect_marginal effect_eb effect  t_stat     padj   eb_lfsr
+#>  COL10A1     M8           5.876     5.857  5.857  33.324 1.02e-80 2.55e-244
+#>    MMP11     M8           5.478     5.463  5.463  30.660 4.89e-75 2.12e-207
+#>    INHBA     M8           3.323     3.327  3.327  24.461 6.60e-60 1.99e-133
+#>  COL11A1     M8           4.961     4.948  4.948  23.543 1.37e-57 1.14e-123
+#>    MYH11   <NA>          -3.557    -3.551 -3.551 -22.150 6.83e-54 7.37e-109
+#>     TPX2     M1           3.086     3.069  3.069  20.987 1.01e-50  5.88e-99
+#>     CNN1   <NA>          -3.567    -3.560 -3.560 -20.797 2.96e-50  3.22e-96
+#>     CAV1   <NA>          -2.947    -2.943 -2.943 -20.671 5.92e-50  3.95e-95
+#>     CDK1     M1           2.663     2.657  2.657  20.552 1.15e-49  3.80e-95
+#>    CENPF     M1           3.035     3.018  3.018  19.896 7.77e-48  2.86e-89
+
+by_module <- summarize_de_by_block(de_eb$genes, fm_brca)
+by_module$set <- set_of[by_module$module]
+by_module[, c("module", "set", "size", "frac_sig", "mean_lfc", "concordance", "top_gene")]
+#>    module                      set size frac_sig   mean_lfc concordance
+#> 1      M1 Cell_Cycle_Proliferation   25     1.00  2.2901157   1.0000000
+#> 2      M5    Adipose_Normal_Stroma   22     1.00 -4.0779834   1.0000000
+#> 3     M14      Basal_Myoepithelial   13     1.00 -3.3494865   1.0000000
+#> 4      M9           ECM_Remodeling    9     1.00  1.3035995   0.7777778
+#> 5     M17                     <NA>    7     1.00 -2.5569536   1.0000000
+#> 6      M8           ECM_Remodeling    6     1.00  4.3218460   1.0000000
+#> 7     M16      Basal_Myoepithelial    6     1.00 -3.1788782   1.0000000
+#> 8      M7           ECM_Remodeling    5     1.00  1.3502355   0.6000000
+#> 9     M12        Immune_Interferon    5     1.00  0.8540454   1.0000000
+#> 10     M2     Luminal_ER_Signaling   20     0.85  0.7090049   0.5000000
+#> 11    M11        Immune_Interferon   10     0.40  0.5735366   0.8000000
+#>    top_gene
+#> 1      TPX2
+#> 2    CHRDL1
+#> 3      MYLK
+#> 4       FN1
+#> 5       TAT
+#> 6   COL10A1
+#> 7     SFRP1
+#> 8    COL5A1
+#> 9     STAT1
+#> 10     EGFR
+#> 11   CXCL10
 ```
-
-![](network-differential-expression_files/figure-html/brca-hier-1.png)
-
-Of the 3 blocks, 0 are coherent and 3 are discordant. A discordant block
-holds genes that go up in tumours together with genes that go down,
-which is expected when blocks are as broad as these.

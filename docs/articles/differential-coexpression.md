@@ -226,7 +226,133 @@ plot_rewiring(lnet, type = "hierarchy", separate = TRUE, ncol = 3L, label_top = 
 
 ![](differential-coexpression_files/figure-html/rewiring-plots-5.png)
 
-## 4. Single-cell data: one layer per cell type
+## 4. TCGA breast cancer: tumour against normal
+
+`tcga_brca_example` holds 150 genes in 100 tumour and 100 normal breast
+samples. One network per sample type, with age and collection site
+projected out:
+
+``` r
+
+data(tcga_brca_example)
+brca <- tcga_brca_example
+
+set.seed(42L)
+lg_brca <- build_layered_expression_graph(
+  brca$expr,
+  condition = "sample_type",
+  col_data = brca$col_data,
+  design = ~ age + tissue_site,
+  method = "pcor_shrink",
+  density = 0.03
+)
+lg_brca
+#> <gensbm_layered_graph: 150 genes, 2 layers (normal, tumor), 670 total edges (607 unique pairs)>
+#>  layer layer_name n_genes n_samples df_resid      method n_edges     lambda
+#>      1     normal     150       100       94 pcor_shrink     335 0.06967697
+#>      2      tumor     150       100       94 pcor_shrink     335 0.06967697
+```
+
+The three tests take the layered graph directly, with any partition of
+the genes as `blocks`. The blocks of a partial-correlation network are
+broad in these data, so we use the co-expression modules from
+[`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md),
+named by their most enriched gene set. See the [functional
+modules](https://diogro.github.io/gensbm/articles/functional-modules.md)
+article.
+
+``` r
+
+set.seed(6L)
+fm_brca <- fit_functional_modules(
+  brca$expr, col_data = brca$col_data,
+  design = ~ sample_type + age + tissue_site,
+  chains = 4, sweeps = 300
+)
+enr <- enrich_modules(fm_brca, brca$gene_sets)$table
+enr <- enr[enr$padj <= 0.05, ]
+set_of <- vapply(split(as.character(enr$term), enr$module), function(v) v[1], "")
+modules <- fm_brca$modules[lg_brca$genes]
+```
+
+`fm_brca$modules` has a label for every gene, including genes in no
+reported module, so we keep the rows of modules with at least five
+genes.
+
+``` r
+
+rew_brca <- module_rewiring(lg_brca, blocks = modules, n_perm = 200L, seed = 1L)
+rew_brca <- rew_brca[rew_brca$size >= 5L, ]
+rew_brca$set <- set_of[paste0("M", rew_brca$block)]
+rew_brca[, c("block", "set", "size", "edges_normal", "edges_tumor",
+             "mean_jaccard", "padj_rewired")]
+#>    block                      set size edges_normal edges_tumor mean_jaccard
+#> 1     11        Immune_Interferon   10           18           8   0.36842105
+#> 2     14      Basal_Myoepithelial   13            7          15   0.10000000
+#> 3     16      Basal_Myoepithelial    6            7           6   0.18181818
+#> 4      9           ECM_Remodeling    9           12           2   0.16666667
+#> 5      2     Luminal_ER_Signaling   20           18          17   0.06060606
+#> 6      1 Cell_Cycle_Proliferation   25           17          14   0.06896552
+#> 8      5    Adipose_Normal_Stroma   22            9          15   0.14285714
+#> 9      8           ECM_Remodeling    6            8           3   0.22222222
+#> 11    12        Immune_Interferon    5            8           7   0.66666667
+#> 12    17                     <NA>    7            7          13   0.33333333
+#> 13     7           ECM_Remodeling    5            6           6   1.00000000
+#>    padj_rewired
+#> 1   0.009307359
+#> 2   0.009307359
+#> 3   0.009307359
+#> 4   0.009307359
+#> 5   0.022002446
+#> 6   0.022002446
+#> 8   0.145372428
+#> 9   0.213330066
+#> 11  0.658295625
+#> 12  0.658295625
+#> 13  0.668284791
+```
+
+6 of the 11 modules have fewer edges in common between tumour and normal
+tissue than under permuted labels (`padj_rewired <= 0.05`). Their gene
+sets: Immune Interferon, Basal Myoepithelial, ECM Remodeling, Luminal ER
+Signaling, Cell Cycle Proliferation. The genes of these modules still
+co-vary in both tissues, but which pairs stay linked given the rest
+differs.
+
+Single edges are harder to detect with 100 samples per condition. Hubs
+sum over a gene’s edges:
+
+``` r
+
+de_brca <- differential_edges(lg_brca, n_perm = 200L, seed = 1L)
+table(de_brca$status)
+#> 
+#> conserved      lost   rewired 
+#>       605         1         1
+de_brca[which(de_brca$padj <= 0.05),
+        c("from_gene", "to_gene", "weight_a", "weight_b", "padj", "status")]
+#>   from_gene to_gene  weight_a   weight_b       padj  status
+#> 1     ERBB2    GRB7 0.2110546 0.66079516 0.01618857 rewired
+#> 2     MMP11 COL10A1 0.4943359 0.09119052 0.01618857    lost
+
+dh_brca <- differential_hubs(lg_brca, blocks = modules, seed = 1L)
+head(dh_brca[order(dh_brca$padj_k_total),
+             c("gene", "k_total_a", "k_total_b", "padj_k_total")], 5L)
+#>       gene k_total_a k_total_b padj_k_total
+#> 23 COL10A1 2.1154021 0.4282012  0.002073158
+#> 26    PRF1 1.5832514 0.1411754  0.002073158
+#> 18     FAP 0.9090840 0.0000000  0.011241573
+#> 7    KRT17 0.3264523 1.0775641  0.012944813
+#> 9      LUM 1.0199968 0.1709487  0.012944813
+```
+
+2 edges differ at `padj <= 0.05` (`weight_a` is normal tissue,
+`weight_b` tumour). One is ERBB2-GRB7, which is stronger in tumours. The
+two genes are neighbours on chromosome 17 and are amplified together in
+HER2-positive tumours, which makes their expression rise and fall
+together across tumours.
+
+## 5. Single-cell data: one layer per cell type
 
 [`aggregate_pseudobulk()`](https://diogro.github.io/gensbm/reference/aggregate_pseudobulk.md)
 sums single-cell counts by donor and cell type. Its `by_cell_type`

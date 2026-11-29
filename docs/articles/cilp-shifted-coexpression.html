@@ -163,51 +163,57 @@ there is a batch effect, so the test has to see past all three.</p>
 <span><span class="va">expr_sim</span><span class="op">[</span>, <span class="op">(</span><span class="va">M2</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span><span class="op">:</span><span class="va">M</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">expr_sim</span><span class="op">[</span>, <span class="op">(</span><span class="va">M2</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span><span class="op">:</span><span class="va">M</span><span class="op">]</span> <span class="op">*</span> <span class="fl">1.4</span> <span class="op">+</span> <span class="fl">2.5</span></span>
 <span><span class="va">expr_sim</span> <span class="op">&lt;-</span> <span class="va">expr_sim</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">N</span>, sd <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">batch</span> <span class="op">==</span> <span class="st">"B2"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">expr_sim</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"G"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">expr_sim</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"S"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">M</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">net_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span></span>
-<span>  <span class="va">expr_sim</span>, col_data <span class="op">=</span> <span class="va">cd_sim</span>, design <span class="op">=</span> <span class="op">~</span> <span class="va">condition</span> <span class="op">+</span> <span class="va">batch</span>,</span>
-<span>  method <span class="op">=</span> <span class="st">"pcor_shrink"</span>, density <span class="op">=</span> <span class="fl">0.08</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">net_sim</span></span>
-<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, null): 45 genes, 79 edges, B0 = 1, df_resid = 137, DL = 132.39 [null: no modular structure]&gt;</span></span>
-<span><span class="co">#&gt;   blocks gain 0.0 nats over one block</span></span></code></pre></div>
-<p>The network fit finds 1 block, not three. Each simulated group
-follows one shared factor, so its genes are strongly correlated but only
-weakly partially correlated: with 15 genes and correlation <span class="math inline">\(\rho\)</span>, the partial correlation of two
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">expr_sim</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"S"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">M</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>CILP needs blocks to test. Each simulated group follows one shared
+factor, which is what <code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> looks for,
+so we use it to find the groups. (A partial-correlation network finds no
+blocks in data like these: with 15 genes and correlation <span class="math inline">\(\rho\)</span>, the partial correlation of two
 genes given the rest is <span class="math inline">\(\rho / (1 + 13\rho)
 \approx 0.07\)</span> at <span class="math inline">\(\rho =
-0.72\)</span>. Groups like these are what
-<code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> is for (see the <a href="functional-modules.html">functional modules</a> article). CILP
-tests the blocks it is given, so we pass the simulated groups as
-<code>blocks</code>.</p>
+0.72\)</span>.)</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dec_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_decoherence.html">block_decoherence</a></span><span class="op">(</span></span>
-<span>  <span class="va">expr_sim</span>, <span class="va">net_sim</span>, blocks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, each <span class="op">=</span> <span class="fl">15L</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1L</span><span class="op">)</span></span>
+<span><span class="va">fm_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_functional_modules.html">fit_functional_modules</a></span><span class="op">(</span></span>
+<span>  <span class="va">expr_sim</span>, col_data <span class="op">=</span> <span class="va">cd_sim</span>, design <span class="op">=</span> <span class="op">~</span> <span class="va">condition</span> <span class="op">+</span> <span class="va">batch</span>,</span>
+<span>  chains <span class="op">=</span> <span class="fl">4</span>, sweeps <span class="op">=</span> <span class="fl">300</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>module <span class="op">=</span> <span class="va">fm_sim</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">module</span>, group <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, each <span class="op">=</span> <span class="fl">15L</span><span class="op">)</span>, useNA <span class="op">=</span> <span class="st">"ifany"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       group</span></span>
+<span><span class="co">#&gt; module  1  2  3</span></span>
+<span><span class="co">#&gt;      1 15  0  0</span></span>
+<span><span class="co">#&gt;      2  0 15  0</span></span>
+<span><span class="co">#&gt;      3  0  0 15</span></span></code></pre></div>
+<p><code><a href="../reference/fit_cilp.html">fit_cilp()</a></code> takes the fit as <code>blocks</code>.
+<code>pair_source = "all"</code> averages the products over every pair
+of genes in a module.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cilp_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_cilp.html">fit_cilp</a></span><span class="op">(</span></span>
+<span>  <span class="va">expr_sim</span>, blocks <span class="op">=</span> <span class="va">fm_sim</span>,</span>
 <span>  formula <span class="op">=</span> <span class="op">~</span> <span class="va">condition</span> <span class="op">+</span> <span class="va">batch</span>,</span>
 <span>  col_data <span class="op">=</span> <span class="va">cd_sim</span>,</span>
 <span>  contrast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"condition"</span>, <span class="st">"treated"</span>, <span class="st">"control"</span><span class="op">)</span>,</span>
-<span>  strata <span class="op">=</span> <span class="st">"condition"</span></span>
+<span>  strata <span class="op">=</span> <span class="st">"condition"</span>,</span>
+<span>  scope <span class="op">=</span> <span class="st">"blocks"</span>, pair_source <span class="op">=</span> <span class="st">"all"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">dec_sim</span></span>
-<span><span class="co">#&gt; &lt;gensbm_decoherence: 3 blocks (contrast = condition_treated_vs_control, mean shift = +0.016)&gt;</span></span>
-<span><span class="co">#&gt;   Status: 1 decoherent, 1 hypercoherent, 0 mixed, 1 stable</span></span>
-<span><span class="co">#&gt;  module size assort blk_est blk_padj wk_ed st_ed        status</span></span>
-<span><span class="co">#&gt;      M1   15   0.29  -0.524 6.21e-05    17     0    decoherent</span></span>
-<span><span class="co">#&gt;      M3   15   0.50   0.577 6.21e-05     0    13 hypercoherent</span></span>
-<span><span class="co">#&gt;      M2   15   0.38  -0.007 9.65e-01     0     0        stable</span></span></code></pre></div>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<span><span class="va">cilp_sim</span></span>
+<span><span class="co">#&gt; &lt;gensbm_cilp (scope = blocks, contrast = condition_treated_vs_control, SE = HC3, strata=condition): 3 tested features&gt;</span></span>
+<span><span class="co">#&gt;   Shifts (padj &lt;= 0.05): 1 decoherent (-), 1 hypercoherent (+), 1 stable</span></span>
+<span><span class="co">#&gt;  id size n_pairs mean_product estimate    se   stat     padj     direction</span></span>
+<span><span class="co">#&gt;  M1   15     105        0.391   -0.627 0.115 -5.448 6.89e-07    decoherent</span></span>
+<span><span class="co">#&gt;  M3   15     105        0.393    0.654 0.134  4.899 4.01e-06 hypercoherent</span></span>
+<span><span class="co">#&gt;  M2   15     105        0.658   -0.025 0.147 -0.173 8.63e-01        stable</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">dec_sim</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">cilp_sim</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="cilp-shifted-coexpression_files/figure-html/sim-cilp-blocks-1.png" class="r-plt" alt="" width="624"></p>
-<p>The test labels group 1 decoherent, group 2 stable and group 3
-hypercoherent.</p>
+<p>The test labels the module of group 1 decoherent, that of group 2
+stable and that of group 3 hypercoherent.</p>
 <p>The predictor can also be continuous. Here the correlation of group 1
 falls and that of group 3 rises along <code>dose</code>, and
 <code><a href="../reference/fit_cilp.html">fit_cilp()</a></code> tests the slope. The trajectory plot shows each
 sample’s mean product against <code>dose</code>:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dose_grad</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.95</span>, length.out <span class="op">=</span> <span class="va">M</span><span class="op">)</span></span>
 <span><span class="va">cd_grad</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>dose <span class="op">=</span> <span class="va">dose_grad</span>, batch <span class="op">=</span> <span class="va">batch</span><span class="op">)</span></span>
 <span><span class="va">gen_grad</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">p</span>, <span class="va">rho_vec</span><span class="op">)</span> <span class="op">{</span></span>
@@ -237,10 +243,10 @@ sample’s mean product against <code>dose</code>:</p>
 <span><span class="va">fit_dose</span></span>
 <span><span class="co">#&gt; &lt;gensbm_cilp (scope = blocks, contrast = dose, SE = HC3): 3 tested features&gt;</span></span>
 <span><span class="co">#&gt;   Shifts (padj &lt;= 0.05): 1 decoherent (-), 1 hypercoherent (+), 1 stable</span></span>
-<span><span class="co">#&gt;  id size n_pairs mean_product estimate    se   stat     padj     direction</span></span>
-<span><span class="co">#&gt;  M1   15     105        0.395   -0.849 0.172 -4.943 6.64e-06    decoherent</span></span>
-<span><span class="co">#&gt;  M3   15     105        0.364    0.803 0.205  3.918 2.11e-04 hypercoherent</span></span>
-<span><span class="co">#&gt;  M2   15     105        0.627    0.342 0.254  1.342 1.82e-01        stable</span></span>
+<span><span class="co">#&gt;  id size n_pairs mean_product estimate    se   stat    padj     direction</span></span>
+<span><span class="co">#&gt;  M3   15     105        0.346    0.473 0.140  3.383 0.00162 hypercoherent</span></span>
+<span><span class="co">#&gt;  M1   15     105        0.355   -0.734 0.220 -3.339 0.00162    decoherent</span></span>
+<span><span class="co">#&gt;  M2   15     105        0.645   -0.113 0.235 -0.482 0.63100        stable</span></span>
 <span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">fit_dose</span>, type <span class="op">=</span> <span class="st">"trajectory"</span><span class="op">)</span></span>
@@ -251,71 +257,198 @@ sample’s mean product against <code>dose</code>:</p>
 <h2 id="tcga-breast-cancer-tumour-against-normal-and-age">2. TCGA breast cancer: tumour against normal, and age<a class="anchor" aria-label="anchor" href="#tcga-breast-cancer-tumour-against-normal-and-age"></a>
 </h2>
 <p><code>tcga_brca_example</code> holds 150 genes in 100 tumour and 100
-normal breast samples from the same donors. We fit one network to all
-samples after projecting out <code>sample_type</code>, <code>age</code>
-and <code>tissue_site</code>:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+normal breast samples from the same donors. We find its co-expression
+modules after projecting out <code>sample_type</code>, <code>age</code>
+and <code>tissue_site</code>, and name each module by its most enriched
+gene set.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">tcga_brca_example</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
+<span><span class="va">brca</span> <span class="op">&lt;-</span> <span class="va">tcga_brca_example</span></span>
+<span><span class="va">des</span> <span class="op">&lt;-</span> <span class="op">~</span> <span class="va">sample_type</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">tissue_site</span></span>
 <span></span>
-<span><span class="va">net_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span></span>
-<span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>,</span>
-<span>  col_data <span class="op">=</span> <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">col_data</span>,</span>
-<span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">sample_type</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">tissue_site</span>,</span>
-<span>  method <span class="op">=</span> <span class="st">"pcor_shrink"</span>,</span>
-<span>  density <span class="op">=</span> <span class="fl">0.03</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">net_brca</span></span>
-<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, sbm_nested): 150 genes, 335 edges, B0 = 3, B1 = 1, df_resid = 193, DL = 1035.61&gt;</span></span>
-<span><span class="co">#&gt;   blocks gain 35.1 nats over one block</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">6L</span><span class="op">)</span></span>
+<span><span class="va">fm_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_functional_modules.html">fit_functional_modules</a></span><span class="op">(</span><span class="va">brca</span><span class="op">$</span><span class="va">expr</span>, col_data <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">col_data</span>,</span>
+<span>                                  design <span class="op">=</span> <span class="va">des</span>, chains <span class="op">=</span> <span class="fl">4</span>, sweeps <span class="op">=</span> <span class="fl">300</span><span class="op">)</span></span>
+<span><span class="va">fm_brca</span></span>
+<span><span class="co">#&gt; Functional modules (nested block-factor model): 150 genes, 193 residual df, 4 chains</span></span>
+<span><span class="co">#&gt;   genes sharing a driver: 100.0%</span></span>
+<span><span class="co">#&gt;   level 1: 11 modules holding 85% of genes; 9 robust across chains, holding 73%</span></span>
+<span><span class="co">#&gt;   level 2: 4 programs holding 75% of genes; 3 robust across chains (too few for a stable share)</span></span>
+<span><span class="co">#&gt;   level 3: 1 groups holding 62% of genes; 0 robust across chains (too few for a stable share)</span></span>
+<span><span class="co">#&gt;   -&gt; report the robust modules; chain agreement does not prove modules are discrete</span></span>
+<span></span>
+<span><span class="va">enr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrich_modules.html">enrich_modules</a></span><span class="op">(</span><span class="va">fm_brca</span>, <span class="va">brca</span><span class="op">$</span><span class="va">gene_sets</span><span class="op">)</span><span class="op">$</span><span class="va">table</span></span>
+<span><span class="va">enr</span> <span class="op">&lt;-</span> <span class="va">enr</span><span class="op">[</span><span class="va">enr</span><span class="op">$</span><span class="va">padj</span> <span class="op">&lt;=</span> <span class="fl">0.05</span>, <span class="op">]</span></span>
+<span><span class="va">set_of</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">enr</span><span class="op">$</span><span class="va">term</span><span class="op">)</span>, <span class="va">enr</span><span class="op">$</span><span class="va">module</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="va">v</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="st">""</span><span class="op">)</span></span>
+<span><span class="va">set_of</span></span>
+<span><span class="co">#&gt;                         M1                        M11 </span></span>
+<span><span class="co">#&gt; "Cell_Cycle_Proliferation"        "Immune_Interferon" </span></span>
+<span><span class="co">#&gt;                        M12                        M14 </span></span>
+<span><span class="co">#&gt;        "Immune_Interferon"      "Basal_Myoepithelial" </span></span>
+<span><span class="co">#&gt;                        M16                         M2 </span></span>
+<span><span class="co">#&gt;      "Basal_Myoepithelial"     "Luminal_ER_Signaling" </span></span>
+<span><span class="co">#&gt;                         M5                         M7 </span></span>
+<span><span class="co">#&gt;    "Adipose_Normal_Stroma"           "ECM_Remodeling" </span></span>
+<span><span class="co">#&gt;                         M8                         M9 </span></span>
+<span><span class="co">#&gt;           "ECM_Remodeling"           "ECM_Remodeling"</span></span></code></pre></div>
 <div class="section level3">
-<h3 id="within-and-between-blocks">Within and between blocks<a class="anchor" aria-label="anchor" href="#within-and-between-blocks"></a>
+<h3 id="within-modules">Within modules<a class="anchor" aria-label="anchor" href="#within-modules"></a>
 </h3>
 <p>Tumours differ from normal tissue in both mean and variance.
 <code>strata = "sample_type"</code> rank-transforms each gene to a
 normal distribution within each sample type before the products are
-computed:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cilp_bp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_cilp.html">fit_cilp</a></span><span class="op">(</span></span>
-<span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>, <span class="va">net_brca</span>,</span>
-<span>  formula <span class="op">=</span> <span class="op">~</span> <span class="va">sample_type</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">tissue_site</span>,</span>
-<span>  col_data <span class="op">=</span> <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">col_data</span>,</span>
+computed.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cilp_blk</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_cilp.html">fit_cilp</a></span><span class="op">(</span></span>
+<span>  <span class="va">brca</span><span class="op">$</span><span class="va">expr</span>, blocks <span class="op">=</span> <span class="va">fm_brca</span>,</span>
+<span>  formula <span class="op">=</span> <span class="va">des</span>, col_data <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">col_data</span>,</span>
 <span>  contrast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sample_type"</span>, <span class="st">"tumor"</span>, <span class="st">"normal"</span><span class="op">)</span>,</span>
 <span>  strata <span class="op">=</span> <span class="st">"sample_type"</span>,</span>
-<span>  scope <span class="op">=</span> <span class="st">"block_pairs"</span></span>
+<span>  scope <span class="op">=</span> <span class="st">"blocks"</span>, pair_source <span class="op">=</span> <span class="st">"all"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">cilp_blk</span></span>
+<span><span class="co">#&gt; &lt;gensbm_cilp (scope = blocks, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 11 tested features&gt;</span></span>
+<span><span class="co">#&gt;   Shifts (padj &lt;= 0.05): 0 decoherent (-), 1 hypercoherent (+), 10 stable</span></span>
+<span><span class="co">#&gt;   id size n_pairs mean_product estimate    se   stat    padj     direction</span></span>
+<span><span class="co">#&gt;   M8    6      15        0.449    0.402 0.111  3.615 0.00421 hypercoherent</span></span>
+<span><span class="co">#&gt;  M17    7      21        0.473   -0.225 0.118 -1.905 0.32100        stable</span></span>
+<span><span class="co">#&gt;  M14   13      78        0.535   -0.177 0.116 -1.521 0.47700        stable</span></span>
+<span><span class="co">#&gt;  M11   10      45        0.713    0.180 0.139  1.290 0.54600        stable</span></span>
+<span><span class="co">#&gt;   M2   20     190        0.408   -0.088 0.089 -0.985 0.70300        stable</span></span>
+<span><span class="co">#&gt;   M5   22     231        0.807   -0.124 0.148 -0.837 0.70300        stable</span></span>
+<span><span class="co">#&gt;   M9    9      36        0.746    0.112 0.147  0.761 0.70300        stable</span></span>
+<span><span class="co">#&gt;  M12    5      10        0.747    0.088 0.150  0.585 0.76900        stable</span></span>
+<span><span class="co">#&gt;   M7    5      10        0.723   -0.044 0.151 -0.289 0.91800        stable</span></span>
+<span><span class="co">#&gt;  M16    6      15        0.644    0.025 0.130  0.191 0.91800        stable</span></span>
+<span><span class="co">#&gt;   M1   25     300        0.763    0.015 0.145  0.104 0.91800        stable</span></span></code></pre></div>
+<p>1 of the 11 modules changes in internal coordination at
+<code>padj &lt;= 0.05</code>. The genes of a module are about as tightly
+correlated in tumours as in normal tissue.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">cilp_blk</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="cilp-shifted-coexpression_files/figure-html/brca-cilp-blocks-1.png" class="r-plt" alt="" width="624"></p>
+</div>
+<div class="section level3">
+<h3 id="between-modules">Between modules<a class="anchor" aria-label="anchor" href="#between-modules"></a>
+</h3>
+<p><code>scope = "block_pairs"</code> also tests every pair of modules:
+does the correlation between the genes of one module and the genes of
+another change?</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cilp_bp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_cilp.html">fit_cilp</a></span><span class="op">(</span></span>
+<span>  <span class="va">brca</span><span class="op">$</span><span class="va">expr</span>, blocks <span class="op">=</span> <span class="va">fm_brca</span>,</span>
+<span>  formula <span class="op">=</span> <span class="va">des</span>, col_data <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">col_data</span>,</span>
+<span>  contrast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sample_type"</span>, <span class="st">"tumor"</span>, <span class="st">"normal"</span><span class="op">)</span>,</span>
+<span>  strata <span class="op">=</span> <span class="st">"sample_type"</span>,</span>
+<span>  scope <span class="op">=</span> <span class="st">"block_pairs"</span>, pair_source <span class="op">=</span> <span class="st">"all"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">cilp_bp</span></span>
-<span><span class="co">#&gt; &lt;gensbm_cilp (scope = block_pairs, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 6 tested features&gt;</span></span>
-<span><span class="co">#&gt;   Shifts (padj &lt;= 0.05): 1 decoherent (-), 0 hypercoherent (+), 5 stable</span></span>
-<span><span class="co">#&gt;        id n_pairs mean_product estimate    se   stat   padj  direction</span></span>
-<span><span class="co">#&gt;  M1 -- M2      56        0.113   -0.126 0.042 -3.037 0.0163 decoherent</span></span>
-<span><span class="co">#&gt;        M2      98        0.265   -0.104 0.049 -2.098 0.1120     stable</span></span>
-<span><span class="co">#&gt;  M2 -- M3      58        0.408   -0.112 0.071 -1.593 0.2240     stable</span></span>
-<span><span class="co">#&gt;        M1      98        0.713    0.092 0.063  1.448 0.2240     stable</span></span>
-<span><span class="co">#&gt;  M1 -- M3    2475        0.024    0.018 0.027  0.654 0.6160     stable</span></span>
-<span><span class="co">#&gt;        M3      25        0.825   -0.021 0.089 -0.232 0.8170     stable</span></span></code></pre></div>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt; &lt;gensbm_cilp (scope = block_pairs, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 66 tested features&gt;</span></span>
+<span><span class="co">#&gt;   Shifts (padj &lt;= 0.05): 13 decoherent (-), 11 hypercoherent (+), 42 stable</span></span>
+<span><span class="co">#&gt;         id n_pairs mean_product estimate    se   stat     padj     direction</span></span>
+<span><span class="co">#&gt;  M5 -- M16     132       -0.165    0.725 0.110  6.570 3.01e-08    decoherent</span></span>
+<span><span class="co">#&gt;  M5 -- M14     286       -0.143    0.590 0.113  5.244 1.36e-05    decoherent</span></span>
+<span><span class="co">#&gt;  M1 -- M17     175       -0.048   -0.516 0.110 -4.715 1.02e-04 hypercoherent</span></span>
+<span><span class="co">#&gt;  M1 -- M14     325        0.014   -0.516 0.116 -4.467 1.90e-04    decoherent</span></span>
+<span><span class="co">#&gt;  M5 -- M17     154       -0.149    0.519 0.117  4.452 1.90e-04    decoherent</span></span>
+<span><span class="co">#&gt;  M2 -- M16     120        0.042   -0.442 0.102 -4.349 2.43e-04    decoherent</span></span>
+<span><span class="co">#&gt;  M5 -- M11     220       -0.007    0.482 0.116  4.156 4.59e-04    decoherent</span></span>
+<span><span class="co">#&gt;   M2 -- M5     440       -0.191    0.393 0.098  4.011 7.07e-04    decoherent</span></span>
+<span><span class="co">#&gt;   M1 -- M2     500       -0.001   -0.409 0.103 -3.978 7.07e-04 hypercoherent</span></span>
+<span><span class="co">#&gt;   M8 -- M9      54        0.455    0.437 0.111  3.951 7.07e-04 hypercoherent</span></span>
+<span><span class="co">#&gt;   M1 -- M8     150        0.031   -0.378 0.096 -3.931 7.07e-04    decoherent</span></span>
+<span><span class="co">#&gt;  M1 -- M16     150        0.092   -0.475 0.125 -3.812 1.02e-03    decoherent</span></span>
+<span></span>
+<span><span class="va">bp</span> <span class="op">&lt;-</span> <span class="va">cilp_bp</span><span class="op">$</span><span class="va">results</span></span>
+<span><span class="va">between</span> <span class="op">&lt;-</span> <span class="va">bp</span><span class="op">[</span><span class="va">bp</span><span class="op">$</span><span class="va">module_a</span> <span class="op">!=</span> <span class="va">bp</span><span class="op">$</span><span class="va">module_b</span> <span class="op">&amp;</span> <span class="va">bp</span><span class="op">$</span><span class="va">padj</span> <span class="op">&lt;=</span> <span class="fl">0.05</span>, <span class="op">]</span></span>
+<span><span class="va">between</span><span class="op">$</span><span class="va">set_a</span> <span class="op">&lt;-</span> <span class="va">set_of</span><span class="op">[</span><span class="va">between</span><span class="op">$</span><span class="va">module_a</span><span class="op">]</span></span>
+<span><span class="va">between</span><span class="op">$</span><span class="va">set_b</span> <span class="op">&lt;-</span> <span class="va">set_of</span><span class="op">[</span><span class="va">between</span><span class="op">$</span><span class="va">module_b</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">between</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"set_a"</span>, <span class="st">"set_b"</span>, <span class="st">"mean_product"</span>, <span class="st">"estimate"</span>, <span class="st">"padj"</span>, <span class="st">"direction"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">10L</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                       set_a                 set_b mean_product   estimate</span></span>
+<span><span class="co">#&gt; 1     Adipose_Normal_Stroma   Basal_Myoepithelial -0.165340286  0.7245786</span></span>
+<span><span class="co">#&gt; 2     Adipose_Normal_Stroma   Basal_Myoepithelial -0.143200803  0.5901635</span></span>
+<span><span class="co">#&gt; 3  Cell_Cycle_Proliferation                  &lt;NA&gt; -0.048160791 -0.5164580</span></span>
+<span><span class="co">#&gt; 4  Cell_Cycle_Proliferation   Basal_Myoepithelial  0.013893002 -0.5160524</span></span>
+<span><span class="co">#&gt; 5     Adipose_Normal_Stroma                  &lt;NA&gt; -0.148683653  0.5188594</span></span>
+<span><span class="co">#&gt; 6      Luminal_ER_Signaling   Basal_Myoepithelial  0.041881738 -0.4416477</span></span>
+<span><span class="co">#&gt; 7     Adipose_Normal_Stroma     Immune_Interferon -0.006981291  0.4817590</span></span>
+<span><span class="co">#&gt; 8      Luminal_ER_Signaling Adipose_Normal_Stroma -0.190751221  0.3932225</span></span>
+<span><span class="co">#&gt; 9  Cell_Cycle_Proliferation  Luminal_ER_Signaling -0.001058592 -0.4090358</span></span>
+<span><span class="co">#&gt; 10           ECM_Remodeling        ECM_Remodeling  0.455271426  0.4372999</span></span>
+<span><span class="co">#&gt;            padj     direction</span></span>
+<span><span class="co">#&gt; 1  3.008747e-08    decoherent</span></span>
+<span><span class="co">#&gt; 2  1.356974e-05    decoherent</span></span>
+<span><span class="co">#&gt; 3  1.015680e-04 hypercoherent</span></span>
+<span><span class="co">#&gt; 4  1.898405e-04    decoherent</span></span>
+<span><span class="co">#&gt; 5  1.898405e-04    decoherent</span></span>
+<span><span class="co">#&gt; 6  2.434138e-04    decoherent</span></span>
+<span><span class="co">#&gt; 7  4.588572e-04    decoherent</span></span>
+<span><span class="co">#&gt; 8  7.066540e-04    decoherent</span></span>
+<span><span class="co">#&gt; 9  7.066540e-04 hypercoherent</span></span>
+<span><span class="co">#&gt; 10 7.066540e-04 hypercoherent</span></span></code></pre></div>
+<p>23 of the 55 pairs of modules change at <code>padj &lt;= 0.05</code>.
+So the difference between tumour and normal tissue in these data is less
+in how tightly each module holds together than in how the modules relate
+to each other. <code>mean_product</code> is the average correlation
+between the two modules over all samples, and <code>estimate</code> is
+its change in tumours. The <code>direction</code> label compares the
+two: decoherent when the change is opposite in sign to the average
+correlation, hypercoherent when they agree. When the average is close to
+zero the label means little, and the estimate is the thing to read.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">cilp_bp</span>, type <span class="op">=</span> <span class="st">"matrix"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="cilp-shifted-coexpression_files/figure-html/brca-cilp-matrix-1.png" class="r-plt" alt="" width="624"></p>
-<p>1 of the 6 tests is significant at <code>padj &lt;= 0.05</code> (M1 –
-M2: decoherent in tumours). The estimates are small next to the
-simulated ones.</p>
 </div>
 <div class="section level3">
-<h3 id="blocks-their-edges-and-age">Blocks, their edges, and age<a class="anchor" aria-label="anchor" href="#blocks-their-edges-and-age"></a>
+<h3 id="a-continuous-predictor-age">A continuous predictor: age<a class="anchor" aria-label="anchor" href="#a-continuous-predictor-age"></a>
 </h3>
-<p><code><a href="../reference/block_decoherence.html">block_decoherence()</a></code> runs the block test and the edge
-test together and adds each block’s assortativity. A block with no
-overall shift but with significant edges in both directions is
-<code>"mixed"</code>. The second call tests whether coordination within
-blocks changes with the donor’s age.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dec_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_decoherence.html">block_decoherence</a></span><span class="op">(</span></span>
-<span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>, <span class="va">net_brca</span>,</span>
-<span>  formula <span class="op">=</span> <span class="op">~</span> <span class="va">sample_type</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">tissue_site</span>,</span>
-<span>  col_data <span class="op">=</span> <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">col_data</span>,</span>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cilp_age</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_cilp.html">fit_cilp</a></span><span class="op">(</span></span>
+<span>  <span class="va">brca</span><span class="op">$</span><span class="va">expr</span>, blocks <span class="op">=</span> <span class="va">fm_brca</span>,</span>
+<span>  formula <span class="op">=</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">sample_type</span> <span class="op">+</span> <span class="va">tissue_site</span>,</span>
+<span>  col_data <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">col_data</span>,</span>
+<span>  contrast <span class="op">=</span> <span class="st">"age"</span>,</span>
+<span>  strata <span class="op">=</span> <span class="st">"sample_type"</span>,</span>
+<span>  scope <span class="op">=</span> <span class="st">"blocks"</span>, pair_source <span class="op">=</span> <span class="st">"all"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">cilp_age</span></span>
+<span><span class="co">#&gt; &lt;gensbm_cilp (scope = blocks, contrast = age, SE = HC3, strata=sample_type): 11 tested features&gt;</span></span>
+<span><span class="co">#&gt;   Shifts (padj &lt;= 0.05): 0 decoherent (-), 0 hypercoherent (+), 11 stable</span></span>
+<span><span class="co">#&gt;   id size n_pairs mean_product estimate    se   stat  padj direction</span></span>
+<span><span class="co">#&gt;  M11   10      45        0.713    0.008 0.005  1.631 0.607    stable</span></span>
+<span><span class="co">#&gt;  M14   13      78        0.535    0.005 0.004  1.485 0.607    stable</span></span>
+<span><span class="co">#&gt;   M9    9      36        0.746   -0.006 0.005 -1.310 0.607    stable</span></span>
+<span><span class="co">#&gt;   M2   20     190        0.408    0.004 0.003  1.228 0.607    stable</span></span>
+<span><span class="co">#&gt;  M16    6      15        0.644    0.004 0.004  1.072 0.627    stable</span></span>
+<span><span class="co">#&gt;   M8    6      15        0.449   -0.002 0.003 -0.511 0.779    stable</span></span>
+<span><span class="co">#&gt;  M12    5      10        0.747    0.003 0.006  0.482 0.779    stable</span></span>
+<span><span class="co">#&gt;  M17    7      21        0.473    0.002 0.004  0.479 0.779    stable</span></span>
+<span><span class="co">#&gt;   M5   22     231        0.807   -0.003 0.006 -0.472 0.779    stable</span></span>
+<span><span class="co">#&gt;   M7    5      10        0.723   -0.002 0.005 -0.359 0.792    stable</span></span>
+<span><span class="co">#&gt;   M1   25     300        0.763    0.000 0.004 -0.027 0.978    stable</span></span></code></pre></div>
+<p>0 of the 11 modules change in coordination with the donor’s age.</p>
+</div>
+<div class="section level3">
+<h3 id="single-edges-of-the-network">Single edges of the network<a class="anchor" aria-label="anchor" href="#single-edges-of-the-network"></a>
+</h3>
+<p>With a fitted network, <code>scope = "edges"</code> tests each edge
+by itself, and <code><a href="../reference/block_decoherence.html">block_decoherence()</a></code> combines the block test
+and the edge test in one table. Here the blocks are the network’s
+own.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
+<span><span class="va">net_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span></span>
+<span>  <span class="va">brca</span><span class="op">$</span><span class="va">expr</span>, col_data <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">col_data</span>, design <span class="op">=</span> <span class="va">des</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"pcor_shrink"</span>, density <span class="op">=</span> <span class="fl">0.03</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">dec_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_decoherence.html">block_decoherence</a></span><span class="op">(</span></span>
+<span>  <span class="va">brca</span><span class="op">$</span><span class="va">expr</span>, <span class="va">net_brca</span>,</span>
+<span>  formula <span class="op">=</span> <span class="va">des</span>, col_data <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">col_data</span>,</span>
 <span>  contrast <span class="op">=</span> <span class="st">"sample_typetumor"</span>,</span>
 <span>  strata <span class="op">=</span> <span class="st">"sample_type"</span></span>
 <span><span class="op">)</span></span>
@@ -325,41 +458,17 @@ blocks changes with the donor’s age.</p>
 <span><span class="co">#&gt;  module size assort blk_est blk_padj wk_ed st_ed status</span></span>
 <span><span class="co">#&gt;      M2   42   0.32  -0.104    0.112    17     6  mixed</span></span>
 <span><span class="co">#&gt;      M1   75   0.64   0.092    0.224     3     5  mixed</span></span>
-<span><span class="co">#&gt;      M3   33   0.36  -0.021    0.817     0     0 stable</span></span>
-<span></span>
-<span><span class="va">cilp_age</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_cilp.html">fit_cilp</a></span><span class="op">(</span></span>
-<span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>, <span class="va">net_brca</span>,</span>
-<span>  formula <span class="op">=</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">sample_type</span> <span class="op">+</span> <span class="va">tissue_site</span>,</span>
-<span>  col_data <span class="op">=</span> <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">col_data</span>,</span>
-<span>  contrast <span class="op">=</span> <span class="st">"age"</span>,</span>
-<span>  strata <span class="op">=</span> <span class="st">"sample_type"</span>,</span>
-<span>  scope <span class="op">=</span> <span class="st">"blocks"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">cilp_age</span></span>
-<span><span class="co">#&gt; &lt;gensbm_cilp (scope = blocks, contrast = age, SE = HC3, strata=sample_type): 3 tested features&gt;</span></span>
-<span><span class="co">#&gt;   Shifts (padj &lt;= 0.05): 0 decoherent (-), 0 hypercoherent (+), 3 stable</span></span>
-<span><span class="co">#&gt;  id size n_pairs mean_product estimate    se  stat  padj direction</span></span>
-<span><span class="co">#&gt;  M3   33      25        0.825    0.004 0.003 1.507 0.216    stable</span></span>
-<span><span class="co">#&gt;  M2   42      98        0.265    0.002 0.002 1.467 0.216    stable</span></span>
-<span><span class="co">#&gt;  M1   75      98        0.713    0.000 0.002 0.083 0.934    stable</span></span></code></pre></div>
-<p>For tumour against normal, the blocks are labelled 2 mixed, 1 stable.
-For age, 0 of the 3 blocks change at <code>padj &lt;= 0.05</code>.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">dec_brca</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p><img src="cilp-shifted-coexpression_files/figure-html/brca-cilp-blocks-1.png" class="r-plt" alt="" width="624"></p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt;      M3   33   0.36  -0.021    0.817     0     0 stable</span></span></code></pre></div>
+<p><code>wk_ed</code> and <code>st_ed</code> count the edges of each
+block that weaken and strengthen in tumours. A block with no overall
+shift but with significant edges in both directions is
+<code>"mixed"</code>.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">dec_brca</span>, type <span class="op">=</span> <span class="st">"edges"</span>, top_n <span class="op">=</span> <span class="fl">12L</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="cilp-shifted-coexpression_files/figure-html/brca-cilp-edges-1.png" class="r-plt" alt="" width="624"></p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">dec_brca</span><span class="op">$</span><span class="va">cilp_blocks</span>, type <span class="op">=</span> <span class="st">"trajectory"</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p><img src="cilp-shifted-coexpression_files/figure-html/brca-cilp-traj-1.png" class="r-plt" alt="" width="624"></p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">dec_brca</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">12L</span>, arc_level <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
 <p><img src="cilp-shifted-coexpression_files/figure-html/brca-cilp-hier-1.png" class="r-plt" alt="" width="624"></p>
 </div>
