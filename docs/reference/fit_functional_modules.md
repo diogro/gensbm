@@ -111,8 +111,20 @@ An object of class `gensbm_functional_modules`:
   the gene shares no driver or its module is smaller than
   `min_module_size`), `module_robust`, one column per higher level
   (`level2`, ...; `NA` when the gene's module stands alone at that
-  level), and `loading`, the correlation of the gene with its module
-  eigengene.
+  level), `loading`, the gene's loading on the latent factor of its
+  module (the posterior mean over the kept sweeps of all chains,
+  counting a sweep in which the gene is outside the module as zero), and
+  `kme`, the correlation of the gene with its module eigengene. The sign
+  of `loading` is relative within a module and is oriented to agree with
+  `kme`.
+
+- `factor_loadings`:
+
+  The output of
+  [`rgraphtool::block_factor_loadings()`](https://diogro.github.io/rgraphtool/reference/block_factor_loadings.html)
+  for the reported modules: `loading`, `loading_sq` (posterior mean of
+  the squared loading, the share of the gene's variance that the
+  module's factor explains) and `membership`.
 
 - `levels`:
 

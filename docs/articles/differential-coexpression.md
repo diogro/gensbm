@@ -287,14 +287,14 @@ cm[num] <- lapply(cm[num], round, 2)
 cm[, c("module", "set", "size", "coherence_normal", "coherence_tumor",
        "found_normal", "found_tumor")]
 #>   module                      set size coherence_normal coherence_tumor
-#> 1      1 Cell_Cycle_Proliferation   25             0.79            0.80
-#> 2      2     Luminal_ER_Signaling   23             0.61            0.52
-#> 3      4    Adipose_Normal_Stroma   22             0.88            0.77
-#> 4      3      Basal_Myoepithelial   20             0.82            0.46
-#> 5      6           ECM_Remodeling   20             0.52            0.75
-#> 6      8        Immune_Interferon    9             0.72            0.87
-#> 7      9        Immune_Interferon    8             0.65            0.72
-#> 8     11                     <NA>    7             0.74            0.42
+#> 1      1 Cell_Cycle_Proliferation   25             0.78            0.78
+#> 2      2     Luminal_ER_Signaling   23             0.55            0.48
+#> 3      4    Adipose_Normal_Stroma   22             0.87            0.75
+#> 4      3      Basal_Myoepithelial   20             0.78            0.42
+#> 5      6           ECM_Remodeling   20             0.47            0.72
+#> 6      8        Immune_Interferon    9             0.67            0.85
+#> 7      9        Immune_Interferon    8             0.58            0.67
+#> 8     11                     <NA>    7             0.63            0.27
 #>   found_normal found_tumor
 #> 1         0.92        0.96
 #> 2         0.69        0.80
@@ -306,9 +306,10 @@ cm[, c("module", "set", "size", "coherence_normal", "coherence_tumor",
 #> 8         0.86        0.45
 ```
 
-- `coherence` is the share of a module’s variance on its first component
-  within a condition. The largest drop from normal to tumour is module 3
-  (Basal Myoepithelial): 0.82 against 0.46.
+- `coherence` is the mean squared loading of a module’s genes on its
+  hidden driver within a condition: the share of their variance that the
+  driver explains there. The largest drop from normal to tumour is
+  module 3 (Basal Myoepithelial): 0.78 against 0.42.
 - `found` is the best overlap of the module with a module of that
   condition’s own fit. No module is found in one condition’s own fit and
   missing from the other’s.
@@ -325,8 +326,8 @@ a constant factor, and the contributions sum to the modularity \\Q\\.
 
 lfm_brca$condition_summary
 #>   condition df modularity variance_explained variance_explained_in_modules
-#> 1    normal 94  0.1735929          0.6471842                     0.7244599
-#> 2     tumor 94  0.3623839          0.5980653                     0.6694761
+#> 1    normal 94  0.1735929          0.6076259                     0.6801782
+#> 2     tumor 94  0.3623839          0.5645121                     0.6319165
 q <- lfm_brca$condition_modules[, c("module", "modularity_normal", "modularity_tumor")]
 q$set <- set_of[paste0("M", q$module)]
 q[, 2:3] <- round(q[, 2:3], 3)
@@ -343,8 +344,8 @@ q
 ```
 
 By modularity, tumor tissue is the more modular (normal 0.17, tumor
-0.36). The share of variance the module eigengenes explain points the
-other way (normal 65%, tumor 60%). The two measure different things: a
+0.36). The share of variance the modules’ drivers explain points the
+other way (normal 61%, tumor 56%). The two measure different things: a
 condition whose modules are each tight but also correlated with one
 another has a high variance explained and a low modularity.
 

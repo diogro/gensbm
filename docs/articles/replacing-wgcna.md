@@ -24,7 +24,7 @@ fits the network to the same data.
 | The grey module | genes with `module = NA` |
 | `mergeCloseModules()` | programs: the `level2` column |
 | `moduleEigengenes()` | `fm$eigengenes`, [`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md) |
-| Module membership (kME) | the `loading` column |
+| Module membership (kME) | the `kme` column; `loading` is the model’s own estimate |
 | Module-trait correlations | [`correlate_eigengenes()`](https://diogro.github.io/gensbm/reference/correlate_eigengenes.md) |
 | Enrichment of modules | [`enrich_modules()`](https://diogro.github.io/gensbm/reference/enrich_modules.md) |
 | `adjacency()`, `TOMsimilarity()` | [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md), a different kind of network |
@@ -91,19 +91,21 @@ five genes (`module = NA`), which is what WGCNA puts in the grey module.
 The function runs several independent chains, and a module is **robust**
 when all of them find it.
 
-`fm$genes` has one row per gene. `loading` is the gene’s correlation
-with its module eigengene, which WGCNA calls module membership or kME:
+`fm$genes` has one row per gene. `kme` is the gene’s correlation with
+its module eigengene, which WGCNA calls module membership or kME.
+`loading` is the model’s estimate of how strongly the gene follows the
+module’s hidden driver:
 
 ``` r
 
-head(fm$genes[order(-abs(fm$genes$loading)), ])
-#>       gene module module_robust level2 level3   loading
-#> 59    AQP7      5          TRUE      1      1 0.9894324
-#> 52   CIDEC      5          TRUE      1      1 0.9889940
-#> 67  COL1A2      6          TRUE      1      1 0.9852429
-#> 134  TUSC5      5          TRUE      1      1 0.9849564
-#> 48   PLIN1      5          TRUE      1      1 0.9838070
-#> 12    TPX2      1          TRUE      1      1 0.9836222
+head(fm$genes[order(-abs(fm$genes$kme)), ])
+#>       gene module module_robust level2 level3 loading       kme
+#> 59    AQP7      5          TRUE      1      1    0.98 0.9894324
+#> 52   CIDEC      5          TRUE      1      1    0.98 0.9889940
+#> 67  COL1A2      6          TRUE      1      1    0.98 0.9852429
+#> 134  TUSC5      5          TRUE      1      1    0.98 0.9849564
+#> 48   PLIN1      5          TRUE      1      1    0.98 0.9838070
+#> 12    TPX2      1          TRUE      1      1    0.98 0.9836222
 ```
 
 ## 3. Name the modules

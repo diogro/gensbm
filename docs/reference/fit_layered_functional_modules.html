@@ -191,7 +191,10 @@ needs.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>c("gensbm_layered_functional_modules", "gensbm_functional_modules")</code>: the elements of a
 <code><a href="fit_functional_modules.html">fit_functional_modules()</a></code> fit for the shared modules, plus</p><dl><dt><code>genes</code></dt>
-<dd><p>with a <code>loading_&lt;condition&gt;</code> column per condition.</p></dd>
+<dd><p>with <code>loading_&lt;condition&gt;</code> (loading on the module's
+latent factor in that condition) and <code>kme_&lt;condition&gt;</code> (correlation
+with the module eigengene of that condition) per condition, in place
+of <code>loading</code>. <code>factor_loadings</code> holds the full matrices.</p></dd>
 
 <dt><code>condition_summary</code></dt>
 <dd><p>One row per condition: residual <code>df</code>,
@@ -231,13 +234,21 @@ A gene that follows a module in one condition and not in another stays
 in the module, with a loading near zero where it does not follow. So the
 modules are a common reference for all conditions, and what differs
 between conditions is read from the loadings, not from the partition.</p>
-<p>On that shared set of modules, each condition gets its own description:
-the share of a module's variance explained by its first component
-(<code>coherence_&lt;condition&gt;</code>), each gene's correlation with the module
-eigengene computed in that condition (<code>loading_&lt;condition&gt;</code>), and the
-correlations between module eigengenes (<code>module_cor</code>). A module that
-exists in one condition only shows as a high coherence there and a low one
-elsewhere.</p>
+<p>On that shared set of modules, each condition gets its own description,
+read from the model: each gene's loading on the module's latent factor in
+that condition (<code>loading_&lt;condition&gt;</code>, the posterior mean over the kept
+sweeps), and the module's coherence (<code>coherence_&lt;condition&gt;</code>), the mean
+over its genes of the squared loading, which is the share of their
+variance that the module's factor explains there. A module that exists in
+one condition only shows a high coherence there and a low one elsewhere.
+The loadings of unrelated genes are not zero: a factor finds whatever
+direction a few unrelated genes share by chance. In a simulated module of
+12 genes that is noise in one condition of 50 samples, coherence was
+0.12, against 0.16 for the share of variance on the first principal
+component. The modularity below has no such floor.
+<code>kme_&lt;condition&gt;</code> keeps the correlation with the module eigengene computed
+in the condition, and <code>module_cor</code> the correlations between module
+eigengenes.</p>
 <p>With <code>independent = TRUE</code> the model is also fitted to each condition
 alone, and <code>found_&lt;condition&gt;</code> gives the best Jaccard overlap of each
 shared module with a module of that fit. Compare it with <code>robustness</code>,
@@ -263,12 +274,9 @@ of the genes in no module. <code><a href="differential_modularity.html">differen
 differ between two conditions. The expected weight \((e_r / 2E)^2\) takes
 out the correlation that unrelated genes show by chance, so modularity
 has no noise floor of the kind coherence has.</p>
-<p><code>variance_explained</code> is the share of the genes' variance that
-the module eigengenes of that condition explain. Coherence and variance
-explained are not zero for unrelated genes: the first component of <code>p</code>
-unrelated genes takes somewhat more than <code>1 / p</code> of their variance, and
-more with fewer samples. Compare conditions of similar size, or test the
-difference with <code><a href="fit_cilp.html">fit_cilp()</a></code>.</p>
+<p><code>variance_explained</code> is the share of the genes' variance that the
+modules' factors explain in that condition (the mean squared loading,
+with genes in no module counted as zero).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -302,20 +310,20 @@ assortative community structures. <em>Physical Review Research</em> 2, 043271.</
 <span class="r-out co"><span class="r-pr">#&gt;</span>   level 3: no groups</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   -&gt; report the robust modules; chain agreement does not prove modules are discrete</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   modularity of the shared modules: a 0.447, b 0.406</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   shared modules by condition (coherence: share of variance on the first component; modularity: contribution to Q; found: best overlap with that condition's own fit):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   shared modules by condition (coherence: mean squared loading on the module's factor; modularity: contribution to Q; found: best overlap with that condition's own fit):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  module size robustness coherence_a modularity_a coherence_b modularity_b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       1   12       1.00        0.63        0.185        0.71        0.196</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       2   12       1.00        0.66        0.198        0.64        0.199</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       3    8       0.58        0.55        0.066        0.25        0.011</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       1   12       1.00        0.54        0.185        0.65        0.196</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       2   12       1.00        0.59        0.198        0.57        0.199</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       3    8       0.58        0.35        0.066        0.11        0.011</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  found_a found_b</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     0.75    0.67</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     1.00    0.67</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     0.67    0.18</span>
 <span class="r-in"><span><span class="va">lfm</span><span class="op">$</span><span class="va">condition_modules</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   module size robustness coherence_a modularity_a coherence_b modularity_b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1   12  1.0000000   0.6268702   0.18466845   0.7128686   0.19630215</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2   12  1.0000000   0.6591832   0.19785644   0.6394725   0.19947463</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      3    8  0.5833333   0.5524037   0.06624091   0.2497164   0.01063979</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1   12  1.0000000   0.5407407   0.18466845   0.6530667   0.19630215</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2   12  1.0000000   0.5937333   0.19785644   0.5685481   0.19947463</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      3    8  0.5833333   0.3547444   0.06624091   0.1099889   0.01063979</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     found_a   found_b</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.7500000 0.6666667</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 1.0000000 0.6666667</span>

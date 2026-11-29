@@ -171,8 +171,19 @@ forms pairs of genes; <code>TRUE</code> or <code>FALSE</code> forces it.</p></dd
 (level 1; <code>NA</code> when the gene shares no driver or its module is
 smaller than <code>min_module_size</code>), <code>module_robust</code>, one column per
 higher level (<code>level2</code>, ...; <code>NA</code> when the gene's module stands
-alone at that level), and <code>loading</code>, the correlation of the gene
-with its module eigengene.</p></dd>
+alone at that level), <code>loading</code>, the gene's loading on the latent
+factor of its module (the posterior mean over the kept sweeps of all
+chains, counting a sweep in which the gene is outside the module as
+zero), and <code>kme</code>, the correlation of the gene with its module
+eigengene. The sign of <code>loading</code> is relative within a module and is
+oriented to agree with <code>kme</code>.</p></dd>
+
+<dt><code>factor_loadings</code></dt>
+<dd><p>The output of
+<code><a href="https://diogro.github.io/rgraphtool/reference/block_factor_loadings.html" class="external-link">rgraphtool::block_factor_loadings()</a></code> for the reported modules:
+<code>loading</code>, <code>loading_sq</code> (posterior mean of the squared loading, the
+share of the gene's variance that the module's factor explains) and
+<code>membership</code>.</p></dd>
 
 <dt><code>levels</code></dt>
 <dd><p>A list of data frames, one per level: <code>group</code>, <code>size</code>

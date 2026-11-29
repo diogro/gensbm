@@ -144,7 +144,8 @@ fits the network to the same data.</p>
 </tr>
 <tr class="odd">
 <td>Module membership (kME)</td>
-<td>the <code>loading</code> column</td>
+<td>the <code>kme</code> column; <code>loading</code> is the model’s own
+estimate</td>
 </tr>
 <tr class="even">
 <td>Module-trait correlations</td>
@@ -230,18 +231,19 @@ are enough.</p>
 least five genes (<code>module = NA</code>), which is what WGCNA puts in
 the grey module. The function runs several independent chains, and a
 module is <strong>robust</strong> when all of them find it.</p>
-<p><code>fm$genes</code> has one row per gene. <code>loading</code> is
-the gene’s correlation with its module eigengene, which WGCNA calls
-module membership or kME:</p>
+<p><code>fm$genes</code> has one row per gene. <code>kme</code> is the
+gene’s correlation with its module eigengene, which WGCNA calls module
+membership or kME. <code>loading</code> is the model’s estimate of how
+strongly the gene follows the module’s hidden driver:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fm</span><span class="op">$</span><span class="va">genes</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">fm</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">loading</span><span class="op">)</span><span class="op">)</span>, <span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;       gene module module_robust level2 level3   loading</span></span>
-<span><span class="co">#&gt; 59    AQP7      5          TRUE      1      1 0.9894324</span></span>
-<span><span class="co">#&gt; 52   CIDEC      5          TRUE      1      1 0.9889940</span></span>
-<span><span class="co">#&gt; 67  COL1A2      6          TRUE      1      1 0.9852429</span></span>
-<span><span class="co">#&gt; 134  TUSC5      5          TRUE      1      1 0.9849564</span></span>
-<span><span class="co">#&gt; 48   PLIN1      5          TRUE      1      1 0.9838070</span></span>
-<span><span class="co">#&gt; 12    TPX2      1          TRUE      1      1 0.9836222</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fm</span><span class="op">$</span><span class="va">genes</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">fm</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">kme</span><span class="op">)</span><span class="op">)</span>, <span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       gene module module_robust level2 level3 loading       kme</span></span>
+<span><span class="co">#&gt; 59    AQP7      5          TRUE      1      1    0.98 0.9894324</span></span>
+<span><span class="co">#&gt; 52   CIDEC      5          TRUE      1      1    0.98 0.9889940</span></span>
+<span><span class="co">#&gt; 67  COL1A2      6          TRUE      1      1    0.98 0.9852429</span></span>
+<span><span class="co">#&gt; 134  TUSC5      5          TRUE      1      1    0.98 0.9849564</span></span>
+<span><span class="co">#&gt; 48   PLIN1      5          TRUE      1      1    0.98 0.9838070</span></span>
+<span><span class="co">#&gt; 12    TPX2      1          TRUE      1      1    0.98 0.9836222</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="name-the-modules">3. Name the modules<a class="anchor" aria-label="anchor" href="#name-the-modules"></a>

@@ -131,7 +131,10 @@ fit for the shared modules, plus
 
 - `genes`:
 
-  with a `loading_<condition>` column per condition.
+  with `loading_<condition>` (loading on the module's latent factor in
+  that condition) and `kme_<condition>` (correlation with the module
+  eigengene of that condition) per condition, in place of `loading`.
+  `factor_loadings` holds the full matrices.
 
 - `condition_summary`:
 
@@ -176,13 +179,21 @@ follow. So the modules are a common reference for all conditions, and
 what differs between conditions is read from the loadings, not from the
 partition.
 
-On that shared set of modules, each condition gets its own description:
-the share of a module's variance explained by its first component
-(`coherence_<condition>`), each gene's correlation with the module
-eigengene computed in that condition (`loading_<condition>`), and the
-correlations between module eigengenes (`module_cor`). A module that
-exists in one condition only shows as a high coherence there and a low
-one elsewhere.
+On that shared set of modules, each condition gets its own description,
+read from the model: each gene's loading on the module's latent factor
+in that condition (`loading_<condition>`, the posterior mean over the
+kept sweeps), and the module's coherence (`coherence_<condition>`), the
+mean over its genes of the squared loading, which is the share of their
+variance that the module's factor explains there. A module that exists
+in one condition only shows a high coherence there and a low one
+elsewhere. The loadings of unrelated genes are not zero: a factor finds
+whatever direction a few unrelated genes share by chance. In a simulated
+module of 12 genes that is noise in one condition of 50 samples,
+coherence was 0.12, against 0.16 for the share of variance on the first
+principal component. The modularity below has no such floor.
+`kme_<condition>` keeps the correlation with the module eigengene
+computed in the condition, and `module_cor` the correlations between
+module eigengenes.
 
 With `independent = TRUE` the model is also fitted to each condition
 alone, and `found_<condition>` gives the best Jaccard overlap of each
@@ -216,13 +227,9 @@ tests whether they differ between two conditions. The expected weight
 \\(e_r / 2E)^2\\ takes out the correlation that unrelated genes show by
 chance, so modularity has no noise floor of the kind coherence has.
 
-`variance_explained` is the share of the genes' variance that the module
-eigengenes of that condition explain. Coherence and variance explained
-are not zero for unrelated genes: the first component of `p` unrelated
-genes takes somewhat more than `1 / p` of their variance, and more with
-fewer samples. Compare conditions of similar size, or test the
-difference with
-[`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md).
+`variance_explained` is the share of the genes' variance that the
+modules' factors explain in that condition (the mean squared loading,
+with genes in no module counted as zero).
 
 ## References
 
@@ -258,20 +265,20 @@ lfm
 #>   level 3: no groups
 #>   -> report the robust modules; chain agreement does not prove modules are discrete
 #>   modularity of the shared modules: a 0.447, b 0.406
-#>   shared modules by condition (coherence: share of variance on the first component; modularity: contribution to Q; found: best overlap with that condition's own fit):
+#>   shared modules by condition (coherence: mean squared loading on the module's factor; modularity: contribution to Q; found: best overlap with that condition's own fit):
 #>  module size robustness coherence_a modularity_a coherence_b modularity_b
-#>       1   12       1.00        0.63        0.185        0.71        0.196
-#>       2   12       1.00        0.66        0.198        0.64        0.199
-#>       3    8       0.58        0.55        0.066        0.25        0.011
+#>       1   12       1.00        0.54        0.185        0.65        0.196
+#>       2   12       1.00        0.59        0.198        0.57        0.199
+#>       3    8       0.58        0.35        0.066        0.11        0.011
 #>  found_a found_b
 #>     0.75    0.67
 #>     1.00    0.67
 #>     0.67    0.18
 lfm$condition_modules
 #>   module size robustness coherence_a modularity_a coherence_b modularity_b
-#> 1      1   12  1.0000000   0.6268702   0.18466845   0.7128686   0.19630215
-#> 2      2   12  1.0000000   0.6591832   0.19785644   0.6394725   0.19947463
-#> 3      3    8  0.5833333   0.5524037   0.06624091   0.2497164   0.01063979
+#> 1      1   12  1.0000000   0.5407407   0.18466845   0.6530667   0.19630215
+#> 2      2   12  1.0000000   0.5937333   0.19785644   0.5685481   0.19947463
+#> 3      3    8  0.5833333   0.3547444   0.06624091   0.1099889   0.01063979
 #>     found_a   found_b
 #> 1 0.7500000 0.6666667
 #> 2 1.0000000 0.6666667

@@ -358,16 +358,16 @@ fm_brca
 #>   level 3: 1 groups holding 75% of genes; 0 robust across chains (too few for a stable share)
 #>   -> report the robust modules; chain agreement does not prove modules are discrete
 #>   modularity of the shared modules: normal 0.174, tumor 0.362
-#>   shared modules by condition (coherence: share of variance on the first component; modularity: contribution to Q):
+#>   shared modules by condition (coherence: mean squared loading on the module's factor; modularity: contribution to Q):
 #>  module size robustness coherence_normal modularity_normal coherence_tumor
-#>       1   25       1.00             0.79             0.057            0.80
-#>       2   23       0.92             0.61             0.018            0.52
-#>       4   22       0.94             0.88             0.040            0.77
-#>       3   20       0.98             0.82             0.024            0.46
-#>       6   20       1.00             0.52             0.021            0.75
-#>       8    9       1.00             0.72             0.007            0.87
-#>       9    8       1.00             0.65             0.005            0.72
-#>      11    7       0.82             0.74             0.003            0.42
+#>       1   25       1.00             0.78             0.057            0.78
+#>       2   23       0.92             0.55             0.018            0.48
+#>       4   22       0.94             0.87             0.040            0.75
+#>       3   20       0.98             0.78             0.024            0.42
+#>       6   20       1.00             0.47             0.021            0.72
+#>       8    9       1.00             0.67             0.007            0.85
+#>       9    8       1.00             0.58             0.005            0.67
+#>      11    7       0.82             0.63             0.003            0.27
 #>  modularity_tumor
 #>             0.102
 #>             0.045

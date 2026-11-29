@@ -189,13 +189,13 @@ so the network has no direct links to find.
 ``` r
 
 head(fm$genes)
-#>      gene module module_robust level2 level3   loading
-#> 1 gene001      1          TRUE      1     NA 0.6490411
-#> 2 gene002      1          TRUE      1     NA 0.6606624
-#> 3 gene003      1          TRUE      1     NA 0.4771071
-#> 4 gene004      1          TRUE      1     NA 0.8598432
-#> 5 gene005      1          TRUE      1     NA 0.8435616
-#> 6 gene006      1          TRUE      1     NA 0.7634422
+#>      gene module module_robust level2 level3   loading       kme
+#> 1 gene001      1          TRUE      1     NA 0.6193333 0.6490411
+#> 2 gene002      1          TRUE      1     NA 0.6236667 0.6606624
+#> 3 gene003      1          TRUE      1     NA 0.4436667 0.4771071
+#> 4 gene004      1          TRUE      1     NA 0.8493333 0.8598432
+#> 5 gene005      1          TRUE      1     NA 0.8260000 0.8435616
+#> 6 gene006      1          TRUE      1     NA 0.7383333 0.7634422
 ```
 
 - `module` is the gene’s module, or `NA` when the gene shares no driver
@@ -203,8 +203,14 @@ head(fm$genes)
 - `module_robust` says whether that module is robust.
 - `level2`, `level3`, … give the gene’s group at each higher level, or
   `NA` when its module stands alone there.
-- `loading` is the gene’s correlation with its module eigengene. Its
-  sign tells you on which side of the module’s driver the gene lies.
+- `loading` is the gene’s loading on the hidden driver of its module, as
+  the model estimates it: the average over the sampled states, counting
+  a state in which the gene is outside the module as zero. Its sign
+  tells you on which side of the driver the gene lies, relative to the
+  other genes of the module.
+- `kme` is the gene’s correlation with the module eigengene, the
+  quantity WGCNA calls module membership. The two usually agree;
+  `loading` is the model’s own number, and `kme` needs no model.
 
 `fm$levels` has one table per level, one row per group:
 
@@ -559,16 +565,16 @@ lfm
 #>   level 3: 1 groups holding 93% of genes; 1 robust across chains (too few for a stable share)
 #>   -> report the robust modules; chain agreement does not prove modules are discrete
 #>   modularity of the shared modules: normal 0.166, tumor 0.381
-#>   shared modules by condition (coherence: share of variance on the first component; modularity: contribution to Q):
+#>   shared modules by condition (coherence: mean squared loading on the module's factor; modularity: contribution to Q):
 #>  module size robustness coherence_normal modularity_normal coherence_tumor
-#>       1   25       1.00             0.80             0.054            0.79
-#>       2   24       0.87             0.62             0.018            0.49
-#>       4   24       0.97             0.88             0.040            0.74
-#>       3   21       0.79             0.81             0.022            0.45
-#>       5   20       0.85             0.51             0.018            0.75
-#>       7    9       0.96             0.69             0.005            0.87
-#>       8    8       0.92             0.64             0.004            0.74
-#>      10    8       0.83             0.69             0.003            0.42
+#>       1   25       1.00             0.79             0.054            0.78
+#>       2   24       0.87             0.56             0.018            0.45
+#>       4   24       0.97             0.86             0.040            0.71
+#>       3   21       0.79             0.68             0.022            0.37
+#>       5   20       0.85             0.43             0.018            0.66
+#>       7    9       0.96             0.64             0.005            0.83
+#>       8    8       0.92             0.56             0.004            0.66
+#>      10    8       0.83             0.57             0.003            0.28
 #>  modularity_tumor
 #>             0.107
 #>             0.045
@@ -586,7 +592,9 @@ differences are read on them:
 - `lfm$condition_modules` has, for each module and condition, its
   coherence and its contribution to the modularity of that condition.
   `lfm$condition_summary` has the modularity of each condition.
-- `lfm$genes` has a `loading_<condition>` column per condition.
+- `lfm$genes` has a `loading_<condition>` column per condition: the
+  gene’s loading on the module’s driver in that condition.
+  `kme_<condition>` is its correlation with the module eigengene there.
 - [`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md)
   tests whether correlation within and between modules differs between
   conditions.

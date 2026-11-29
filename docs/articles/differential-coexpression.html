@@ -350,14 +350,14 @@ the model.</p>
 <span><span class="va">cm</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"module"</span>, <span class="st">"set"</span>, <span class="st">"size"</span>, <span class="st">"coherence_normal"</span>, <span class="st">"coherence_tumor"</span>,</span>
 <span>       <span class="st">"found_normal"</span>, <span class="st">"found_tumor"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   module                      set size coherence_normal coherence_tumor</span></span>
-<span><span class="co">#&gt; 1      1 Cell_Cycle_Proliferation   25             0.79            0.80</span></span>
-<span><span class="co">#&gt; 2      2     Luminal_ER_Signaling   23             0.61            0.52</span></span>
-<span><span class="co">#&gt; 3      4    Adipose_Normal_Stroma   22             0.88            0.77</span></span>
-<span><span class="co">#&gt; 4      3      Basal_Myoepithelial   20             0.82            0.46</span></span>
-<span><span class="co">#&gt; 5      6           ECM_Remodeling   20             0.52            0.75</span></span>
-<span><span class="co">#&gt; 6      8        Immune_Interferon    9             0.72            0.87</span></span>
-<span><span class="co">#&gt; 7      9        Immune_Interferon    8             0.65            0.72</span></span>
-<span><span class="co">#&gt; 8     11                     &lt;NA&gt;    7             0.74            0.42</span></span>
+<span><span class="co">#&gt; 1      1 Cell_Cycle_Proliferation   25             0.78            0.78</span></span>
+<span><span class="co">#&gt; 2      2     Luminal_ER_Signaling   23             0.55            0.48</span></span>
+<span><span class="co">#&gt; 3      4    Adipose_Normal_Stroma   22             0.87            0.75</span></span>
+<span><span class="co">#&gt; 4      3      Basal_Myoepithelial   20             0.78            0.42</span></span>
+<span><span class="co">#&gt; 5      6           ECM_Remodeling   20             0.47            0.72</span></span>
+<span><span class="co">#&gt; 6      8        Immune_Interferon    9             0.67            0.85</span></span>
+<span><span class="co">#&gt; 7      9        Immune_Interferon    8             0.58            0.67</span></span>
+<span><span class="co">#&gt; 8     11                     &lt;NA&gt;    7             0.63            0.27</span></span>
 <span><span class="co">#&gt;   found_normal found_tumor</span></span>
 <span><span class="co">#&gt; 1         0.92        0.96</span></span>
 <span><span class="co">#&gt; 2         0.69        0.80</span></span>
@@ -369,9 +369,10 @@ the model.</p>
 <span><span class="co">#&gt; 8         0.86        0.45</span></span></code></pre></div>
 <ul>
 <li>
-<code>coherence</code> is the share of a module’s variance on its
-first component within a condition. The largest drop from normal to
-tumour is module 3 (Basal Myoepithelial): 0.82 against 0.46.</li>
+<code>coherence</code> is the mean squared loading of a module’s
+genes on its hidden driver within a condition: the share of their
+variance that the driver explains there. The largest drop from normal to
+tumour is module 3 (Basal Myoepithelial): 0.78 against 0.42.</li>
 <li>
 <code>found</code> is the best overlap of the module with a module
 of that condition’s own fit. No module is found in one condition’s own
@@ -388,8 +389,8 @@ the contributions sum to the modularity <span class="math inline">\(Q\)</span>.<
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lfm_brca</span><span class="op">$</span><span class="va">condition_summary</span></span>
 <span><span class="co">#&gt;   condition df modularity variance_explained variance_explained_in_modules</span></span>
-<span><span class="co">#&gt; 1    normal 94  0.1735929          0.6471842                     0.7244599</span></span>
-<span><span class="co">#&gt; 2     tumor 94  0.3623839          0.5980653                     0.6694761</span></span>
+<span><span class="co">#&gt; 1    normal 94  0.1735929          0.6076259                     0.6801782</span></span>
+<span><span class="co">#&gt; 2     tumor 94  0.3623839          0.5645121                     0.6319165</span></span>
 <span><span class="va">q</span> <span class="op">&lt;-</span> <span class="va">lfm_brca</span><span class="op">$</span><span class="va">condition_modules</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"module"</span>, <span class="st">"modularity_normal"</span>, <span class="st">"modularity_tumor"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">q</span><span class="op">$</span><span class="va">set</span> <span class="op">&lt;-</span> <span class="va">set_of</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"M"</span>, <span class="va">q</span><span class="op">$</span><span class="va">module</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">q</span><span class="op">[</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">q</span><span class="op">[</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
@@ -404,8 +405,8 @@ the contributions sum to the modularity <span class="math inline">\(Q\)</span>.<
 <span><span class="co">#&gt; 7      9             0.005            0.011        Immune_Interferon</span></span>
 <span><span class="co">#&gt; 8     11             0.003            0.002                     &lt;NA&gt;</span></span></code></pre></div>
 <p>By modularity, tumor tissue is the more modular (normal 0.17, tumor
-0.36). The share of variance the module eigengenes explain points the
-other way (normal 65%, tumor 60%). The two measure different things: a
+0.36). The share of variance the modules’ drivers explain points the
+other way (normal 61%, tumor 56%). The two measure different things: a
 condition whose modules are each tight but also correlated with one
 another has a high variance explained and a low modularity.</p>
 <p><code><a href="../reference/differential_modularity.html">differential_modularity()</a></code> tests these differences by

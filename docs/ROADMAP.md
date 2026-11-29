@@ -1092,10 +1092,15 @@ loadings, eigengene correlations, variance explained, and overlap with
 the condition’s own fit. Differences are tested with CILP and
 block-level DE on the fit.
 
-Conditions, per-condition loadings from the model: the reported loadings
-and coherence come from eigengenes, which have a noise floor (the first
-component of unrelated genes). The sampler’s own loadings per layer,
-averaged over kept sweeps, would not.
+Per-condition loadings from the model: `loading_<condition>` and
+coherence are the sampler’s loadings, averaged over the kept sweeps of
+all chains
+([`rgraphtool::block_factor_loadings()`](https://diogro.github.io/rgraphtool/reference/block_factor_loadings.html),
+0.6.4); eigengene correlations moved to `kme`. The noise floor is lower
+but not gone (0.12 against 0.16 for 12 unrelated genes and 50 samples),
+because loadings have a uniform prior and a factor fits whatever a few
+unrelated genes share by chance. A prior that favours zero loadings
+would remove it.
 
 Conditions, test of modularity:
 [`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)
