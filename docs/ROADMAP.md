@@ -1066,9 +1066,19 @@ lower, same power. Built in: `edge_factor = 2` and Stouffer’s z. On the
 vignette design the rate is 0.07 (was 0.11), with power 0.97.
 
 [`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md),
-residual inflation: about 0.07 remains even when nearly every true link
-is recovered (eight times the edges), so missed links are not all of it.
-Cause not found.
+residual inflation (about 0.065 at p \< 0.05 with the defaults). Not a
+separate cause: it is still missed links, in two steps (two designs, 100
+reps each). - Each fold’s test alone is close to nominal: 0.056-0.058
+with twice the edges, 0.048 with eight times, 0.050 with the true
+edges. - A link missed in both folds biases both fold tests in the same
+direction, so their z-scores correlate (0.06-0.09; 0.00 with the true
+edges), and combining them adds the bias: 0.064-0.065 after Stouffer. -
+The earlier 0.07-0.09 at eight times the edges came from the
+`max_neighbors` cap (a third of the residual df), which dropped true
+neighbours once genes had more selected edges than the cap. Without the
+cap it is 0.054-0.058. A larger `edge_factor` with a larger
+`max_neighbors` trades power for calibration; the defaults stay at 2 and
+a third of the residual df.
 
 Conditions: functional layer per condition with a shared partition vs
 independent partitions (`Theta` or loadings changing is functional

@@ -265,7 +265,19 @@ set:</p>
 <span><span class="co">#&gt; 10    M11      Basal_Myoepithelial       6           9 1.156399e-03</span></span></code></pre></div>
 <p>10 of the 11 modules are enriched in a gene set. We name each module
 by its most enriched set.</p>
+<p><code><a href="../reference/enrich_modules.html">enrich_modules()</a></code> has no terms of its own: the gene sets
+are whatever you pass, as a named list or a two-column table of term and
+gene. So it works for any species. <code><a href="../reference/go_gene_sets.html">go_gene_sets()</a></code> builds
+Gene Ontology sets from a Bioconductor annotation package, for example
+for Drosophila:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># expr has FlyBase gene ids as row names</span></span>
+<span><span class="va">go</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/go_gene_sets.html">go_gene_sets</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">expr</span><span class="op">)</span>, <span class="st">"org.Dm.eg.db"</span>, ontology <span class="op">=</span> <span class="st">"BP"</span><span class="op">)</span></span>
+<span><span class="va">enr_go</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrich_modules.html">enrich_modules</a></span><span class="op">(</span><span class="va">fm</span>, <span class="va">go</span>, max_set_size <span class="op">=</span> <span class="fl">300L</span><span class="op">)</span></span></code></pre></div>
+<p>The gene ids of the sets must be of the same kind as the row names of
+the expression matrix. <code><a href="../reference/go_gene_sets.html">go_gene_sets()</a></code> works out which kind
+they are and says so, or takes it as <code>keytype</code>.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">enr</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
@@ -274,7 +286,7 @@ by its most enriched set.</p>
 <div class="section level2">
 <h2 id="relate-the-modules-to-traits">4. Relate the modules to traits<a class="anchor" aria-label="anchor" href="#relate-the-modules-to-traits"></a>
 </h2>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">traits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  tumour <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">brca</span><span class="op">$</span><span class="va">col_data</span><span class="op">$</span><span class="va">sample_type</span> <span class="op">==</span> <span class="st">"tumor"</span><span class="op">)</span>,</span>
 <span>  age <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">col_data</span><span class="op">$</span><span class="va">age</span>,</span>
@@ -301,7 +313,7 @@ samples. Modules that are higher in tumours are enriched in ECM
 Remodeling, Cell Cycle Proliferation, Immune Interferon, Luminal ER
 Signaling. Modules that are lower are enriched in Basal Myoepithelial,
 Adipose Normal Stroma. No module correlates with age.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">assoc</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
@@ -314,7 +326,7 @@ Adipose Normal Stroma. No module correlates with age.</p>
 <code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> keeps them apart and groups them
 into programs, in the <code>level2</code> column. A program holds
 modules whose eigengenes are correlated, in either direction.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">set_of</span> <span class="op">&lt;-</span> <span class="va">best</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"M"</span>, <span class="va">fm</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">module</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">set_of</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">fm</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">module</span><span class="op">)</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">set_of</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="st">"not enriched"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>set <span class="op">=</span> <span class="va">set_of</span>, program <span class="op">=</span> <span class="va">fm</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">level2</span>, useNA <span class="op">=</span> <span class="st">"ifany"</span><span class="op">)</span></span>
@@ -339,7 +351,7 @@ the robustness scores.</p>
 <p><code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code> asks a different question of
 the same data. It estimates partial correlations, keeps the strongest as
 edges, and fits a stochastic block model to the graph.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
 <span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">prep</span><span class="op">$</span><span class="va">expr</span>,</span>
@@ -375,7 +387,7 @@ its genes by.</p>
 <p>The network is the tool for a different job: finding which genes stay
 linked after everything else is accounted for. <code><a href="../reference/hub_genes.html">hub_genes()</a></code>
 ranks genes by the weight of their edges inside their block:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/hub_genes.html">hub_genes</a></span><span class="op">(</span><span class="va">net</span>, top_n <span class="op">=</span> <span class="fl">3L</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      gene block      k_in     k_out   k_total k_in_frac deg_in deg_total</span></span>
 <span><span class="co">#&gt; 1 UGT2B11     1 2.1835084 0.1492481 2.3327565 0.9360207     10        11</span></span>
@@ -384,7 +396,7 @@ ranks genes by the weight of their edges inside their block:</p>
 <span><span class="co">#&gt; 4 HLA-DRA     2 0.9380089 0.1469978 1.0850067 0.8645190      2         3</span></span>
 <span><span class="co">#&gt; 5    TFF3     2 0.9136300 0.6584209 1.5720509 0.5811708      3         7</span></span>
 <span><span class="co">#&gt; 6  COL3A1     2 0.8924731 0.0000000 0.8924731 1.0000000      3         3</span></span></code></pre></div>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">10L</span>, arc_level <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
 <p><img src="replacing-wgcna_files/figure-html/plots-1.png" class="r-plt" alt="" width="624"></p>
 <p>The <a href="gensbm.html">Get started</a> article follows the network
@@ -395,7 +407,7 @@ analysis further.</p>
 </h2>
 <p>The gene table of the functional modules is a data frame, ready to
 write to a file. <code><a href="../reference/export_cytoscape.html">export_cytoscape()</a></code> writes the network:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fm</span><span class="op">$</span><span class="va">levels</span><span class="op">$</span><span class="va">level1</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   group size children robustness robust</span></span>
 <span><span class="co">#&gt; 1     1   28       28  0.9880952   TRUE</span></span>

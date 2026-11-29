@@ -243,6 +243,8 @@ started](https://diogro.github.io/gensbm/articles/gensbm.html) article.
   : Correlate module eigengenes with sample traits
 - [`enrich_modules()`](https://diogro.github.io/gensbm/reference/enrich_modules.md)
   : Exact hypergeometric gene-set enrichment per SBM module
+- [`go_gene_sets()`](https://diogro.github.io/gensbm/reference/go_gene_sets.md)
+  : Gene Ontology gene sets for any species with an annotation package
 - [`module_preservation()`](https://diogro.github.io/gensbm/reference/module_preservation.md)
   : Evaluate module preservation and predictive replication in an
   external cohort

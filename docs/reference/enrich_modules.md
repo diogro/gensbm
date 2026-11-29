@@ -39,7 +39,10 @@ enrich_modules(
 
   Either a named list of character vectors (pathway -\> genes) or a
   2-column `data.frame` in `TERM2GENE` format (column 1 = term, column 2
-  = gene), compatible with `clusterProfiler` term tables.
+  = gene), compatible with `clusterProfiler` term tables. The function
+  has no built-in terms and is not tied to a species;
+  [`go_gene_sets()`](https://diogro.github.io/gensbm/reference/go_gene_sets.md)
+  builds Gene Ontology sets for any species with an annotation package.
 
 - blocks:
 

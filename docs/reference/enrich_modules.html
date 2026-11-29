@@ -100,7 +100,9 @@ keep their ids.</p></dd>
 <dt id="arg-gene-sets">gene_sets<a class="anchor" aria-label="anchor" href="#arg-gene-sets"></a></dt>
 <dd><p>Either a named list of character vectors (pathway -&gt; genes)
 or a 2-column <code>data.frame</code> in <code>TERM2GENE</code> format (column 1 = term, column 2
-= gene), compatible with <code>clusterProfiler</code> term tables.</p></dd>
+= gene), compatible with <code>clusterProfiler</code> term tables. The function has
+no built-in terms and is not tied to a species; <code><a href="go_gene_sets.html">go_gene_sets()</a></code> builds
+Gene Ontology sets for any species with an annotation package.</p></dd>
 
 
 <dt id="arg-blocks">blocks<a class="anchor" aria-label="anchor" href="#arg-blocks"></a></dt>

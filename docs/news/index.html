@@ -58,6 +58,10 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="gensbm-development-version">gensbm (development version)<a class="anchor" aria-label="anchor" href="#gensbm-development-version"></a></h2>
 <div class="section level3">
+<h3 id="gene-ontology-sets-for-any-species-development-version">Gene Ontology sets for any species<a class="anchor" aria-label="anchor" href="#gene-ontology-sets-for-any-species-development-version"></a></h3>
+<p><code><a href="../reference/go_gene_sets.html">go_gene_sets()</a></code> builds the <code>gene_sets</code> input of <code><a href="../reference/enrich_modules.html">enrich_modules()</a></code> from a Bioconductor annotation package (<code>org.Mm.eg.db</code>, <code>org.Dm.eg.db</code>, …). It finds the identifier type of the genes, keeps the chosen GO branches, adds ancestor terms, and names sets by GO id and description. <code><a href="../reference/enrich_modules.html">enrich_modules()</a></code> itself was never tied to a species; this removes the manual step.</p>
+</div>
+<div class="section level3">
 <h3 id="functional-modules-from-correlations-with-no-network-and-no-threshold-development-version">Functional modules from correlations, with no network and no threshold<a class="anchor" aria-label="anchor" href="#functional-modules-from-correlations-with-no-network-and-no-threshold-development-version"></a></h3>
 <p><code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> finds modules of co-varying genes, and programs of co-varying modules, directly from the correlations of the residuals. It answers the functional question (which genes co-vary, whatever the cause); <code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code> keeps answering the regulatory one (direct links). Partial correlations remove the shared driver that defines a co-expression module, so those modules were largely invisible to it.</p>
 <ul><li>

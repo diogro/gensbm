@@ -28,7 +28,7 @@ vignettes and the roxygen docs, not here.
   states) rather than calling `parallel` directly. Bioconductor and
   plotting packages (`SummarizedExperiment`, `DESeq2`, `edgeR`,
   `recount3`, `ExpressionAtlas`, `rrcov`, `AnnotationDbi`,
-  `org.Hs.eg.db`, `ggplot2`) stay in `Suggests`, used behind
+  `org.Hs.eg.db`, `GO.db`, `ggplot2`) stay in `Suggests`, used behind
   [`requireNamespace(..., quietly = TRUE)`](https://rdrr.io/r/base/ns-load.html).
 - **Silent fallbacks.** When a Suggests package is missing, either stop
   or warn. Never change method silently.

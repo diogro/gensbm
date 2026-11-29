@@ -132,6 +132,26 @@ sig[, c("module", "term", "overlap", "module_size", "padj")]
 10 of the 11 modules are enriched in a gene set. We name each module by
 its most enriched set.
 
+[`enrich_modules()`](https://diogro.github.io/gensbm/reference/enrich_modules.md)
+has no terms of its own: the gene sets are whatever you pass, as a named
+list or a two-column table of term and gene. So it works for any
+species.
+[`go_gene_sets()`](https://diogro.github.io/gensbm/reference/go_gene_sets.md)
+builds Gene Ontology sets from a Bioconductor annotation package, for
+example for Drosophila:
+
+``` r
+
+# expr has FlyBase gene ids as row names
+go <- go_gene_sets(rownames(expr), "org.Dm.eg.db", ontology = "BP")
+enr_go <- enrich_modules(fm, go, max_set_size = 300L)
+```
+
+The gene ids of the sets must be of the same kind as the row names of
+the expression matrix.
+[`go_gene_sets()`](https://diogro.github.io/gensbm/reference/go_gene_sets.md)
+works out which kind they are and says so, or takes it as `keytype`.
+
 ``` r
 
 if (requireNamespace("ggplot2", quietly = TRUE)) {
