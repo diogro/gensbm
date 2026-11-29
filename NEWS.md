@@ -1,4 +1,4 @@
-# gensbm (development version)
+# gensbm 0.11.0
 
 ## Loadings on the latent factors
 

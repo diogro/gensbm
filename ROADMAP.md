@@ -849,6 +849,32 @@ factor. Parameters grow with the number of gene-factor edges, chosen by MDL.
       because loadings have a uniform prior and a factor fits whatever a
       few unrelated genes share by chance. A prior that favours zero
       loadings would remove it.
+- [ ] Spike at zero for gene loadings per condition. Built in rgraphtool
+      0.6.5 as an opt-in (`sample_block_factor(layers = , spike = )`): zero
+      with a fixed prior probability, uniform otherwise, not zero in every
+      condition; exact against enumeration at one and two levels;
+      `block_factor_loadings()$active` gives the probability that an item
+      follows its block in a layer. Not used in gensbm, because it does
+      worse:
+      - Two unrelated modules, each present in a different condition, have
+        the same likelihood and loading prior merged as apart, so the
+        partition prior merges them (seen on the CILP vignette's
+        simulation: the control-only and treated-only groups became one
+        module).
+      - On pure noise more genes pair up by chance (6% against 2% at 300
+        genes and 30 samples per condition; no group reached five genes).
+      - Activity of a noise module stays around 0.3-0.4.
+      What it did give, on TCGA with `spike = 0.5`: four genes changing
+      membership between tumour and normal tissue (GRB7, BCL2, COL11A1,
+      DHRS2).
+      Fix to try before using it: a count prior on each module's active
+      set per condition, like the one of root indicators (1 / (n + 1) for
+      the number active, uniform over which). All-or-none patterns are then
+      cheap and a half-and-half module pays about n log 2, which stops the
+      merge, and the data set the share of zeros. The condition that a
+      gene is not zero everywhere has to go, since its constant would
+      depend on the module; genes zero everywhere would be reported as
+      outside the module.
 - [x] Conditions, test of modularity: `differential_modularity()` permutes
       condition labels over the pooled residuals, for the modularity and
       for each module's contribution
