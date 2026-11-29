@@ -456,11 +456,7 @@ plot_rewiring <- function(network,
         title
       }
 
-      draw_overlay <- function() {
-        lay <- do.call(
-          plot_expression_hierarchy,
-          c(list(network = net_sub, edge_col = e_col, main = ttl), plot_dots)
-        )
+      leg <- function(lay) {
         leg_st <- if (!is.null(edge_status)) edge_status else intersect(names(status_cols), unique(de_plot$status))
         if (length(leg_st) > 0L) {
           counts <- vapply(leg_st, function(s) sum(de_plot$status == s), integer(1))
@@ -471,7 +467,12 @@ plot_rewiring <- function(network,
             bty = "n", cex = 0.75
           )
         }
-        lay
+      }
+      draw_overlay <- function() {
+        do.call(
+          plot_expression_hierarchy,
+          c(list(network = net_sub, edge_col = e_col, main = ttl, annotate = leg), plot_dots)
+        )
       }
 
       if (!is.null(out_file)) {

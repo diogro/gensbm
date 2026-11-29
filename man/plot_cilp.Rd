@@ -36,7 +36,8 @@ plot_cilp(
 \item{title}{Optional plot title.}
 
 \item{...}{Additional arguments forwarded to \code{\link[=plot_expression_hierarchy]{plot_expression_hierarchy()}}
-when \code{type = "hierarchy"}.}
+when \code{type = "hierarchy"} (e.g. \code{label_top}, \code{arc_level}, or
+\code{show_tree = TRUE}, which defaults to \code{FALSE} here).}
 }
 \value{
 A \code{ggplot2} object, or the hierarchy layout invisibly for
@@ -56,7 +57,9 @@ shift (\code{estimate}) scatter for edge-level CILP (\code{scope = "edges"} or
 the categorical or continuous sample predictor (showing single-sample
 variance and trajectory slopes explicitly).
 \item \code{"hierarchy"}: radial edge-bundled SBM hierarchy colored by edge CILP
-decoherence vs. hyper-coherence status.
+decoherence vs. hyper-coherence status. The SBM tree is hidden by default
+so the edges stay visible; pass \code{show_tree = TRUE} to draw it (in light
+grey unless \code{tree_col} is given).
 }
 }
 \examples{

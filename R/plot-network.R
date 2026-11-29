@@ -306,6 +306,10 @@
 #' @param beta Edge bundling strength in `[0, 1]` (default `0.8`).
 #' @param vertex_cex Vertex point size passed to [rgraphtool::plot_hierarchy()].
 #' @param show_tree Logical; whether to draw the overlaid SBM dendrogram tree.
+#' @param tree_leaves Logical; whether the tree also links each gene to its
+#'   finest module. `FALSE` (default) starts the tree at the finest modules,
+#'   as graph-tool's `draw_hierarchy()` does, so it does not cover the edges
+#'   near the circle.
 #' @param label_top Integer number of top hub genes (by `k_in`) to label around
 #'   the perimeter (`0L` suppresses labels).
 #' @param label_cex Text size multiplier for perimeter gene labels.
@@ -320,7 +324,11 @@
 #' @param output Optional file path exported via [rgraphtool::save_graph_plot()].
 #' @param width,height,dpi Output device dimensions passed to
 #'   [rgraphtool::save_graph_plot()].
-#' @param ... Additional arguments forwarded to [rgraphtool::plot_hierarchy()].
+#' @param annotate Optional function of the hierarchy layout, called after
+#'   drawing and before the plot's margins are restored, to add legends or
+#'   labels in the plot's coordinates (the circle has radius 1).
+#' @param ... Additional arguments forwarded to [rgraphtool::plot_hierarchy()]
+#'   (e.g. `tree_lwd`, `size_scale`, `mar`).
 #' @return The hierarchy layout coordinates invisibly.
 #' @export
 #' @examples
@@ -345,11 +353,13 @@ plot_expression_hierarchy <- function(network,
                                       vertex_cex = 0.7,
                                       show_tree = TRUE,
                                       tree_col = "#729fcf",
+                                      tree_leaves = FALSE,
                                       label_top = 0L,
                                       label_cex = 0.65,
                                       arc_level = NULL,
                                       arc_labels = TRUE,
                                       main = NULL,
+                                      annotate = NULL,
                                       output = NULL,
                                       width = 7,
                                       height = 7,
@@ -412,24 +422,9 @@ plot_expression_hierarchy <- function(network,
   gene_r <- if (is.null(arc_level)) 1.07 else arc_r + 0.05
   arc_label_r <- if (label_top > 0L && !is.null(arc_level)) arc_r + 0.18 else arc_r + 0.05
 
-  draw_fn <- function() {
-    lay <- rgraphtool::plot_hierarchy(
-      nst,
-      beta = beta,
-      vertex_col = v_col,
-      edge_col = e_col,
-      edge_lwd = e_lwd,
-      vertex_cex = vertex_cex,
-      show_tree = show_tree,
-      tree_col = tree_col,
-      arc_level = arc_level,
-      arc_col = arc_col,
-      arc_labels = arc_lab,
-      arc_radius = arc_r,
-      arc_label_radius = arc_label_r,
-      main = main,
-      ...
-    )
+  # drawn by plot_hierarchy() before it restores the margins, so the labels
+  # (and the caller's `annotate`) use the plot's own coordinates
+  label_fn <- function(lay) {
     if (label_top > 0L && network$n_genes > 0L) {
       top_idx <- order(k_vec, decreasing = TRUE)[seq_len(min(label_top, network$n_genes))]
       xy <- lay$vertices[top_idx, , drop = FALSE]
@@ -446,6 +441,29 @@ plot_expression_hierarchy <- function(network,
         }
       }
     }
+    if (!is.null(annotate)) annotate(lay)
+  }
+
+  draw_fn <- function() {
+    lay <- rgraphtool::plot_hierarchy(
+      nst,
+      beta = beta,
+      vertex_col = v_col,
+      edge_col = e_col,
+      edge_lwd = e_lwd,
+      vertex_cex = vertex_cex,
+      show_tree = show_tree,
+      tree_col = tree_col,
+      tree_leaves = tree_leaves,
+      arc_level = arc_level,
+      arc_col = arc_col,
+      arc_labels = arc_lab,
+      arc_radius = arc_r,
+      arc_label_radius = arc_label_r,
+      main = main,
+      annotate = label_fn,
+      ...
+    )
     lay
   }
 

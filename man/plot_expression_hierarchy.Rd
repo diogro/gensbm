@@ -20,11 +20,13 @@ plot_expression_hierarchy(
   vertex_cex = 0.7,
   show_tree = TRUE,
   tree_col = "#729fcf",
+  tree_leaves = FALSE,
   label_top = 0L,
   label_cex = 0.65,
   arc_level = NULL,
   arc_labels = TRUE,
   main = NULL,
+  annotate = NULL,
   output = NULL,
   width = 7,
   height = 7,
@@ -38,7 +40,8 @@ plot_expression_hierarchy(
 \item{type}{Visualization view: \code{"hierarchy"}, \code{"blocks"}, \code{"network"}, or
 \code{"assortativity"}.}
 
-\item{...}{Additional arguments forwarded to \code{\link[rgraphtool:plot_hierarchy]{rgraphtool::plot_hierarchy()}}.}
+\item{...}{Additional arguments forwarded to \code{\link[rgraphtool:plot_hierarchy]{rgraphtool::plot_hierarchy()}}
+(e.g. \code{tree_lwd}, \code{size_scale}, \code{mar}).}
 
 \item{network}{A \code{"gensbm_network"} or \code{"gensbm_layered_network"} object.}
 
@@ -73,6 +76,11 @@ vector over the edges sets them.}
 \item{tree_col}{Colour of the hierarchy tree (default \code{"#729fcf"}, the
 light blue graph-tool uses).}
 
+\item{tree_leaves}{Logical; whether the tree also links each gene to its
+finest module. \code{FALSE} (default) starts the tree at the finest modules,
+as graph-tool's \code{draw_hierarchy()} does, so it does not cover the edges
+near the circle.}
+
 \item{label_top}{Integer number of top hub genes (by \code{k_in}) to label around
 the perimeter (\code{0L} suppresses labels).}
 
@@ -88,6 +96,10 @@ coarser levels alternate two greys.}
 vector with one value per gene labels each arc with its genes' value.}
 
 \item{main}{Optional plot title.}
+
+\item{annotate}{Optional function of the hierarchy layout, called after
+drawing and before the plot's margins are restored, to add legends or
+labels in the plot's coordinates (the circle has radius 1).}
 
 \item{output}{Optional file path exported via \code{\link[rgraphtool:save_graph_plot]{rgraphtool::save_graph_plot()}}.}
 

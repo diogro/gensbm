@@ -1130,7 +1130,9 @@ print.gensbm_decoherence <- function(x, ...) {
 #'   the categorical or continuous sample predictor (showing single-sample
 #'   variance and trajectory slopes explicitly).
 #' - `"hierarchy"`: radial edge-bundled SBM hierarchy colored by edge CILP
-#'   decoherence vs. hyper-coherence status.
+#'   decoherence vs. hyper-coherence status. The SBM tree is hidden by default
+#'   so the edges stay visible; pass `show_tree = TRUE` to draw it (in light
+#'   grey unless `tree_col` is given).
 #'
 #' @param x A `"gensbm_cilp"` or `"gensbm_decoherence"` object.
 #' @param type Plot type: `"blocks"`, `"matrix"`, `"edges"`, `"trajectory"`, or
@@ -1141,7 +1143,8 @@ print.gensbm_decoherence <- function(x, ...) {
 #' @param padj_threshold BH FDR cutoff (default `0.05`).
 #' @param title Optional plot title.
 #' @param ... Additional arguments forwarded to [plot_expression_hierarchy()]
-#'   when `type = "hierarchy"`.
+#'   when `type = "hierarchy"` (e.g. `label_top`, `arc_level`, or
+#'   `show_tree = TRUE`, which defaults to `FALSE` here).
 #' @return A `ggplot2` object, or the hierarchy layout invisibly for
 #'   `type = "hierarchy"`.
 #' @export
@@ -1215,14 +1218,23 @@ plot_cilp <- function(x,
     dir_map <- stats::setNames(r$direction, key_r)
     st_vec <- unname(dir_map[key_el])
     st_vec[is.na(st_vec)] <- "stable"
-    col_map <- c(decoherent = "#DC2626", hypercoherent = "#2E7D6F", stable = "#CBD5E1")
+    col_map <- c(decoherent = "#DC2626", hypercoherent = "#2E7D6F",
+                 stable = grDevices::adjustcolor("#CBD5E1", 0.6))
     e_col <- unname(col_map[st_vec])
     ttl <- if (is.null(title)) sprintf("CILP Regulatory Decoherence Hierarchy (%s)", ed_obj$contrast) else title
-    lay <- plot_expression_hierarchy(net, edge_col = e_col, main = ttl, ...)
-    graphics::legend(
-      "bottomleft", legend = c("decoherent (-)", "hypercoherent (+)", "stable"),
-      col = unname(col_map), lwd = 2.2, bty = "n", cex = 0.78
-    )
+    # the tree is drawn over the edges and hides the CILP colours, so it is off
+    # by default; when requested it is light grey (Tango Aluminium)
+    dots <- list(...)
+    if (is.null(dots$show_tree)) dots$show_tree <- FALSE
+    if (is.null(dots$tree_col)) dots$tree_col <- "#d3d7cf"
+    leg <- function(lay) {
+      graphics::legend(
+        "bottomleft", legend = c("decoherent (-)", "hypercoherent (+)", "stable"),
+        col = unname(col_map), lwd = 2.2, bty = "n", cex = 0.78
+      )
+    }
+    lay <- do.call(plot_expression_hierarchy,
+                   c(list(net, edge_col = e_col, main = ttl, annotate = leg), dots))
     return(invisible(lay))
   }
 
