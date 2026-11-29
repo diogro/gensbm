@@ -1,5 +1,9 @@
 # gensbm: Gene Expression Networks with Stochastic Block Models
 
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/diogro/gensbm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/diogro/gensbm/actions/workflows/R-CMD-check.yaml)
+<!-- badges: end -->
+
 `gensbm` reconstructs gene co-expression networks, with the estimator chosen
 from the sample size, finds modules with Bayesian stochastic block models
 (SBMs), tests for differential co-expression across conditions, and describes
