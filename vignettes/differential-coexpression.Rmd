@@ -1,8 +1,8 @@
 ---
-title: "Differential Co-Expression Across Conditions with Layered SBMs"
+title: "Differential co-expression across conditions"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Differential Co-Expression Across Conditions with Layered SBMs}
+  %\VignetteIndexEntry{Differential co-expression across conditions}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -16,16 +16,22 @@ knitr::opts_chunk$set(
 )
 ```
 
-Rather than fitting separate networks and matching clusters post-hoc, `gensbm`
-represents conditions, tissues, or single-cell cell types as aligned layers in a
-multilayer weighted SBM via `rgraphtool`.
+To compare co-expression between conditions, tissues or cell types, `gensbm`
+puts each condition's network in one layer of a single graph. All layers
+share the same genes, so one block model can be fitted to all of them, and
+edges, hubs and modules can be compared directly.
 
-## 1. Global Bayesian test for condition rewiring
+## 1. Do the conditions differ at all?
 
-In `example_expression`, Modules 1–3 (*Ribosome*, *OxPhos*, *Cell Cycle*) are
-conserved between `control` and `treated`, whereas Module 4 (*Interferon
-Signaling*) activates cleanly in `treated` and Module 5 (*Heat-Shock Stress*)
-undergoes sign-flip rewiring:
+`example_expression` was simulated with three groups of genes wired the same
+way in `control` and `treated` (ribosome, oxidative phosphorylation, cell
+cycle), one group with stronger links in `treated` (interferon signalling),
+and one whose links change sign (heat shock).
+
+`build_layered_expression_graph()` estimates one network per condition with a
+shared shrinkage intensity. `compare_condition_networks()` then compares
+block models that give the conditions separate edge distributions
+(`independent_layers`) with models that do not, by description length:
 
 ```{r layered-cmp}
 library(gensbm)
@@ -50,7 +56,23 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 }
 ```
 
-## 2. Joint layered SBM fitting & localized rewiring attribution
+```{r layered-cmp-prose, include = FALSE}
+best <- ccmp$summary[1L, ]
+```
+
+The shortest description is `` `r best$model` ``, a model
+`r if (isTRUE(ccmp$is_rewired)) "with separate layers, so the data support a difference between the conditions" else "without separate layers, so the data do not support a difference between the conditions"`.
+
+## 2. Which modules, hubs and edges differ?
+
+`fit_layered_expression_network()` fits the block model to the layered graph.
+Three functions then locate the differences. Each calibrates its statistics
+against permutations of the condition labels.
+
+- `module_rewiring()`: one row per block.
+- `differential_hubs()`: genes whose connectivity changes.
+- `differential_edges()`: edges that are gained, lost, changed or
+  sign-flipped.
 
 ```{r layered-fit}
 lnet <- fit_layered_expression_network(
@@ -68,13 +90,28 @@ table(differential_edges(lnet)$status)
 head(differential_edges(lnet))
 ```
 
-Notice how `module_rewiring()` separates conserved modules (high internal edge
-Jaccard and strongly positive `mean_z_cor`) from the condition-activated immune
-module (low Jaccard, elevated density in `treated`) and the sign-flipped
-heat-shock module (negative `mean_z_cor`, `"sign_flipped"` edges with low
-`padj`).
+```{r layered-fit-prose, include = FALSE}
+rew <- module_rewiring(lnet)
+flip <- rew[rew$mean_z_cor < 0, , drop = FALSE]
+low <- rew[rew$padj_rewired <= 0.05, , drop = FALSE]
+n_flip_edges <- sum(differential_edges(lnet)$status == "sign_flipped")
+```
 
-## 3. Rewiring visualizations
+In the `module_rewiring()` table, `mean_jaccard` is the overlap between a
+block's edges in the two conditions, and `mean_z_cor` is the correlation of
+their weights. `padj_rewired` tests whether the edge overlap is lower than
+under permuted labels.
+
+- `r nrow(low)` block`r if (nrow(low) == 1L) " has" else "s have"` lower
+  edge overlap than the permutations (`padj_rewired <= 0.05`): different
+  edges in each condition.
+- `r nrow(flip)` block`r if (nrow(flip) == 1L) " has" else "s have"` a
+  negative `mean_z_cor`: the same edges with opposite signs. The overlap
+  test does not flag a block like this, because its edges are still there.
+  `differential_edges()` does, and reports `r n_flip_edges` sign-flipped
+  edges.
+
+## 3. Plots
 
 ```{r rewiring-plots}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
@@ -84,18 +121,18 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 plot_rewiring(lnet, type = "hierarchy", label_top = 8L, arc_level = 0L)
 
-# Focus only on condition-specific edge changes (overlayed) or split by status
+# Only the edges that differ, on one plot or split by status
 plot_rewiring(lnet, type = "hierarchy",
               edge_status = c("gained", "lost", "rewired", "sign_flipped"),
               label_top = 8L, arc_level = 0L)
 plot_rewiring(lnet, type = "hierarchy", separate = TRUE, ncol = 3L, label_top = 8L, arc_level = 0L)
 ```
 
-## 4. Cell-type pseudobulk to multilayer co-expression
+## 4. Single-cell data: one layer per cell type
 
-For single-cell data, `aggregate_pseudobulk()` aggregates sparse or dense counts
-by donor and cell type and returns `by_cell_type`, which passes directly into
-`build_layered_expression_graph()`:
+`aggregate_pseudobulk()` sums single-cell counts by donor and cell type. Its
+`by_cell_type` element goes straight into
+`build_layered_expression_graph()`, giving one layer per cell type:
 
 ```{r pseudobulk}
 set.seed(123L)

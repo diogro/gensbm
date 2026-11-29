@@ -107,10 +107,10 @@ articles:
 - title: Vignettes
   navbar: ~
   contents:
-  - replacing-wgcna
   - functional-modules
   - model-selection-cv-uncertainty
-  - differential-coexpression
+  - replacing-wgcna
   - network-differential-expression
+  - differential-coexpression
   - cilp-shifted-coexpression
   - public-datasets-cache

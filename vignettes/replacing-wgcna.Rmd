@@ -16,18 +16,40 @@ knitr::opts_chunk$set(
 )
 ```
 
-`gensbm` replaces ad-hoc WGCNA heuristics (arbitrary soft-thresholding powers
-$\beta$, topological overlap transformations, and dynamic tree-cut heights) with
-Gaussian graphical model reconstruction and Bayesian Minimum Description Length
-(MDL) stochastic block models (SBMs) built on `rgraphtool`.
+A WGCNA analysis has you choose a soft-threshold power, a tree-cut height and
+a merge height, and the modules change with each choice. `gensbm` has no such
+settings. It offers two models, for two different questions:
 
-## 1. Load data & screen quality
+- `fit_functional_modules()` finds groups of genes that co-vary. These are
+  modules in the WGCNA sense, and this is the function that replaces
+  `blockwiseModules()`.
+- `fit_expression_network()` finds which genes are directly linked once the
+  other genes are accounted for, and groups the genes by their links. WGCNA
+  has no counterpart for this.
 
-The bundled `example_expression` dataset contains 120 named genes measured
-across 240 samples spanning two conditions (`control`, `treated`), three
-technical batches (`Batch1`, `Batch2`, `Batch3`), five clinical/physiological
-traits, and eight pathway gene sets covering five biological modules plus six
-pleiotropic bridge TFs.
+This vignette runs both on one dataset and shows where each WGCNA step went.
+
+| WGCNA step | `gensbm` |
+|---|---|
+| Remove batch effects before the analysis | `design = ~ batch` in any fitting function |
+| `pickSoftThreshold()` | not needed: there is no power to choose |
+| `blockwiseModules()`, `cutreeDynamic()` | `fit_functional_modules()` |
+| The grey module | genes with `module = NA` |
+| `mergeCloseModules()` | programs: the `level2` column |
+| `moduleEigengenes()` | `fm$eigengenes`, `module_eigengenes()` |
+| Module membership (kME) | the `loading` column |
+| Module-trait correlations | `correlate_eigengenes()` |
+| Enrichment of modules | `enrich_modules()` |
+| `adjacency()`, `TOMsimilarity()` | `fit_expression_network()`, a different kind of network |
+| `intramodularConnectivity()` | `hub_genes()` |
+| `modulePreservation()` | `module_preservation()` |
+| `exportNetworkToCytoscape()` | `export_cytoscape()` |
+
+## 1. Load the data and check the samples
+
+`example_expression` holds 120 genes in 240 samples: two conditions, three
+batches, five sample traits and eight gene sets. The genes were simulated in
+five groups, stored in `true_blocks`.
 
 ```{r setup}
 library(gensbm)
@@ -44,12 +66,64 @@ qc <- detect_sample_outliers(prep$expr)
 qc
 ```
 
-## 2. Exact QR batch projection & network inference
+## 2. Modules of co-varying genes
 
-We project out `~ batch + condition` orthogonally with `project_fixed_effects()`
-inside `fit_expression_network()` (`df_resid = 236`), reconstructing the sparse
-partial-correlation network and letting two-stage model selection choose the
-best community representation (`blocks = "auto"`):
+`fit_functional_modules()` projects `~ batch + condition` out of every gene
+and models the correlations of the residuals. It runs several independent
+chains and reports the modules that all of them find. The defaults are 8
+chains of 1000 sweeps; 4 chains of 300 sweeps are enough here.
+
+```{r functional}
+set.seed(7L)
+fm <- fit_functional_modules(
+  prep$expr,
+  col_data = example_expression$col_data,
+  design = ~ batch + condition,
+  chains = 4, sweeps = 300
+)
+fm
+```
+
+`fm$genes` has one row per gene. `module` is `NA` for a gene in no module of at least
+five genes, which is what WGCNA puts in the grey module. `loading` is the gene's correlation with its module eigengene, which
+WGCNA calls module membership or kME. `level2` is the program: a group of
+modules whose eigengenes co-vary, as `mergeCloseModules()` would merge them,
+except that the modules stay separate below it.
+
+```{r functional-genes}
+head(fm$genes[order(-abs(fm$genes$loading)), ])
+```
+
+Module-trait correlations and enrichment take the fit directly:
+
+```{r functional-downstream}
+traits <- example_expression$col_data[, c(
+  "growth_rate", "metabolic_score", "proliferation_index",
+  "inflammation_score", "stress_index"
+)]
+assoc_fm <- correlate_eigengenes(fm$eigengenes, traits = traits)
+assoc_fm
+
+enr_fm <- enrich_modules(fm, example_expression$gene_sets)
+enr_fm
+```
+
+```{r functional-traits-plot, fig.height = 5.5}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(assoc_fm)
+}
+```
+
+The [functional modules](functional-modules.html) article explains the model
+and how to read its robustness scores.
+
+## 3. The network of direct links
+
+`fit_expression_network()` projects out the same design, estimates partial
+correlations, keeps the strongest as edges, and fits a stochastic block
+model to the resulting graph. With `blocks = "auto"` it compares block
+models by description length and reports whether the blocks describe the
+graph better than a single block does.
 
 ```{r fit}
 set.seed(42L)
@@ -64,10 +138,12 @@ net <- fit_expression_network(
 net
 ```
 
-Notice that `gensbm` cleanly recovers the five biological co-expression modules
-along with module eigengenes and intramodular hub rankings.
+```{r fit-prose, include = FALSE}
+ov_net <- rgraphtool::partition_overlap(net$blocks, example_expression$true_blocks)
+```
 
-## 3. Radial hierarchy & module meso-graph
+The fit has `r length(unique(net$blocks))` blocks, which match the simulated
+groups for `r round(100 * ov_net)`% of genes.
 
 ```{r plots, fig.height=5.5}
 plot(net, type = "hierarchy", label_top = 10L, arc_level = 0L)
@@ -77,12 +153,47 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 }
 ```
 
-## 4. Per-block assortativity & mixing structure
+## 4. The two answers compared
 
-`block_assortativity()` decomposes global Newman categorical assortativity ($r$)
-and modularity ($Q$) across individual modules, testing each block against a
-degree-preserving configuration null model and classifying its structural role
-(`"assortative"`, `"neutral"`, `"disassortative"`, or `"isolated"`):
+```{r compare}
+table(functional = fm$genes$module, network = net$blocks, useNA = "ifany")
+```
+
+```{r compare-prose, include = FALSE}
+tab <- table(fm$genes$module, net$blocks)
+inside <- sum(apply(tab, 1, max)) / sum(tab)
+resid <- project_fixed_effects(prep$expr, ~ batch + condition,
+                               col_data = example_expression$col_data)$residuals
+within_r <- sapply(sort(unique(net$blocks)), function(b) {
+  r <- cor(t(resid[net$blocks == b, ]))
+  mean(r[upper.tri(r)] < 0)
+})
+```
+
+The functional modules are smaller, and
+`r round(100 * mean(is.na(fm$genes$module)))`% of genes are in none. Of the
+genes in a functional module, `r round(100 * inside)`% sit in the network
+block that holds most of their module, so the two answers nest: each
+functional module is a tightly co-varying part of one network block.
+
+They differ because of how these data were simulated. Each group is a sparse
+web of direct links, positive and negative, with no shared driver. Inside a
+network block, `r round(100 * min(within_r))`-`r round(100 * max(within_r))`%
+of the gene pairs are negatively correlated, so the block as a whole does not
+co-vary, and only parts of it do. The real cohorts we have tried go the other
+way: shared drivers make large co-varying modules with few direct links
+inside them. The [functional modules](functional-modules.html) article shows
+this on TCGA breast cancer data.
+
+Use the functional modules when you would have used WGCNA. Use the network
+when the question is which genes are directly linked.
+
+## 5. Blocks of the network
+
+The remaining steps describe the network's blocks. `block_assortativity()`
+reports, for each block, how much of its edge weight stays inside the block,
+tests that against a null that keeps every gene's degree, and labels the
+block `"assortative"`, `"neutral"`, `"disassortative"` or `"isolated"`.
 
 ```{r assortativity}
 ba <- block_assortativity(net)
@@ -101,16 +212,14 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 }
 ```
 
-## 5. Hub genes, eigengene-trait associations & functional enrichment
+`hub_genes()` ranks genes by the edge weight they have inside their block.
+Eigengene-trait correlations and enrichment work as they do for functional
+modules.
 
 ```{r downstream}
 hubs <- hub_genes(net, top_n = 3L)
 head(hubs, 10L)
 
-traits <- example_expression$col_data[, c(
-  "growth_rate", "metabolic_score", "proliferation_index",
-  "inflammation_score", "stress_index"
-)]
 assoc <- correlate_eigengenes(net, traits = traits)
 assoc
 
@@ -123,12 +232,17 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 }
 ```
 
-Each module recovers its expected biological pathway (`Ribosome_Biogenesis`,
-`Oxidative_Phosphorylation`, `Cell_Cycle_Checkpoints`, `Interferon_Signaling`,
-`Heat_Shock_Response`) at high significance, while negative-control gene sets
-(`Housekeeping_Control`, `Random_Background`) remain non-significant.
+```{r downstream-prose, include = FALSE}
+sig <- enr$table[enr$table$padj <= 0.05, ]
+controls <- c("Housekeeping_Control", "Random_Background")
+```
 
-## 6. Tidy tables & Cytoscape export
+`r length(unique(sig$module))` of the `r length(unique(net$blocks))` blocks
+are enriched in a gene set`r if (!anyDuplicated(sig$term)) ", each in a different one" else ""`. The two control sets
+(`Housekeeping_Control` and `Random_Background`) are
+`r if (any(sig$term %in% controls)) "enriched in at least one block" else "enriched in none"`.
+
+## 6. Tables and export
 
 ```{r export}
 mod_tbl <- as_data_frame(net, what = "modules")

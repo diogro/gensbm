@@ -165,9 +165,8 @@ It finds `r length(unique(net$blocks))` block`r if (length(unique(net$blocks)) =
 overlapping the simulated modules for
 `r round(100 * rgraphtool::partition_overlap(net$blocks, true_module))`% of
 genes. Conditioning on the other genes removes the drivers that define the
-modules. This is not a failure of the network method: these data contain no
-direct regulation, only shared drivers, so there are no direct links for it
-to find.
+modules. These data contain no direct regulation, only shared drivers, so
+the network has no direct links to find.
 
 ## 4. Reading the results
 
