@@ -26,7 +26,8 @@ fit_layered_functional_modules(
   min_robustness = 0.8,
   independent = TRUE,
   null_check = NULL,
-  keep_posterior = TRUE
+  keep_posterior = TRUE,
+  keep_residuals = TRUE
 )
 ```
 
@@ -112,6 +113,13 @@ fit_layered_functional_modules(
 - keep_posterior:
 
   Keep the `block_factor_posterior` in the result.
+
+- keep_residuals:
+
+  If `TRUE` (default), keep each condition's residuals
+  (`layer_residuals`, genes x samples), which
+  [`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)
+  needs.
 
 ## Value
 
@@ -202,9 +210,11 @@ factor \\B\\, and what
 calls `modularity_contrib`. The contributions (`modularity_<condition>`)
 sum to the modularity \\Q\\ of the condition
 (`condition_summary$modularity`), together with the small negative terms
-of the genes in no module. The expected weight \\(e_r / 2E)^2\\ takes
-out the correlation that unrelated genes show by chance, so modularity
-has no noise floor of the kind coherence has.
+of the genes in no module.
+[`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)
+tests whether they differ between two conditions. The expected weight
+\\(e_r / 2E)^2\\ takes out the correlation that unrelated genes show by
+chance, so modularity has no noise floor of the kind coherence has.
 
 `variance_explained` is the share of the genes' variance that the module
 eigengenes of that condition explain. Coherence and variance explained

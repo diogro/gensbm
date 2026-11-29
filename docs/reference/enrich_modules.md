@@ -99,23 +99,23 @@ net <- fit_expression_network(
 )
 enr <- enrich_modules(net, example_expression$gene_sets)
 enr
-#> <gensbm_enrichment: 18 tested pairs across 4 modules & 8 gene sets (universe = 120, 5 with padj <= 0.05)>
+#> <gensbm_enrichment: 19 tested pairs across 4 modules & 8 gene sets (universe = 120, 5 with padj <= 0.05)>
 #>  module                      term overlap module_size set_size fold_enrichment
-#>      M2    Cell_Cycle_Checkpoints      20          24       20            5.00
-#>      M1 Oxidative_Phosphorylation      20          27       20            4.44
-#>      M4       Ribosome_Biogenesis      19          24       20            4.75
-#>      M3      Interferon_Signaling      18          45       18            2.67
-#>      M3       Heat_Shock_Response      16          45       16            2.67
-#>      M1         Master_Regulators       3          27       10            1.33
-#>      M2      Housekeeping_Control       3          24       12            1.25
-#>      M4      Housekeeping_Control       3          24       12            1.25
+#>      M1    Cell_Cycle_Checkpoints      20          24       20            5.00
+#>      M3       Ribosome_Biogenesis      19          24       20            4.75
+#>      M2 Oxidative_Phosphorylation      18          25       20            4.32
+#>      M4      Interferon_Signaling      18          47       18            2.55
+#>      M4       Heat_Shock_Response      16          47       16            2.55
+#>      M2         Master_Regulators       3          25       10            1.44
+#>      M1      Housekeeping_Control       3          24       12            1.25
+#>      M3      Housekeeping_Control       3          24       12            1.25
 #>    pvalue     padj
 #>  3.61e-19 1.15e-17
-#>  3.01e-17 4.82e-16
-#>  1.39e-16 1.48e-15
-#>  1.58e-09 1.26e-08
-#>  2.08e-08 1.33e-07
-#>  3.99e-01 1.00e+00
+#>  1.39e-16 2.22e-15
+#>  7.34e-14 7.83e-13
+#>  4.20e-09 3.36e-08
+#>  4.84e-08 3.10e-07
+#>  3.46e-01 1.00e+00
 #>  4.45e-01 1.00e+00
 #>  4.45e-01 1.00e+00
 ```

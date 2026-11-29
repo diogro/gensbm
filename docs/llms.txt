@@ -168,6 +168,8 @@ started](https://diogro.github.io/gensbm/articles/gensbm.html) article.
   : Functional modules from correlations (nested block-factor model)
 - [`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md)
   : Functional modules across conditions
+- [`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)
+  : Test whether modularity differs between two conditions
 - [`select_network_method()`](https://diogro.github.io/gensbm/reference/select_network_method.md)
   : Select the recommended co-expression network inference regime
 - [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md)

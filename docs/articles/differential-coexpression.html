@@ -408,7 +408,55 @@ the contributions sum to the modularity <span class="math inline">\(Q\)</span>.<
 other way (normal 65%, tumor 60%). The two measure different things: a
 condition whose modules are each tight but also correlated with one
 another has a high variance explained and a low modularity.</p>
-<p>These are descriptions. Two tests take the fit as their blocks:</p>
+<p><code><a href="../reference/differential_modularity.html">differential_modularity()</a></code> tests these differences by
+permuting the condition labels:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dm_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/differential_modularity.html">differential_modularity</a></span><span class="op">(</span><span class="va">lfm_brca</span>, n_perm <span class="op">=</span> <span class="fl">500L</span>, seed <span class="op">=</span> <span class="fl">1L</span>, split <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">dm_brca</span></span>
+<span><span class="co">#&gt; Differential modularity, tumor against normal (500 permutations of the condition labels)</span></span>
+<span><span class="co">#&gt;   modularity: normal 0.174, tumor 0.362; difference +0.189 (z = 3.34, p = 0.002)</span></span>
+<span><span class="co">#&gt;   split-sample test of the difference: z = 3.96, p = 7.42e-05 (differences in the two halves: +0.172, +0.125)</span></span>
+<span><span class="co">#&gt;   modules: 6 of 8 differ at padj &lt;= 0.05</span></span>
+<span><span class="co">#&gt;  module size modularity_normal modularity_tumor     delta       z  pvalue</span></span>
+<span><span class="co">#&gt;       6   20           0.02070           0.0716  5.09e-02  4.1700 0.00200</span></span>
+<span><span class="co">#&gt;       8    9           0.00654           0.0201  1.36e-02  4.1000 0.00200</span></span>
+<span><span class="co">#&gt;       4   22           0.04040           0.0879  4.76e-02  2.8100 0.00399</span></span>
+<span><span class="co">#&gt;       1   25           0.05700           0.1020  4.52e-02  2.6600 0.00399</span></span>
+<span><span class="co">#&gt;       2   23           0.01760           0.0446  2.70e-02  2.7600 0.00399</span></span>
+<span><span class="co">#&gt;       9    8           0.00463           0.0107  6.10e-03  2.3900 0.01800</span></span>
+<span><span class="co">#&gt;      11    7           0.00325           0.0017 -1.55e-03 -1.5000 0.13200</span></span>
+<span><span class="co">#&gt;       3   20           0.02410           0.0241  2.37e-05  0.0548 0.96000</span></span>
+<span><span class="co">#&gt;     padj</span></span>
+<span><span class="co">#&gt;  0.00639</span></span>
+<span><span class="co">#&gt;  0.00639</span></span>
+<span><span class="co">#&gt;  0.00639</span></span>
+<span><span class="co">#&gt;  0.00639</span></span>
+<span><span class="co">#&gt;  0.00639</span></span>
+<span><span class="co">#&gt;  0.02400</span></span>
+<span><span class="co">#&gt;  0.15100</span></span>
+<span><span class="co">#&gt;  0.96000</span></span></code></pre></div>
+<p>The difference in modularity is +0.19. Two p-values are given for
+it.</p>
+<ul>
+<li>The first (p = 0.002) keeps the reported modules fixed. Those
+modules were found on the same samples, which makes this test somewhat
+too liberal: about 6 to 8% of its p-values are below 0.05 when nothing
+differs.</li>
+<li>The second, from <code>split = TRUE</code> (p = 7.4e-05), keeps the
+tested samples out of the choice of modules. It fits the modules again
+on half of each condition’s samples, tests the difference on the other
+half, swaps the halves, and combines the two tests. With conditions of
+equal size, as here, about 5% of its p-values are below 0.05 when
+nothing differs. The difference is +0.17 and +0.12 in the two
+halves.</li>
+</ul>
+<p>6 of the 8 modules differ in their contribution at
+<code>padj &lt;= 0.05</code> (6 higher in tumor, 0 lower). The module
+table always comes from the fixed-module test, so p-values near 0.05 in
+it are weak evidence. A module’s contribution is a share of the total,
+so the contributions move together; for one module by itself, use
+CILP.</p>
+<p>Two more tests take the fit as their blocks:</p>
 <ul>
 <li>
 <code><a href="../reference/fit_cilp.html">fit_cilp()</a></code> with <code>blocks = lfm_brca</code> tests
@@ -428,9 +476,9 @@ partition of the genes as <code>blocks</code>.
 <code>lfm_brca$modules</code> has a label for every gene, including
 genes in no reported module, so we keep the rows of modules with at
 least five genes.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">modules</span> <span class="op">&lt;-</span> <span class="va">lfm_brca</span><span class="op">$</span><span class="va">modules</span><span class="op">[</span><span class="va">lg_brca</span><span class="op">$</span><span class="va">genes</span><span class="op">]</span></span></code></pre></div>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">modules</span> <span class="op">&lt;-</span> <span class="va">lfm_brca</span><span class="op">$</span><span class="va">modules</span><span class="op">[</span><span class="va">lg_brca</span><span class="op">$</span><span class="va">genes</span><span class="op">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rew_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/module_rewiring.html">module_rewiring</a></span><span class="op">(</span><span class="va">lg_brca</span>, blocks <span class="op">=</span> <span class="va">modules</span>, n_perm <span class="op">=</span> <span class="fl">200L</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span><span class="va">rew_brca</span> <span class="op">&lt;-</span> <span class="va">rew_brca</span><span class="op">[</span><span class="va">rew_brca</span><span class="op">$</span><span class="va">size</span> <span class="op">&gt;=</span> <span class="fl">5L</span>, <span class="op">]</span></span>
 <span><span class="va">rew_brca</span><span class="op">$</span><span class="va">set</span> <span class="op">&lt;-</span> <span class="va">set_of</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"M"</span>, <span class="va">rew_brca</span><span class="op">$</span><span class="va">block</span><span class="op">)</span><span class="op">]</span></span>
@@ -462,7 +510,7 @@ Cell Cycle Proliferation. The genes of these modules still co-vary in
 both tissues, but which pairs stay linked given the rest differs.</p>
 <p>Single edges are harder to detect with 100 samples per condition.
 Hubs sum over a gene’s edges:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">de_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/differential_edges.html">differential_edges</a></span><span class="op">(</span><span class="va">lg_brca</span>, n_perm <span class="op">=</span> <span class="fl">200L</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">de_brca</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -497,7 +545,7 @@ their expression rise and fall together across tumours.</p>
 and cell type. Its <code>by_cell_type</code> element goes straight into
 <code><a href="../reference/build_layered_expression_graph.html">build_layered_expression_graph()</a></code>, giving one layer per cell
 type:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123L</span><span class="op">)</span></span>
 <span><span class="va">sc_counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">30L</span> <span class="op">*</span> <span class="fl">180L</span>, lambda <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">30L</span>, ncol <span class="op">=</span> <span class="fl">180L</span>,</span>
 <span>                    dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"G"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">30</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Cell"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">180</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>

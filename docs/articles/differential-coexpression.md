@@ -348,7 +348,57 @@ other way (normal 65%, tumor 60%). The two measure different things: a
 condition whose modules are each tight but also correlated with one
 another has a high variance explained and a low modularity.
 
-These are descriptions. Two tests take the fit as their blocks:
+[`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)
+tests these differences by permuting the condition labels:
+
+``` r
+
+dm_brca <- differential_modularity(lfm_brca, n_perm = 500L, seed = 1L, split = TRUE)
+dm_brca
+#> Differential modularity, tumor against normal (500 permutations of the condition labels)
+#>   modularity: normal 0.174, tumor 0.362; difference +0.189 (z = 3.34, p = 0.002)
+#>   split-sample test of the difference: z = 3.96, p = 7.42e-05 (differences in the two halves: +0.172, +0.125)
+#>   modules: 6 of 8 differ at padj <= 0.05
+#>  module size modularity_normal modularity_tumor     delta       z  pvalue
+#>       6   20           0.02070           0.0716  5.09e-02  4.1700 0.00200
+#>       8    9           0.00654           0.0201  1.36e-02  4.1000 0.00200
+#>       4   22           0.04040           0.0879  4.76e-02  2.8100 0.00399
+#>       1   25           0.05700           0.1020  4.52e-02  2.6600 0.00399
+#>       2   23           0.01760           0.0446  2.70e-02  2.7600 0.00399
+#>       9    8           0.00463           0.0107  6.10e-03  2.3900 0.01800
+#>      11    7           0.00325           0.0017 -1.55e-03 -1.5000 0.13200
+#>       3   20           0.02410           0.0241  2.37e-05  0.0548 0.96000
+#>     padj
+#>  0.00639
+#>  0.00639
+#>  0.00639
+#>  0.00639
+#>  0.00639
+#>  0.02400
+#>  0.15100
+#>  0.96000
+```
+
+The difference in modularity is +0.19. Two p-values are given for it.
+
+- The first (p = 0.002) keeps the reported modules fixed. Those modules
+  were found on the same samples, which makes this test somewhat too
+  liberal: about 6 to 8% of its p-values are below 0.05 when nothing
+  differs.
+- The second, from `split = TRUE` (p = 7.4e-05), keeps the tested
+  samples out of the choice of modules. It fits the modules again on
+  half of each condition’s samples, tests the difference on the other
+  half, swaps the halves, and combines the two tests. With conditions of
+  equal size, as here, about 5% of its p-values are below 0.05 when
+  nothing differs. The difference is +0.17 and +0.12 in the two halves.
+
+6 of the 8 modules differ in their contribution at `padj <= 0.05` (6
+higher in tumor, 0 lower). The module table always comes from the
+fixed-module test, so p-values near 0.05 in it are weak evidence. A
+module’s contribution is a share of the total, so the contributions move
+together; for one module by itself, use CILP.
+
+Two more tests take the fit as their blocks:
 
 - [`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md)
   with `blocks = lfm_brca` tests whether the correlation within and

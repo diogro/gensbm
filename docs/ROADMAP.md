@@ -1097,6 +1097,29 @@ and coherence come from eigengenes, which have a noise floor (the first
 component of unrelated genes). The sampler’s own loadings per layer,
 averaged over kept sweeps, would not.
 
+Conditions, test of modularity:
+[`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)
+permutes condition labels over the pooled residuals, for the modularity
+and for each module’s contribution
+(`tools/calibration/calib-differential-modularity.R`, 200 reps). With
+the true modules it is at the nominal rate (0.04-0.06 at 0.05).
+
+[`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)
+and the selection of the modules: with modules fitted on the tested
+samples the fixed-module test runs at up to 0.085 globally and 0.08 per
+module (0.03-0.085 across designs). `split = TRUE` refits the modules on
+half of each condition’s samples and tests the global difference on the
+other half, both ways (Stouffer): 0.05-0.055 with equal sizes (with or
+without a covariate), 0.07 with 70 + 30 samples; power 0.23 against
+0.31. Each half has the design projected out within itself. Refitting in
+every permutation was not built: one fit per permutation (about 30
+minutes serial for 200 permutations on 150 genes, days at 1000 genes).
+
+[`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md),
+per module: the module table still uses the fixed modules, since the
+halves find different modules. And the split test is at 0.07 with very
+unequal conditions.
+
 Conditions, model comparison: shared against independent partitions
 needs a description length or a held-out likelihood from the sampler;
 today only overlaps are reported.

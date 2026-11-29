@@ -89,7 +89,8 @@ condition. It is the correlation-scale counterpart of
 <span>  min_robustness <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>  independent <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  null_check <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  keep_posterior <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  keep_posterior <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  keep_residuals <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -179,6 +180,12 @@ forms pairs of genes; <code>TRUE</code> or <code>FALSE</code> forces it.</p></dd
 <dt id="arg-keep-posterior">keep_posterior<a class="anchor" aria-label="anchor" href="#arg-keep-posterior"></a></dt>
 <dd><p>Keep the <code>block_factor_posterior</code> in the result.</p></dd>
 
+
+<dt id="arg-keep-residuals">keep_residuals<a class="anchor" aria-label="anchor" href="#arg-keep-residuals"></a></dt>
+<dd><p>If <code>TRUE</code> (default), keep each condition's residuals
+(<code>layer_residuals</code>, genes x samples), which <code><a href="differential_modularity.html">differential_modularity()</a></code>
+needs.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -252,7 +259,8 @@ and Peixoto (2020) up to the factor \(B\), and what
 <code><a href="block_assortativity.html">block_assortativity()</a></code> calls <code>modularity_contrib</code>. The contributions
 (<code>modularity_&lt;condition&gt;</code>) sum to the modularity \(Q\) of the condition
 (<code>condition_summary$modularity</code>), together with the small negative terms
-of the genes in no module. The expected weight \((e_r / 2E)^2\) takes
+of the genes in no module. <code><a href="differential_modularity.html">differential_modularity()</a></code> tests whether they
+differ between two conditions. The expected weight \((e_r / 2E)^2\) takes
 out the correlation that unrelated genes show by chance, so modularity
 has no noise floor of the kind coherence has.</p>
 <p><code>variance_explained</code> is the share of the genes' variance that

@@ -166,17 +166,17 @@ dde <- direct_vs_propagated_de(
   contrast = "sample_typetumor"
 )
 dde
-#> <gensbm_direct_de: 150 genes (2 blocks, contrast = sample_typetumor, df = 193)>
+#> <gensbm_direct_de: 150 genes (3 blocks, contrast = sample_typetumor, df = 193)>
 #>   Classes (padj <= 0.05): 48 driver, 91 propagated, 4 masked, 7 unchanged, 0 unconditioned
 #>     gene module nbrs marg_eff dir_eff marg_padj dir_padj de_class
-#>      DCN     M1    6   -1.797  -2.355  1.66e-23 2.36e-46   driver
+#>      DCN     M2    6   -1.797  -2.355  1.66e-23 2.36e-46   driver
 #>     AQP7     M2    2   -4.020  -1.029  2.81e-40 6.22e-12   driver
 #>   COL1A1     M2    5    2.601   0.768  3.03e-26 6.42e-11   driver
-#>     OXTR     M1   12   -4.368  -2.871  1.31e-40 4.10e-10   driver
-#>     CD3E     M1    5    0.066  -0.204  6.87e-01 1.76e-09   masked
+#>     OXTR     M3   12   -4.368  -2.871  1.31e-40 4.10e-10   driver
+#>     CD3E     M2    5    0.066  -0.204  6.87e-01 1.76e-09   masked
 #>   COL1A2     M2    7    1.797  -0.398  2.26e-18 6.47e-08   driver
-#>    IFIT3     M1    6    0.568  -0.437  4.79e-04 5.51e-07   driver
+#>    IFIT3     M2    6    0.568  -0.437  4.79e-04 5.51e-07   driver
 #>     RBP4     M2    3   -4.153  -0.530  3.00e-32 1.70e-06   driver
 #>      BGN     M1   12    2.353   1.318  5.37e-39 5.72e-06   driver
-#>  COL10A1     M1   11    5.876   1.249  1.01e-79 1.30e-05   driver
+#>  COL10A1     M2   11    5.876   1.249  1.01e-79 1.30e-05   driver
 ```
