@@ -26,7 +26,7 @@ not here.
   re-attaching graphs to returned states) rather than calling `parallel`
   directly. Bioconductor and plotting packages
   (`SummarizedExperiment`, `DESeq2`, `edgeR`, `recount3`, `ExpressionAtlas`,
-  `rrcov`, `AnnotationDbi`, `org.Hs.eg.db`, `ggplot2`) stay in `Suggests`, used
+  `rrcov`, `AnnotationDbi`, `org.Hs.eg.db`, `GO.db`, `ggplot2`) stay in `Suggests`, used
   behind `requireNamespace(..., quietly = TRUE)`.
 - **Silent fallbacks.** When a Suggests package is missing, either stop or warn.
   Never change method silently.

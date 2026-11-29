@@ -1,5 +1,13 @@
 # gensbm (development version)
 
+## Gene Ontology sets for any species
+
+`go_gene_sets()` builds the `gene_sets` input of `enrich_modules()` from a
+Bioconductor annotation package (`org.Mm.eg.db`, `org.Dm.eg.db`, ...). It
+finds the identifier type of the genes, keeps the chosen GO branches, adds
+ancestor terms, and names sets by GO id and description. `enrich_modules()`
+itself was never tied to a species; this removes the manual step.
+
 ## Functional modules from correlations, with no network and no threshold
 
 `fit_functional_modules()` finds modules of co-varying genes, and programs

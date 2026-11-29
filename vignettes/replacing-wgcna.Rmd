@@ -122,6 +122,21 @@ best <- vapply(split(as.character(sig$term), sig$module), function(v) v[1], "")
 `r length(best)` of the `r n_mod` modules are enriched in a gene set. We
 name each module by its most enriched set.
 
+`enrich_modules()` has no terms of its own: the gene sets are whatever you
+pass, as a named list or a two-column table of term and gene. So it works
+for any species. `go_gene_sets()` builds Gene Ontology sets from a
+Bioconductor annotation package, for example for Drosophila:
+
+```{r go-sets, eval = FALSE}
+# expr has FlyBase gene ids as row names
+go <- go_gene_sets(rownames(expr), "org.Dm.eg.db", ontology = "BP")
+enr_go <- enrich_modules(fm, go, max_set_size = 300L)
+```
+
+The gene ids of the sets must be of the same kind as the row names of the
+expression matrix. `go_gene_sets()` works out which kind they are and says
+so, or takes it as `keytype`.
+
 ```{r enrich-plot, fig.height = 4.5}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot(enr)

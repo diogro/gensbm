@@ -48,6 +48,7 @@ Suggests:
     ExpressionAtlas,
     rrcov,
     AnnotationDbi,
+    GO.db,
     org.Hs.eg.db,
     ggplot2,
     knitr,

@@ -56,3 +56,36 @@ test_that("enrich_modules adjusts over the full test family and flags ID mismatc
   ens <- list(X = paste0("ENSG", 1:10), Y = paste0("ENSG", 11:20))
   expect_warning(enrich_modules(blk, ens), "same identifiers")
 })
+
+test_that("GO tables become term -> gene sets", {
+  gene <- c("a", "a", "b", "b", "c", NA, "a")
+  go <- c("GO:1", "GO:2", "GO:1", "GO:1", "GO:3", "GO:1", NA)
+  ont <- c("BP", "MF", "BP", "BP", "BP", "BP", NA)
+  sets <- .go_table_to_sets(gene, go, ont, "BP")
+  expect_equal(sets, list(`GO:1` = c("a", "b"), `GO:3` = "c"))
+  both <- .go_table_to_sets(gene, go, ont, c("BP", "MF"), term_names = c(`GO:1` = "one", `GO:2` = "two"))
+  expect_equal(names(both), c("GO:1 one", "GO:2 two", "GO:3"))
+})
+
+test_that("go_gene_sets validates its inputs and never falls back silently", {
+  expect_error(go_gene_sets(character(0), "org.Hs.eg.db"), "empty")
+  skip_if_not_installed("AnnotationDbi")
+  expect_error(go_gene_sets("TP53", "org.Nope.eg.db"), "not installed")
+  expect_error(go_gene_sets("TP53", 1), "OrgDb")
+})
+
+test_that("go_gene_sets builds sets from an annotation package", {
+  skip_if_not_installed("AnnotationDbi")
+  skip_if_not_installed("org.Hs.eg.db")
+  skip_if_not_installed("GO.db")
+  genes <- c("TP53", "BRCA1", "CDK1", "MKI67", "TOP2A", "ESR1", "notagene")
+  expect_message(sets <- go_gene_sets(genes, "org.Hs.eg.db"), "SYMBOL")
+  expect_true(all(unlist(sets) %in% genes))
+  expect_false("notagene" %in% unlist(sets))
+  expect_true(all(grepl("^GO:[0-9]{7} ", names(sets))))
+  direct <- go_gene_sets(genes, "org.Hs.eg.db", keytype = "SYMBOL", ancestors = FALSE,
+                         term_names = FALSE)
+  expect_true(length(direct) < length(sets))
+  expect_error(go_gene_sets(genes, "org.Hs.eg.db", keytype = "NOPE"), "available")
+  expect_error(go_gene_sets(paste0("x", 1:20), "org.Hs.eg.db"), "5%")
+})

@@ -71,6 +71,7 @@ reference:
   - hub_genes
   - correlate_eigengenes
   - enrich_modules
+  - go_gene_sets
   - module_preservation
   - block_assortativity
   - as_data_frame

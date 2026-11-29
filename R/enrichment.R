@@ -53,7 +53,9 @@
 #'   keep their ids.
 #' @param gene_sets Either a named list of character vectors (pathway -> genes)
 #'   or a 2-column `data.frame` in `TERM2GENE` format (column 1 = term, column 2
-#'   = gene), compatible with `clusterProfiler` term tables.
+#'   = gene), compatible with `clusterProfiler` term tables. The function has
+#'   no built-in terms and is not tied to a species; [go_gene_sets()] builds
+#'   Gene Ontology sets for any species with an annotation package.
 #' @param blocks Optional integer block vector or `rgraphtool` state when
 #'   `network` is a character vector of genes (or overriding modules in
 #'   `network`).
@@ -320,4 +322,136 @@ plot_enrichment <- function(enrichment,
 #' @export
 plot.gensbm_enrichment <- function(x, ...) {
   plot_enrichment(x, ...)
+}
+
+# Term -> genes list from a (gene, GO id, ontology) table. `term_names` maps
+# GO ids to descriptions, or is NULL to keep the bare ids.
+.go_table_to_sets <- function(gene, go_id, ontology_of, ontology, term_names = NULL) {
+  ok <- !is.na(gene) & !is.na(go_id) & (ontology_of %in% ontology)
+  gene <- as.character(gene[ok])
+  go_id <- as.character(go_id[ok])
+  dup <- duplicated(paste(go_id, gene, sep = "\r"))
+  sets <- split(gene[!dup], go_id[!dup])
+  if (!is.null(term_names)) {
+    nm <- term_names[names(sets)]
+    names(sets) <- ifelse(is.na(nm), names(sets), paste(names(sets), nm))
+  }
+  sets
+}
+
+#' Gene Ontology gene sets for any species with an annotation package
+#'
+#' Builds the `gene_sets` input of [enrich_modules()] from a Bioconductor
+#' organism annotation package (`org.Hs.eg.db` for human, `org.Mm.eg.db` for
+#' mouse, `org.Dm.eg.db` for Drosophila, and so on). [enrich_modules()] itself
+#' has no built-in terms and is not tied to a species: any term-to-gene table
+#' works, and this helper makes one from GO.
+#'
+#' @param genes Gene identifiers to annotate, usually `rownames(expr)`, a
+#'   `"gensbm_network"`, or a `"gensbm_functional_modules"` fit (their genes
+#'   are used).
+#' @param org_db An `OrgDb` object, or the name of its package, such as
+#'   `"org.Dm.eg.db"`. The package must be installed.
+#' @param keytype The kind of identifier in `genes`, one of
+#'   `AnnotationDbi::keytypes(org_db)` (for example `"SYMBOL"`, `"ENSEMBL"`,
+#'   `"FLYBASE"`). With `NULL` (default) the keytype matching most of `genes`
+#'   is used, and a message says which.
+#' @param ontology GO branches to keep: any of `"BP"` (biological process, the
+#'   default), `"MF"` (molecular function) and `"CC"` (cellular component).
+#' @param ancestors If `TRUE` (default), a gene annotated to a term also
+#'   belongs to every ancestor of that term, as is usual for enrichment. If
+#'   `FALSE`, only direct annotations are used.
+#' @param term_names If `TRUE` (default), sets are named by GO id and
+#'   description (`"GO:0006412 translation"`), which needs the `GO.db`
+#'   package. If `FALSE`, by GO id only.
+#' @return A named list of character vectors (term -> genes), with only the
+#'   genes in `genes`. Set sizes are filtered later, by the `min_set_size` and
+#'   `max_set_size` arguments of [enrich_modules()].
+#' @details
+#' Identifiers with a version suffix (`ENSG00000141510.17`) do not match an
+#' annotation package; strip the suffix first. Gene sets from other sources
+#' (pathway databases, `msigdbr`, a GMT file) can be passed to
+#' [enrich_modules()] directly, as a named list or a two-column term/gene
+#' data frame.
+#' @export
+#' @examples
+#' \dontrun{
+#' # Drosophila, with FlyBase gene ids as row names
+#' sets <- go_gene_sets(rownames(expr), "org.Dm.eg.db")
+#' fm <- fit_functional_modules(expr)
+#' enrich_modules(fm, sets, max_set_size = 300L)
+#' }
+go_gene_sets <- function(genes, org_db, keytype = NULL,
+                         ontology = "BP", ancestors = TRUE, term_names = TRUE) {
+  if (inherits(genes, "gensbm_functional_modules")) {
+    genes <- genes$genes$gene
+  } else if (inherits(genes, "gensbm_network") || inherits(genes, "gensbm_layered_network")) {
+    genes <- genes$genes
+  }
+  genes <- unique(as.character(genes))
+  genes <- genes[!is.na(genes) & nzchar(genes)]
+  if (length(genes) == 0L) stop("genes is empty", call. = FALSE)
+  ontology <- match.arg(ontology, c("BP", "MF", "CC"), several.ok = TRUE)
+
+  if (!requireNamespace("AnnotationDbi", quietly = TRUE)) {
+    stop("go_gene_sets() needs the AnnotationDbi package (Bioconductor)", call. = FALSE)
+  }
+  if (is.character(org_db)) {
+    if (length(org_db) != 1L || !requireNamespace(org_db, quietly = TRUE)) {
+      stop(sprintf("annotation package '%s' is not installed; install it with BiocManager::install()",
+                   paste(org_db, collapse = ", ")), call. = FALSE)
+    }
+    org_db <- getExportedValue(org_db, org_db)
+  }
+  if (!inherits(org_db, "OrgDb")) {
+    stop("org_db must be an OrgDb object or the name of its package", call. = FALSE)
+  }
+  if (isTRUE(term_names) && !requireNamespace("GO.db", quietly = TRUE)) {
+    stop("term_names = TRUE needs the GO.db package; install it or use term_names = FALSE",
+         call. = FALSE)
+  }
+
+  types <- AnnotationDbi::keytypes(org_db)
+  if (is.null(keytype)) {
+    skip <- c("GO", "GOALL", "ONTOLOGY", "ONTOLOGYALL", "EVIDENCE", "EVIDENCEALL", "PATH",
+              "PMID", "GENENAME", "ENZYME", "PFAM", "PROSITE", "IPI", "OMIM", "MAP", "GENETYPE")
+    cand <- setdiff(types, skip)
+    # on a tie, prefer a primary identifier to ALIAS, which can be ambiguous
+    cand <- c(setdiff(cand, "ALIAS"), intersect(cand, "ALIAS"))
+    hit <- vapply(cand, function(kt) {
+      mean(genes %in% AnnotationDbi::keys(org_db, keytype = kt))
+    }, numeric(1))
+    if (max(hit) < 0.05) {
+      stop(sprintf(paste0("fewer than 5%% of genes match any identifier type of the annotation ",
+                          "package (e.g. '%s'); check the species and strip version suffixes"),
+                   genes[1L]), call. = FALSE)
+    }
+    keytype <- cand[which.max(hit)]
+    message(sprintf("go_gene_sets: using keytype \"%s\" (%.0f%% of genes match)",
+                    keytype, 100 * max(hit)))
+  } else if (!keytype %in% types) {
+    stop(sprintf("keytype '%s' is not in the annotation package; available: %s",
+                 keytype, paste(types, collapse = ", ")), call. = FALSE)
+  }
+
+  known <- genes[genes %in% AnnotationDbi::keys(org_db, keytype = keytype)]
+  if (length(known) == 0L) {
+    stop(sprintf("no gene matches keytype '%s' (e.g. '%s')", keytype, genes[1L]), call. = FALSE)
+  }
+  go_col <- if (isTRUE(ancestors)) "GOALL" else "GO"
+  ont_col <- if (isTRUE(ancestors)) "ONTOLOGYALL" else "ONTOLOGY"
+  tab <- suppressMessages(AnnotationDbi::select(org_db, keys = known, keytype = keytype,
+                                                columns = c(go_col, ont_col)))
+  nm <- NULL
+  if (isTRUE(term_names)) {
+    ids <- unique(stats::na.omit(tab[[go_col]]))
+    tt <- suppressMessages(AnnotationDbi::select(GO.db::GO.db, keys = ids, keytype = "GOID",
+                                                 columns = "TERM"))
+    nm <- stats::setNames(tt$TERM, tt$GOID)
+  }
+  sets <- .go_table_to_sets(tab[[keytype]], tab[[go_col]], tab[[ont_col]], ontology, nm)
+  if (length(sets) == 0L) {
+    stop("no GO annotation found for these genes in the chosen ontology", call. = FALSE)
+  }
+  sets
 }

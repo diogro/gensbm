@@ -26,7 +26,9 @@ keep their ids.}
 
 \item{gene_sets}{Either a named list of character vectors (pathway -> genes)
 or a 2-column \code{data.frame} in \code{TERM2GENE} format (column 1 = term, column 2
-= gene), compatible with \code{clusterProfiler} term tables.}
+= gene), compatible with \code{clusterProfiler} term tables. The function has
+no built-in terms and is not tied to a species; \code{\link[=go_gene_sets]{go_gene_sets()}} builds
+Gene Ontology sets for any species with an annotation package.}
 
 \item{blocks}{Optional integer block vector or \code{rgraphtool} state when
 \code{network} is a character vector of genes (or overriding modules in
