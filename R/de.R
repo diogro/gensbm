@@ -25,6 +25,94 @@
   list(expr = mat, col_data = cd, genes = genes)
 }
 
+# Contrast estimate of every gene given its neighbours' expression: OLS of the
+# gene on the design columns plus the neighbours. A gene without neighbours is
+# regressed on the design alone, which is its marginal test.
+.direct_effects_given_neighbours <- function(mat, X, c_vec, rank_x, nbr_list, nbr_wt,
+                                             max_neighbors = NULL) {
+  N <- nrow(mat)
+  M <- ncol(mat)
+  p <- ncol(X)
+  df_x <- M - rank_x
+  if (df_x < 2L) stop("Need at least 2 residual degrees of freedom", call. = FALSE)
+  if (is.null(max_neighbors)) max_neighbors <- max(1L, floor(df_x / 3L))
+  effect <- se <- df <- numeric(N)
+  n_used <- integer(N)
+  qr_x <- qr(X)
+
+  for (i in seq_len(N)) {
+    nb <- nbr_list[[i]]
+    used <- integer(0)
+    if (length(nb) > 0L) {
+      nw <- nbr_wt[[i]]
+      dedup <- !duplicated(nb)
+      nb <- nb[dedup]
+      nw <- nw[dedup]
+      k_use <- min(length(nb), max_neighbors, df_x - 2L)
+      if (k_use >= 1L) used <- nb[order(nw, decreasing = TRUE)[seq_len(k_use)]]
+    }
+    qr_aug <- qr_x
+    if (length(used) > 0L) {
+      qr_aug <- qr(cbind(X, t(mat[used, , drop = FALSE])))
+      if (qr_aug$rank < rank_x + length(used)) {
+        # Collinear neighbours: keep the ones QR retains (it moves dependent
+        # columns to the end) and refit, so the contrast SE includes the
+        # variance inflation from the kept neighbours.
+        kept_cols <- qr_aug$pivot[seq_len(qr_aug$rank)]
+        used <- used[sort(kept_cols[kept_cols > p]) - p]
+        qr_aug <- if (length(used) > 0L) qr(cbind(X, t(mat[used, , drop = FALSE]))) else qr_x
+      }
+      if (M - qr_aug$rank < 2L || qr_aug$rank != rank_x + length(used)) {
+        used <- integer(0)  # could not condition; keep the marginal test
+        qr_aug <- qr_x
+      }
+    }
+    r_aug <- qr_aug$rank
+    y_i <- mat[i, ]
+    coef_i <- qr.coef(qr_aug, y_i)
+    coef_i[is.na(coef_i)] <- 0
+    piv_i <- qr_aug$pivot[seq_len(r_aug)]
+    c_aug <- c(c_vec, rep(0, length(used)))
+    R_aug <- qr.R(qr_aug)[seq_len(r_aug), seq_len(r_aug), drop = FALSE]
+    zc_i <- backsolve(t(R_aug), c_aug[piv_i], upper.tri = FALSE)
+    df[i] <- M - r_aug
+    effect[i] <- sum(coef_i[seq_len(p)] * c_vec)
+    se[i] <- sqrt(pmax(sum(qr.resid(qr_aug, y_i)^2) / df[i] * sum(zc_i^2), 0))
+    n_used[i] <- length(used)
+  }
+  list(effect = effect, se = se, df = df, n_used = n_used)
+}
+
+# Random folds of the samples in which the design keeps its rank both in each
+# fold and in its complement.
+.cross_fit_folds <- function(X, rank_x, n_folds, seed = NULL) {
+  M <- nrow(X)
+  if (!is.null(seed)) {
+    has_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+    if (has_seed) old_seed <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+    on.exit({
+      if (has_seed) {
+        assign(".Random.seed", old_seed, envir = .GlobalEnv)
+      } else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+        rm(".Random.seed", envir = .GlobalEnv)
+      }
+    }, add = TRUE)
+    set.seed(as.integer(seed))
+  }
+  for (try in seq_len(50L)) {
+    fold_id <- sample(rep_len(seq_len(n_folds), M))
+    ok <- all(vapply(seq_len(n_folds), function(k) {
+      in_k <- fold_id == k
+      qr(X[in_k, , drop = FALSE])$rank == rank_x && sum(in_k) - rank_x >= 3L &&
+        qr(X[!in_k, , drop = FALSE])$rank == rank_x && sum(!in_k) - rank_x >= 3L
+    }, logical(1)))
+    if (ok) return(fold_id)
+  }
+  stop("cross_fit: could not split the samples into ", n_folds, " folds that each ",
+       "keep the design estimable; use fewer folds, a simpler design, or ",
+       "cross_fit = FALSE with a network fitted on other samples", call. = FALSE)
+}
+
 # With functional modules as the blocks, a gene in no reported module has a
 # placeholder label of its own. Report it as unassigned (NA), not as a block.
 .mark_unassigned_blocks <- function(df, network, level) {
@@ -296,6 +384,28 @@
 #'   on) (default `0.05`).
 #' @param padj_method Multiple-testing method passed to [stats::p.adjust()]
 #'   (default `"BH"`).
+#' @param cross_fit If `TRUE` (default), the conditioning neighbours of each
+#'   fold of samples are re-selected on the other samples: the strongest
+#'   shrinkage partial correlations of the `design` residuals, as many as
+#'   `network` has edges. The fold estimates are combined by inverse
+#'   variance. Use `FALSE` only when the edges of `network` were not selected
+#'   on `expr` (a network fitted on other samples, or a known network); the
+#'   test then conditions on those edges directly. See Details.
+#' @param folds Number of folds for `cross_fit` (default `2L`).
+#' @param seed Integer seed for the folds (default `1L`); `NULL` uses the
+#'   current random state.
+#' @details
+#' An edge chosen for its large partial correlation in the tested samples has
+#' an inflated regression coefficient. The direct effect subtracts that
+#' coefficient times the neighbour's mean change, so a gene with no direct
+#' effect and a strongly changed neighbour was called a driver or masked far
+#' too often (p < 0.05 for about 20% of such genes in simulation). With
+#' cross-fitting the rate is about 6%.
+#'
+#' Cross-fitting does not help with links the network misses. A change that
+#' arrives through a missed link is read as direct, and a network selected on
+#' part of the samples misses more links. Read `"driver"` as "not explained
+#' by the neighbours found".
 #' @return An S3 object of class `c("gensbm_direct_de", "gensbm_de")` containing
 #'   `genes` (gene-level marginal, direct, and propagated statistics),
 #'   `block_summary` (counts by block), `contrast`, `df_resid`,
@@ -327,7 +437,10 @@ direct_vs_propagated_de <- function(expr,
                                     max_neighbors = NULL,
                                     ridge = 1e-4,
                                     padj_threshold = 0.05,
-                                    padj_method = "BH") {
+                                    padj_method = "BH",
+                                    cross_fit = TRUE,
+                                    folds = 2L,
+                                    seed = 1L) {
   if (inherits(network, "gensbm_functional_modules")) {
     stop("direct_vs_propagated_de() conditions on network neighbours, and ",
          "functional modules have no edges; pass a gensbm_network", call. = FALSE)
@@ -347,86 +460,66 @@ direct_vs_propagated_de <- function(expr,
   if (lm_info$df_resid < 2L) {
     stop("Need at least 2 residual degrees of freedom", call. = FALSE)
   }
-  if (is.null(max_neighbors)) {
-    max_neighbors <- max(1L, floor(lm_info$df_resid / 3L))
-  } else {
-    max_neighbors <- max(1L, as.integer(max_neighbors))
-  }
+  if (!is.null(max_neighbors)) max_neighbors <- max(1L, as.integer(max_neighbors))
 
   ed <- .network_edges_summary(network)
-  if (nrow(ed) > 0L) {
-    nl <- .neighbor_lists(as.integer(ed$from), as.integer(ed$to), N, w = abs(ed$weight))
-    nbr_list <- nl$nbrs
-    nbr_wt <- nl$weights
-  } else {
-    nbr_list <- vector("list", N)
-    nbr_wt <- vector("list", N)
-  }
-
-  direct_eff <- marg$effect
-  direct_se <- marg$se
-  direct_t <- marg$t_stat
-  direct_p <- marg$pvalue
-  n_nbrs_used <- integer(N)
-
   X <- lm_info$X
-  p <- ncol(X)
   c_vec <- lm_info$c_vec
 
-  for (i in seq_len(N)) {
-    nb <- nbr_list[[i]]
-    if (length(nb) == 0L) next
-    nw <- nbr_wt[[i]]
-    dedup <- !duplicated(nb)
-    nb <- nb[dedup]
-    nw <- nw[dedup]
-    ord <- order(nw, decreasing = TRUE)
-    k_use <- min(length(nb), max_neighbors, lm_info$df_resid - 2L)
-    if (k_use < 1L) next
-    used <- nb[ord[seq_len(k_use)]]
-
-    Y_nb <- t(mat[used, , drop = FALSE])
-    X_aug <- cbind(X, Y_nb)
-    qr_aug <- qr(X_aug)
-    r_aug <- qr_aug$rank
-    if (r_aug < lm_info$rank + k_use) {
-      # Collinear Markov blanket: keep the neighbours QR retains (it moves
-      # dependent columns to the end) and refit exactly, so the contrast SE
-      # includes the variance inflation from the kept neighbours.
-      kept_cols <- qr_aug$pivot[seq_len(r_aug)]
-      kept_nb <- sort(kept_cols[kept_cols > p]) - p
-      used <- used[kept_nb]
-      k_use <- length(used)
-      if (k_use == 0L) next
-      Y_nb <- t(mat[used, , drop = FALSE])
-      X_aug <- cbind(X, Y_nb)
-      qr_aug <- qr(X_aug)
-      r_aug <- qr_aug$rank
-    }
-    df_i <- M - r_aug
-    n_nbrs_used[i] <- k_use
-
-    if (df_i >= 2L && r_aug == (lm_info$rank + k_use)) {
-      y_i <- mat[i, ]
-      coef_i <- qr.coef(qr_aug, y_i)
-      coef_i[is.na(coef_i)] <- 0
-      res_i <- y_i - as.numeric(X_aug %*% coef_i)
-      s2_i <- sum(res_i^2) / df_i
-
-      piv_i <- qr_aug$pivot[seq_len(r_aug)]
-      c_aug <- c(c_vec, rep(0, k_use))
-      R_aug <- qr.R(qr_aug)[seq_len(r_aug), seq_len(r_aug), drop = FALSE]
-      zc_i <- backsolve(t(R_aug), c_aug[piv_i], upper.tri = FALSE)
-      vc_i <- sum(zc_i^2)
-
-      direct_eff[i] <- sum(coef_i[seq_len(p)] * c_vec)
-      direct_se[i] <- sqrt(pmax(s2_i * vc_i, 0))
-      direct_t[i] <- if (direct_se[i] > 1e-12) direct_eff[i] / direct_se[i] else 0
-      direct_p[i] <- 2 * stats::pt(-abs(direct_t[i]), df = df_i)
+  if (!isTRUE(cross_fit) || nrow(ed) == 0L) {
+    # Condition on the network's own edges. Calibrated only when those edges
+    # were not selected on these samples.
+    nl <- if (nrow(ed) > 0L) {
+      .neighbor_lists(as.integer(ed$from), as.integer(ed$to), N, w = abs(ed$weight))
     } else {
-      n_nbrs_used[i] <- 0L  # could not condition; keep the marginal test
+      list(nbrs = vector("list", N), weights = vector("list", N))
     }
+    fit <- .direct_effects_given_neighbours(mat, X, c_vec, lm_info$rank, nl$nbrs, nl$weights,
+                                            max_neighbors)
+    direct_eff <- fit$effect
+    direct_se <- fit$se
+    direct_df <- fit$df
+    n_nbrs_used <- fit$n_used
+    n_folds <- 1L
+  } else {
+    # Cross-fitting: an edge selected for a large partial correlation in the
+    # tested samples has an inflated regression coefficient, and the direct
+    # effect subtracts that coefficient times the neighbour's mean shift. So
+    # each fold is tested with edges re-selected on the other samples.
+    n_folds <- as.integer(folds)
+    if (is.na(n_folds) || n_folds < 2L) stop("folds must be at least 2", call. = FALSE)
+    fold_id <- .cross_fit_folds(X, lm_info$rank, n_folds, seed)
+    n_edges <- nrow(ed)
+    w_sum <- numeric(N)
+    wx_sum <- numeric(N)
+    direct_df <- numeric(N)
+    n_nbrs_used <- integer(N)
+    for (k in seq_len(n_folds)) {
+      test <- which(fold_id == k)
+      train <- which(fold_id != k)
+      R_train <- .residualize(mat[, train, drop = FALSE], design = X[train, , drop = FALSE])$R
+      top <- rgraphtool::shrink_pcor(R_train, top_k = n_edges)$top
+      top <- top[abs(top$pcor) > 1e-12, , drop = FALSE]
+      nl <- if (nrow(top) > 0L) {
+        .neighbor_lists(as.integer(top$from), as.integer(top$to), N, w = abs(top$pcor))
+      } else {
+        list(nbrs = vector("list", N), weights = vector("list", N))
+      }
+      fit <- .direct_effects_given_neighbours(
+        mat[, test, drop = FALSE], X[test, , drop = FALSE], c_vec, lm_info$rank,
+        nl$nbrs, nl$weights, max_neighbors
+      )
+      w_k <- 1 / pmax(fit$se^2, 1e-300)
+      w_sum <- w_sum + w_k
+      wx_sum <- wx_sum + w_k * fit$effect
+      direct_df <- direct_df + fit$df
+      n_nbrs_used <- pmax(n_nbrs_used, fit$n_used)
+    }
+    direct_eff <- wx_sum / w_sum
+    direct_se <- sqrt(1 / w_sum)
   }
+  direct_t <- ifelse(direct_se > 1e-12, direct_eff / direct_se, 0)
+  direct_p <- 2 * stats::pt(-abs(direct_t), df = direct_df)
 
   direct_padj <- stats::p.adjust(direct_p, method = padj_method)
   prop_eff <- marg$effect - direct_eff
@@ -495,6 +588,8 @@ direct_vs_propagated_de <- function(expr,
       method = "gmrf_direct",
       contrast = lm_info$name,
       df_resid = lm_info$df_resid,
+      cross_fit = n_folds > 1L,
+      folds = n_folds,
       padj_threshold = padj_threshold,
       padj_method = padj_method,
       network = network,

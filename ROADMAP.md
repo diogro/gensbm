@@ -791,15 +791,24 @@ factor. Parameters grow with the number of gene-factor edges, chosen by MDL.
       `block_differential_expression()`, `differential_expression()` and
       `summarize_de_by_block()` take a `fit_functional_modules()` fit as
       their blocks.
-- [ ] `direct_vs_propagated_de()` on null genes: in the simulation of the
-      network DE vignette, 2 of the 12 genes of the untouched group are
-      classed "masked" at padj <= 0.05, and 1-4 across the other settings
-      tried (link probability 0.3-0.45, weight 0.2-0.3, density 0.08-0.12).
-      That is more than the nominal rate. Suspects: the neighbours are
-      chosen from a network estimated on the same samples, and group 4
-      genes can pick up edges to changed genes. Write a calibration script
-      in `tools/calibration/` (null genes at several df and densities)
-      before relying on the "masked" and "driver" classes.
+- [x] `direct_vs_propagated_de()` on null genes. In the simulation of the
+      network DE vignette, genes of the untouched group were classed
+      "masked" at padj <= 0.05. Cause
+      (`tools/calibration/calib-direct-de.R`, 100 reps): the edges were
+      selected on the tested samples. A selected edge has an inflated
+      regression coefficient, and the direct effect subtracts that
+      coefficient times the neighbour's mean shift. Genes with no direct
+      effect and a shifted neighbour reached p < 0.05 at a rate of
+      0.18-0.22 (true edges: 0.05; edges from an independent sample:
+      0.05-0.07). Fixed by cross-fitting (`cross_fit = TRUE`): 0.06 for
+      genes of an untouched group, power unchanged at 0.98.
+- [ ] `direct_vs_propagated_de()`, missed links: genes with no direct
+      effect whose true neighbours are shifted stay at 0.11 under
+      cross-fitting, because a half-sample network misses more true links
+      and the missed propagation is read as direct. Options: more folds
+      (larger selection sets), a larger re-selected edge count than the
+      network's, or reporting a per-gene measure of how complete the
+      conditioning set is.
 - [ ] Conditions: functional layer per condition with a shared partition vs
       independent partitions (`Theta` or loadings changing is functional
       rewiring), the analogue of `edge_covariates` vs `independent_layers`.

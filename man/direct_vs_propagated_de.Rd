@@ -15,7 +15,10 @@ direct_vs_propagated_de(
   max_neighbors = NULL,
   ridge = 1e-04,
   padj_threshold = 0.05,
-  padj_method = "BH"
+  padj_method = "BH",
+  cross_fit = TRUE,
+  folds = 2L,
+  seed = 1L
 )
 }
 \arguments{
@@ -57,6 +60,19 @@ on) (default \code{0.05}).}
 
 \item{padj_method}{Multiple-testing method passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}
 (default \code{"BH"}).}
+
+\item{cross_fit}{If \code{TRUE} (default), the conditioning neighbours of each
+fold of samples are re-selected on the other samples: the strongest
+shrinkage partial correlations of the \code{design} residuals, as many as
+\code{network} has edges. The fold estimates are combined by inverse
+variance. Use \code{FALSE} only when the edges of \code{network} were not selected
+on \code{expr} (a network fitted on other samples, or a known network); the
+test then conditions on those edges directly. See Details.}
+
+\item{folds}{Number of folds for \code{cross_fit} (default \code{2L}).}
+
+\item{seed}{Integer seed for the folds (default \code{1L}); \code{NULL} uses the
+current random state.}
 }
 \value{
 An S3 object of class \code{c("gensbm_direct_de", "gensbm_de")} containing
@@ -69,6 +85,19 @@ Conditions each gene's differential expression test on its GMRF Markov
 blanket neighbors in \code{network} to separate \strong{direct/canonical perturbations}
 (upstream drivers) from \strong{secondary network-propagated shifts} and
 \strong{network-masked signals}.
+}
+\details{
+An edge chosen for its large partial correlation in the tested samples has
+an inflated regression coefficient. The direct effect subtracts that
+coefficient times the neighbour's mean change, so a gene with no direct
+effect and a strongly changed neighbour was called a driver or masked far
+too often (p < 0.05 for about 20\% of such genes in simulation). With
+cross-fitting the rate is about 6\%.
+
+Cross-fitting does not help with links the network misses. A change that
+arrives through a missed link is read as direct, and a network selected on
+part of the samples misses more links. Read \code{"driver"} as "not explained
+by the neighbours found".
 }
 \examples{
 data(tcga_brca_example)

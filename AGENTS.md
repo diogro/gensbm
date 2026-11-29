@@ -155,6 +155,14 @@ not here.
 14. **Synthetic GMRFs in tests.** Build the off-diagonal of `Om` first, then
     set `diag(Om) <- rowSums(abs(Om)) + margin`. Adding to an existing identity
     diagonal inflates it and weakens partial correlations.
+15. **Never test on the samples that selected the edges.** An edge kept for
+    its large partial correlation has an inflated coefficient in the same
+    samples. `direct_vs_propagated_de()` conditioned on such edges, and genes
+    with no direct effect next to a strongly changed gene reached p < 0.05
+    about 20% of the time. Any test that conditions on, or regresses on,
+    selected edges must cross-fit (select on some samples, test on the
+    others) or replay the selection in its null, and be checked with a
+    script in `tools/calibration/`.
 
 ## 4. Plot and vignette conventions
 

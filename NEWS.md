@@ -9,6 +9,18 @@ answers the functional question (which genes co-vary, whatever the cause);
 links). Partial correlations remove the shared driver that defines a
 co-expression module, so those modules were largely invisible to it.
 
+* `direct_vs_propagated_de()` cross-fits its conditioning neighbours
+  (`cross_fit = TRUE`, the default). Edges selected on the tested samples
+  have inflated coefficients, and a gene with no direct effect next to a
+  strongly changed gene was called a driver or masked far too often: in
+  simulation, p < 0.05 for 18-22% of such genes, against 5% with the true
+  edges. Each half of the samples is now tested with edges re-selected on
+  the other half (shrinkage partial correlations, as many edges as the
+  network has), and the estimates are combined. The rate drops to 6% for
+  genes in an untouched group, with the same power. Results change: use
+  `cross_fit = FALSE` only with a network that was not fitted on the same
+  samples. A change arriving through a link the network misses is still
+  read as direct (`tools/calibration/calib-direct-de.R`).
 * Functional modules can be the blocks of the block-level tests.
   `block_differential_expression()`, `differential_expression()` (methods
   `"block_eb"` and `"marginal"`) and `summarize_de_by_block()` take the fit

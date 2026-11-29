@@ -346,11 +346,49 @@ test_that("direct effects with collinear neighbours use the exact conditional SE
          state = list(blocks = c(1L, 1L, 1L, 2L))),
     class = "gensbm_network"
   )
-  dde <- direct_vs_propagated_de(expr, net, ~ cond, data.frame(cond = cond))
+  dde <- direct_vs_propagated_de(expr, net, ~ cond, data.frame(cond = cond), cross_fit = FALSE)
   ref <- summary(stats::lm(y ~ cond + nb))$coefficients["condb", ]
   g1 <- dde$genes[dde$genes$gene == "G1", ]
   expect_equal(g1$direct_effect, unname(ref["Estimate"]), tolerance = 1e-8)
   expect_equal(g1$direct_se, unname(ref["Std. Error"]), tolerance = 1e-8)
   expect_equal(g1$n_neighbors, 1L)
   expect_equal(dde$genes$de_class[dde$genes$gene == "G4"], "unconditioned")
+})
+
+test_that("direct_vs_propagated_de cross-fits the conditioning neighbours", {
+  set.seed(11)
+  N <- 30L; M <- 80L
+  cond <- factor(rep(c("a", "b"), each = M / 2L))
+  cd <- data.frame(cond = cond)
+  shift <- c(rep(2, 10L), rep(0, 20L))
+  expr <- matrix(rnorm(N * M), N, M, dimnames = list(paste0("G", seq_len(N)), paste0("S", seq_len(M)))) +
+    outer(shift, as.numeric(cond == "b"))
+  # chains of linked genes, so that the network has edges to re-select
+  for (i in 2:N) if (i %% 5L != 1L) expr[i, ] <- expr[i, ] + 0.7 * expr[i - 1L, ]
+  net <- fit_expression_network(expr, col_data = cd, design = ~ cond, method = "pcor_shrink",
+                                density = 0.1, nested = FALSE)
+
+  cf <- direct_vs_propagated_de(expr, net, ~ cond, cd)
+  expect_true(cf$cross_fit)
+  expect_equal(cf$folds, 2L)
+  # reproducible for a seed, and the caller's random state is left alone
+  set.seed(3); r1 <- runif(1)
+  set.seed(3); cf2 <- direct_vs_propagated_de(expr, net, ~ cond, cd); r2 <- runif(1)
+  expect_equal(cf2$genes$direct_effect, cf$genes$direct_effect)
+  expect_equal(r1, r2)
+  expect_false(isTRUE(all.equal(
+    direct_vs_propagated_de(expr, net, ~ cond, cd, seed = 2L)$genes$direct_pvalue,
+    cf$genes$direct_pvalue
+  )))
+
+  # the marginal test does not depend on cross-fitting
+  plain <- direct_vs_propagated_de(expr, net, ~ cond, cd, cross_fit = FALSE)
+  expect_false(plain$cross_fit)
+  expect_equal(plain$genes$marginal_effect, cf$genes$marginal_effect)
+  expect_false(isTRUE(all.equal(plain$genes$direct_effect, cf$genes$direct_effect)))
+
+  # a design that cannot be estimated in every fold is an error, not a fallback
+  cd$rare <- factor(c("x", rep("y", M - 1L)))
+  expect_error(direct_vs_propagated_de(expr, net, ~ cond + rare, cd), "could not split")
+  expect_error(direct_vs_propagated_de(expr, net, ~ cond, cd, folds = 1L), "at least 2")
 })
