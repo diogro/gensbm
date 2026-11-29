@@ -2,13 +2,11 @@
 
 Refines the fitted stochastic block model partition on complex or rugged
 co-expression landscapes where fast greedy heuristics can settle in
-local optima. Wraps
-[`rgraphtool::mcmc_equilibrate()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html),
-[`rgraphtool::mcmc_anneal()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html),
-[`rgraphtool::mcmc_sweep()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html),
-and multi-start restarts (plus optional zero-temperature merge-split
-quenching `beta = Inf`), keeping the minimum description-length
-partition when `keep_best = TRUE`.
+local optima. Wraps `rgraphtool::mcmc_equilibrate()`,
+`rgraphtool::mcmc_anneal()`, `rgraphtool::mcmc_sweep()`, and multi-start
+restarts (plus optional zero-temperature merge-split quenching
+`beta = Inf`), keeping the minimum description-length partition when
+`keep_best = TRUE`.
 
 ## Usage
 
@@ -47,14 +45,11 @@ polish_network(
 - method:
 
   Polishing strategy: `"equilibrate"` (default, Markov-chain
-  equilibration via
-  [`rgraphtool::mcmc_equilibrate()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html)),
-  `"anneal"` (simulated annealing cooling over `beta_range` via
-  [`rgraphtool::mcmc_anneal()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html)),
-  `"mcmc"` (fixed-temperature multiflip sweeps via
-  [`rgraphtool::mcmc_sweep()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html)),
-  or `"restarts"` (multiple perturbed simulated-annealing /
-  equilibration runs).
+  equilibration via `rgraphtool::mcmc_equilibrate()`), `"anneal"`
+  (simulated annealing cooling over `beta_range` via
+  `rgraphtool::mcmc_anneal()`), `"mcmc"` (fixed-temperature multiflip
+  sweeps via `rgraphtool::mcmc_sweep()`), or `"restarts"` (multiple
+  perturbed simulated-annealing / equilibration runs).
 
 - beta:
 
@@ -75,8 +70,7 @@ polish_network(
 - wait:
 
   Equilibration patience sweeps passed to
-  [`rgraphtool::mcmc_equilibrate()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html)
-  (default `100L`).
+  `rgraphtool::mcmc_equilibrate()` (default `100L`).
 
 - nbreaks:
 
@@ -118,9 +112,8 @@ polish_network(
 
   Logical; for `"mdl_cov"` / `"shrink_cov"` dynamics states, whether to
   re-run coupled network+block reconstruction via
-  [`rgraphtool::reconstruct_dynamics()`](https://diogro.github.io/rgraphtool/reference/dynamics_block_state.html)
-  (`TRUE`) or polish blocks on the extracted weighted graph (`FALSE`,
-  default).
+  `rgraphtool::reconstruct_dynamics()` (`TRUE`) or polish blocks on the
+  extracted weighted graph (`FALSE`, default).
 
 - history:
 
@@ -130,8 +123,7 @@ polish_network(
 
 - mcmc_args:
 
-  Named list of extra arguments forwarded to
-  [`rgraphtool::mcmc_sweep()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html).
+  Named list of extra arguments forwarded to `rgraphtool::mcmc_sweep()`.
 
 - expr:
 

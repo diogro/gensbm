@@ -155,7 +155,7 @@ order:</p>
 RNA-seq in GTEx, samples labelled control or healthy elsewhere.</li>
 <li>
 <strong>Sum technical replicates</strong> of one individual, with
-<code>edgeR::sumTechReps()</code> when <code>edgeR</code> is
+<code><a href="https://rdrr.io/pkg/edgeR/man/sumTechReps.html" class="external-link">edgeR::sumTechReps()</a></code> when <code>edgeR</code> is
 installed.</li>
 <li>
 <strong>Filter genes:</strong> drop genes with no counts, with low
@@ -184,9 +184,10 @@ by median absolute deviation on principal components
 <h2 id="an-example-that-runs-offline">4. An example that runs offline<a class="anchor" aria-label="anchor" href="#an-example-that-runs-offline"></a>
 </h2>
 <p>This example runs the whole pipeline without a download. It builds a
-small count matrix with GTEx-style metadata, containing one gene with no
-counts, one mitochondrial gene (<code>ENSG00000198888</code>), a batch
-effect and one outlier sample, and places it in a temporary cache:</p>
+small count matrix with GTEx-style metadata, containing two groups of
+co-expressed genes, one gene with no counts, one mitochondrial gene
+(<code>ENSG00000198888</code>), a batch effect and one outlier sample,
+and places it in a temporary cache:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2026L</span><span class="op">)</span></span>
 <span><span class="va">N</span> <span class="op">&lt;-</span> <span class="fl">42L</span></span>
@@ -197,6 +198,12 @@ effect and one outlier sample, and places it in a temporary cache:</p>
 <span>  dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"ENSG"</span>, <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%011d"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                  <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Sample"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">M</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># two groups of genes, each following its own sample-level factor</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">rows</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fl">3</span><span class="op">:</span><span class="fl">9</span>, <span class="fl">26</span><span class="op">:</span><span class="fl">40</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">M</span>, <span class="op">-</span><span class="fl">0.35</span>, <span class="fl">0.35</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">cnt</span><span class="op">[</span><span class="va">rows</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">rows</span><span class="op">)</span> <span class="op">*</span> <span class="va">M</span>, lambda <span class="op">=</span> <span class="fl">120</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">f</span>, each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">rows</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">batch</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"B1"</span>, <span class="st">"B2"</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">M</span> <span class="op">/</span> <span class="fl">2L</span><span class="op">)</span></span>
 <span><span class="va">cnt</span><span class="op">[</span><span class="fl">10</span><span class="op">:</span><span class="fl">25</span>, <span class="va">batch</span> <span class="op">==</span> <span class="st">"B2"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">cnt</span><span class="op">[</span><span class="fl">10</span><span class="op">:</span><span class="fl">25</span>, <span class="va">batch</span> <span class="op">==</span> <span class="st">"B2"</span><span class="op">]</span> <span class="op">+</span> <span class="fl">80L</span></span>
@@ -233,14 +240,8 @@ effect and one outlier sample, and places it in a temporary cache:</p>
 <span>  outlier_method <span class="op">=</span> <span class="st">"mad"</span>,</span>
 <span>  annotate_genes <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: edgeR not installed: gene filters use library-size CPM instead of TMM</span></span>
-<span><span class="co">#&gt; CPM.</span></span>
-<span><span class="co">#&gt; Warning: DESeq2 / SummarizedExperiment not installed: using log2(1 + CPM)</span></span>
-<span><span class="co">#&gt; instead of the DESeq2 variance-stabilizing transformation; results differ from</span></span>
-<span><span class="co">#&gt; a VST cache.</span></span>
-<span><span class="co">#&gt; Warning: DESeq2 / SummarizedExperiment not installed: using log2(1 + CPM)</span></span>
-<span><span class="co">#&gt; instead of the DESeq2 variance-stabilizing transformation; results differ from</span></span>
-<span><span class="co">#&gt; a VST cache.</span></span>
+<span><span class="co">#&gt; calcNormFactors has been renamed to normLibSizes</span></span>
+<span><span class="co">#&gt; calcNormFactors has been renamed to normLibSizes</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/list_cached_expression.html">list_cached_expression</a></span><span class="op">(</span>cache_dir <span class="op">=</span> <span class="va">tmp_cache</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"n_genes"</span>, <span class="st">"n_samples"</span>, <span class="st">"df_resid"</span>, <span class="st">"outliers_removed"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;          id n_genes n_samples df_resid outliers_removed</span></span>
@@ -251,10 +252,8 @@ effect and one outlier sample, and places it in a temporary cache:</p>
 <span><span class="co">#&gt; &lt;gensbm_dataset 'DEMO_GTEX': 40 genes x 35 samples -&gt; 31 df_resid (small (&lt;80: pcor_shrink)), outliers removed = 1, covariates = 3&gt;</span></span>
 <span></span>
 <span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span><span class="va">ds</span>, method <span class="op">=</span> <span class="st">"pcor_shrink"</span>, density <span class="op">=</span> <span class="fl">0.15</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: pcor_shrink: every partial correlation is 0 (shrinkage intensity 1);</span></span>
-<span><span class="co">#&gt; the data hold no estimable correlation signal, so the network has no edges</span></span>
 <span><span class="va">net</span></span>
-<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, null): 40 genes, 0 edges, B0 = 1, df_resid = 31, DL = 0.00 [null: no modular structure]&gt;</span></span>
+<span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, null): 40 genes, 117 edges, B0 = 1, df_resid = 31, DL = 190.83 [null: no modular structure]&gt;</span></span>
 <span><span class="co">#&gt;   blocks gain 0.0 nats over one block</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">tmp_cache</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>

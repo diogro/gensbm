@@ -176,6 +176,8 @@ Before relying on any new test, check it with a script in <code>tools/calibratio
 </ul></li>
 <li>
 <strong>Synthetic GMRFs in tests.</strong> Build the off-diagonal of <code>Om</code> first, then set <code>diag(Om) &lt;- rowSums(abs(Om)) + margin</code>. Adding to an existing identity diagonal inflates it and weakens partial correlations.</li>
+<li>
+<strong>Never test on the samples that selected the edges.</strong> An edge kept for its large partial correlation has an inflated coefficient in the same samples. <code><a href="reference/direct_vs_propagated_de.html">direct_vs_propagated_de()</a></code> conditioned on such edges, and genes with no direct effect next to a strongly changed gene reached p &lt; 0.05 about 20% of the time. Any test that conditions on, or regresses on, selected edges must cross-fit (select on some samples, test on the others) or replay the selection in its null, and be checked with a script in <code>tools/calibration/</code>.</li>
 </ol></div>
 <div class="section level2">
 <h2 id="id_4-plot-and-vignette-conventions">4. Plot and vignette conventions<a class="anchor" aria-label="anchor" href="#id_4-plot-and-vignette-conventions"></a></h2>

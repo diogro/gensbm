@@ -2,10 +2,9 @@
 
 Draws or reuses MCMC posterior block partitions for a fitted
 `"gensbm_network"` or `"gensbm_layered_network"`, aligns and clusters
-competing posterior modes via
-[`rgraphtool::mode_cluster_state()`](https://diogro.github.io/rgraphtool/reference/partition_mode_state.html),
-and computes per-gene posterior module probabilities, Shannon entropy,
-and core vs. bridge classification.
+competing posterior modes via `rgraphtool::mode_cluster_state()`, and
+computes per-gene posterior module probabilities, Shannon entropy, and
+core vs. bridge classification.
 
 ## Usage
 
@@ -56,9 +55,7 @@ sample_module_posterior(
 - multiflip:
 
   Logical; whether to use merge-split / multiflip MCMC moves when
-  calling
-  [`rgraphtool::sample_posterior()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html)
-  (default `TRUE`).
+  calling `rgraphtool::sample_posterior()` (default `TRUE`).
 
 - nthreads:
 
@@ -76,7 +73,7 @@ sample_module_posterior(
 - cores:
 
   Optional number of forked processes for the chains (see
-  [`rgraphtool::parallel_starts()`](https://diogro.github.io/rgraphtool/reference/parallel_starts.html)).
+  `rgraphtool::parallel_starts()`).
 
 ## Value
 

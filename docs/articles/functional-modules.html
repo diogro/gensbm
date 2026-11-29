@@ -294,6 +294,28 @@ singletons included, that other functions accept as <code>blocks</code>.
 <code>fm$eigengenes</code> holds <code><a href="../reference/module_eigengenes.html">module_eigengenes()</a></code> for
 the reported modules.</p>
 <div class="section level3">
+<h3 id="using-the-modules-in-other-analyses">Using the modules in other analyses<a class="anchor" aria-label="anchor" href="#using-the-modules-in-other-analyses"></a>
+</h3>
+<p>Several functions take the fit in place of a network, with its
+reported modules as the blocks (<code>level = 1</code> for
+programs):</p>
+<ul>
+<li>
+<code><a href="../reference/enrich_modules.html">enrich_modules()</a></code>, shown below on real data.</li>
+<li>
+<code><a href="../reference/block_differential_expression.html">block_differential_expression()</a></code>,
+<code><a href="../reference/differential_expression.html">differential_expression()</a></code> and
+<code><a href="../reference/summarize_de_by_block.html">summarize_de_by_block()</a></code>, for differential expression of
+whole modules. See the <a href="network-differential-expression.html">network differential
+expression</a> article.</li>
+<li>
+<code><a href="../reference/fit_cilp.html">fit_cilp()</a></code>, for changes in correlation within and
+between modules. See the <a href="cilp-shifted-coexpression.html">CILP</a> article.</li>
+</ul>
+<p>For other functions with a <code>blocks</code> argument, such as
+<code><a href="../reference/module_rewiring.html">module_rewiring()</a></code>, pass <code>fm$modules</code>.</p>
+</div>
+<div class="section level3">
 <h3 id="what-robustness-does-and-does-not-tell-you">What robustness does and does not tell you<a class="anchor" aria-label="anchor" href="#what-robustness-does-and-does-not-tell-you"></a>
 </h3>
 <p>A robust module is one that independent chains agree on. That is

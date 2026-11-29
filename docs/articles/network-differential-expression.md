@@ -100,18 +100,18 @@ dde_sim <- direct_vs_propagated_de(
 )
 dde_sim
 #> <gensbm_direct_de: 48 genes (4 blocks, contrast = condition_treated_vs_control, df = 197)>
-#>   Classes (padj <= 0.05): 15 driver, 17 propagated, 4 masked, 12 unchanged, 0 unconditioned
+#>   Classes (padj <= 0.05): 14 driver, 18 propagated, 1 masked, 15 unchanged, 0 unconditioned
 #>  gene module nbrs marg_eff dir_eff marg_padj dir_padj de_class
-#>   G30     M3    5   -2.648  -4.429  5.19e-20 1.45e-25   driver
-#>   G28     M3    6   -1.393  -3.048  3.59e-08 1.49e-16   driver
-#>   G34     M3    5   -3.336  -2.521  3.75e-40 2.99e-14   driver
-#>   G36     M3    5   -3.644  -2.637  1.77e-40 4.54e-14   driver
-#>    G6     M4    6    2.255   1.323  6.47e-28 5.15e-14   driver
-#>   G29     M3    5    3.057   2.786  1.07e-31 6.38e-14   driver
-#>   G35     M3    9    1.952   2.179  1.92e-24 1.98e-12   driver
-#>   G15     M1    5   -2.155  -1.244  1.51e-28 1.08e-11   driver
-#>   G33     M3    4    2.976   3.352  4.18e-27 5.00e-11   driver
-#>   G31     M3    6    0.281   1.965  1.77e-01 2.05e-07   masked
+#>   G28     M3    8   -1.393  -3.383  3.59e-08 5.99e-21   driver
+#>   G30     M3    5   -2.648  -4.082  5.19e-20 2.07e-20   driver
+#>   G33     M3    6    2.976   3.596  4.18e-27 1.79e-18   driver
+#>    G6     M4    6    2.255   1.412  6.47e-28 1.07e-15   driver
+#>   G35     M3    7    1.952   2.438  1.92e-24 2.26e-14   driver
+#>   G34     M3    6   -3.336  -2.367  3.75e-40 2.44e-13   driver
+#>   G36     M3    6   -3.644  -2.683  1.77e-40 8.72e-13   driver
+#>   G15     M1    7   -2.155  -1.252  1.51e-28 5.28e-11   driver
+#>   G29     M3    7    3.057   2.273  1.07e-31 2.26e-07   driver
+#>   G31     M3    7    0.281   2.068  1.77e-01 2.90e-07   masked
 
 g <- dde_sim$genes
 g$role <- ifelse(g$gene %in% driver_genes, "acted on (groups 1, 2)",
@@ -123,13 +123,18 @@ table(role = g$role, class = g$de_class)
 #> role                     driver masked propagated unchanged
 #>   acted on (group 3)         11      1          0         0
 #>   acted on (groups 1, 2)      2      0          0         0
-#>   group 4                     0      2          0        10
-#>   neighbour of a driver       1      0         10         0
-#>   rest of groups 1, 2         1      1          7         2
+#>   group 4                     0      0          0        12
+#>   neighbour of a driver       0      0         11         0
+#>   rest of groups 1, 2         1      0          7         3
 ```
 
 `marginal_effect` is the usual DE estimate, and `direct_effect` is the
-estimate given the gene’s neighbours. The classes are:
+estimate given the gene’s neighbours. The neighbours are not taken from
+the fitted network as it is. The function splits the samples in two,
+selects edges on one half and tests on the other, both ways, and
+combines the two estimates (`cross_fit = TRUE`). An edge selected on the
+same samples it is tested on would make genes next to a strongly changed
+gene look like drivers. The classes are:
 
 - `"driver"`: significant in both. The treatment acts on the gene.
 - `"propagated"`: significant only marginally. The change arrives
@@ -138,9 +143,9 @@ estimate given the gene’s neighbours. The classes are:
   hidden by an opposite change arriving through the neighbours.
 
 Both genes the treatment acts on in groups 1 and 2 are classed driver.
-Of their 11 neighbours, 10 are classed propagated. In group 3, where the
+Of their 11 neighbours, 11 are classed propagated. In group 3, where the
 treatment acts on every gene, 12 of 12 genes are classed driver or
-masked. In group 4, where it acts on none, 2 of 12 genes are given a
+masked. In group 4, where it acts on none, 0 of 12 genes are given a
 class other than unchanged.
 
 ``` r
@@ -262,27 +267,27 @@ dde_brca <- direct_vs_propagated_de(
 )
 dde_brca
 #> <gensbm_direct_de: 150 genes (3 blocks, contrast = sample_type_tumor_vs_normal, df = 193)>
-#>   Classes (padj <= 0.05): 70 driver, 66 propagated, 7 masked, 4 unchanged, 3 unconditioned
-#>    gene module nbrs marg_eff dir_eff marg_padj dir_padj      de_class
-#>     DCN     M1    4   -1.797  -2.429  1.66e-23 8.11e-65        driver
-#>    TPX2     M1    0    3.086   3.086  4.01e-50 1.20e-49 unconditioned
-#>    AQP7     M1    0   -4.020  -4.020  2.81e-40 2.90e-39 unconditioned
-#>   BIRC5     M2    1    2.885   2.841  1.00e-39 1.92e-38        driver
-#>   CIDEC     M1    0   -4.606  -4.606  1.76e-34 1.58e-33 unconditioned
-#>     FN1     M1    3    3.277   1.756  8.07e-46 1.43e-27        driver
-#>    PRF1     M1    3   -0.574  -0.793  1.75e-05 8.44e-23        driver
-#>     CFD     M2    5   -3.343  -4.350  3.78e-33 1.90e-21        driver
-#>     LPL     M3    3   -3.974  -3.928  7.58e-36 8.79e-18        driver
-#>  CTHRC1     M1    2    2.653   1.134  1.35e-41 1.14e-16        driver
+#>   Classes (padj <= 0.05): 71 driver, 63 propagated, 6 masked, 5 unchanged, 5 unconditioned
+#>     gene module nbrs marg_eff dir_eff marg_padj dir_padj      de_class
+#>      DCN     M1    5   -1.797  -2.593  1.66e-23 1.22e-58        driver
+#>     AQP7     M1    0   -4.020  -4.015  2.81e-40 2.36e-37 unconditioned
+#>    CIDEC     M1    0   -4.606  -4.570  1.76e-34 1.28e-31 unconditioned
+#>    PLIN1     M1    0   -4.905  -4.860  5.76e-34 1.36e-31 unconditioned
+#>    TUSC5     M1    0   -4.493  -4.449  3.94e-34 1.69e-31 unconditioned
+#>     GPD1     M1    0   -4.756  -4.725  6.74e-34 2.40e-31 unconditioned
+#>    FOXM1     M1    1    2.501   2.629  1.92e-39 1.25e-30        driver
+#>     CDK1     M1    2    2.663   1.356  3.32e-49 3.29e-25        driver
+#>  PCOLCE2     M1    1   -3.661  -3.252  1.02e-33 1.71e-23        driver
+#>    AURKB     M1    3    1.949   1.546  2.04e-34 3.47e-18        driver
 dde_brca$block_summary
 #>   block module size n_drivers n_propagated n_masked n_unconditioned
-#> 1     1     M1   75        38           27        4               3
-#> 2     2     M2   42        14           26        1               0
-#> 3     3     M3   33        18           13        2               0
+#> 1     1     M1   75        42           21        4               5
+#> 2     2     M2   42        13           27        0               0
+#> 3     3     M3   33        16           15        2               0
 #>   mean_marginal_effect mean_direct_effect mean_direct_fraction
-#> 1            0.1984425        -0.08458914            0.2675827
-#> 2           -1.0039589        -0.02057072            0.2858961
-#> 3           -1.0752072        -0.16970898            0.2494910
+#> 1            0.1984425         -0.2035517            0.3603792
+#> 2           -1.0039589         -0.1410956            0.3095541
+#> 3           -1.0752072         -0.1469546            0.1999223
 ```
 
 ``` r
@@ -295,8 +300,8 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 ![](network-differential-expression_files/figure-html/brca-direct-plot-1.png)
 
 Of the 139 genes that differ between tumour and normal in the usual
-test, 70 still differ given their neighbours (`"driver"`) and 66 do not
-(`"propagated"`). 3 have no neighbours in the network, so there is
+test, 71 still differ given their neighbours (`"driver"`) and 63 do not
+(`"propagated"`). 5 have no neighbours in the network, so there is
 nothing to condition on, and they are labelled `"unconditioned"`, not
 drivers.
 

@@ -69,8 +69,8 @@ description-length partition when keep_best = TRUE."></head><body>
     <div class="ref-description section level2">
     <p>Refines the fitted stochastic block model partition on complex or rugged
 co-expression landscapes where fast greedy heuristics can settle in local
-optima. Wraps <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_equilibrate()</a></code>, <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_anneal()</a></code>,
-<code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_sweep()</a></code>, and multi-start restarts (plus optional
+optima. Wraps <code>rgraphtool::mcmc_equilibrate()</code>, <code>rgraphtool::mcmc_anneal()</code>,
+<code>rgraphtool::mcmc_sweep()</code>, and multi-start restarts (plus optional
 zero-temperature merge-split quenching <code>beta = Inf</code>), keeping the minimum
 description-length partition when <code>keep_best = TRUE</code>.</p>
     </div>
@@ -112,9 +112,9 @@ description-length partition when <code>keep_best = TRUE</code>.</p>
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
 <dd><p>Polishing strategy: <code>"equilibrate"</code> (default, Markov-chain
-equilibration via <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_equilibrate()</a></code>), <code>"anneal"</code> (simulated
-annealing cooling over <code>beta_range</code> via <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_anneal()</a></code>),
-<code>"mcmc"</code> (fixed-temperature multiflip sweeps via <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_sweep()</a></code>),
+equilibration via <code>rgraphtool::mcmc_equilibrate()</code>), <code>"anneal"</code> (simulated
+annealing cooling over <code>beta_range</code> via <code>rgraphtool::mcmc_anneal()</code>),
+<code>"mcmc"</code> (fixed-temperature multiflip sweeps via <code>rgraphtool::mcmc_sweep()</code>),
 or <code>"restarts"</code> (multiple perturbed simulated-annealing / equilibration runs).</p></dd>
 
 
@@ -136,7 +136,7 @@ coupled <code>reconstruct_dynamics()</code> iterations when <code>joint = TRUE</
 
 <dt id="arg-wait">wait<a class="anchor" aria-label="anchor" href="#arg-wait"></a></dt>
 <dd><p>Equilibration patience sweeps passed to
-<code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_equilibrate()</a></code> (default <code>100L</code>).</p></dd>
+<code>rgraphtool::mcmc_equilibrate()</code> (default <code>100L</code>).</p></dd>
 
 
 <dt id="arg-nbreaks">nbreaks<a class="anchor" aria-label="anchor" href="#arg-nbreaks"></a></dt>
@@ -181,7 +181,7 @@ parallel (see <code><a href="fit_expression_network.html">fit_expression_network
 <dt id="arg-joint">joint<a class="anchor" aria-label="anchor" href="#arg-joint"></a></dt>
 <dd><p>Logical; for <code>"mdl_cov"</code> / <code>"shrink_cov"</code> dynamics states,
 whether to re-run coupled network+block reconstruction via
-<code><a href="https://diogro.github.io/rgraphtool/reference/dynamics_block_state.html" class="external-link">rgraphtool::reconstruct_dynamics()</a></code> (<code>TRUE</code>) or polish blocks on the
+<code>rgraphtool::reconstruct_dynamics()</code> (<code>TRUE</code>) or polish blocks on the
 extracted weighted graph (<code>FALSE</code>, default).</p></dd>
 
 
@@ -192,7 +192,7 @@ for <code><a href="plot_polish_history.html">plot_polish_history()</a></code> (d
 
 <dt id="arg-mcmc-args">mcmc_args<a class="anchor" aria-label="anchor" href="#arg-mcmc-args"></a></dt>
 <dd><p>Named list of extra arguments forwarded to
-<code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_sweep()</a></code>.</p></dd>
+<code>rgraphtool::mcmc_sweep()</code>.</p></dd>
 
 
 <dt id="arg-expr">expr<a class="anchor" aria-label="anchor" href="#arg-expr"></a></dt>

@@ -72,7 +72,8 @@ applies these steps in order:
     TCGA, non-cell-line RNA-seq in GTEx, samples labelled control or
     healthy elsewhere.
 2.  **Sum technical replicates** of one individual, with
-    `edgeR::sumTechReps()` when `edgeR` is installed.
+    [`edgeR::sumTechReps()`](https://rdrr.io/pkg/edgeR/man/sumTechReps.html)
+    when `edgeR` is installed.
 3.  **Filter genes:** drop genes with no counts, with low counts
     (maximum CPM below 1 or mean CPM below 5), and mitochondrial genes.
     Map Ensembl ids to gene symbols with `org.Hs.eg.db`.
@@ -90,9 +91,10 @@ applies these steps in order:
 ## 4. An example that runs offline
 
 This example runs the whole pipeline without a download. It builds a
-small count matrix with GTEx-style metadata, containing one gene with no
-counts, one mitochondrial gene (`ENSG00000198888`), a batch effect and
-one outlier sample, and places it in a temporary cache:
+small count matrix with GTEx-style metadata, containing two groups of
+co-expressed genes, one gene with no counts, one mitochondrial gene
+(`ENSG00000198888`), a batch effect and one outlier sample, and places
+it in a temporary cache:
 
 ``` r
 
@@ -105,6 +107,12 @@ cnt <- matrix(
   dimnames = list(paste0("ENSG", sprintf("%011d", seq_len(N))),
                   paste0("Sample", seq_len(M)))
 )
+
+# two groups of genes, each following its own sample-level factor
+for (rows in list(3:9, 26:40)) {
+  f <- exp(runif(M, -0.35, 0.35))
+  cnt[rows, ] <- rpois(length(rows) * M, lambda = 120 * rep(f, each = length(rows)))
+}
 
 batch <- rep(c("B1", "B2"), each = M / 2L)
 cnt[10:25, batch == "B2"] <- cnt[10:25, batch == "B2"] + 80L
@@ -141,14 +149,8 @@ build_expression_cache(
   outlier_method = "mad",
   annotate_genes = FALSE
 )
-#> Warning: edgeR not installed: gene filters use library-size CPM instead of TMM
-#> CPM.
-#> Warning: DESeq2 / SummarizedExperiment not installed: using log2(1 + CPM)
-#> instead of the DESeq2 variance-stabilizing transformation; results differ from
-#> a VST cache.
-#> Warning: DESeq2 / SummarizedExperiment not installed: using log2(1 + CPM)
-#> instead of the DESeq2 variance-stabilizing transformation; results differ from
-#> a VST cache.
+#> calcNormFactors has been renamed to normLibSizes
+#> calcNormFactors has been renamed to normLibSizes
 
 list_cached_expression(cache_dir = tmp_cache)[, c("id", "n_genes", "n_samples", "df_resid", "outliers_removed")]
 #>          id n_genes n_samples df_resid outliers_removed
@@ -159,10 +161,8 @@ ds
 #> <gensbm_dataset 'DEMO_GTEX': 40 genes x 35 samples -> 31 df_resid (small (<80: pcor_shrink)), outliers removed = 1, covariates = 3>
 
 net <- fit_expression_network(ds, method = "pcor_shrink", density = 0.15)
-#> Warning: pcor_shrink: every partial correlation is 0 (shrinkage intensity 1);
-#> the data hold no estimable correlation signal, so the network has no edges
 net
-#> <gensbm_network (pcor_shrink, null): 40 genes, 0 edges, B0 = 1, df_resid = 31, DL = 0.00 [null: no modular structure]>
+#> <gensbm_network (pcor_shrink, null): 40 genes, 117 edges, B0 = 1, df_resid = 31, DL = 190.83 [null: no modular structure]>
 #>   blocks gain 0.0 nats over one block
 
 unlink(tmp_cache, recursive = TRUE)

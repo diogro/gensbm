@@ -224,6 +224,30 @@ functions accept as `blocks`. `fm$eigengenes` holds
 [`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md)
 for the reported modules.
 
+### Using the modules in other analyses
+
+Several functions take the fit in place of a network, with its reported
+modules as the blocks (`level = 1` for programs):
+
+- [`enrich_modules()`](https://diogro.github.io/gensbm/reference/enrich_modules.md),
+  shown below on real data.
+- [`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md),
+  [`differential_expression()`](https://diogro.github.io/gensbm/reference/differential_expression.md)
+  and
+  [`summarize_de_by_block()`](https://diogro.github.io/gensbm/reference/summarize_de_by_block.md),
+  for differential expression of whole modules. See the [network
+  differential
+  expression](https://diogro.github.io/gensbm/articles/network-differential-expression.md)
+  article.
+- [`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md),
+  for changes in correlation within and between modules. See the
+  [CILP](https://diogro.github.io/gensbm/articles/cilp-shifted-coexpression.md)
+  article.
+
+For other functions with a `blocks` argument, such as
+[`module_rewiring()`](https://diogro.github.io/gensbm/reference/module_rewiring.md),
+pass `fm$modules`.
+
 ### What robustness does and does not tell you
 
 A robust module is one that independent chains agree on. That is

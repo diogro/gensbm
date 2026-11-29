@@ -20,7 +20,9 @@ across five views:
   single-sample variance and trajectory slopes explicitly).
 
 - `"hierarchy"`: radial edge-bundled SBM hierarchy colored by edge CILP
-  decoherence vs. hyper-coherence status.
+  decoherence vs. hyper-coherence status. The SBM tree is hidden by
+  default so the edges stay visible; pass `show_tree = TRUE` to draw it
+  (in light grey unless `tree_col` is given).
 
 ## Usage
 
@@ -74,7 +76,8 @@ plot(x, ...)
 
   Additional arguments forwarded to
   [`plot_expression_hierarchy()`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md)
-  when `type = "hierarchy"`.
+  when `type = "hierarchy"` (e.g. `label_top`, `arc_level`, or
+  `show_tree = TRUE`, which defaults to `FALSE` here).
 
 ## Value
 

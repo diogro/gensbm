@@ -17,7 +17,9 @@ shift (estimate) scatter for edge-level CILP (scope = "edges" or
 the categorical or continuous sample predictor (showing single-sample
 variance and trajectory slopes explicitly).
 "hierarchy": radial edge-bundled SBM hierarchy colored by edge CILP
-decoherence vs. hyper-coherence status.
+decoherence vs. hyper-coherence status. The SBM tree is hidden by default
+so the edges stay visible; pass show_tree = TRUE to draw it (in light
+grey unless tree_col is given).
 
 '><meta property="og:description" content='Visualizes results from fit_cilp() or block_decoherence() across five views:
 "blocks": per-block CILP coherence shift profile with 95% HC3 confidence
@@ -31,7 +33,9 @@ shift (estimate) scatter for edge-level CILP (scope = "edges" or
 the categorical or continuous sample predictor (showing single-sample
 variance and trajectory slopes explicitly).
 "hierarchy": radial edge-bundled SBM hierarchy colored by edge CILP
-decoherence vs. hyper-coherence status.
+decoherence vs. hyper-coherence status. The SBM tree is hidden by default
+so the edges stay visible; pass show_tree = TRUE to draw it (in light
+grey unless tree_col is given).
 
 '></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -96,7 +100,9 @@ shift (<code>estimate</code>) scatter for edge-level CILP (<code>scope = "edges"
 the categorical or continuous sample predictor (showing single-sample
 variance and trajectory slopes explicitly).</p></li>
 <li><p><code>"hierarchy"</code>: radial edge-bundled SBM hierarchy colored by edge CILP
-decoherence vs. hyper-coherence status.</p></li>
+decoherence vs. hyper-coherence status. The SBM tree is hidden by default
+so the edges stay visible; pass <code>show_tree = TRUE</code> to draw it (in light
+grey unless <code>tree_col</code> is given).</p></li>
 </ul></div>
 
     <div class="section level2">
@@ -150,7 +156,8 @@ decoherence vs. hyper-coherence status.</p></li>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Additional arguments forwarded to <code><a href="plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code>
-when <code>type = "hierarchy"</code>.</p></dd>
+when <code>type = "hierarchy"</code> (e.g. <code>label_top</code>, <code>arc_level</code>, or
+<code>show_tree = TRUE</code>, which defaults to <code>FALSE</code> here).</p></dd>
 
 </dl></div>
     <div class="section level2">

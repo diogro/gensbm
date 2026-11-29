@@ -13,6 +13,20 @@ keeps answering the regulatory one (direct links). Partial correlations
 remove the shared driver that defines a co-expression module, so those
 modules were largely invisible to it.
 
+- [`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md)
+  cross-fits its conditioning neighbours (`cross_fit = TRUE`, the
+  default). Edges selected on the tested samples have inflated
+  coefficients, and a gene with no direct effect next to a strongly
+  changed gene was called a driver or masked far too often: in
+  simulation, p \< 0.05 for 18-22% of such genes, against 5% with the
+  true edges. Each half of the samples is now tested with edges
+  re-selected on the other half (shrinkage partial correlations, as many
+  edges as the network has), and the estimates are combined. The rate
+  drops to 6% for genes in an untouched group, with the same power.
+  Results change: use `cross_fit = FALSE` only with a network that was
+  not fitted on the same samples. A change arriving through a link the
+  network misses is still read as direct
+  (`tools/calibration/calib-direct-de.R`).
 - Functional modules can be the blocks of the block-level tests.
   [`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md),
   [`differential_expression()`](https://diogro.github.io/gensbm/reference/differential_expression.md)
@@ -132,6 +146,17 @@ three fixes.
 - Condition-rewiring hierarchy overlays draw the tree in light grey
   (`#d3d7cf`), clear of the edge-status colours. Conserved edges are now
   dark slate (`#475569`), so they stand apart from the tree.
+- Hierarchy plots no longer link each gene to its finest module in the
+  tree, as in graph-tool’s `draw_hierarchy()`: the tree starts at the
+  finest modules, so it no longer covers the edges near the circle.
+  `plot_expression_hierarchy(tree_leaves = TRUE)` draws those links
+  again. The remaining tree is drawn more prominently (width 2.4, set
+  with `tree_lwd`; larger module nodes; alpha 0.8). Requires rgraphtool
+  0.6.2.
+- `plot_cilp(type = "hierarchy")` hides the tree by default, since it
+  was drawn over the edges and hid the CILP colours. It keeps the module
+  arcs. `show_tree = TRUE` brings the tree back in light grey
+  (`#d3d7cf`). Stable edges are now drawn at alpha 0.6.
 - Edge colours follow the network’s `weight_model`, showing the part of
   the weights the block model used:
   - `"signed"`: a red-grey-blue diverging scale, since sign and size are

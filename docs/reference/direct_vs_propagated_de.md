@@ -19,7 +19,10 @@ direct_vs_propagated_de(
   max_neighbors = NULL,
   ridge = 1e-04,
   padj_threshold = 0.05,
-  padj_method = "BH"
+  padj_method = "BH",
+  cross_fit = TRUE,
+  folds = 2L,
+  seed = 1L
 )
 ```
 
@@ -91,12 +94,45 @@ direct_vs_propagated_de(
   [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) (default
   `"BH"`).
 
+- cross_fit:
+
+  If `TRUE` (default), the conditioning neighbours of each fold of
+  samples are re-selected on the other samples: the strongest shrinkage
+  partial correlations of the `design` residuals, as many as `network`
+  has edges. The fold estimates are combined by inverse variance. Use
+  `FALSE` only when the edges of `network` were not selected on `expr`
+  (a network fitted on other samples, or a known network); the test then
+  conditions on those edges directly. See Details.
+
+- folds:
+
+  Number of folds for `cross_fit` (default `2L`).
+
+- seed:
+
+  Integer seed for the folds (default `1L`); `NULL` uses the current
+  random state.
+
 ## Value
 
 An S3 object of class `c("gensbm_direct_de", "gensbm_de")` containing
 `genes` (gene-level marginal, direct, and propagated statistics),
 `block_summary` (counts by block), `contrast`, `df_resid`,
 `padj_threshold`, `network`, and `level`.
+
+## Details
+
+An edge chosen for its large partial correlation in the tested samples
+has an inflated regression coefficient. The direct effect subtracts that
+coefficient times the neighbour's mean change, so a gene with no direct
+effect and a strongly changed neighbour was called a driver or masked
+far too often (p \< 0.05 for about 20% of such genes in simulation).
+With cross-fitting the rate is about 6%.
+
+Cross-fitting does not help with links the network misses. A change that
+arrives through a missed link is read as direct, and a network selected
+on part of the samples misses more links. Read `"driver"` as "not
+explained by the neighbours found".
 
 ## Examples
 
@@ -117,16 +153,16 @@ dde <- direct_vs_propagated_de(
 )
 dde
 #> <gensbm_direct_de: 150 genes (2 blocks, contrast = sample_typetumor, df = 193)>
-#>   Classes (padj <= 0.05): 70 driver, 66 propagated, 7 masked, 4 unchanged, 3 unconditioned
-#>    gene module nbrs marg_eff dir_eff marg_padj dir_padj      de_class
-#>     DCN     M1    4   -1.797  -2.429  1.66e-23 8.11e-65        driver
-#>    TPX2     M2    0    3.086   3.086  4.01e-50 1.20e-49 unconditioned
-#>    AQP7     M2    0   -4.020  -4.020  2.81e-40 2.90e-39 unconditioned
-#>   BIRC5     M1    1    2.885   2.841  1.00e-39 1.92e-38        driver
-#>   CIDEC     M2    0   -4.606  -4.606  1.76e-34 1.58e-33 unconditioned
-#>     FN1     M1    3    3.277   1.756  8.07e-46 1.43e-27        driver
-#>    PRF1     M1    3   -0.574  -0.793  1.75e-05 8.44e-23        driver
-#>     CFD     M1    5   -3.343  -4.350  3.78e-33 1.90e-21        driver
-#>     LPL     M1    3   -3.974  -3.928  7.58e-36 8.79e-18        driver
-#>  CTHRC1     M2    2    2.653   1.134  1.35e-41 1.14e-16        driver
+#>   Classes (padj <= 0.05): 71 driver, 63 propagated, 6 masked, 5 unchanged, 5 unconditioned
+#>     gene module nbrs marg_eff dir_eff marg_padj dir_padj      de_class
+#>      DCN     M1    5   -1.797  -2.593  1.66e-23 1.22e-58        driver
+#>     AQP7     M2    0   -4.020  -4.015  2.81e-40 2.36e-37 unconditioned
+#>    CIDEC     M2    0   -4.606  -4.570  1.76e-34 1.28e-31 unconditioned
+#>    PLIN1     M2    0   -4.905  -4.860  5.76e-34 1.36e-31 unconditioned
+#>    TUSC5     M2    0   -4.493  -4.449  3.94e-34 1.69e-31 unconditioned
+#>     GPD1     M2    0   -4.756  -4.725  6.74e-34 2.40e-31 unconditioned
+#>    FOXM1     M2    1    2.501   2.629  1.92e-39 1.25e-30        driver
+#>     CDK1     M1    2    2.663   1.356  3.32e-49 3.29e-25        driver
+#>  PCOLCE2     M2    1   -3.661  -3.252  1.02e-33 1.71e-23        driver
+#>    AURKB     M1    3    1.949   1.546  2.04e-34 3.47e-18        driver
 ```
