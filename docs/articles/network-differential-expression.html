@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Network- &amp; Block-Informed Differential Expression • gensbm</title>
+<title>Differential expression with the network • gensbm</title>
 <!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
   window.MathJax = {
     chtml: {
@@ -16,7 +16,7 @@
 <link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Network- &amp; Block-Informed Differential Expression">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Differential expression with the network">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -40,13 +40,13 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
-    <li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
-    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
-    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
-    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Block-Structured CILP Detection of Shifted Co-Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Curated Public RNA-seq Datasets &amp; Local Caching</a></li>
+<li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
+    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Model selection, cross-validation and uncertainty</a></li>
+    <li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
+    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
+    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
+    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -77,7 +77,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Network- &amp; Block-Informed Differential Expression</h1>
+      <h1>Differential expression with the network</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/diogro/gensbm/blob/HEAD/vignettes/network-differential-expression.Rmd" class="external-link"><code>vignettes/network-differential-expression.Rmd</code></a></small>
@@ -86,36 +86,37 @@
 
     
     
-<p>Conventional differential expression (DE) tests each gene
-independently, masking which genes were <strong>directly
-perturbed</strong> versus which shifted via <strong>secondary
-propagation</strong> along co-expression edges, and missing discordant
-module-level reorganization. <code>gensbm</code> uses the inferred
-Gaussian Markov random field (GMRF) precision structure and SBM blocks
-to:</p>
+<p>A differential expression (DE) analysis tests each gene by itself.
+When genes are linked, a change in one gene moves its neighbours too, so
+a gene-by-gene test cannot tell the genes a treatment acts on from the
+genes that follow them. <code>gensbm</code> uses the fitted network and
+its blocks in four ways:</p>
 <ol style="list-style-type: decimal">
-<li>Separate direct canonical perturbations from network-propagated
-shifts (<code><a href="../reference/direct_vs_propagated_de.html">direct_vs_propagated_de()</a></code>).</li>
-<li>Share variance and effect-size information hierarchically across SBM
-blocks
-(<code>differential_expression(..., method = "block_eb")</code>).</li>
-<li>Test whole modules with covariance-aware exact rotation Hotelling
-<span class="math inline">\(T^2\)</span> and eigengene models
-(<code><a href="../reference/block_differential_expression.html">block_differential_expression()</a></code>).</li>
-<li>Map external <code>DESeq2</code>, <code>edgeR</code>, or
-<code>limma</code> results onto SBM blocks
-(<code><a href="../reference/summarize_de_by_block.html">summarize_de_by_block()</a></code>).</li>
+<li>
+<code><a href="../reference/direct_vs_propagated_de.html">direct_vs_propagated_de()</a></code> tests each gene’s change
+again after conditioning on its network neighbours, to separate direct
+changes from changes that arrive through the network.</li>
+<li>
+<code>differential_expression(..., method = "block_eb")</code>
+shrinks gene effects towards their block’s mean.</li>
+<li>
+<code><a href="../reference/block_differential_expression.html">block_differential_expression()</a></code> tests each block as a
+whole, in two ways: through its eigengene, and with a multivariate test
+that also detects genes moving in opposite directions.</li>
+<li>
+<code><a href="../reference/summarize_de_by_block.html">summarize_de_by_block()</a></code> summarizes results from
+<code>DESeq2</code>, <code>edgeR</code> or <code>limma</code> by
+block.</li>
 </ol>
 <div class="section level2">
-<h2 id="ground-truth-gmrf-propagation-benchmark">1. Ground-truth GMRF propagation benchmark<a class="anchor" aria-label="anchor" href="#ground-truth-gmrf-propagation-benchmark"></a>
+<h2 id="a-simulation-with-known-direct-effects">1. A simulation with known direct effects<a class="anchor" aria-label="anchor" href="#a-simulation-with-known-direct-effects"></a>
 </h2>
-<p>To illustrate how <code><a href="../reference/direct_vs_propagated_de.html">direct_vs_propagated_de()</a></code>
-distinguishes upstream <strong>drivers</strong> from secondary
-<strong>propagated</strong> responders, we simulate a 4-block GMRF where
-only two hub genes (<code>G6</code> in Block 1 and <code>G18</code> in
-Block 2) receive direct canonical shifts (<span class="math inline">\(\Delta\eta\)</span>), Block 3 receives discordant
-(<span class="math inline">\(\pm\)</span>) direct shifts that cancel in
-block means, and Block 4 is an unperturbed null module:</p>
+<p>We simulate four chains of 12 linked genes. The treatment acts
+directly on two genes only, <code>G6</code> in the first chain and
+<code>G18</code> in the second. In the third chain it acts on every
+gene, with alternating signs. The fourth chain is untouched. Because the
+genes are linked, the neighbours of <code>G6</code> and <code>G18</code>
+also change in mean.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/diogro/gensbm" class="external-link">gensbm</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">101L</span><span class="op">)</span></span>
@@ -185,11 +186,18 @@ block means, and Block 4 is an unperturbed null module:</p>
 <span><span class="co">#&gt; G17  G17       -1.264125     0.3012793  1.351029e-07 2.823241e-01 propagated</span></span>
 <span><span class="co">#&gt; G18  G18       -2.302990    -1.1718710  2.401901e-21 2.870393e-10     driver</span></span>
 <span><span class="co">#&gt; G19  G19       -1.568693    -0.4028083  5.352024e-12 1.221331e-01 propagated</span></span></code></pre></div>
-<p>Notice that <code>G6</code> and <code>G18</code> retain strong,
-highly significant direct effects once conditioned on their Markov
-blanket neighbors, whereas neighboring responders (<code>G5</code>,
-<code>G7</code>, <code>G17</code>, <code>G19</code>) drop to
-non-significance (<code>"propagated"</code>):</p>
+<p><code>marginal_effect</code> is the usual DE estimate, and
+<code>direct_effect</code> is the estimate given the gene’s neighbours.
+A gene significant in both is a <code>"driver"</code>, and a gene
+significant only marginally is <code>"propagated"</code>. For the two
+genes the treatment acts on: <code>G6</code> is <code>driver</code>,
+<code>G18</code> is <code>driver</code>. For their neighbours:
+<code>G5</code> is <code>propagated</code>, <code>G7</code> is
+<code>propagated</code>, <code>G17</code> is <code>propagated</code>,
+<code>G19</code> is <code>propagated</code>. A gene significant only
+after conditioning is <code>"masked"</code>: its direct change was
+hidden by an opposite change arriving through its neighbours, as happens
+in the third chain.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">dde_sim</span>, type <span class="op">=</span> <span class="st">"direct_vs_marginal"</span><span class="op">)</span></span>
@@ -197,13 +205,16 @@ non-significance (<code>"propagated"</code>):</p>
 <p><img src="network-differential-expression_files/figure-html/sim-direct-plot-1.png" class="r-plt" alt="" width="624"></p>
 </div>
 <div class="section level2">
-<h2 id="coherent-vs--discordant-block-level-testing">2. Coherent vs. discordant block-level testing<a class="anchor" aria-label="anchor" href="#coherent-vs--discordant-block-level-testing"></a>
+<h2 id="testing-whole-blocks">2. Testing whole blocks<a class="anchor" aria-label="anchor" href="#testing-whole-blocks"></a>
 </h2>
-<p><code><a href="../reference/block_differential_expression.html">block_differential_expression()</a></code> pairs a module-eigengene
-linear model with an exact rotation-invariant multivariate Hotelling
-<span class="math inline">\(T^2\)</span> test (<code>mv_padj</code>),
-separating <strong>coherent</strong> directional shifts from
-<strong>discordant</strong> reorganization:</p>
+<p><code><a href="../reference/block_differential_expression.html">block_differential_expression()</a></code> runs two tests per
+block. The eigengene test (<code>me_padj</code>) detects a block whose
+genes shift in one direction. The multivariate test
+(<code>mv_padj</code>, a Hotelling <span class="math inline">\(T^2\)</span> calibrated by rotations) also detects
+a block whose genes shift in different directions. A block significant
+in both, with most genes moving the same way, is
+<code>"coherent"</code>. A block significant in the multivariate test
+without that agreement is <code>"discordant"</code>.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">bde_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_differential_expression.html">block_differential_expression</a></span><span class="op">(</span></span>
 <span>  <span class="va">expr_sim</span>, <span class="va">net_sim</span>,</span>
@@ -220,21 +231,21 @@ separating <strong>coherent</strong> directional shifts from
 <span>  <span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">bde_sim</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="network-differential-expression_files/figure-html/sim-block-de-plot-1.png" class="r-plt" alt="" width="624"></p>
+<p>The network fit found one block here, not four, so the test sees all
+48 genes as one block. It calls the block discordant, because the genes
+change in both directions.</p>
 </div>
 <div class="section level2">
-<h2 id="real-data-trial-tcga-brca-paired-tumor-vs--normal">3. Real data trial: TCGA-BRCA paired Tumor vs. Normal<a class="anchor" aria-label="anchor" href="#real-data-trial-tcga-brca-paired-tumor-vs--normal"></a>
+<h2 id="tcga-breast-cancer-tumour-against-normal">3. TCGA breast cancer: tumour against normal<a class="anchor" aria-label="anchor" href="#tcga-breast-cancer-tumour-against-normal"></a>
 </h2>
-<p>Next we apply the full workflow to <code>tcga_brca_example</code>, a
-curated paired TCGA-BRCA dataset (<code>150</code> breast-cancer
-hallmark and high-variance genes across <code>100</code> matched
-<code>"Solid Tissue Normal"</code> and <code>100</code>
-<code>"Primary Tumor"</code> samples). To build a full TCGA cohort
-locally from <code>recount3</code>, one simply calls:</p>
+<p><code>tcga_brca_example</code> holds 150 genes in 100 tumour and 100
+normal breast samples from the same donors. The genes come from six
+hallmark gene sets plus high-variance genes. To build the full cohort
+from <code>recount3</code>:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">raw_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/download_expression_dataset.html">download_expression_dataset</a></span><span class="op">(</span><span class="st">"BRCA"</span>, target <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span></span></code></pre></div>
-<p>Here we work directly from the bundled offline
-<code>tcga_brca_example</code> cohort, fitting the co-expression SBM
-after projecting out <code>sample_type</code>, <code>age</code>, and
+<p>Here we use the bundled data. The network is fitted after projecting
+out <code>sample_type</code>, <code>age</code> and
 <code>tissue_site</code>:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">tcga_brca_example</span><span class="op">)</span></span>
@@ -271,11 +282,13 @@ after projecting out <code>sample_type</code>, <code>age</code>, and
 <span><span class="co">#&gt;  3.81e-03 0.01140</span></span>
 <span><span class="co">#&gt;  2.16e-02 0.05550</span></span>
 <span><span class="co">#&gt;  1.55e-01 0.34800</span></span></code></pre></div>
-<p>The inferred modules cleanly capture breast-cancer biology:
-basal/myoepithelial, mitotic cell-cycle proliferation, luminal ER
-signaling, and adipose/stromal/immune remodeling compartments.</p>
+<p>The network has 3 blocks. They are broad: one block is enriched in 4
+of the six gene sets. The blocks group genes by their direct links, not
+by co-variation. For the finer co-expression modules of these data, see
+the <a href="functional-modules.html">functional modules</a>
+article.</p>
 <div class="section level3">
-<h3 id="direct-drivers-vs--propagated-tumor-normal-shifts">Direct drivers vs. propagated Tumor-Normal shifts<a class="anchor" aria-label="anchor" href="#direct-drivers-vs--propagated-tumor-normal-shifts"></a>
+<h3 id="direct-and-propagated-changes">Direct and propagated changes<a class="anchor" aria-label="anchor" href="#direct-and-propagated-changes"></a>
 </h3>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dde_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/direct_vs_propagated_de.html">direct_vs_propagated_de</a></span><span class="op">(</span></span>
@@ -312,16 +325,14 @@ signaling, and adipose/stromal/immune remodeling compartments.</p>
 <span>  <span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">dde_brca</span>, type <span class="op">=</span> <span class="st">"direct_vs_marginal"</span>, top_n <span class="op">=</span> <span class="fl">14L</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="network-differential-expression_files/figure-html/brca-direct-plot-1.png" class="r-plt" alt="" width="624"></p>
-<p>Roughly half of marginally DE tumor genes are flagged as
-<strong>direct</strong> perturbations (including mitotic regulators
-<code>TPX2</code>/<code>BIRC5</code>, extracellular matrix genes
-<code>DCN</code>/<code>FN1</code>/<code>CTHRC1</code>, and
-normal-adipose markers
-<code>CIDEC</code>/<code>LPL</code>/<code>CFD</code>), while nearly half
-lose significance once conditioned on co-expressed neighbors.</p>
+<p>Of the 139 genes that differ between tumour and normal in the usual
+test, 70 still differ given their neighbours (<code>"driver"</code>) and
+66 do not (<code>"propagated"</code>). 3 have no neighbours in the
+network, so there is nothing to condition on, and they are labelled
+<code>"unconditioned"</code>, not drivers.</p>
 </div>
 <div class="section level3">
-<h3 id="hierarchical-empirical-bayes-de-module-level-hotelling-t2">Hierarchical empirical Bayes DE &amp; module-level Hotelling <span class="math inline">\(T^2\)</span><a class="anchor" aria-label="anchor" href="#hierarchical-empirical-bayes-de-module-level-hotelling-t2"></a>
+<h3 id="shrinkage-within-blocks-and-tests-of-whole-blocks">Shrinkage within blocks and tests of whole blocks<a class="anchor" aria-label="anchor" href="#shrinkage-within-blocks-and-tests-of-whole-blocks"></a>
 </h3>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">de_eb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/differential_expression.html">differential_expression</a></span><span class="op">(</span></span>
@@ -382,16 +393,14 @@ lose significance once conditioned on co-expressed neighbors.</p>
 <p><img src="network-differential-expression_files/figure-html/brca-volcano-1.png" class="r-plt" alt="" width="624"></p>
 </div>
 <div class="section level3">
-<h3 id="overlaying-direct-driver-effects-on-the-sbm-hierarchy">Overlaying direct driver effects on the SBM hierarchy<a class="anchor" aria-label="anchor" href="#overlaying-direct-driver-effects-on-the-sbm-hierarchy"></a>
+<h3 id="direct-effects-on-the-network">Direct effects on the network<a class="anchor" aria-label="anchor" href="#direct-effects-on-the-network"></a>
 </h3>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_network_de.html">plot_network_de</a></span><span class="op">(</span><span class="va">dde_brca</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">12L</span>, arc_level <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
 <p><img src="network-differential-expression_files/figure-html/brca-hier-1.png" class="r-plt" alt="" width="624"></p>
-<p>Mitotic cell-cycle modules exhibit <strong>coherent</strong>
-up-regulation in tumors and the normal basal/myoepithelial compartment
-shows <strong>coherent</strong> down-regulation, whereas mixed stromal
-compartments (combining lost adipose markers with gained ECM genes) are
-flagged as <strong>discordant</strong> by the multivariate test.</p>
+<p>Of the 3 blocks, 0 are coherent and 3 are discordant. A discordant
+block holds genes that go up in tumours together with genes that go
+down, which is expected when blocks are as broad as these.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

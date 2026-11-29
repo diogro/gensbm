@@ -1,16 +1,15 @@
-# Curated Public RNA-seq Datasets & Local Caching
+# Public datasets and the local cache
 
-Real-world co-expression benchmarks and meta-analyses require consistent
-normalization, sample filtering, technical replicate collapsing,
-covariate curation, outlier screening, and exact orthogonal
-residualization across public cohorts. `gensbm` includes a complete
-download, residualization, outlier-removal, and caching pipeline
-covering GTEx v8, TCGA, SRA (`recount3`), and Expression Atlas.
+Comparing networks across public cohorts only works if every cohort is
+processed the same way. `gensbm` can download a study from `recount3`
+(GTEx v8, TCGA, SRA) or Expression Atlas, filter and normalize it,
+remove outlier samples, project out the covariates, and cache the
+result.
 
-## 1. Browsing the curated dataset catalog
+## 1. The catalog
 
-`gensbm` bundles a catalog of 57 curated human studies spanning small,
-transitional, and large sample regimes (`df_resid` from ~28 to \>700):
+The package lists 57 human studies, from small ones (about 28 residual
+degrees of freedom) to large ones (more than 700):
 
 ``` r
 
@@ -37,64 +36,63 @@ head(cat_curated[, c("id", "source", "group", "tissue", "preset")], 8L)
 #> 8           BRCA recount3  TCGA   breast curated
 ```
 
-## 2. Downloading & caching cohorts from recount3 or Expression Atlas
+## 2. Download and cache
 
-Any catalog study (or any arbitrary `recount3` SRA / `ExpressionAtlas`
-study ID) can be downloaded, residualized with sensible defaults,
-stripped of sample outliers, and cached locally under
-`tools::R_user_dir("gensbm", "cache")` (or a user-chosen `cache_dir`):
+[`build_expression_cache()`](https://diogro.github.io/gensbm/reference/build_expression_cache.md)
+processes studies from the catalog, or any other `recount3` or
+Expression Atlas study id, and stores them under
+`tools::R_user_dir("gensbm", "cache")` or a `cache_dir` of your choice:
 
 ``` r
 
-# Build local cache for selected GTEx / TCGA / SRA cohorts
+# Process and cache three studies
 build_expression_cache(ids = c("STAD", "SALIVARY_GLAND", "SRP035988"))
 
-# Inspect cached manifest (n_genes, n_samples, df_resid, regime, outliers, covariates)
+# What is cached: genes, samples, residual df, outliers, covariates
 list_cached_expression()
 
-# Load a processed gensbm_dataset object and fit directly
+# Load one processed study and fit a network to it
 ds <- load_cached_expression("SALIVARY_GLAND")
 ds
 net <- fit_expression_network(ds, polish = "equilibrate")
 ```
 
-For fine-grained control,
+To run the two steps separately,
 [`download_expression_dataset()`](https://diogro.github.io/gensbm/reference/download_expression_dataset.md)
-returns raw integer counts and sample metadata, which can then be passed
-into
-[`residualize_expression_dataset()`](https://diogro.github.io/gensbm/reference/residualize_expression_dataset.md).
-
-## 3. Sensible defaults inside `residualize_expression_dataset()`
-
-When preparing a cohort,
+returns the raw counts and sample metadata, and
 [`residualize_expression_dataset()`](https://diogro.github.io/gensbm/reference/residualize_expression_dataset.md)
-applies:
+processes them.
 
-- **Control/normal restriction** (`control_only = TRUE`): keeps
-  normal/control tissues (`Solid Tissue Normal`, non-cell-line GTEx
-  RNA-seq, `control` / `healthy`).
-- **Technical replicate summing**: collapses replicated
-  individuals/assays prior to normalization (`edgeR::sumTechReps()` when
-  available).
-- **Gene screening & annotation**: filters zero-count, low-CPM
-  (`max CPM < 1` or `mean CPM < 5`), and human mitochondrial (`MT-*`)
-  genes, mapping Ensembl IDs to HGNC symbols via `org.Hs.eg.db`.
-- **Study-aware covariate curation**: uses validated GTEx/TCGA technical
-  & donor covariates (or automated redundancy/missingness heuristics for
-  SRA/EA).
-- **Normalization + two-pass outlier removal**: applies `DESeq2` VST
-  normalization (falling back cleanly to `log1p_cpm` when `DESeq2` is
-  absent), screens outliers via `rrcov::PcaGrid()`
-  (`outlier_method = "rpca"`) or MAD PCA (`"mad"`), re-runs VST, and
-  removes covariates via exact QR orthogonal projection
-  ([`project_fixed_effects()`](https://diogro.github.io/gensbm/reference/project_fixed_effects.md)).
+## 3. What the processing does
 
-## 4. Offline reproducible demonstration
+[`residualize_expression_dataset()`](https://diogro.github.io/gensbm/reference/residualize_expression_dataset.md)
+applies these steps in order:
 
-To verify the full pipeline without network access, we pass a synthetic
-GTEx-like count matrix (containing a silent gene, mitochondrial gene
-`ENSG00000198888`, technical batch effect, and one outlier sample) into
-a temporary local cache:
+1.  **Keep control samples** (`control_only = TRUE`): normal tissue in
+    TCGA, non-cell-line RNA-seq in GTEx, samples labelled control or
+    healthy elsewhere.
+2.  **Sum technical replicates** of one individual, with
+    `edgeR::sumTechReps()` when `edgeR` is installed.
+3.  **Filter genes:** drop genes with no counts, with low counts
+    (maximum CPM below 1 or mean CPM below 5), and mitochondrial genes.
+    Map Ensembl ids to gene symbols with `org.Hs.eg.db`.
+4.  **Choose covariates:** a fixed list of technical and donor
+    covariates for GTEx and TCGA. For other studies, covariates that are
+    mostly missing or redundant with another are dropped.
+5.  **Normalize** with the `DESeq2` variance-stabilizing transform, or
+    `log1p_cpm` when `DESeq2` is not installed.
+6.  **Remove outlier samples**, found by robust PCA (`rrcov::PcaGrid()`,
+    `outlier_method = "rpca"`) or by median absolute deviation on
+    principal components (`"mad"`), then normalize again without them.
+7.  **Project out the covariates** with
+    [`project_fixed_effects()`](https://diogro.github.io/gensbm/reference/project_fixed_effects.md).
+
+## 4. An example that runs offline
+
+This example runs the whole pipeline without a download. It builds a
+small count matrix with GTEx-style metadata, containing one gene with no
+counts, one mitochondrial gene (`ENSG00000198888`), a batch effect and
+one outlier sample, and places it in a temporary cache:
 
 ``` r
 

@@ -1,16 +1,30 @@
-# Automatic Model Selection, Cross-Validation & Posterior Uncertainty
+# Model selection, cross-validation and uncertainty
 
-Instead of choosing a soft-threshold power or cut height by eye,
-`gensbm` uses exact Bayesian/MDL model selection, leakage-free
-sample-split cross-validation, and MCMC posterior sampling to test
-whether modular structure actually exists, tune sparsity, and quantify
-per-gene assignment certainty.
+A network fit raises three questions that this vignette answers in turn:
 
-## 1. Testing modularity vs. the homogeneous null (`B = 1`)
+1.  Does the network have modules at all, and which block model
+    describes it best?
+    ([`compare_expression_models()`](https://diogro.github.io/gensbm/reference/compare_expression_models.md))
+2.  How dense should the network be?
+    ([`cv_expression_network()`](https://diogro.github.io/gensbm/reference/cv_expression_network.md))
+3.  How certain is each gene’s module?
+    ([`sample_module_posterior()`](https://diogro.github.io/gensbm/reference/sample_module_posterior.md))
 
-Using the 120 `control` samples from `example_expression`
-(`df_resid = 117`), we compare hierarchical SBMs, flat SBMs,
-planted-partition models, and the single-block homogeneous null:
+It ends with two related tools:
+[`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md),
+which refines a fit, and
+[`module_preservation()`](https://diogro.github.io/gensbm/reference/module_preservation.md),
+which checks modules in a second dataset.
+
+## 1. Are there modules?
+
+We use the 120 `control` samples of `example_expression`.
+[`compare_expression_models()`](https://diogro.github.io/gensbm/reference/compare_expression_models.md)
+fits four block models to the network, plus a single block with no
+modules (`null`), and ranks them by description length. The models are a
+nested and a flat SBM, which allow any pattern of connections between
+blocks, and two planted-partition models (`pp`, `pp_uniform`), which
+only allow blocks that connect mostly within themselves.
 
 ``` r
 
@@ -45,21 +59,20 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](model-selection-cv-uncertainty_files/figure-html/model-cmp-1.png)
 
-When pure noise lacks community structure beyond noise,
-[`compare_expression_models()`](https://diogro.github.io/gensbm/reference/compare_expression_models.md)
-assigns highest posterior weight to `"null"` (`B = 1`) and sets
-`is_modular = FALSE`.
+The shortest description is `pp_uniform`, with 5 blocks. `delta` is each
+model’s extra description length in nats, and `log_bf_vs_null` is its
+advantage over the single block. When no model beats the single block,
+as on pure noise, `is_modular` is `FALSE`.
 
-### Per-block assortativity across inferred and reference partitions
+### One block at a time
 
-While
 [`compare_expression_models()`](https://diogro.github.io/gensbm/reference/compare_expression_models.md)
-compares general SBMs against strictly assortative planted-partition
-models globally,
+judges the whole partition.
 [`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md)
-inspects individual blocks and can also evaluate any custom partition
-(such as known pathway assignments or alternative candidate SBM states)
-on the same graph:
+looks at each block: how much of its edge weight stays inside it, tested
+against a null that keeps every gene’s degree. It also takes any other
+partition of the same genes through `blocks`, for example known
+pathways:
 
 ``` r
 
@@ -75,7 +88,7 @@ ba_ctrl
 #>      M2   24       58        15     0.885  0.851     3.87 3.73e-47 assortative
 #>      M5   22       33        13     0.835  0.809     6.05 4.85e-43 assortative
 
-# Evaluate a custom named partition on the same control graph
+# The simulated groups, on the same network
 ref_labels <- factor(
   example_expression$true_blocks,
   levels = 1:5,
@@ -100,8 +113,9 @@ ba_ref
 #>  assortative
 ```
 
-Comparing observed internal connectivity against the configuration-model
-null shows every module clearly above the diagonal:
+The scatter plot puts each block’s observed share of internal edge
+weight against the share expected under the null. Blocks above the
+diagonal connect within themselves more than expected:
 
 ``` r
 
@@ -112,9 +126,8 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](model-selection-cv-uncertainty_files/figure-html/block-assort-scatter-1.png)
 
-The block-to-block \\\log_2\\ affinity matrix highlights strong
-self-block enrichment along the diagonal and selective cross-module
-depletion:
+The mixing matrix shows the same for every pair of blocks, as the
+\\\log_2\\ ratio of observed to expected edge weight:
 
 ``` r
 
@@ -125,12 +138,17 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](model-selection-cv-uncertainty_files/figure-html/block-assort-mixing-1.png)
 
-## 2. Leakage-free K-fold cross-validation
+## 2. How dense should the network be?
 
 [`cv_expression_network()`](https://diogro.github.io/gensbm/reference/cv_expression_network.md)
-repeats fixed-effect projection and scaling strictly within each
-training fold, then evaluates held-out node-wise ridge \\R^2\\, Gaussian
-pseudo-log-likelihood, and cross-fold partition stability (NMI, ARI):
+splits the samples into folds. For each fold it projects out the design
+and scales the genes using the training samples only, fits the network,
+and then scores it on the held-out samples:
+
+- `mean_r2`: how well each gene is predicted from its network
+  neighbours.
+- `mean_loglik`: the Gaussian pseudo-log-likelihood.
+- `mean_nmi`, `mean_ari`: how well the blocks agree between folds.
 
 ``` r
 
@@ -174,15 +192,17 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](model-selection-cv-uncertainty_files/figure-html/cv-1.png)
 
-Held-out predictive accuracy peaks at density `0.045` (\\R^2 = 0.42\\,
-\\\text{NMI} = 0.95\\, mean \\B_0 = 5.0\\), while partition stability
-reaches \\\text{NMI} = 0.95\\ at density `0.080`. Overly sparse graphs
-(0.010, where folds collapse toward \\B_0 = 1.0\\ and \\\text{NMI} =
-0.00\\) underfit true co-expression edges (\\R^2 = 0.20\\). The densest
-graph (0.080) adds edges that predict held-out samples worse (\\R^2 =
-0.37\\), with fold stability \\\text{NMI} = 0.95\\.
+Prediction of held-out samples is best at density 0.045 (\\R^2 = 0.42\\,
+with 5.0 blocks on average and \\\text{NMI} = 0.95\\ between folds). The
+blocks agree best between folds at density 0.080 (\\\text{NMI} =
+0.95\\).
 
-## 3. Posterior module sampling: what holds across modes
+- The sparsest network (0.010) has too few edges: \\R^2 = 0.20\\, and
+  1.0 blocks on average.
+- The densest (0.080) has edges that do not help prediction: \\R^2 =
+  0.37\\, with \\\text{NMI} = 0.95\\.
+
+## 3. How certain are the modules?
 
 A fitted partition is one point of the posterior. How certain a gene’s
 module looks depends on where you look: within the partition a single
@@ -237,12 +257,12 @@ their module across modes. A merge keeps every gene with its module’s
 bulk, so `cross_mode_stability` can stay high while `module_robustness`
 flags the modules that are not separable. Report the robust modules.
 
-Real cohorts are often less kind: on 1000-gene networks of GTEx liver,
-four chains found four modes that no chain moved between, and none of
-the eight modules reached a mean Jaccard of 0.8, although every gene
-looked confident within its own mode (mean `max_prob` 0.77). Within-mode
-certainty is not evidence that a module is real; agreement across modes
-is.
+Real cohorts can be much less stable. On a 1000-gene network of GTEx
+liver, four chains found four modes and no chain moved between them.
+None of the eight modules reached a mean Jaccard of 0.8, although every
+gene looked confident within its own mode (mean `max_prob` 0.77).
+Certainty within one mode is not evidence that a module is real.
+Agreement across modes is.
 
 Per-gene certainty is conditional on the primary mode, so read
 `max_prob` together with `cross_mode_stability`:
@@ -273,15 +293,16 @@ plot(post, max_genes = 35L)
 
 ![](model-selection-cv-uncertainty_files/figure-html/posterior-genes-1.png)
 
-## 4. Polishing complex SBM partitions (`polish_network()`)
+## 4. Refining a fit
 
-On large or rugged co-expression landscapes, fast greedy minimization
-can settle into local minima.
+The default fit is a fast greedy search, which can stop at a partition
+that is not the best one.
 [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md)
-refines any fitted SBM or planted-partition state using
-finite-temperature equilibration (`"equilibrate"`), simulated annealing
-(`"anneal"`), fixed-temperature sweeps (`"mcmc"`), or multi-start
-`"restarts"` followed by a zero-temperature merge-split quench:
+continues the search from a fitted network. Its methods are
+`"equilibrate"` (MCMC until the chain has equilibrated), `"anneal"`
+(MCMC while the temperature is lowered), `"mcmc"` (a fixed number of
+sweeps) and `"restarts"` (several perturbed runs, keeping the best).
+With `quench = TRUE` it finishes with greedy merge-split moves.
 
 ``` r
 
@@ -322,28 +343,32 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](model-selection-cv-uncertainty_files/figure-html/polish-1.png)
 
-Polishing can also be enabled inline during initial fitting:
+`dS` is the change in description length. Here it is zero: the greedy
+fit was already at the best partition the annealing found.
+
+Polishing can also run as part of the fit:
 
 ``` r
 
-# Equilibration + quench directly during network fitting
+# Equilibrate and quench as part of the fit
 net <- fit_expression_network(
   expr, col_data = meta, design = ~ batch,
   polish = "equilibrate",
   polish_args = list(wait = 100L, nbreaks = 2L, history = TRUE)
 )
 
-# Multi-start restarts or coupled dynamics refinement (for mdl_cov / shrink_cov)
+# Restarts, or joint refinement of network and blocks (mdl_cov, shrink_cov)
 net_rst <- polish_network(net, method = "restarts", nruns = 5L)
 net_jnt <- polish_network(net, method = "anneal", joint = TRUE, expr = expr)
 ```
 
-## 5. Cross-cohort module preservation
+## 5. Are the modules preserved in other samples?
 
 [`module_preservation()`](https://diogro.github.io/gensbm/reference/module_preservation.md)
-evaluates how strongly modules discovered in `control` samples replicate
-in `treated` samples across partition NMI, gene overlap, edge Jaccard,
-and out-of-sample predictive \\R^2\\:
+takes a fitted network and a second dataset, here the `treated` samples.
+It fits a network to the second dataset and compares the two: agreement
+of the partitions (NMI), overlap of each module’s genes and edges, and
+how well the first network predicts expression in the second dataset.
 
 ``` r
 

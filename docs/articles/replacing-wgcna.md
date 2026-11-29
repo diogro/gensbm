@@ -1,18 +1,42 @@
 # Replacing WGCNA with gensbm
 
-`gensbm` replaces ad-hoc WGCNA heuristics (arbitrary soft-thresholding
-powers \\\beta\\, topological overlap transformations, and dynamic
-tree-cut heights) with Gaussian graphical model reconstruction and
-Bayesian Minimum Description Length (MDL) stochastic block models (SBMs)
-built on `rgraphtool`.
+A WGCNA analysis has you choose a soft-threshold power, a tree-cut
+height and a merge height, and the modules change with each choice.
+`gensbm` has no such settings. It offers two models, for two different
+questions:
 
-## 1. Load data & screen quality
+- [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+  finds groups of genes that co-vary. These are modules in the WGCNA
+  sense, and this is the function that replaces `blockwiseModules()`.
+- [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
+  finds which genes are directly linked once the other genes are
+  accounted for, and groups the genes by their links. WGCNA has no
+  counterpart for this.
 
-The bundled `example_expression` dataset contains 120 named genes
-measured across 240 samples spanning two conditions (`control`,
-`treated`), three technical batches (`Batch1`, `Batch2`, `Batch3`), five
-clinical/physiological traits, and eight pathway gene sets covering five
-biological modules plus six pleiotropic bridge TFs.
+This vignette runs both on one dataset and shows where each WGCNA step
+went.
+
+| WGCNA step | `gensbm` |
+|----|----|
+| Remove batch effects before the analysis | `design = ~ batch` in any fitting function |
+| `pickSoftThreshold()` | not needed: there is no power to choose |
+| `blockwiseModules()`, `cutreeDynamic()` | [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md) |
+| The grey module | genes with `module = NA` |
+| `mergeCloseModules()` | programs: the `level2` column |
+| `moduleEigengenes()` | `fm$eigengenes`, [`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md) |
+| Module membership (kME) | the `loading` column |
+| Module-trait correlations | [`correlate_eigengenes()`](https://diogro.github.io/gensbm/reference/correlate_eigengenes.md) |
+| Enrichment of modules | [`enrich_modules()`](https://diogro.github.io/gensbm/reference/enrich_modules.md) |
+| `adjacency()`, `TOMsimilarity()` | [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md), a different kind of network |
+| `intramodularConnectivity()` | [`hub_genes()`](https://diogro.github.io/gensbm/reference/hub_genes.md) |
+| `modulePreservation()` | [`module_preservation()`](https://diogro.github.io/gensbm/reference/module_preservation.md) |
+| `exportNetworkToCytoscape()` | [`export_cytoscape()`](https://diogro.github.io/gensbm/reference/export_cytoscape.md) |
+
+## 1. Load the data and check the samples
+
+`example_expression` holds 120 genes in 240 samples: two conditions,
+three batches, five sample traits and eight gene sets. The genes were
+simulated in five groups, stored in `true_blocks`.
 
 ``` r
 
@@ -34,15 +58,114 @@ qc
 #>   Flagged: S013
 ```
 
-## 2. Exact QR batch projection & network inference
+## 2. Modules of co-varying genes
 
-We project out `~ batch + condition` orthogonally with
-[`project_fixed_effects()`](https://diogro.github.io/gensbm/reference/project_fixed_effects.md)
-inside
+[`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+projects `~ batch + condition` out of every gene and models the
+correlations of the residuals. It runs several independent chains and
+reports the modules that all of them find. The defaults are 8 chains of
+1000 sweeps; 4 chains of 300 sweeps are enough here.
+
+``` r
+
+set.seed(7L)
+fm <- fit_functional_modules(
+  prep$expr,
+  col_data = example_expression$col_data,
+  design = ~ batch + condition,
+  chains = 4, sweeps = 300
+)
+fm
+#> Functional modules (nested block-factor model): 120 genes, 236 residual df, 4 chains
+#>   genes sharing a driver: 100.0%
+#>   level 1: 12 modules holding 63% of genes; 11 robust across chains, holding 57%
+#>   level 2: 3 programs holding 38% of genes; 1 robust across chains (too few for a stable share)
+#>   level 3: no groups
+#>   -> report the robust modules; chain agreement does not prove modules are discrete
+```
+
+`fm$genes` has one row per gene. `module` is `NA` for a gene in no
+module of at least five genes, which is what WGCNA puts in the grey
+module. `loading` is the gene’s correlation with its module eigengene,
+which WGCNA calls module membership or kME. `level2` is the program: a
+group of modules whose eigengenes co-vary, as `mergeCloseModules()`
+would merge them, except that the modules stay separate below it.
+
+``` r
+
+head(fm$genes[order(-abs(fm$genes$loading)), ])
+#>       gene module module_robust level2 level3   loading
+#> 100 HSP70F     25          TRUE      9     NA 0.8930649
+#> 91  STAT1D     21          TRUE     NA     NA 0.8640895
+#> 43  ATP5A3      6          TRUE      3     NA 0.8504075
+#> 35    COX3      6          TRUE      3     NA 0.8475474
+#> 36    COX4      9          TRUE     NA     NA 0.8446491
+#> 53    CDK5     14          TRUE      5     NA 0.8404721
+```
+
+Module-trait correlations and enrichment take the fit directly:
+
+``` r
+
+traits <- example_expression$col_data[, c(
+  "growth_rate", "metabolic_score", "proliferation_index",
+  "inflammation_score", "stress_index"
+)]
+assoc_fm <- correlate_eigengenes(fm$eigengenes, traits = traits)
+assoc_fm
+#> <gensbm_eigengene_traits (pearson): 12 modules x 5 traits (14 pairs with BH padj <= 0.05)>
+#>  module               trait        cor        pvalue          padj n_obs
+#>     ME3         growth_rate  0.9332493 8.345352e-108 5.007211e-106   240
+#>     ME6     metabolic_score -0.8593780  2.827884e-71  8.483653e-70   240
+#>    ME12 proliferation_index -0.7918173  7.085554e-53  1.417111e-51   240
+#>    ME23        stress_index  0.7258124  1.515981e-40  2.273971e-39   240
+#>    ME25        stress_index  0.6045372  2.635579e-25  3.162694e-24   240
+#>    ME11 proliferation_index  0.5986847  9.894421e-25  9.894421e-24   240
+
+enr_fm <- enrich_modules(fm, example_expression$gene_sets)
+enr_fm
+#> <gensbm_enrichment: 32 tested pairs across 12 modules & 8 gene sets (universe = 120, 8 with padj <= 0.05)>
+#>  module                      term overlap module_size set_size fold_enrichment
+#>      M3       Ribosome_Biogenesis      11          14       20            4.71
+#>     M23       Heat_Shock_Response       7           7       16            7.50
+#>      M6 Oxidative_Phosphorylation       6           6       20            6.00
+#>      M8 Oxidative_Phosphorylation       6           7       20            5.14
+#>     M14    Cell_Cycle_Checkpoints       5           5       20            6.00
+#>     M12    Cell_Cycle_Checkpoints       5           6       20            5.00
+#>     M26       Heat_Shock_Response       4           5       16            6.00
+#>     M11    Cell_Cycle_Checkpoints       4           5       20            4.80
+#>    pvalue     padj
+#>  4.15e-08 3.99e-06
+#>  1.92e-07 9.23e-06
+#>  1.06e-05 3.40e-04
+#>  6.65e-05 1.56e-03
+#>  8.14e-05 1.56e-03
+#>  4.35e-04 6.96e-03
+#>  1.02e-03 1.39e-02
+#>  2.62e-03 3.15e-02
+```
+
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(assoc_fm)
+}
+```
+
+![](replacing-wgcna_files/figure-html/functional-traits-plot-1.png)
+
+The [functional
+modules](https://diogro.github.io/gensbm/articles/functional-modules.md)
+article explains the model and how to read its robustness scores.
+
+## 3. The network of direct links
+
 [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
-(`df_resid = 236`), reconstructing the sparse partial-correlation
-network and letting two-stage model selection choose the best community
-representation (`blocks = "auto"`):
+projects out the same design, estimates partial correlations, keeps the
+strongest as edges, and fits a stochastic block model to the resulting
+graph. With `blocks = "auto"` it compares block models by description
+length and reports whether the blocks describe the graph better than a
+single block does.
 
 ``` r
 
@@ -60,10 +183,7 @@ net
 #>   blocks gain 153.4 nats over one block
 ```
 
-Notice that `gensbm` cleanly recovers the five biological co-expression
-modules along with module eigengenes and intramodular hub rankings.
-
-## 3. Radial hierarchy & module meso-graph
+The fit has 5 blocks, which match the simulated groups for 98% of genes.
 
 ``` r
 
@@ -82,14 +202,54 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](replacing-wgcna_files/figure-html/plots-2.png)
 
-## 4. Per-block assortativity & mixing structure
+## 4. The two answers compared
 
+``` r
+
+table(functional = fm$genes$module, network = net$blocks, useNA = "ifany")
+#>           network
+#> functional  1  2  3  4  5
+#>       3     0  0  0  0 14
+#>       6     6  0  0  0  0
+#>       8     7  0  0  0  0
+#>       9     5  1  0  0  0
+#>       11    0  0  5  0  0
+#>       12    0  0  6  0  0
+#>       13    0  0  5  0  0
+#>       14    0  0  5  0  0
+#>       21    0  1  0  4  0
+#>       23    0  7  0  0  0
+#>       25    0  5  0  0  0
+#>       26    0  5  0  0  0
+#>       <NA>  6  5  3 18 12
+```
+
+The functional modules are smaller, and 37% of genes are in none. Of the
+genes in a functional module, 97% sit in the network block that holds
+most of their module, so the two answers nest: each functional module is
+a tightly co-varying part of one network block.
+
+They differ because of how these data were simulated. Each group is a
+sparse web of direct links, positive and negative, with no shared
+driver. Inside a network block, 48-53% of the gene pairs are negatively
+correlated, so the block as a whole does not co-vary, and only parts of
+it do. The real cohorts we have tried go the other way: shared drivers
+make large co-varying modules with few direct links inside them. The
+[functional
+modules](https://diogro.github.io/gensbm/articles/functional-modules.md)
+article shows this on TCGA breast cancer data.
+
+Use the functional modules when you would have used WGCNA. Use the
+network when the question is which genes are directly linked.
+
+## 5. Blocks of the network
+
+The remaining steps describe the network’s blocks.
 [`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md)
-decomposes global Newman categorical assortativity (\\r\\) and
-modularity (\\Q\\) across individual modules, testing each block against
-a degree-preserving configuration null model and classifying its
-structural role (`"assortative"`, `"neutral"`, `"disassortative"`, or
-`"isolated"`):
+reports, for each block, how much of its edge weight stays inside the
+block, tests that against a null that keeps every gene’s degree, and
+labels the block `"assortative"`, `"neutral"`, `"disassortative"` or
+`"isolated"`.
 
 ``` r
 
@@ -124,7 +284,10 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](replacing-wgcna_files/figure-html/assortativity-mixing-1.png)
 
-## 5. Hub genes, eigengene-trait associations & functional enrichment
+[`hub_genes()`](https://diogro.github.io/gensbm/reference/hub_genes.md)
+ranks genes by the edge weight they have inside their block.
+Eigengene-trait correlations and enrichment work as they do for
+functional modules.
 
 ``` r
 
@@ -142,10 +305,6 @@ head(hubs, 10L)
 #> 9  RAD51G     3 1.0140836 0.0000000 1.0140836 1.0000000      6         6
 #> 10   ISG5     4 1.1247267 0.0000000 1.1247267 1.0000000      7         7
 
-traits <- example_expression$col_data[, c(
-  "growth_rate", "metabolic_score", "proliferation_index",
-  "inflammation_score", "stress_index"
-)]
 assoc <- correlate_eigengenes(net, traits = traits)
 assoc
 #> <gensbm_eigengene_traits (pearson): 5 modules x 5 traits (5 pairs with BH padj <= 0.05)>
@@ -187,13 +346,11 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](replacing-wgcna_files/figure-html/downstream-1.png)![](replacing-wgcna_files/figure-html/downstream-2.png)
 
-Each module recovers its expected biological pathway
-(`Ribosome_Biogenesis`, `Oxidative_Phosphorylation`,
-`Cell_Cycle_Checkpoints`, `Interferon_Signaling`, `Heat_Shock_Response`)
-at high significance, while negative-control gene sets
-(`Housekeeping_Control`, `Random_Background`) remain non-significant.
+5 of the 5 blocks are enriched in a gene set, each in a different one.
+The two control sets (`Housekeeping_Control` and `Random_Background`)
+are enriched in none.
 
-## 6. Tidy tables & Cytoscape export
+## 6. Tables and export
 
 ``` r
 

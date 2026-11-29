@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Differential Co-Expression Across Conditions with Layered SBMs • gensbm</title>
+<title>Differential co-expression across conditions • gensbm</title>
 <!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
   window.MathJax = {
     chtml: {
@@ -16,7 +16,7 @@
 <link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Differential Co-Expression Across Conditions with Layered SBMs">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Differential co-expression across conditions">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -40,13 +40,13 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
-    <li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
-    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
-    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
-    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Block-Structured CILP Detection of Shifted Co-Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Curated Public RNA-seq Datasets &amp; Local Caching</a></li>
+<li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
+    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Model selection, cross-validation and uncertainty</a></li>
+    <li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
+    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
+    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
+    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -77,7 +77,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Differential Co-Expression Across Conditions with Layered SBMs</h1>
+      <h1>Differential co-expression across conditions</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/diogro/gensbm/blob/HEAD/vignettes/differential-coexpression.Rmd" class="external-link"><code>vignettes/differential-coexpression.Rmd</code></a></small>
@@ -86,19 +86,25 @@
 
     
     
-<p>Rather than fitting separate networks and matching clusters post-hoc,
-<code>gensbm</code> represents conditions, tissues, or single-cell cell
-types as aligned layers in a multilayer weighted SBM via
-<code>rgraphtool</code>.</p>
+<p>To compare co-expression between conditions, tissues or cell types,
+<code>gensbm</code> puts each condition’s network in one layer of a
+single graph. All layers share the same genes, so one block model can be
+fitted to all of them, and edges, hubs and modules can be compared
+directly.</p>
 <div class="section level2">
-<h2 id="global-bayesian-test-for-condition-rewiring">1. Global Bayesian test for condition rewiring<a class="anchor" aria-label="anchor" href="#global-bayesian-test-for-condition-rewiring"></a>
+<h2 id="do-the-conditions-differ-at-all">1. Do the conditions differ at all?<a class="anchor" aria-label="anchor" href="#do-the-conditions-differ-at-all"></a>
 </h2>
-<p>In <code>example_expression</code>, Modules 1–3 (<em>Ribosome</em>,
-<em>OxPhos</em>, <em>Cell Cycle</em>) are conserved between
-<code>control</code> and <code>treated</code>, whereas Module 4
-(<em>Interferon Signaling</em>) activates cleanly in
-<code>treated</code> and Module 5 (<em>Heat-Shock Stress</em>) undergoes
-sign-flip rewiring:</p>
+<p><code>example_expression</code> was simulated with three groups of
+genes wired the same way in <code>control</code> and
+<code>treated</code> (ribosome, oxidative phosphorylation, cell cycle),
+one group with stronger links in <code>treated</code> (interferon
+signalling), and one whose links change sign (heat shock).</p>
+<p><code><a href="../reference/build_layered_expression_graph.html">build_layered_expression_graph()</a></code> estimates one network
+per condition with a shared shrinkage intensity.
+<code><a href="../reference/compare_condition_networks.html">compare_condition_networks()</a></code> then compares block models
+that give the conditions separate edge distributions
+(<code>independent_layers</code>) with models that do not, by
+description length:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/diogro/gensbm" class="external-link">gensbm</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
@@ -137,11 +143,27 @@ sign-flip rewiring:</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ccmp</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="differential-coexpression_files/figure-html/layered-cmp-1.png" class="r-plt" alt="" width="624"></p>
+<p>The shortest description is <code>pp_independent_layers</code>, a
+model with separate layers, so the data support a difference between the
+conditions.</p>
 </div>
 <div class="section level2">
-<h2 id="joint-layered-sbm-fitting-localized-rewiring-attribution">2. Joint layered SBM fitting &amp; localized rewiring
-attribution<a class="anchor" aria-label="anchor" href="#joint-layered-sbm-fitting-localized-rewiring-attribution"></a>
+<h2 id="which-modules-hubs-and-edges-differ">2. Which modules, hubs and edges differ?<a class="anchor" aria-label="anchor" href="#which-modules-hubs-and-edges-differ"></a>
 </h2>
+<p><code><a href="../reference/fit_layered_expression_network.html">fit_layered_expression_network()</a></code> fits the block model to
+the layered graph. Three functions then locate the differences. Each
+calibrates its statistics against permutations of the condition
+labels.</p>
+<ul>
+<li>
+<code><a href="../reference/module_rewiring.html">module_rewiring()</a></code>: one row per block.</li>
+<li>
+<code><a href="../reference/differential_hubs.html">differential_hubs()</a></code>: genes whose connectivity
+changes.</li>
+<li>
+<code><a href="../reference/differential_edges.html">differential_edges()</a></code>: edges that are gained, lost,
+changed or sign-flipped.</li>
+</ul>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lnet</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_layered_expression_network.html">fit_layered_expression_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">lg</span>,</span>
@@ -233,15 +255,23 @@ attribution<a class="anchor" aria-label="anchor" href="#joint-layered-sbm-fittin
 <span><span class="co">#&gt; 4 0.0005941779 sign_flipped     both       TRUE control treated</span></span>
 <span><span class="co">#&gt; 5 0.0005941779 sign_flipped     both       TRUE control treated</span></span>
 <span><span class="co">#&gt; 6 0.0005941779 sign_flipped     both       TRUE control treated</span></span></code></pre></div>
-<p>Notice how <code><a href="../reference/module_rewiring.html">module_rewiring()</a></code> separates conserved modules
-(high internal edge Jaccard and strongly positive
-<code>mean_z_cor</code>) from the condition-activated immune module (low
-Jaccard, elevated density in <code>treated</code>) and the sign-flipped
-heat-shock module (negative <code>mean_z_cor</code>,
-<code>"sign_flipped"</code> edges with low <code>padj</code>).</p>
+<p>In the <code><a href="../reference/module_rewiring.html">module_rewiring()</a></code> table,
+<code>mean_jaccard</code> is the overlap between a block’s edges in the
+two conditions, and <code>mean_z_cor</code> is the correlation of their
+weights. <code>padj_rewired</code> tests whether the edge overlap is
+lower than under permuted labels.</p>
+<ul>
+<li>1 block has lower edge overlap than the permutations
+(<code>padj_rewired &lt;= 0.05</code>): different edges in each
+condition.</li>
+<li>1 block has a negative <code>mean_z_cor</code>: the same edges with
+opposite signs. The overlap test does not flag a block like this,
+because its edges are still there. <code><a href="../reference/differential_edges.html">differential_edges()</a></code>
+does, and reports 20 sign-flipped edges.</li>
+</ul>
 </div>
 <div class="section level2">
-<h2 id="rewiring-visualizations">3. Rewiring visualizations<a class="anchor" aria-label="anchor" href="#rewiring-visualizations"></a>
+<h2 id="plots">3. Plots<a class="anchor" aria-label="anchor" href="#plots"></a>
 </h2>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
@@ -255,7 +285,7 @@ heat-shock module (negative <code>mean_z_cor</code>,
 <p><img src="differential-coexpression_files/figure-html/rewiring-plots-3.png" class="r-plt" alt="" width="624"></p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
-<span><span class="co"># Focus only on condition-specific edge changes (overlayed) or split by status</span></span>
+<span><span class="co"># Only the edges that differ, on one plot or split by status</span></span>
 <span><span class="fu"><a href="../reference/plot_rewiring.html">plot_rewiring</a></span><span class="op">(</span><span class="va">lnet</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>,</span>
 <span>              edge_status <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gained"</span>, <span class="st">"lost"</span>, <span class="st">"rewired"</span>, <span class="st">"sign_flipped"</span><span class="op">)</span>,</span>
 <span>              label_top <span class="op">=</span> <span class="fl">8L</span>, arc_level <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
@@ -265,12 +295,12 @@ heat-shock module (negative <code>mean_z_cor</code>,
 <p><img src="differential-coexpression_files/figure-html/rewiring-plots-5.png" class="r-plt" alt="" width="624"></p>
 </div>
 <div class="section level2">
-<h2 id="cell-type-pseudobulk-to-multilayer-co-expression">4. Cell-type pseudobulk to multilayer co-expression<a class="anchor" aria-label="anchor" href="#cell-type-pseudobulk-to-multilayer-co-expression"></a>
+<h2 id="single-cell-data-one-layer-per-cell-type">4. Single-cell data: one layer per cell type<a class="anchor" aria-label="anchor" href="#single-cell-data-one-layer-per-cell-type"></a>
 </h2>
-<p>For single-cell data, <code><a href="../reference/aggregate_pseudobulk.html">aggregate_pseudobulk()</a></code> aggregates
-sparse or dense counts by donor and cell type and returns
-<code>by_cell_type</code>, which passes directly into
-<code><a href="../reference/build_layered_expression_graph.html">build_layered_expression_graph()</a></code>:</p>
+<p><code><a href="../reference/aggregate_pseudobulk.html">aggregate_pseudobulk()</a></code> sums single-cell counts by donor
+and cell type. Its <code>by_cell_type</code> element goes straight into
+<code><a href="../reference/build_layered_expression_graph.html">build_layered_expression_graph()</a></code>, giving one layer per cell
+type:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123L</span><span class="op">)</span></span>
 <span><span class="va">sc_counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">30L</span> <span class="op">*</span> <span class="fl">180L</span>, lambda <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">30L</span>, ncol <span class="op">=</span> <span class="fl">180L</span>,</span>

@@ -179,9 +179,8 @@ c(blocks = length(unique(net$blocks)),
 
 It finds 1 block, overlapping the simulated modules for 11% of genes.
 Conditioning on the other genes removes the drivers that define the
-modules. This is not a failure of the network method: these data contain
-no direct regulation, only shared drivers, so there are no direct links
-for it to find.
+modules. These data contain no direct regulation, only shared drivers,
+so the network has no direct links to find.
 
 ## 4. Reading the results
 

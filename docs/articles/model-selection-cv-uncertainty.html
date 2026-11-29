@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty • gensbm</title>
+<title>Model selection, cross-validation and uncertainty • gensbm</title>
 <!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
   window.MathJax = {
     chtml: {
@@ -16,7 +16,7 @@
 <link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Model selection, cross-validation and uncertainty">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -40,13 +40,13 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
-    <li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
-    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
-    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
-    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Block-Structured CILP Detection of Shifted Co-Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Curated Public RNA-seq Datasets &amp; Local Caching</a></li>
+<li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
+    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Model selection, cross-validation and uncertainty</a></li>
+    <li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
+    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
+    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
+    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -77,7 +77,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</h1>
+      <h1>Model selection, cross-validation and uncertainty</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/diogro/gensbm/blob/HEAD/vignettes/model-selection-cv-uncertainty.Rmd" class="external-link"><code>vignettes/model-selection-cv-uncertainty.Rmd</code></a></small>
@@ -86,19 +86,30 @@
 
     
     
-<p>Instead of choosing a soft-threshold power or cut height by eye,
-<code>gensbm</code> uses exact Bayesian/MDL model selection,
-leakage-free sample-split cross-validation, and MCMC posterior sampling
-to test whether modular structure actually exists, tune sparsity, and
-quantify per-gene assignment certainty.</p>
+<p>A network fit raises three questions that this vignette answers in
+turn:</p>
+<ol style="list-style-type: decimal">
+<li>Does the network have modules at all, and which block model
+describes it best? (<code><a href="../reference/compare_expression_models.html">compare_expression_models()</a></code>)</li>
+<li>How dense should the network be?
+(<code><a href="../reference/cv_expression_network.html">cv_expression_network()</a></code>)</li>
+<li>How certain is each gene’s module?
+(<code><a href="../reference/sample_module_posterior.html">sample_module_posterior()</a></code>)</li>
+</ol>
+<p>It ends with two related tools: <code><a href="../reference/polish_network.html">polish_network()</a></code>, which
+refines a fit, and <code><a href="../reference/module_preservation.html">module_preservation()</a></code>, which checks
+modules in a second dataset.</p>
 <div class="section level2">
-<h2 id="testing-modularity-vs--the-homogeneous-null-b-1">1. Testing modularity vs. the homogeneous null
-(<code>B = 1</code>)<a class="anchor" aria-label="anchor" href="#testing-modularity-vs--the-homogeneous-null-b-1"></a>
+<h2 id="are-there-modules">1. Are there modules?<a class="anchor" aria-label="anchor" href="#are-there-modules"></a>
 </h2>
-<p>Using the 120 <code>control</code> samples from
-<code>example_expression</code> (<code>df_resid = 117</code>), we
-compare hierarchical SBMs, flat SBMs, planted-partition models, and the
-single-block homogeneous null:</p>
+<p>We use the 120 <code>control</code> samples of
+<code>example_expression</code>.
+<code><a href="../reference/compare_expression_models.html">compare_expression_models()</a></code> fits four block models to the
+network, plus a single block with no modules (<code>null</code>), and
+ranks them by description length. The models are a nested and a flat
+SBM, which allow any pattern of connections between blocks, and two
+planted-partition models (<code>pp</code>, <code>pp_uniform</code>),
+which only allow blocks that connect mostly within themselves.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/diogro/gensbm" class="external-link">gensbm</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
@@ -128,19 +139,19 @@ single-block homogeneous null:</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">cmp</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="model-selection-cv-uncertainty_files/figure-html/model-cmp-1.png" class="r-plt" alt="" width="624"></p>
-<p>When pure noise lacks community structure beyond noise,
-<code><a href="../reference/compare_expression_models.html">compare_expression_models()</a></code> assigns highest posterior
-weight to <code>"null"</code> (<code>B = 1</code>) and sets
-<code>is_modular = FALSE</code>.</p>
+<p>The shortest description is <code>pp_uniform</code>, with 5 blocks.
+<code>delta</code> is each model’s extra description length in nats, and
+<code>log_bf_vs_null</code> is its advantage over the single block. When
+no model beats the single block, as on pure noise,
+<code>is_modular</code> is <code>FALSE</code>.</p>
 <div class="section level3">
-<h3 id="per-block-assortativity-across-inferred-and-reference-partitions">Per-block assortativity across inferred and reference
-partitions<a class="anchor" aria-label="anchor" href="#per-block-assortativity-across-inferred-and-reference-partitions"></a>
+<h3 id="one-block-at-a-time">One block at a time<a class="anchor" aria-label="anchor" href="#one-block-at-a-time"></a>
 </h3>
-<p>While <code><a href="../reference/compare_expression_models.html">compare_expression_models()</a></code> compares general SBMs
-against strictly assortative planted-partition models globally,
-<code><a href="../reference/block_assortativity.html">block_assortativity()</a></code> inspects individual blocks and can
-also evaluate any custom partition (such as known pathway assignments or
-alternative candidate SBM states) on the same graph:</p>
+<p><code><a href="../reference/compare_expression_models.html">compare_expression_models()</a></code> judges the whole partition.
+<code><a href="../reference/block_assortativity.html">block_assortativity()</a></code> looks at each block: how much of its
+edge weight stays inside it, tested against a null that keeps every
+gene’s degree. It also takes any other partition of the same genes
+through <code>blocks</code>, for example known pathways:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ba_ctrl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_assortativity.html">block_assortativity</a></span><span class="op">(</span><span class="va">net_ctrl</span><span class="op">)</span></span>
 <span><span class="va">ba_ctrl</span></span>
@@ -154,7 +165,7 @@ alternative candidate SBM states) on the same graph:</p>
 <span><span class="co">#&gt;      M2   24       58        15     0.885  0.851     3.87 3.73e-47 assortative</span></span>
 <span><span class="co">#&gt;      M5   22       33        13     0.835  0.809     6.05 4.85e-43 assortative</span></span>
 <span></span>
-<span><span class="co"># Evaluate a custom named partition on the same control graph</span></span>
+<span><span class="co"># The simulated groups, on the same network</span></span>
 <span><span class="va">ref_labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span></span>
 <span>  <span class="va">example_expression</span><span class="op">$</span><span class="va">true_blocks</span>,</span>
 <span>  levels <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">5</span>,</span>
@@ -177,17 +188,17 @@ alternative candidate SBM states) on the same graph:</p>
 <span><span class="co">#&gt;  assortative</span></span>
 <span><span class="co">#&gt;  assortative</span></span>
 <span><span class="co">#&gt;  assortative</span></span></code></pre></div>
-<p>Comparing observed internal connectivity against the
-configuration-model null shows every module clearly above the
-diagonal:</p>
+<p>The scatter plot puts each block’s observed share of internal edge
+weight against the share expected under the null. Blocks above the
+diagonal connect within themselves more than expected:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_block_assortativity.html">plot_block_assortativity</a></span><span class="op">(</span><span class="va">ba_ref</span>, type <span class="op">=</span> <span class="st">"scatter"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="model-selection-cv-uncertainty_files/figure-html/block-assort-scatter-1.png" class="r-plt" alt="" width="624"></p>
-<p>The block-to-block <span class="math inline">\(\log_2\)</span>
-affinity matrix highlights strong self-block enrichment along the
-diagonal and selective cross-module depletion:</p>
+<p>The mixing matrix shows the same for every pair of blocks, as the
+<span class="math inline">\(\log_2\)</span> ratio of observed to
+expected edge weight:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_block_assortativity.html">plot_block_assortativity</a></span><span class="op">(</span><span class="va">ba_ref</span>, type <span class="op">=</span> <span class="st">"mixing"</span>, mixing_metric <span class="op">=</span> <span class="st">"log2_affinity"</span><span class="op">)</span></span>
@@ -196,13 +207,22 @@ diagonal and selective cross-module depletion:</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="leakage-free-k-fold-cross-validation">2. Leakage-free K-fold cross-validation<a class="anchor" aria-label="anchor" href="#leakage-free-k-fold-cross-validation"></a>
+<h2 id="how-dense-should-the-network-be">2. How dense should the network be?<a class="anchor" aria-label="anchor" href="#how-dense-should-the-network-be"></a>
 </h2>
-<p><code><a href="../reference/cv_expression_network.html">cv_expression_network()</a></code> repeats fixed-effect projection
-and scaling strictly within each training fold, then evaluates held-out
-node-wise ridge <span class="math inline">\(R^2\)</span>, Gaussian
-pseudo-log-likelihood, and cross-fold partition stability (NMI,
-ARI):</p>
+<p><code><a href="../reference/cv_expression_network.html">cv_expression_network()</a></code> splits the samples into folds.
+For each fold it projects out the design and scales the genes using the
+training samples only, fits the network, and then scores it on the
+held-out samples:</p>
+<ul>
+<li>
+<code>mean_r2</code>: how well each gene is predicted from its
+network neighbours.</li>
+<li>
+<code>mean_loglik</code>: the Gaussian pseudo-log-likelihood.</li>
+<li>
+<code>mean_nmi</code>, <code>mean_ari</code>: how well the blocks
+agree between folds.</li>
+</ul>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cv_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cv_expression_network.html">cv_expression_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">expr_ctrl</span>,</span>
@@ -241,18 +261,17 @@ ARI):</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">cv_res</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="model-selection-cv-uncertainty_files/figure-html/cv-1.png" class="r-plt" alt="" width="624"></p>
-<p>Held-out predictive accuracy peaks at density <code>0.045</code>
-(<span class="math inline">\(R^2 = 0.42\)</span>, <span class="math inline">\(\text{NMI} = 0.95\)</span>, mean <span class="math inline">\(B_0 = 5.0\)</span>), while partition stability
-reaches <span class="math inline">\(\text{NMI} = 0.95\)</span> at
-density <code>0.080</code>. Overly sparse graphs (0.010, where folds
-collapse toward <span class="math inline">\(B_0 = 1.0\)</span> and <span class="math inline">\(\text{NMI} = 0.00\)</span>) underfit true
-co-expression edges (<span class="math inline">\(R^2 = 0.20\)</span>).
-The densest graph (0.080) adds edges that predict held-out samples worse
-(<span class="math inline">\(R^2 = 0.37\)</span>), with fold stability
-<span class="math inline">\(\text{NMI} = 0.95\)</span>.</p>
+<p>Prediction of held-out samples is best at density 0.045 (<span class="math inline">\(R^2 = 0.42\)</span>, with 5.0 blocks on average
+and <span class="math inline">\(\text{NMI} = 0.95\)</span> between
+folds). The blocks agree best between folds at density 0.080 (<span class="math inline">\(\text{NMI} = 0.95\)</span>).</p>
+<ul>
+<li>The sparsest network (0.010) has too few edges: <span class="math inline">\(R^2 = 0.20\)</span>, and 1.0 blocks on
+average.</li>
+<li>The densest (0.080) has edges that do not help prediction: <span class="math inline">\(R^2 = 0.37\)</span>, with <span class="math inline">\(\text{NMI} = 0.95\)</span>.</li>
+</ul>
 </div>
 <div class="section level2">
-<h2 id="posterior-module-sampling-what-holds-across-modes">3. Posterior module sampling: what holds across modes<a class="anchor" aria-label="anchor" href="#posterior-module-sampling-what-holds-across-modes"></a>
+<h2 id="how-certain-are-the-modules">3. How certain are the modules?<a class="anchor" aria-label="anchor" href="#how-certain-are-the-modules"></a>
 </h2>
 <p>A fitted partition is one point of the posterior. How certain a
 gene’s module looks depends on where you look: within the partition a
@@ -303,12 +322,12 @@ across modes. A merge keeps every gene with its module’s bulk, so
 <code>cross_mode_stability</code> can stay high while
 <code>module_robustness</code> flags the modules that are not separable.
 Report the robust modules.</p>
-<p>Real cohorts are often less kind: on 1000-gene networks of GTEx
-liver, four chains found four modes that no chain moved between, and
-none of the eight modules reached a mean Jaccard of 0.8, although every
+<p>Real cohorts can be much less stable. On a 1000-gene network of GTEx
+liver, four chains found four modes and no chain moved between them.
+None of the eight modules reached a mean Jaccard of 0.8, although every
 gene looked confident within its own mode (mean <code>max_prob</code>
-0.77). Within-mode certainty is not evidence that a module is real;
-agreement across modes is.</p>
+0.77). Certainty within one mode is not evidence that a module is real.
+Agreement across modes is.</p>
 <p>Per-gene certainty is conditional on the primary mode, so read
 <code>max_prob</code> together with
 <code>cross_mode_stability</code>:</p>
@@ -336,16 +355,17 @@ agreement across modes is.</p>
 <p><img src="model-selection-cv-uncertainty_files/figure-html/posterior-genes-1.png" class="r-plt" alt="" width="624"></p>
 </div>
 <div class="section level2">
-<h2 id="polishing-complex-sbm-partitions-polish_network">4. Polishing complex SBM partitions
-(<code>polish_network()</code>)<a class="anchor" aria-label="anchor" href="#polishing-complex-sbm-partitions-polish_network"></a>
+<h2 id="refining-a-fit">4. Refining a fit<a class="anchor" aria-label="anchor" href="#refining-a-fit"></a>
 </h2>
-<p>On large or rugged co-expression landscapes, fast greedy minimization
-can settle into local minima. <code><a href="../reference/polish_network.html">polish_network()</a></code> refines any
-fitted SBM or planted-partition state using finite-temperature
-equilibration (<code>"equilibrate"</code>), simulated annealing
-(<code>"anneal"</code>), fixed-temperature sweeps (<code>"mcmc"</code>),
-or multi-start <code>"restarts"</code> followed by a zero-temperature
-merge-split quench:</p>
+<p>The default fit is a fast greedy search, which can stop at a
+partition that is not the best one. <code><a href="../reference/polish_network.html">polish_network()</a></code>
+continues the search from a fitted network. Its methods are
+<code>"equilibrate"</code> (MCMC until the chain has equilibrated),
+<code>"anneal"</code> (MCMC while the temperature is lowered),
+<code>"mcmc"</code> (a fixed number of sweeps) and
+<code>"restarts"</code> (several perturbed runs, keeping the best). With
+<code>quench = TRUE</code> it finishes with greedy merge-split
+moves.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">net_polished</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/polish_network.html">polish_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">net_ctrl</span>,</span>
@@ -381,26 +401,30 @@ merge-split quench:</p>
 <span>  <span class="fu"><a href="../reference/plot_polish_history.html">plot_polish_history</a></span><span class="op">(</span><span class="va">net_polished</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="model-selection-cv-uncertainty_files/figure-html/polish-1.png" class="r-plt" alt="" width="624"></p>
-<p>Polishing can also be enabled inline during initial fitting:</p>
+<p><code>dS</code> is the change in description length. Here it is zero:
+the greedy fit was already at the best partition the annealing
+found.</p>
+<p>Polishing can also run as part of the fit:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Equilibration + quench directly during network fitting</span></span>
+<code class="sourceCode R"><span><span class="co"># Equilibrate and quench as part of the fit</span></span>
 <span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">expr</span>, col_data <span class="op">=</span> <span class="va">meta</span>, design <span class="op">=</span> <span class="op">~</span> <span class="va">batch</span>,</span>
 <span>  polish <span class="op">=</span> <span class="st">"equilibrate"</span>,</span>
 <span>  polish_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>wait <span class="op">=</span> <span class="fl">100L</span>, nbreaks <span class="op">=</span> <span class="fl">2L</span>, history <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Multi-start restarts or coupled dynamics refinement (for mdl_cov / shrink_cov)</span></span>
+<span><span class="co"># Restarts, or joint refinement of network and blocks (mdl_cov, shrink_cov)</span></span>
 <span><span class="va">net_rst</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/polish_network.html">polish_network</a></span><span class="op">(</span><span class="va">net</span>, method <span class="op">=</span> <span class="st">"restarts"</span>, nruns <span class="op">=</span> <span class="fl">5L</span><span class="op">)</span></span>
 <span><span class="va">net_jnt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/polish_network.html">polish_network</a></span><span class="op">(</span><span class="va">net</span>, method <span class="op">=</span> <span class="st">"anneal"</span>, joint <span class="op">=</span> <span class="cn">TRUE</span>, expr <span class="op">=</span> <span class="va">expr</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="cross-cohort-module-preservation">5. Cross-cohort module preservation<a class="anchor" aria-label="anchor" href="#cross-cohort-module-preservation"></a>
+<h2 id="are-the-modules-preserved-in-other-samples">5. Are the modules preserved in other samples?<a class="anchor" aria-label="anchor" href="#are-the-modules-preserved-in-other-samples"></a>
 </h2>
-<p><code><a href="../reference/module_preservation.html">module_preservation()</a></code> evaluates how strongly modules
-discovered in <code>control</code> samples replicate in
-<code>treated</code> samples across partition NMI, gene overlap, edge
-Jaccard, and out-of-sample predictive <span class="math inline">\(R^2\)</span>:</p>
+<p><code><a href="../reference/module_preservation.html">module_preservation()</a></code> takes a fitted network and a
+second dataset, here the <code>treated</code> samples. It fits a network
+to the second dataset and compares the two: agreement of the partitions
+(NMI), overlap of each module’s genes and edges, and how well the first
+network predicts expression in the second dataset.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">expr_treat</span> <span class="op">&lt;-</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">expr</span><span class="op">[</span>, <span class="op">!</span><span class="va">idx_ctrl</span><span class="op">]</span></span>
 <span><span class="va">cd_treat</span> <span class="op">&lt;-</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span><span class="op">[</span><span class="op">!</span><span class="va">idx_ctrl</span>, <span class="op">]</span></span>

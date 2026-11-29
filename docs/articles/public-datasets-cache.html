@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Curated Public RNA-seq Datasets &amp; Local Caching • gensbm</title>
+<title>Public datasets and the local cache • gensbm</title>
 <!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
   window.MathJax = {
     chtml: {
@@ -16,7 +16,7 @@
 <link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Curated Public RNA-seq Datasets &amp; Local Caching">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Public datasets and the local cache">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -40,13 +40,13 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
-    <li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
-    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
-    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
-    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Block-Structured CILP Detection of Shifted Co-Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Curated Public RNA-seq Datasets &amp; Local Caching</a></li>
+<li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
+    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Model selection, cross-validation and uncertainty</a></li>
+    <li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
+    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
+    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
+    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -77,7 +77,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Curated Public RNA-seq Datasets &amp; Local Caching</h1>
+      <h1>Public datasets and the local cache</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/diogro/gensbm/blob/HEAD/vignettes/public-datasets-cache.Rmd" class="external-link"><code>vignettes/public-datasets-cache.Rmd</code></a></small>
@@ -86,19 +86,16 @@
 
     
     
-<p>Real-world co-expression benchmarks and meta-analyses require
-consistent normalization, sample filtering, technical replicate
-collapsing, covariate curation, outlier screening, and exact orthogonal
-residualization across public cohorts. <code>gensbm</code> includes a
-complete download, residualization, outlier-removal, and caching
-pipeline covering GTEx v8, TCGA, SRA (<code>recount3</code>), and
-Expression Atlas.</p>
+<p>Comparing networks across public cohorts only works if every cohort
+is processed the same way. <code>gensbm</code> can download a study from
+<code>recount3</code> (GTEx v8, TCGA, SRA) or Expression Atlas, filter
+and normalize it, remove outlier samples, project out the covariates,
+and cache the result.</p>
 <div class="section level2">
-<h2 id="browsing-the-curated-dataset-catalog">1. Browsing the curated dataset catalog<a class="anchor" aria-label="anchor" href="#browsing-the-curated-dataset-catalog"></a>
+<h2 id="the-catalog">1. The catalog<a class="anchor" aria-label="anchor" href="#the-catalog"></a>
 </h2>
-<p><code>gensbm</code> bundles a catalog of 57 curated human studies
-spanning small, transitional, and large sample regimes
-(<code>df_resid</code> from ~28 to &gt;700):</p>
+<p>The package lists 57 human studies, from small ones (about 28
+residual degrees of freedom) to large ones (more than 700):</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/diogro/gensbm" class="external-link">gensbm</a></span><span class="op">)</span></span>
 <span></span>
@@ -123,72 +120,73 @@ spanning small, transitional, and large sample regimes
 <span><span class="co">#&gt; 8           BRCA recount3  TCGA   breast curated</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="downloading-caching-cohorts-from-recount3-or-expression-atlas">2. Downloading &amp; caching cohorts from recount3 or Expression
-Atlas<a class="anchor" aria-label="anchor" href="#downloading-caching-cohorts-from-recount3-or-expression-atlas"></a>
+<h2 id="download-and-cache">2. Download and cache<a class="anchor" aria-label="anchor" href="#download-and-cache"></a>
 </h2>
-<p>Any catalog study (or any arbitrary <code>recount3</code> SRA /
-<code>ExpressionAtlas</code> study ID) can be downloaded, residualized
-with sensible defaults, stripped of sample outliers, and cached locally
-under <code>tools::R_user_dir("gensbm", "cache")</code> (or a
-user-chosen <code>cache_dir</code>):</p>
+<p><code><a href="../reference/build_expression_cache.html">build_expression_cache()</a></code> processes studies from the
+catalog, or any other <code>recount3</code> or Expression Atlas study
+id, and stores them under
+<code>tools::R_user_dir("gensbm", "cache")</code> or a
+<code>cache_dir</code> of your choice:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Build local cache for selected GTEx / TCGA / SRA cohorts</span></span>
+<code class="sourceCode R"><span><span class="co"># Process and cache three studies</span></span>
 <span><span class="fu"><a href="../reference/build_expression_cache.html">build_expression_cache</a></span><span class="op">(</span>ids <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"STAD"</span>, <span class="st">"SALIVARY_GLAND"</span>, <span class="st">"SRP035988"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Inspect cached manifest (n_genes, n_samples, df_resid, regime, outliers, covariates)</span></span>
+<span><span class="co"># What is cached: genes, samples, residual df, outliers, covariates</span></span>
 <span><span class="fu"><a href="../reference/list_cached_expression.html">list_cached_expression</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Load a processed gensbm_dataset object and fit directly</span></span>
+<span><span class="co"># Load one processed study and fit a network to it</span></span>
 <span><span class="va">ds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/load_cached_expression.html">load_cached_expression</a></span><span class="op">(</span><span class="st">"SALIVARY_GLAND"</span><span class="op">)</span></span>
 <span><span class="va">ds</span></span>
 <span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span><span class="va">ds</span>, polish <span class="op">=</span> <span class="st">"equilibrate"</span><span class="op">)</span></span></code></pre></div>
-<p>For fine-grained control, <code><a href="../reference/download_expression_dataset.html">download_expression_dataset()</a></code>
-returns raw integer counts and sample metadata, which can then be passed
-into <code><a href="../reference/residualize_expression_dataset.html">residualize_expression_dataset()</a></code>.</p>
+<p>To run the two steps separately,
+<code><a href="../reference/download_expression_dataset.html">download_expression_dataset()</a></code> returns the raw counts and
+sample metadata, and <code><a href="../reference/residualize_expression_dataset.html">residualize_expression_dataset()</a></code>
+processes them.</p>
 </div>
 <div class="section level2">
-<h2 id="sensible-defaults-inside-residualize_expression_dataset">3. Sensible defaults inside
-<code>residualize_expression_dataset()</code><a class="anchor" aria-label="anchor" href="#sensible-defaults-inside-residualize_expression_dataset"></a>
+<h2 id="what-the-processing-does">3. What the processing does<a class="anchor" aria-label="anchor" href="#what-the-processing-does"></a>
 </h2>
-<p>When preparing a cohort,
-<code><a href="../reference/residualize_expression_dataset.html">residualize_expression_dataset()</a></code> applies:</p>
-<ul>
+<p><code><a href="../reference/residualize_expression_dataset.html">residualize_expression_dataset()</a></code> applies these steps in
+order:</p>
+<ol style="list-style-type: decimal">
 <li>
-<strong>Control/normal restriction</strong>
-(<code>control_only = TRUE</code>): keeps normal/control tissues
-(<code>Solid Tissue Normal</code>, non-cell-line GTEx RNA-seq,
-<code>control</code> / <code>healthy</code>).</li>
+<strong>Keep control samples</strong>
+(<code>control_only = TRUE</code>): normal tissue in TCGA, non-cell-line
+RNA-seq in GTEx, samples labelled control or healthy elsewhere.</li>
 <li>
-<strong>Technical replicate summing</strong>: collapses replicated
-individuals/assays prior to normalization
-(<code>edgeR::sumTechReps()</code> when available).</li>
+<strong>Sum technical replicates</strong> of one individual, with
+<code>edgeR::sumTechReps()</code> when <code>edgeR</code> is
+installed.</li>
 <li>
-<strong>Gene screening &amp; annotation</strong>: filters
-zero-count, low-CPM (<code>max CPM &lt; 1</code> or
-<code>mean CPM &lt; 5</code>), and human mitochondrial
-(<code>MT-*</code>) genes, mapping Ensembl IDs to HGNC symbols via
+<strong>Filter genes:</strong> drop genes with no counts, with low
+counts (maximum CPM below 1 or mean CPM below 5), and mitochondrial
+genes. Map Ensembl ids to gene symbols with
 <code>org.Hs.eg.db</code>.</li>
 <li>
-<strong>Study-aware covariate curation</strong>: uses validated
-GTEx/TCGA technical &amp; donor covariates (or automated
-redundancy/missingness heuristics for SRA/EA).</li>
+<strong>Choose covariates:</strong> a fixed list of technical and
+donor covariates for GTEx and TCGA. For other studies, covariates that
+are mostly missing or redundant with another are dropped.</li>
 <li>
-<strong>Normalization + two-pass outlier removal</strong>: applies
-<code>DESeq2</code> VST normalization (falling back cleanly to
-<code>log1p_cpm</code> when <code>DESeq2</code> is absent), screens
-outliers via <code>rrcov::PcaGrid()</code>
-(<code>outlier_method = "rpca"</code>) or MAD PCA (<code>"mad"</code>),
-re-runs VST, and removes covariates via exact QR orthogonal projection
-(<code><a href="../reference/project_fixed_effects.html">project_fixed_effects()</a></code>).</li>
-</ul>
+<strong>Normalize</strong> with the <code>DESeq2</code>
+variance-stabilizing transform, or <code>log1p_cpm</code> when
+<code>DESeq2</code> is not installed.</li>
+<li>
+<strong>Remove outlier samples</strong>, found by robust PCA
+(<code>rrcov::PcaGrid()</code>, <code>outlier_method = "rpca"</code>) or
+by median absolute deviation on principal components
+(<code>"mad"</code>), then normalize again without them.</li>
+<li>
+<strong>Project out the covariates</strong> with
+<code><a href="../reference/project_fixed_effects.html">project_fixed_effects()</a></code>.</li>
+</ol>
 </div>
 <div class="section level2">
-<h2 id="offline-reproducible-demonstration">4. Offline reproducible demonstration<a class="anchor" aria-label="anchor" href="#offline-reproducible-demonstration"></a>
+<h2 id="an-example-that-runs-offline">4. An example that runs offline<a class="anchor" aria-label="anchor" href="#an-example-that-runs-offline"></a>
 </h2>
-<p>To verify the full pipeline without network access, we pass a
-synthetic GTEx-like count matrix (containing a silent gene,
-mitochondrial gene <code>ENSG00000198888</code>, technical batch effect,
-and one outlier sample) into a temporary local cache:</p>
+<p>This example runs the whole pipeline without a download. It builds a
+small count matrix with GTEx-style metadata, containing one gene with no
+counts, one mitochondrial gene (<code>ENSG00000198888</code>), a batch
+effect and one outlier sample, and places it in a temporary cache:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2026L</span><span class="op">)</span></span>
 <span><span class="va">N</span> <span class="op">&lt;-</span> <span class="fl">42L</span></span>

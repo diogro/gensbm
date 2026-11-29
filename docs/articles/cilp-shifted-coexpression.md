@@ -1,41 +1,43 @@
-# Block-Structured CILP Detection of Shifted Co-Expression
+# Shifted co-expression with CILP
 
-Genetic, environmental, and pathological perturbations often disrupt
-gene-gene coordination (**regulatory decoherence**) or forge new
-co-expression without necessarily changing average expression levels.
-Lea et al. (2019, *eLife* 8:e40538) introduced **CILP** (*Correlation by
-Individual Level Product*), which preserves sample-level products
-\\p\_{ij,k} = z\_{ik} z\_{jk}\\ as regression outcomes so shifted
-co-expression can be tested against arbitrary categorical contrasts,
-continuous gradients, or genetic variants while controlling for
-confounders.
+A treatment, a genotype or a disease can change how strongly genes are
+correlated without changing their mean expression. A loss of correlation
+is called regulatory decoherence. Lea et al. (2019) proposed CILP
+(Correlation by Individual Level Product) to test for such changes. For
+a pair of standardized genes \\i\\ and \\j\\, the product \\p\_{ij,k} =
+z\_{ik} z\_{jk}\\ in sample \\k\\ is that sample’s contribution to their
+correlation. Regressing the products on a predictor tests whether the
+correlation changes with it. The predictor can be a condition, a
+continuous variable or a genotype, and the regression can include
+covariates.
 
-`gensbm` embeds CILP directly inside its SBM and GMRF architecture:
+Testing every pair of genes costs too many tests. `gensbm` uses the
+fitted blocks and network to choose what to test, through the `scope`
+argument:
 
-- **Block coherence** (`scope = "blocks"`): tests sample-level
-  intra-module coherence \\\bar{p}\_{rr,k}\\.
-- **Block-pair coupling** (`scope = "block_pairs"`): scans the \\B
-  \times B\\ matrix of intra- and inter-module coupling shifts.
-- **Edge & within-block testing** (`scope = "edges"`,
-  `"within_blocks"`): prunes the \\\binom{N}{2}\\ search space using the
-  inferred graph and applies two-stage block-then-pair hierarchical FDR.
-- **Strata-aware scaling guardrails** (`strata`): prevents marginal mean
-  or variance differences between conditions from mimicking correlation
-  shifts.
+- `"blocks"`: the mean product within each block, one test per block.
+- `"block_pairs"`: the mean product within and between blocks.
+- `"edges"` and `"within_blocks"`: single pairs, limited to the
+  network’s edges or to pairs within a block, with a two-stage
+  correction (blocks first, then pairs within the significant blocks).
 
-## 1. Ground-truth regulatory decoherence simulation
+The `strata` argument standardizes the genes within each condition.
+Without it, a difference in mean or variance between conditions looks
+like a change in correlation.
 
-We simulate three 15-gene modules across `140` samples spanning two
-conditions (`control`, `treated`) and a continuous exposure gradient
-(`dose`), plus batch effects and strong tumor-like mean/variance shifts:
+## 1. A simulation with known changes
 
-- **Block 1 (`M1`)**: strong co-expression in `control` (\\\rho =
-  0.72\\) that breaks down in `treated` (\\\rho = 0.10\\) —
-  **decoherent**.
-- **Block 2 (`M2`)**: conserved coordination (\\\rho = 0.68\\) across
-  conditions — **stable**.
-- **Block 3 (`M3`)**: uncoordinated in `control` (\\\rho = 0.08\\) and
-  activated in `treated` (\\\rho = 0.70\\) — **hyper-coherent**.
+We simulate three groups of 15 genes in 140 samples, half `control` and
+half `treated`:
+
+- **Group 1:** correlated in `control` (\\\rho = 0.72\\), nearly
+  uncorrelated in `treated` (\\\rho = 0.10\\). This is decoherence.
+- **Group 2:** equally correlated in both (\\\rho = 0.68\\).
+- **Group 3:** nearly uncorrelated in `control` (\\\rho = 0.08\\),
+  correlated in `treated` (\\\rho = 0.70\\).
+
+The treated samples also get a higher mean and a larger variance, and
+there is a batch effect, so the test has to see past all three.
 
 ``` r
 
@@ -62,7 +64,7 @@ expr_sim[16:30, (M2 + 1L):M] <- gen_blk(M2, 15L, 0.68)
 expr_sim[31:45, 1:M2]        <- gen_blk(M2, 15L, 0.08)
 expr_sim[31:45, (M2 + 1L):M] <- gen_blk(M2, 15L, 0.70)
 
-# Deliberate marginal mean (+2.5) and variance (1.4x) shifts + batch
+# Shift the mean (+2.5) and scale (1.4x) of the treated samples, and add batch
 expr_sim[, (M2 + 1L):M] <- expr_sim[, (M2 + 1L):M] * 1.4 + 2.5
 expr_sim <- expr_sim + outer(rnorm(N, sd = 0.4), as.numeric(batch == "B2"))
 rownames(expr_sim) <- paste0("G", seq_len(N))
@@ -77,14 +79,16 @@ net_sim
 #>   blocks gain 0.0 nats over one block
 ```
 
-Each simulated module is driven by one shared factor, so its genes are
-strongly *correlated* but only weakly *partially* correlated: with 15
-genes and correlation \\\rho\\, two genes’ partial correlation given the
-rest is \\\rho / (1 + 13\rho) \approx 0.07\\ at \\\rho = 0.72\\. A
-partial-correlation network therefore sees little block structure here,
-and the fit reports what it can support (1 block). That is a property of
-factor-driven modules, not a failure: CILP tests coordination within
-given blocks, so we test the planted modules directly.
+The network fit finds 1 block, not three. Each simulated group follows
+one shared factor, so its genes are strongly correlated but only weakly
+partially correlated: with 15 genes and correlation \\\rho\\, the
+partial correlation of two genes given the rest is \\\rho / (1 + 13\rho)
+\approx 0.07\\ at \\\rho = 0.72\\. Groups like these are what
+[`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+is for (see the [functional
+modules](https://diogro.github.io/gensbm/articles/functional-modules.md)
+article). CILP tests the blocks it is given, so we pass the simulated
+groups as `blocks`.
 
 ``` r
 
@@ -113,11 +117,14 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](cilp-shifted-coexpression_files/figure-html/sim-cilp-blocks-1.png)
 
-We can equally test a **continuous predictor** (`dose` spanning
-`[0.05, 0.95]`) with
+The test labels group 1 decoherent, group 2 stable and group 3
+hypercoherent.
+
+The predictor can also be continuous. Here the correlation of group 1
+falls and that of group 3 rises along `dose`, and
 [`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md)
-and inspect single-sample module coherence trajectories across the full
-exposure gradient:
+tests the slope. The trajectory plot shows each sample’s mean product
+against `dose`:
 
 ``` r
 
@@ -162,11 +169,11 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](cilp-shifted-coexpression_files/figure-html/sim-cilp-dose-1.png)
 
-## 2. Real data trial: TCGA-BRCA Tumor vs. Normal & patient Age
+## 2. TCGA breast cancer: tumour against normal, and age
 
-We now test regulatory decoherence on `tcga_brca_example` (`100` matched
-Normal–Tumor donor pairs), fitting the shared co-expression SBM after
-projecting out `sample_type`, `age`, and `tissue_site`:
+`tcga_brca_example` holds 150 genes in 100 tumour and 100 normal breast
+samples from the same donors. We fit one network to all samples after
+projecting out `sample_type`, `age` and `tissue_site`:
 
 ``` r
 
@@ -185,13 +192,11 @@ net_brca
 #>   blocks gain 35.1 nats over one block
 ```
 
-### Block-pair shifted co-expression across modules
+### Within and between blocks
 
-Because TCGA tumors have both large mean shifts and elevated
-cell-to-cell variance relative to normal tissue, setting
-`strata = "sample_type"` enforces within-condition rank inverse-normal
-transformation (`"rank_int"`) before computing individual-level
-products:
+Tumours differ from normal tissue in both mean and variance.
+`strata = "sample_type"` rank-transforms each gene to a normal
+distribution within each sample type before the products are computed:
 
 ``` r
 
@@ -224,18 +229,16 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](cilp-shifted-coexpression_files/figure-html/brca-cilp-matrix-1.png)
 
-Inter-module cross-talk between the **normal epithelial/stromal**
-modules and the **mitotic proliferation / luminal** compartments
-exhibits pronounced **decoherence** in tumors (`padj <= 0.05` on
-negative cross-block off-diagonals), reflecting breakdown of homeostatic
-tissue coordination during breast tumorigenesis.
+1 of the 6 tests is significant at `padj <= 0.05` (M1 – M2: decoherent
+in tumours). The estimates are small next to the simulated ones.
 
-### Intra-block decoherence, edge attribution & continuous Age scan
+### Blocks, their edges, and age
 
 [`block_decoherence()`](https://diogro.github.io/gensbm/reference/block_decoherence.md)
-combines block-level and edge-level CILP shifts alongside
-[`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md)
-roles:
+runs the block test and the edge test together and adds each block’s
+assortativity. A block with no overall shift but with significant edges
+in both directions is `"mixed"`. The second call tests whether
+coordination within blocks changes with the donor’s age.
 
 ``` r
 
@@ -270,6 +273,9 @@ cilp_age
 #>  M2   42      98        0.265    0.002 0.002 1.467 0.216    stable
 #>  M1   75      98        0.713    0.000 0.002 0.083 0.934    stable
 ```
+
+For tumour against normal, the blocks are labelled 2 mixed, 1 stable.
+For age, 0 of the 3 blocks change at `padj <= 0.05`.
 
 ``` r
 

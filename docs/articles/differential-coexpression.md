@@ -1,15 +1,23 @@
-# Differential Co-Expression Across Conditions with Layered SBMs
+# Differential co-expression across conditions
 
-Rather than fitting separate networks and matching clusters post-hoc,
-`gensbm` represents conditions, tissues, or single-cell cell types as
-aligned layers in a multilayer weighted SBM via `rgraphtool`.
+To compare co-expression between conditions, tissues or cell types,
+`gensbm` puts each condition’s network in one layer of a single graph.
+All layers share the same genes, so one block model can be fitted to all
+of them, and edges, hubs and modules can be compared directly.
 
-## 1. Global Bayesian test for condition rewiring
+## 1. Do the conditions differ at all?
 
-In `example_expression`, Modules 1–3 (*Ribosome*, *OxPhos*, *Cell
-Cycle*) are conserved between `control` and `treated`, whereas Module 4
-(*Interferon Signaling*) activates cleanly in `treated` and Module 5
-(*Heat-Shock Stress*) undergoes sign-flip rewiring:
+`example_expression` was simulated with three groups of genes wired the
+same way in `control` and `treated` (ribosome, oxidative
+phosphorylation, cell cycle), one group with stronger links in `treated`
+(interferon signalling), and one whose links change sign (heat shock).
+
+[`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md)
+estimates one network per condition with a shared shrinkage intensity.
+[`compare_condition_networks()`](https://diogro.github.io/gensbm/reference/compare_condition_networks.md)
+then compares block models that give the conditions separate edge
+distributions (`independent_layers`) with models that do not, by
+description length:
 
 ``` r
 
@@ -53,7 +61,23 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](differential-coexpression_files/figure-html/layered-cmp-1.png)
 
-## 2. Joint layered SBM fitting & localized rewiring attribution
+The shortest description is `pp_independent_layers`, a model with
+separate layers, so the data support a difference between the
+conditions.
+
+## 2. Which modules, hubs and edges differ?
+
+[`fit_layered_expression_network()`](https://diogro.github.io/gensbm/reference/fit_layered_expression_network.md)
+fits the block model to the layered graph. Three functions then locate
+the differences. Each calibrates its statistics against permutations of
+the condition labels.
+
+- [`module_rewiring()`](https://diogro.github.io/gensbm/reference/module_rewiring.md):
+  one row per block.
+- [`differential_hubs()`](https://diogro.github.io/gensbm/reference/differential_hubs.md):
+  genes whose connectivity changes.
+- [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md):
+  edges that are gained, lost, changed or sign-flipped.
 
 ``` r
 
@@ -149,14 +173,22 @@ head(differential_edges(lnet))
 #> 6 0.0005941779 sign_flipped     both       TRUE control treated
 ```
 
-Notice how
+In the
 [`module_rewiring()`](https://diogro.github.io/gensbm/reference/module_rewiring.md)
-separates conserved modules (high internal edge Jaccard and strongly
-positive `mean_z_cor`) from the condition-activated immune module (low
-Jaccard, elevated density in `treated`) and the sign-flipped heat-shock
-module (negative `mean_z_cor`, `"sign_flipped"` edges with low `padj`).
+table, `mean_jaccard` is the overlap between a block’s edges in the two
+conditions, and `mean_z_cor` is the correlation of their weights.
+`padj_rewired` tests whether the edge overlap is lower than under
+permuted labels.
 
-## 3. Rewiring visualizations
+- 1 block has lower edge overlap than the permutations
+  (`padj_rewired <= 0.05`): different edges in each condition.
+- 1 block has a negative `mean_z_cor`: the same edges with opposite
+  signs. The overlap test does not flag a block like this, because its
+  edges are still there.
+  [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md)
+  does, and reports 20 sign-flipped edges.
+
+## 3. Plots
 
 ``` r
 
@@ -179,7 +211,7 @@ plot_rewiring(lnet, type = "hierarchy", label_top = 8L, arc_level = 0L)
 ``` r
 
 
-# Focus only on condition-specific edge changes (overlayed) or split by status
+# Only the edges that differ, on one plot or split by status
 plot_rewiring(lnet, type = "hierarchy",
               edge_status = c("gained", "lost", "rewired", "sign_flipped"),
               label_top = 8L, arc_level = 0L)
@@ -194,13 +226,13 @@ plot_rewiring(lnet, type = "hierarchy", separate = TRUE, ncol = 3L, label_top = 
 
 ![](differential-coexpression_files/figure-html/rewiring-plots-5.png)
 
-## 4. Cell-type pseudobulk to multilayer co-expression
+## 4. Single-cell data: one layer per cell type
 
-For single-cell data,
 [`aggregate_pseudobulk()`](https://diogro.github.io/gensbm/reference/aggregate_pseudobulk.md)
-aggregates sparse or dense counts by donor and cell type and returns
-`by_cell_type`, which passes directly into
-[`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md):
+sums single-cell counts by donor and cell type. Its `by_cell_type`
+element goes straight into
+[`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md),
+giving one layer per cell type:
 
 ``` r
 

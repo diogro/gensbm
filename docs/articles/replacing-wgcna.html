@@ -40,13 +40,13 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
-    <li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
-    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
-    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
-    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Block-Structured CILP Detection of Shifted Co-Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Curated Public RNA-seq Datasets &amp; Local Caching</a></li>
+<li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
+    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Model selection, cross-validation and uncertainty</a></li>
+    <li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
+    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
+    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
+    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -86,21 +86,103 @@
 
     
     
-<p><code>gensbm</code> replaces ad-hoc WGCNA heuristics (arbitrary
-soft-thresholding powers <span class="math inline">\(\beta\)</span>,
-topological overlap transformations, and dynamic tree-cut heights) with
-Gaussian graphical model reconstruction and Bayesian Minimum Description
-Length (MDL) stochastic block models (SBMs) built on
-<code>rgraphtool</code>.</p>
+<p>A WGCNA analysis has you choose a soft-threshold power, a tree-cut
+height and a merge height, and the modules change with each choice.
+<code>gensbm</code> has no such settings. It offers two models, for two
+different questions:</p>
+<ul>
+<li>
+<code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> finds groups of genes that
+co-vary. These are modules in the WGCNA sense, and this is the function
+that replaces <code>blockwiseModules()</code>.</li>
+<li>
+<code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code> finds which genes are directly
+linked once the other genes are accounted for, and groups the genes by
+their links. WGCNA has no counterpart for this.</li>
+</ul>
+<p>This vignette runs both on one dataset and shows where each WGCNA
+step went.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>WGCNA step</th>
+<th><code>gensbm</code></th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Remove batch effects before the analysis</td>
+<td>
+<code>design = ~ batch</code> in any fitting function</td>
+</tr>
+<tr class="even">
+<td><code>pickSoftThreshold()</code></td>
+<td>not needed: there is no power to choose</td>
+</tr>
+<tr class="odd">
+<td>
+<code>blockwiseModules()</code>, <code>cutreeDynamic()</code>
+</td>
+<td><code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code></td>
+</tr>
+<tr class="even">
+<td>The grey module</td>
+<td>genes with <code>module = NA</code>
+</td>
+</tr>
+<tr class="odd">
+<td><code>mergeCloseModules()</code></td>
+<td>programs: the <code>level2</code> column</td>
+</tr>
+<tr class="even">
+<td><code>moduleEigengenes()</code></td>
+<td>
+<code>fm$eigengenes</code>, <code><a href="../reference/module_eigengenes.html">module_eigengenes()</a></code>
+</td>
+</tr>
+<tr class="odd">
+<td>Module membership (kME)</td>
+<td>the <code>loading</code> column</td>
+</tr>
+<tr class="even">
+<td>Module-trait correlations</td>
+<td><code><a href="../reference/correlate_eigengenes.html">correlate_eigengenes()</a></code></td>
+</tr>
+<tr class="odd">
+<td>Enrichment of modules</td>
+<td><code><a href="../reference/enrich_modules.html">enrich_modules()</a></code></td>
+</tr>
+<tr class="even">
+<td>
+<code>adjacency()</code>, <code>TOMsimilarity()</code>
+</td>
+<td>
+<code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code>, a different kind of
+network</td>
+</tr>
+<tr class="odd">
+<td><code>intramodularConnectivity()</code></td>
+<td><code><a href="../reference/hub_genes.html">hub_genes()</a></code></td>
+</tr>
+<tr class="even">
+<td><code>modulePreservation()</code></td>
+<td><code><a href="../reference/module_preservation.html">module_preservation()</a></code></td>
+</tr>
+<tr class="odd">
+<td><code>exportNetworkToCytoscape()</code></td>
+<td><code><a href="../reference/export_cytoscape.html">export_cytoscape()</a></code></td>
+</tr>
+</tbody>
+</table>
 <div class="section level2">
-<h2 id="load-data-screen-quality">1. Load data &amp; screen quality<a class="anchor" aria-label="anchor" href="#load-data-screen-quality"></a>
+<h2 id="load-the-data-and-check-the-samples">1. Load the data and check the samples<a class="anchor" aria-label="anchor" href="#load-the-data-and-check-the-samples"></a>
 </h2>
-<p>The bundled <code>example_expression</code> dataset contains 120
-named genes measured across 240 samples spanning two conditions
-(<code>control</code>, <code>treated</code>), three technical batches
-(<code>Batch1</code>, <code>Batch2</code>, <code>Batch3</code>), five
-clinical/physiological traits, and eight pathway gene sets covering five
-biological modules plus six pleiotropic bridge TFs.</p>
+<p><code>example_expression</code> holds 120 genes in 240 samples: two
+conditions, three batches, five sample traits and eight gene sets. The
+genes were simulated in five groups, stored in
+<code>true_blocks</code>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/diogro/gensbm" class="external-link">gensbm</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">example_expression</span><span class="op">)</span></span>
@@ -120,15 +202,100 @@ biological modules plus six pleiotropic bridge TFs.</p>
 <span><span class="co">#&gt;   Flagged: S013</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="exact-qr-batch-projection-network-inference">2. Exact QR batch projection &amp; network inference<a class="anchor" aria-label="anchor" href="#exact-qr-batch-projection-network-inference"></a>
+<h2 id="modules-of-co-varying-genes">2. Modules of co-varying genes<a class="anchor" aria-label="anchor" href="#modules-of-co-varying-genes"></a>
 </h2>
-<p>We project out <code>~ batch + condition</code> orthogonally with
-<code><a href="../reference/project_fixed_effects.html">project_fixed_effects()</a></code> inside
-<code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code> (<code>df_resid = 236</code>),
-reconstructing the sparse partial-correlation network and letting
-two-stage model selection choose the best community representation
-(<code>blocks = "auto"</code>):</p>
+<p><code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> projects
+<code>~ batch + condition</code> out of every gene and models the
+correlations of the residuals. It runs several independent chains and
+reports the modules that all of them find. The defaults are 8 chains of
+1000 sweeps; 4 chains of 300 sweeps are enough here.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">7L</span><span class="op">)</span></span>
+<span><span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_functional_modules.html">fit_functional_modules</a></span><span class="op">(</span></span>
+<span>  <span class="va">prep</span><span class="op">$</span><span class="va">expr</span>,</span>
+<span>  col_data <span class="op">=</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span>,</span>
+<span>  design <span class="op">=</span> <span class="op">~</span> <span class="va">batch</span> <span class="op">+</span> <span class="va">condition</span>,</span>
+<span>  chains <span class="op">=</span> <span class="fl">4</span>, sweeps <span class="op">=</span> <span class="fl">300</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fm</span></span>
+<span><span class="co">#&gt; Functional modules (nested block-factor model): 120 genes, 236 residual df, 4 chains</span></span>
+<span><span class="co">#&gt;   genes sharing a driver: 100.0%</span></span>
+<span><span class="co">#&gt;   level 1: 12 modules holding 63% of genes; 11 robust across chains, holding 57%</span></span>
+<span><span class="co">#&gt;   level 2: 3 programs holding 38% of genes; 1 robust across chains (too few for a stable share)</span></span>
+<span><span class="co">#&gt;   level 3: no groups</span></span>
+<span><span class="co">#&gt;   -&gt; report the robust modules; chain agreement does not prove modules are discrete</span></span></code></pre></div>
+<p><code>fm$genes</code> has one row per gene. <code>module</code> is
+<code>NA</code> for a gene in no module of at least five genes, which is
+what WGCNA puts in the grey module. <code>loading</code> is the gene’s
+correlation with its module eigengene, which WGCNA calls module
+membership or kME. <code>level2</code> is the program: a group of
+modules whose eigengenes co-vary, as <code>mergeCloseModules()</code>
+would merge them, except that the modules stay separate below it.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fm</span><span class="op">$</span><span class="va">genes</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">fm</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">loading</span><span class="op">)</span><span class="op">)</span>, <span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       gene module module_robust level2 level3   loading</span></span>
+<span><span class="co">#&gt; 100 HSP70F     25          TRUE      9     NA 0.8930649</span></span>
+<span><span class="co">#&gt; 91  STAT1D     21          TRUE     NA     NA 0.8640895</span></span>
+<span><span class="co">#&gt; 43  ATP5A3      6          TRUE      3     NA 0.8504075</span></span>
+<span><span class="co">#&gt; 35    COX3      6          TRUE      3     NA 0.8475474</span></span>
+<span><span class="co">#&gt; 36    COX4      9          TRUE     NA     NA 0.8446491</span></span>
+<span><span class="co">#&gt; 53    CDK5     14          TRUE      5     NA 0.8404721</span></span></code></pre></div>
+<p>Module-trait correlations and enrichment take the fit directly:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">traits</span> <span class="op">&lt;-</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="st">"growth_rate"</span>, <span class="st">"metabolic_score"</span>, <span class="st">"proliferation_index"</span>,</span>
+<span>  <span class="st">"inflammation_score"</span>, <span class="st">"stress_index"</span></span>
+<span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">assoc_fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/correlate_eigengenes.html">correlate_eigengenes</a></span><span class="op">(</span><span class="va">fm</span><span class="op">$</span><span class="va">eigengenes</span>, traits <span class="op">=</span> <span class="va">traits</span><span class="op">)</span></span>
+<span><span class="va">assoc_fm</span></span>
+<span><span class="co">#&gt; &lt;gensbm_eigengene_traits (pearson): 12 modules x 5 traits (14 pairs with BH padj &lt;= 0.05)&gt;</span></span>
+<span><span class="co">#&gt;  module               trait        cor        pvalue          padj n_obs</span></span>
+<span><span class="co">#&gt;     ME3         growth_rate  0.9332493 8.345352e-108 5.007211e-106   240</span></span>
+<span><span class="co">#&gt;     ME6     metabolic_score -0.8593780  2.827884e-71  8.483653e-70   240</span></span>
+<span><span class="co">#&gt;    ME12 proliferation_index -0.7918173  7.085554e-53  1.417111e-51   240</span></span>
+<span><span class="co">#&gt;    ME23        stress_index  0.7258124  1.515981e-40  2.273971e-39   240</span></span>
+<span><span class="co">#&gt;    ME25        stress_index  0.6045372  2.635579e-25  3.162694e-24   240</span></span>
+<span><span class="co">#&gt;    ME11 proliferation_index  0.5986847  9.894421e-25  9.894421e-24   240</span></span>
+<span></span>
+<span><span class="va">enr_fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrich_modules.html">enrich_modules</a></span><span class="op">(</span><span class="va">fm</span>, <span class="va">example_expression</span><span class="op">$</span><span class="va">gene_sets</span><span class="op">)</span></span>
+<span><span class="va">enr_fm</span></span>
+<span><span class="co">#&gt; &lt;gensbm_enrichment: 32 tested pairs across 12 modules &amp; 8 gene sets (universe = 120, 8 with padj &lt;= 0.05)&gt;</span></span>
+<span><span class="co">#&gt;  module                      term overlap module_size set_size fold_enrichment</span></span>
+<span><span class="co">#&gt;      M3       Ribosome_Biogenesis      11          14       20            4.71</span></span>
+<span><span class="co">#&gt;     M23       Heat_Shock_Response       7           7       16            7.50</span></span>
+<span><span class="co">#&gt;      M6 Oxidative_Phosphorylation       6           6       20            6.00</span></span>
+<span><span class="co">#&gt;      M8 Oxidative_Phosphorylation       6           7       20            5.14</span></span>
+<span><span class="co">#&gt;     M14    Cell_Cycle_Checkpoints       5           5       20            6.00</span></span>
+<span><span class="co">#&gt;     M12    Cell_Cycle_Checkpoints       5           6       20            5.00</span></span>
+<span><span class="co">#&gt;     M26       Heat_Shock_Response       4           5       16            6.00</span></span>
+<span><span class="co">#&gt;     M11    Cell_Cycle_Checkpoints       4           5       20            4.80</span></span>
+<span><span class="co">#&gt;    pvalue     padj</span></span>
+<span><span class="co">#&gt;  4.15e-08 3.99e-06</span></span>
+<span><span class="co">#&gt;  1.92e-07 9.23e-06</span></span>
+<span><span class="co">#&gt;  1.06e-05 3.40e-04</span></span>
+<span><span class="co">#&gt;  6.65e-05 1.56e-03</span></span>
+<span><span class="co">#&gt;  8.14e-05 1.56e-03</span></span>
+<span><span class="co">#&gt;  4.35e-04 6.96e-03</span></span>
+<span><span class="co">#&gt;  1.02e-03 1.39e-02</span></span>
+<span><span class="co">#&gt;  2.62e-03 3.15e-02</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">assoc_fm</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="replacing-wgcna_files/figure-html/functional-traits-plot-1.png" class="r-plt" alt="" width="624"></p>
+<p>The <a href="functional-modules.html">functional modules</a> article
+explains the model and how to read its robustness scores.</p>
+</div>
+<div class="section level2">
+<h2 id="the-network-of-direct-links">3. The network of direct links<a class="anchor" aria-label="anchor" href="#the-network-of-direct-links"></a>
+</h2>
+<p><code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code> projects out the same design,
+estimates partial correlations, keeps the strongest as edges, and fits a
+stochastic block model to the resulting graph. With
+<code>blocks = "auto"</code> it compares block models by description
+length and reports whether the blocks describe the graph better than a
+single block does.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
 <span><span class="va">net</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_expression_network.html">fit_expression_network</a></span><span class="op">(</span></span>
 <span>  <span class="va">prep</span><span class="op">$</span><span class="va">expr</span>,</span>
@@ -141,17 +308,12 @@ two-stage model selection choose the best community representation
 <span><span class="va">net</span></span>
 <span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, pp_uniform): 120 genes, 286 edges, B0 = 5, df_resid = 236, DL = 749.15&gt;</span></span>
 <span><span class="co">#&gt;   blocks gain 153.4 nats over one block</span></span></code></pre></div>
-<p>Notice that <code>gensbm</code> cleanly recovers the five biological
-co-expression modules along with module eigengenes and intramodular hub
-rankings.</p>
-</div>
-<div class="section level2">
-<h2 id="radial-hierarchy-module-meso-graph">3. Radial hierarchy &amp; module meso-graph<a class="anchor" aria-label="anchor" href="#radial-hierarchy-module-meso-graph"></a>
-</h2>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<p>The fit has 5 blocks, which match the simulated groups for 98% of
+genes.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span>, type <span class="op">=</span> <span class="st">"hierarchy"</span>, label_top <span class="op">=</span> <span class="fl">10L</span>, arc_level <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
 <p><img src="replacing-wgcna_files/figure-html/plots-1.png" class="r-plt" alt="" width="624"></p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span></span>
@@ -159,16 +321,49 @@ rankings.</p>
 <p><img src="replacing-wgcna_files/figure-html/plots-2.png" class="r-plt" alt="" width="624"></p>
 </div>
 <div class="section level2">
-<h2 id="per-block-assortativity-mixing-structure">4. Per-block assortativity &amp; mixing structure<a class="anchor" aria-label="anchor" href="#per-block-assortativity-mixing-structure"></a>
+<h2 id="the-two-answers-compared">4. The two answers compared<a class="anchor" aria-label="anchor" href="#the-two-answers-compared"></a>
 </h2>
-<p><code><a href="../reference/block_assortativity.html">block_assortativity()</a></code> decomposes global Newman
-categorical assortativity (<span class="math inline">\(r\)</span>) and
-modularity (<span class="math inline">\(Q\)</span>) across individual
-modules, testing each block against a degree-preserving configuration
-null model and classifying its structural role
-(<code>"assortative"</code>, <code>"neutral"</code>,
-<code>"disassortative"</code>, or <code>"isolated"</code>):</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>functional <span class="op">=</span> <span class="va">fm</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">module</span>, network <span class="op">=</span> <span class="va">net</span><span class="op">$</span><span class="va">blocks</span>, useNA <span class="op">=</span> <span class="st">"ifany"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;           network</span></span>
+<span><span class="co">#&gt; functional  1  2  3  4  5</span></span>
+<span><span class="co">#&gt;       3     0  0  0  0 14</span></span>
+<span><span class="co">#&gt;       6     6  0  0  0  0</span></span>
+<span><span class="co">#&gt;       8     7  0  0  0  0</span></span>
+<span><span class="co">#&gt;       9     5  1  0  0  0</span></span>
+<span><span class="co">#&gt;       11    0  0  5  0  0</span></span>
+<span><span class="co">#&gt;       12    0  0  6  0  0</span></span>
+<span><span class="co">#&gt;       13    0  0  5  0  0</span></span>
+<span><span class="co">#&gt;       14    0  0  5  0  0</span></span>
+<span><span class="co">#&gt;       21    0  1  0  4  0</span></span>
+<span><span class="co">#&gt;       23    0  7  0  0  0</span></span>
+<span><span class="co">#&gt;       25    0  5  0  0  0</span></span>
+<span><span class="co">#&gt;       26    0  5  0  0  0</span></span>
+<span><span class="co">#&gt;       &lt;NA&gt;  6  5  3 18 12</span></span></code></pre></div>
+<p>The functional modules are smaller, and 37% of genes are in none. Of
+the genes in a functional module, 97% sit in the network block that
+holds most of their module, so the two answers nest: each functional
+module is a tightly co-varying part of one network block.</p>
+<p>They differ because of how these data were simulated. Each group is a
+sparse web of direct links, positive and negative, with no shared
+driver. Inside a network block, 48-53% of the gene pairs are negatively
+correlated, so the block as a whole does not co-vary, and only parts of
+it do. The real cohorts we have tried go the other way: shared drivers
+make large co-varying modules with few direct links inside them. The <a href="functional-modules.html">functional modules</a> article shows this
+on TCGA breast cancer data.</p>
+<p>Use the functional modules when you would have used WGCNA. Use the
+network when the question is which genes are directly linked.</p>
+</div>
+<div class="section level2">
+<h2 id="blocks-of-the-network">5. Blocks of the network<a class="anchor" aria-label="anchor" href="#blocks-of-the-network"></a>
+</h2>
+<p>The remaining steps describe the network’s blocks.
+<code><a href="../reference/block_assortativity.html">block_assortativity()</a></code> reports, for each block, how much of
+its edge weight stays inside the block, tests that against a null that
+keeps every gene’s degree, and labels the block
+<code>"assortative"</code>, <code>"neutral"</code>,
+<code>"disassortative"</code> or <code>"isolated"</code>.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ba</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_assortativity.html">block_assortativity</a></span><span class="op">(</span><span class="va">net</span><span class="op">)</span></span>
 <span><span class="va">ba</span></span>
 <span><span class="co">#&gt; &lt;gensbm_block_assortativity: 5 blocks (Be = 4.99), N = 120, E = 286&gt;</span></span>
@@ -180,22 +375,20 @@ null model and classifying its structural role
 <span><span class="co">#&gt;      M4   22       51         7     0.936  0.921     4.91 8.89e-55 assortative</span></span>
 <span><span class="co">#&gt;      M1   24       59         8     0.937  0.919     4.25 1.34e-54 assortative</span></span>
 <span><span class="co">#&gt;      M2   24       35        13     0.843  0.817     5.81 8.34e-44 assortative</span></span></code></pre></div>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_block_assortativity.html">plot_block_assortativity</a></span><span class="op">(</span><span class="va">ba</span>, type <span class="op">=</span> <span class="st">"profile"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="replacing-wgcna_files/figure-html/assortativity-profile-1.png" class="r-plt" alt="" width="624"></p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_block_assortativity.html">plot_block_assortativity</a></span><span class="op">(</span><span class="va">ba</span>, type <span class="op">=</span> <span class="st">"mixing"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="replacing-wgcna_files/figure-html/assortativity-mixing-1.png" class="r-plt" alt="" width="624"></p>
-</div>
-<div class="section level2">
-<h2 id="hub-genes-eigengene-trait-associations-functional-enrichment">5. Hub genes, eigengene-trait associations &amp; functional
-enrichment<a class="anchor" aria-label="anchor" href="#hub-genes-eigengene-trait-associations-functional-enrichment"></a>
-</h2>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p><code><a href="../reference/hub_genes.html">hub_genes()</a></code> ranks genes by the edge weight they have
+inside their block. Eigengene-trait correlations and enrichment work as
+they do for functional modules.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hubs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hub_genes.html">hub_genes</a></span><span class="op">(</span><span class="va">net</span>, top_n <span class="op">=</span> <span class="fl">3L</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">hubs</span>, <span class="fl">10L</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      gene block      k_in     k_out   k_total k_in_frac deg_in deg_total</span></span>
@@ -210,10 +403,6 @@ enrichment<a class="anchor" aria-label="anchor" href="#hub-genes-eigengene-trait
 <span><span class="co">#&gt; 9  RAD51G     3 1.0140836 0.0000000 1.0140836 1.0000000      6         6</span></span>
 <span><span class="co">#&gt; 10   ISG5     4 1.1247267 0.0000000 1.1247267 1.0000000      7         7</span></span>
 <span></span>
-<span><span class="va">traits</span> <span class="op">&lt;-</span> <span class="va">example_expression</span><span class="op">$</span><span class="va">col_data</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>  <span class="st">"growth_rate"</span>, <span class="st">"metabolic_score"</span>, <span class="st">"proliferation_index"</span>,</span>
-<span>  <span class="st">"inflammation_score"</span>, <span class="st">"stress_index"</span></span>
-<span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">assoc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/correlate_eigengenes.html">correlate_eigengenes</a></span><span class="op">(</span><span class="va">net</span>, traits <span class="op">=</span> <span class="va">traits</span><span class="op">)</span></span>
 <span><span class="va">assoc</span></span>
 <span><span class="co">#&gt; &lt;gensbm_eigengene_traits (pearson): 5 modules x 5 traits (5 pairs with BH padj &lt;= 0.05)&gt;</span></span>
@@ -252,18 +441,14 @@ enrichment<a class="anchor" aria-label="anchor" href="#hub-genes-eigengene-trait
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">enr</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="replacing-wgcna_files/figure-html/downstream-1.png" class="r-plt" alt="" width="624"><img src="replacing-wgcna_files/figure-html/downstream-2.png" class="r-plt" alt="" width="624"></p>
-<p>Each module recovers its expected biological pathway
-(<code>Ribosome_Biogenesis</code>,
-<code>Oxidative_Phosphorylation</code>,
-<code>Cell_Cycle_Checkpoints</code>, <code>Interferon_Signaling</code>,
-<code>Heat_Shock_Response</code>) at high significance, while
-negative-control gene sets (<code>Housekeeping_Control</code>,
-<code>Random_Background</code>) remain non-significant.</p>
+<p>5 of the 5 blocks are enriched in a gene set, each in a different
+one. The two control sets (<code>Housekeeping_Control</code> and
+<code>Random_Background</code>) are enriched in none.</p>
 </div>
 <div class="section level2">
-<h2 id="tidy-tables-cytoscape-export">6. Tidy tables &amp; Cytoscape export<a class="anchor" aria-label="anchor" href="#tidy-tables-cytoscape-export"></a>
+<h2 id="tables-and-export">6. Tables and export<a class="anchor" aria-label="anchor" href="#tables-and-export"></a>
 </h2>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod_tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_data_frame.html">as_data_frame</a></span><span class="op">(</span><span class="va">net</span>, what <span class="op">=</span> <span class="st">"modules"</span><span class="op">)</span></span>
 <span><span class="va">mod_tbl</span></span>
 <span><span class="co">#&gt;   block module size edges_in edges_incident assortativity top_hub       pve</span></span>

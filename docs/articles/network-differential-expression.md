@@ -1,32 +1,31 @@
-# Network- & Block-Informed Differential Expression
+# Differential expression with the network
 
-Conventional differential expression (DE) tests each gene independently,
-masking which genes were **directly perturbed** versus which shifted via
-**secondary propagation** along co-expression edges, and missing
-discordant module-level reorganization. `gensbm` uses the inferred
-Gaussian Markov random field (GMRF) precision structure and SBM blocks
-to:
+A differential expression (DE) analysis tests each gene by itself. When
+genes are linked, a change in one gene moves its neighbours too, so a
+gene-by-gene test cannot tell the genes a treatment acts on from the
+genes that follow them. `gensbm` uses the fitted network and its blocks
+in four ways:
 
-1.  Separate direct canonical perturbations from network-propagated
-    shifts
-    ([`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md)).
-2.  Share variance and effect-size information hierarchically across SBM
-    blocks (`differential_expression(..., method = "block_eb")`).
-3.  Test whole modules with covariance-aware exact rotation Hotelling
-    \\T^2\\ and eigengene models
-    ([`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md)).
-4.  Map external `DESeq2`, `edgeR`, or `limma` results onto SBM blocks
-    ([`summarize_de_by_block()`](https://diogro.github.io/gensbm/reference/summarize_de_by_block.md)).
+1.  [`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md)
+    tests each gene’s change again after conditioning on its network
+    neighbours, to separate direct changes from changes that arrive
+    through the network.
+2.  `differential_expression(..., method = "block_eb")` shrinks gene
+    effects towards their block’s mean.
+3.  [`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md)
+    tests each block as a whole, in two ways: through its eigengene, and
+    with a multivariate test that also detects genes moving in opposite
+    directions.
+4.  [`summarize_de_by_block()`](https://diogro.github.io/gensbm/reference/summarize_de_by_block.md)
+    summarizes results from `DESeq2`, `edgeR` or `limma` by block.
 
-## 1. Ground-truth GMRF propagation benchmark
+## 1. A simulation with known direct effects
 
-To illustrate how
-[`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md)
-distinguishes upstream **drivers** from secondary **propagated**
-responders, we simulate a 4-block GMRF where only two hub genes (`G6` in
-Block 1 and `G18` in Block 2) receive direct canonical shifts
-(\\\Delta\eta\\), Block 3 receives discordant (\\\pm\\) direct shifts
-that cancel in block means, and Block 4 is an unperturbed null module:
+We simulate four chains of 12 linked genes. The treatment acts directly
+on two genes only, `G6` in the first chain and `G18` in the second. In
+the third chain it acts on every gene, with alternating signs. The
+fourth chain is untouched. Because the genes are linked, the neighbours
+of `G6` and `G18` also change in mean.
 
 ``` r
 
@@ -100,10 +99,15 @@ dde_sim$genes[c(4:8, 17:19), c("gene", "marginal_effect", "direct_effect", "marg
 #> G19  G19       -1.568693    -0.4028083  5.352024e-12 1.221331e-01 propagated
 ```
 
-Notice that `G6` and `G18` retain strong, highly significant direct
-effects once conditioned on their Markov blanket neighbors, whereas
-neighboring responders (`G5`, `G7`, `G17`, `G19`) drop to
-non-significance (`"propagated"`):
+`marginal_effect` is the usual DE estimate, and `direct_effect` is the
+estimate given the gene’s neighbours. A gene significant in both is a
+`"driver"`, and a gene significant only marginally is `"propagated"`.
+For the two genes the treatment acts on: `G6` is `driver`, `G18` is
+`driver`. For their neighbours: `G5` is `propagated`, `G7` is
+`propagated`, `G17` is `propagated`, `G19` is `propagated`. A gene
+significant only after conditioning is `"masked"`: its direct change was
+hidden by an opposite change arriving through its neighbours, as happens
+in the third chain.
 
 ``` r
 
@@ -114,12 +118,15 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](network-differential-expression_files/figure-html/sim-direct-plot-1.png)
 
-## 2. Coherent vs. discordant block-level testing
+## 2. Testing whole blocks
 
 [`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md)
-pairs a module-eigengene linear model with an exact rotation-invariant
-multivariate Hotelling \\T^2\\ test (`mv_padj`), separating **coherent**
-directional shifts from **discordant** reorganization:
+runs two tests per block. The eigengene test (`me_padj`) detects a block
+whose genes shift in one direction. The multivariate test (`mv_padj`, a
+Hotelling \\T^2\\ calibrated by rotations) also detects a block whose
+genes shift in different directions. A block significant in both, with
+most genes moving the same way, is `"coherent"`. A block significant in
+the multivariate test without that agreement is `"discordant"`.
 
 ``` r
 
@@ -144,22 +151,23 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](network-differential-expression_files/figure-html/sim-block-de-plot-1.png)
 
-## 3. Real data trial: TCGA-BRCA paired Tumor vs. Normal
+The network fit found one block here, not four, so the test sees all 48
+genes as one block. It calls the block discordant, because the genes
+change in both directions.
 
-Next we apply the full workflow to `tcga_brca_example`, a curated paired
-TCGA-BRCA dataset (`150` breast-cancer hallmark and high-variance genes
-across `100` matched `"Solid Tissue Normal"` and `100` `"Primary Tumor"`
-samples). To build a full TCGA cohort locally from `recount3`, one
-simply calls:
+## 3. TCGA breast cancer: tumour against normal
+
+`tcga_brca_example` holds 150 genes in 100 tumour and 100 normal breast
+samples from the same donors. The genes come from six hallmark gene sets
+plus high-variance genes. To build the full cohort from `recount3`:
 
 ``` r
 
 raw_brca <- download_expression_dataset("BRCA", target = "all")
 ```
 
-Here we work directly from the bundled offline `tcga_brca_example`
-cohort, fitting the co-expression SBM after projecting out
-`sample_type`, `age`, and `tissue_site`:
+Here we use the bundled data. The network is fitted after projecting out
+`sample_type`, `age` and `tissue_site`:
 
 ``` r
 
@@ -199,11 +207,14 @@ enrich_modules(net_brca, tcga_brca_example$gene_sets)
 #>  1.55e-01 0.34800
 ```
 
-The inferred modules cleanly capture breast-cancer biology:
-basal/myoepithelial, mitotic cell-cycle proliferation, luminal ER
-signaling, and adipose/stromal/immune remodeling compartments.
+The network has 3 blocks. They are broad: one block is enriched in 4 of
+the six gene sets. The blocks group genes by their direct links, not by
+co-variation. For the finer co-expression modules of these data, see the
+[functional
+modules](https://diogro.github.io/gensbm/articles/functional-modules.md)
+article.
 
-### Direct drivers vs. propagated Tumor-Normal shifts
+### Direct and propagated changes
 
 ``` r
 
@@ -247,13 +258,13 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](network-differential-expression_files/figure-html/brca-direct-plot-1.png)
 
-Roughly half of marginally DE tumor genes are flagged as **direct**
-perturbations (including mitotic regulators `TPX2`/`BIRC5`,
-extracellular matrix genes `DCN`/`FN1`/`CTHRC1`, and normal-adipose
-markers `CIDEC`/`LPL`/`CFD`), while nearly half lose significance once
-conditioned on co-expressed neighbors.
+Of the 139 genes that differ between tumour and normal in the usual
+test, 70 still differ given their neighbours (`"driver"`) and 66 do not
+(`"propagated"`). 3 have no neighbours in the network, so there is
+nothing to condition on, and they are labelled `"unconditioned"`, not
+drivers.
 
-### Hierarchical empirical Bayes DE & module-level Hotelling \\T^2\\
+### Shrinkage within blocks and tests of whole blocks
 
 ``` r
 
@@ -323,7 +334,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](network-differential-expression_files/figure-html/brca-volcano-1.png)
 
-### Overlaying direct driver effects on the SBM hierarchy
+### Direct effects on the network
 
 ``` r
 
@@ -332,8 +343,6 @@ plot_network_de(dde_brca, type = "hierarchy", label_top = 12L, arc_level = 0L)
 
 ![](network-differential-expression_files/figure-html/brca-hier-1.png)
 
-Mitotic cell-cycle modules exhibit **coherent** up-regulation in tumors
-and the normal basal/myoepithelial compartment shows **coherent**
-down-regulation, whereas mixed stromal compartments (combining lost
-adipose markers with gained ECM genes) are flagged as **discordant** by
-the multivariate test.
+Of the 3 blocks, 0 are coherent and 3 are discordant. A discordant block
+holds genes that go up in tumours together with genes that go down,
+which is expected when blocks are as broad as these.

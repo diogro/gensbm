@@ -40,13 +40,13 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
-    <li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
-    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
-    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
-    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Block-Structured CILP Detection of Shifted Co-Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Curated Public RNA-seq Datasets &amp; Local Caching</a></li>
+<li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
+    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Model selection, cross-validation and uncertainty</a></li>
+    <li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
+    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
+    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
+    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -87,13 +87,12 @@
     
     
 <p><code>gensbm</code> infers gene co-expression networks and finds
-modules in them with stochastic block models (SBMs). Every step reports
-a calibrated quantity rather than a tuned heuristic: the number of
-modules is chosen by description length, and differential tests are
-calibrated against permutation or random-set nulls.</p>
-<p>This page walks through one analysis end to end on the bundled
-<code>example_expression</code> data: 120 genes and 240 samples in two
-conditions and two batches, with planted modules and gene sets.</p>
+modules in them with stochastic block models (SBMs). The number of
+modules is chosen by description length, and the differential tests are
+calibrated against permutations.</p>
+<p>This page runs one analysis from start to finish on the bundled
+<code>example_expression</code> data: 120 genes in 240 samples, with two
+conditions, three batches, planted modules and gene sets.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/diogro/gensbm" class="external-link">gensbm</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">example_expression</span><span class="op">)</span></span>
@@ -211,9 +210,9 @@ stay together but share a block with other genes (the simulation also
 adds module 4-5 cross-talk under treatment). In each condition alone the
 module’s genes stay together; in the pooled data its defining edges
 cancel.</p>
-<p>The general lesson: when conditions rewire a module, a pooled network
-can hide it. Fit the conditions as layers (section 5), and test rewiring
-directly.</p>
+<p>So when a module is wired differently in each condition, a network of
+the pooled samples can hide it. Fit the conditions as layers (section 5)
+and test for rewiring.</p>
 </div>
 <div class="section level2">
 <h2 id="describe-the-modules">3. Describe the modules<a class="anchor" aria-label="anchor" href="#describe-the-modules"></a>
@@ -301,32 +300,44 @@ comparable. It then tests for rewiring against a permutation null.</p>
 <div class="section level2">
 <h2 id="where-to-go-next">Where to go next<a class="anchor" aria-label="anchor" href="#where-to-go-next"></a>
 </h2>
-<p>The articles go deeper, in roughly the order of an analysis:</p>
+<p>The articles cover the rest. The first two describe the package’s two
+models:</p>
 <ol style="list-style-type: decimal">
 <li>
-<strong>Replacing WGCNA</strong>: the full single-network workflow
-and how each WGCNA step maps to <code>gensbm</code>.</li>
-<li>
-<strong>Functional modules from correlations</strong>: co-expression
-modules and programs without a network or a threshold
-(<code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code>), and when to use them instead of
-the regulatory network.</li>
+<strong>Functional modules from correlations</strong>: modules and
+programs of co-varying genes, with no network and no threshold
+(<code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code>), and how they differ from the
+blocks of the network.</li>
 <li>
 <strong>Model selection, cross-validation and uncertainty</strong>:
-choosing the estimator and SBM class, held-out validation, and posterior
-module certainty.</li>
+whether the network has modules, how dense it should be, and how certain
+each gene’s module is.</li>
+</ol>
+<p>The third is for readers coming from WGCNA:</p>
+<ol start="3" style="list-style-type: decimal">
 <li>
-<strong>Differential co-expression</strong>: layered networks,
-rewired edges, hubs and modules across conditions.</li>
+<strong>Replacing WGCNA</strong>: both models on one dataset, with a
+table of where each WGCNA step went.</li>
+</ol>
+<p>The next three are analyses that WGCNA does not have:</p>
+<ol start="4" style="list-style-type: decimal">
 <li>
-<strong>Network differential expression</strong>: block-informed DE
-and the separation of direct from propagated effects.</li>
+<strong>Differential expression with the network</strong>:
+separating direct changes from changes that arrive through the network,
+and tests of whole blocks.</li>
 <li>
-<strong>CILP shifted co-expression</strong>: sample-level
-coordination shifts and regulatory decoherence.</li>
+<strong>Differential co-expression</strong>: edges, hubs and modules
+that differ between conditions.</li>
 <li>
-<strong>Public datasets cache</strong>: downloading, residualizing
-and caching public RNA-seq studies.</li>
+<strong>Shifted co-expression with CILP</strong>: testing whether
+the correlation between genes changes with a condition or a continuous
+variable.</li>
+</ol>
+<p>The last is about data:</p>
+<ol start="7" style="list-style-type: decimal">
+<li>
+<strong>Public datasets cache</strong>: downloading, processing and
+caching public RNA-seq studies.</li>
 </ol>
 <p>All entry points accept plain numeric matrices (genes x samples),
 <code>SummarizedExperiment</code> objects (including

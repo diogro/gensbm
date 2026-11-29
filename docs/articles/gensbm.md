@@ -1,14 +1,13 @@
 # Get started with gensbm
 
 `gensbm` infers gene co-expression networks and finds modules in them
-with stochastic block models (SBMs). Every step reports a calibrated
-quantity rather than a tuned heuristic: the number of modules is chosen
-by description length, and differential tests are calibrated against
-permutation or random-set nulls.
+with stochastic block models (SBMs). The number of modules is chosen by
+description length, and the differential tests are calibrated against
+permutations.
 
-This page walks through one analysis end to end on the bundled
-`example_expression` data: 120 genes and 240 samples in two conditions
-and two batches, with planted modules and gene sets.
+This page runs one analysis from start to finish on the bundled
+`example_expression` data: 120 genes in 240 samples, with two
+conditions, three batches, planted modules and gene sets.
 
 ``` r
 
@@ -147,9 +146,9 @@ module 4-5 cross-talk under treatment). In each condition alone the
 module’s genes stay together; in the pooled data its defining edges
 cancel.
 
-The general lesson: when conditions rewire a module, a pooled network
-can hide it. Fit the conditions as layers (section 5), and test rewiring
-directly.
+So when a module is wired differently in each condition, a network of
+the pooled samples can hide it. Fit the conditions as layers (section 5)
+and test for rewiring.
 
 ## 3. Describe the modules
 
@@ -251,24 +250,35 @@ basename(out)
 
 ## Where to go next
 
-The articles go deeper, in roughly the order of an analysis:
+The articles cover the rest. The first two describe the package’s two
+models:
 
-1.  **Replacing WGCNA**: the full single-network workflow and how each
-    WGCNA step maps to `gensbm`.
-2.  **Functional modules from correlations**: co-expression modules and
-    programs without a network or a threshold
+1.  **Functional modules from correlations**: modules and programs of
+    co-varying genes, with no network and no threshold
     ([`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)),
-    and when to use them instead of the regulatory network.
-3.  **Model selection, cross-validation and uncertainty**: choosing the
-    estimator and SBM class, held-out validation, and posterior module
-    certainty.
-4.  **Differential co-expression**: layered networks, rewired edges,
-    hubs and modules across conditions.
-5.  **Network differential expression**: block-informed DE and the
-    separation of direct from propagated effects.
-6.  **CILP shifted co-expression**: sample-level coordination shifts and
-    regulatory decoherence.
-7.  **Public datasets cache**: downloading, residualizing and caching
+    and how they differ from the blocks of the network.
+2.  **Model selection, cross-validation and uncertainty**: whether the
+    network has modules, how dense it should be, and how certain each
+    gene’s module is.
+
+The third is for readers coming from WGCNA:
+
+3.  **Replacing WGCNA**: both models on one dataset, with a table of
+    where each WGCNA step went.
+
+The next three are analyses that WGCNA does not have:
+
+4.  **Differential expression with the network**: separating direct
+    changes from changes that arrive through the network, and tests of
+    whole blocks.
+5.  **Differential co-expression**: edges, hubs and modules that differ
+    between conditions.
+6.  **Shifted co-expression with CILP**: testing whether the correlation
+    between genes changes with a condition or a continuous variable.
+
+The last is about data:
+
+7.  **Public datasets cache**: downloading, processing and caching
     public RNA-seq studies.
 
 All entry points accept plain numeric matrices (genes x samples),

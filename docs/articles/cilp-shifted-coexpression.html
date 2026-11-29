@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Block-Structured CILP Detection of Shifted Co-Expression • gensbm</title>
+<title>Shifted co-expression with CILP • gensbm</title>
 <!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
   window.MathJax = {
     chtml: {
@@ -16,7 +16,7 @@
 <link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Block-Structured CILP Detection of Shifted Co-Expression">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Shifted co-expression with CILP">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -40,13 +40,13 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
-    <li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
-    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
-    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
-    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Block-Structured CILP Detection of Shifted Co-Expression</a></li>
-    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Curated Public RNA-seq Datasets &amp; Local Caching</a></li>
+<li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
+    <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Model selection, cross-validation and uncertainty</a></li>
+    <li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
+    <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
+    <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
+    <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -77,7 +77,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Block-Structured CILP Detection of Shifted Co-Expression</h1>
+      <h1>Shifted co-expression with CILP</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/diogro/gensbm/blob/HEAD/vignettes/cilp-shifted-coexpression.Rmd" class="external-link"><code>vignettes/cilp-shifted-coexpression.Rmd</code></a></small>
@@ -86,59 +86,55 @@
 
     
     
-<p>Genetic, environmental, and pathological perturbations often disrupt
-gene-gene coordination (<strong>regulatory decoherence</strong>) or
-forge new co-expression without necessarily changing average expression
-levels. Lea et al. (2019, <em>eLife</em> 8:e40538) introduced
-<strong>CILP</strong> (<em>Correlation by Individual Level
-Product</em>), which preserves sample-level products <span class="math inline">\(p_{ij,k} = z_{ik} z_{jk}\)</span> as regression
-outcomes so shifted co-expression can be tested against arbitrary
-categorical contrasts, continuous gradients, or genetic variants while
-controlling for confounders.</p>
-<p><code>gensbm</code> embeds CILP directly inside its SBM and GMRF
-architecture:</p>
+<p>A treatment, a genotype or a disease can change how strongly genes
+are correlated without changing their mean expression. A loss of
+correlation is called regulatory decoherence. Lea et al. (2019) proposed
+CILP (Correlation by Individual Level Product) to test for such changes.
+For a pair of standardized genes <span class="math inline">\(i\)</span>
+and <span class="math inline">\(j\)</span>, the product <span class="math inline">\(p_{ij,k} = z_{ik} z_{jk}\)</span> in sample <span class="math inline">\(k\)</span> is that sample’s contribution to their
+correlation. Regressing the products on a predictor tests whether the
+correlation changes with it. The predictor can be a condition, a
+continuous variable or a genotype, and the regression can include
+covariates.</p>
+<p>Testing every pair of genes costs too many tests. <code>gensbm</code>
+uses the fitted blocks and network to choose what to test, through the
+<code>scope</code> argument:</p>
 <ul>
 <li>
-<strong>Block coherence</strong> (<code>scope = "blocks"</code>):
-tests sample-level intra-module coherence <span class="math inline">\(\bar{p}_{rr,k}\)</span>.</li>
+<code>"blocks"</code>: the mean product within each block, one test
+per block.</li>
 <li>
-<strong>Block-pair coupling</strong>
-(<code>scope = "block_pairs"</code>): scans the <span class="math inline">\(B \times B\)</span> matrix of intra- and
-inter-module coupling shifts.</li>
+<code>"block_pairs"</code>: the mean product within and between
+blocks.</li>
 <li>
-<strong>Edge &amp; within-block testing</strong>
-(<code>scope = "edges"</code>, <code>"within_blocks"</code>): prunes the
-<span class="math inline">\(\binom{N}{2}\)</span> search space using the
-inferred graph and applies two-stage block-then-pair hierarchical
-FDR.</li>
-<li>
-<strong>Strata-aware scaling guardrails</strong>
-(<code>strata</code>): prevents marginal mean or variance differences
-between conditions from mimicking correlation shifts.</li>
+<code>"edges"</code> and <code>"within_blocks"</code>: single pairs,
+limited to the network’s edges or to pairs within a block, with a
+two-stage correction (blocks first, then pairs within the significant
+blocks).</li>
 </ul>
+<p>The <code>strata</code> argument standardizes the genes within each
+condition. Without it, a difference in mean or variance between
+conditions looks like a change in correlation.</p>
 <div class="section level2">
-<h2 id="ground-truth-regulatory-decoherence-simulation">1. Ground-truth regulatory decoherence simulation<a class="anchor" aria-label="anchor" href="#ground-truth-regulatory-decoherence-simulation"></a>
+<h2 id="a-simulation-with-known-changes">1. A simulation with known changes<a class="anchor" aria-label="anchor" href="#a-simulation-with-known-changes"></a>
 </h2>
-<p>We simulate three 15-gene modules across <code>140</code> samples
-spanning two conditions (<code>control</code>, <code>treated</code>) and
-a continuous exposure gradient (<code>dose</code>), plus batch effects
-and strong tumor-like mean/variance shifts:</p>
+<p>We simulate three groups of 15 genes in 140 samples, half
+<code>control</code> and half <code>treated</code>:</p>
 <ul>
 <li>
-<strong>Block 1 (<code>M1</code>)</strong>: strong co-expression in
-<code>control</code> (<span class="math inline">\(\rho = 0.72\)</span>)
-that breaks down in <code>treated</code> (<span class="math inline">\(\rho = 0.10\)</span>) —
-<strong>decoherent</strong>.</li>
+<strong>Group 1:</strong> correlated in <code>control</code> (<span class="math inline">\(\rho = 0.72\)</span>), nearly uncorrelated in
+<code>treated</code> (<span class="math inline">\(\rho = 0.10\)</span>).
+This is decoherence.</li>
 <li>
-<strong>Block 2 (<code>M2</code>)</strong>: conserved coordination
-(<span class="math inline">\(\rho = 0.68\)</span>) across conditions —
-<strong>stable</strong>.</li>
+<strong>Group 2:</strong> equally correlated in both (<span class="math inline">\(\rho = 0.68\)</span>).</li>
 <li>
-<strong>Block 3 (<code>M3</code>)</strong>: uncoordinated in
-<code>control</code> (<span class="math inline">\(\rho = 0.08\)</span>)
-and activated in <code>treated</code> (<span class="math inline">\(\rho
-= 0.70\)</span>) — <strong>hyper-coherent</strong>.</li>
+<strong>Group 3:</strong> nearly uncorrelated in
+<code>control</code> (<span class="math inline">\(\rho = 0.08\)</span>),
+correlated in <code>treated</code> (<span class="math inline">\(\rho =
+0.70\)</span>).</li>
 </ul>
+<p>The treated samples also get a higher mean and a larger variance, and
+there is a batch effect, so the test has to see past all three.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/diogro/gensbm" class="external-link">gensbm</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">303L</span><span class="op">)</span></span>
@@ -163,7 +159,7 @@ and activated in <code>treated</code> (<span class="math inline">\(\rho
 <span><span class="va">expr_sim</span><span class="op">[</span><span class="fl">31</span><span class="op">:</span><span class="fl">45</span>, <span class="fl">1</span><span class="op">:</span><span class="va">M2</span><span class="op">]</span>        <span class="op">&lt;-</span> <span class="fu">gen_blk</span><span class="op">(</span><span class="va">M2</span>, <span class="fl">15L</span>, <span class="fl">0.08</span><span class="op">)</span></span>
 <span><span class="va">expr_sim</span><span class="op">[</span><span class="fl">31</span><span class="op">:</span><span class="fl">45</span>, <span class="op">(</span><span class="va">M2</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span><span class="op">:</span><span class="va">M</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu">gen_blk</span><span class="op">(</span><span class="va">M2</span>, <span class="fl">15L</span>, <span class="fl">0.70</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Deliberate marginal mean (+2.5) and variance (1.4x) shifts + batch</span></span>
+<span><span class="co"># Shift the mean (+2.5) and scale (1.4x) of the treated samples, and add batch</span></span>
 <span><span class="va">expr_sim</span><span class="op">[</span>, <span class="op">(</span><span class="va">M2</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span><span class="op">:</span><span class="va">M</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">expr_sim</span><span class="op">[</span>, <span class="op">(</span><span class="va">M2</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span><span class="op">:</span><span class="va">M</span><span class="op">]</span> <span class="op">*</span> <span class="fl">1.4</span> <span class="op">+</span> <span class="fl">2.5</span></span>
 <span><span class="va">expr_sim</span> <span class="op">&lt;-</span> <span class="va">expr_sim</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">N</span>, sd <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">batch</span> <span class="op">==</span> <span class="st">"B2"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">expr_sim</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"G"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">N</span><span class="op">)</span><span class="op">)</span></span>
@@ -176,16 +172,15 @@ and activated in <code>treated</code> (<span class="math inline">\(\rho
 <span><span class="va">net_sim</span></span>
 <span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, null): 45 genes, 79 edges, B0 = 1, df_resid = 137, DL = 132.39 [null: no modular structure]&gt;</span></span>
 <span><span class="co">#&gt;   blocks gain 0.0 nats over one block</span></span></code></pre></div>
-<p>Each simulated module is driven by one shared factor, so its genes
-are strongly <em>correlated</em> but only weakly <em>partially</em>
-correlated: with 15 genes and correlation <span class="math inline">\(\rho\)</span>, two genes’ partial correlation
-given the rest is <span class="math inline">\(\rho / (1 + 13\rho)
+<p>The network fit finds 1 block, not three. Each simulated group
+follows one shared factor, so its genes are strongly correlated but only
+weakly partially correlated: with 15 genes and correlation <span class="math inline">\(\rho\)</span>, the partial correlation of two
+genes given the rest is <span class="math inline">\(\rho / (1 + 13\rho)
 \approx 0.07\)</span> at <span class="math inline">\(\rho =
-0.72\)</span>. A partial-correlation network therefore sees little block
-structure here, and the fit reports what it can support (1 block). That
-is a property of factor-driven modules, not a failure: CILP tests
-coordination within given blocks, so we test the planted modules
-directly.</p>
+0.72\)</span>. Groups like these are what
+<code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> is for (see the <a href="functional-modules.html">functional modules</a> article). CILP
+tests the blocks it is given, so we pass the simulated groups as
+<code>blocks</code>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dec_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_decoherence.html">block_decoherence</a></span><span class="op">(</span></span>
 <span>  <span class="va">expr_sim</span>, <span class="va">net_sim</span>, blocks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, each <span class="op">=</span> <span class="fl">15L</span><span class="op">)</span>,</span>
@@ -206,10 +201,12 @@ directly.</p>
 <span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">dec_sim</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="cilp-shifted-coexpression_files/figure-html/sim-cilp-blocks-1.png" class="r-plt" alt="" width="624"></p>
-<p>We can equally test a <strong>continuous predictor</strong>
-(<code>dose</code> spanning <code>[0.05, 0.95]</code>) with
-<code><a href="../reference/fit_cilp.html">fit_cilp()</a></code> and inspect single-sample module coherence
-trajectories across the full exposure gradient:</p>
+<p>The test labels group 1 decoherent, group 2 stable and group 3
+hypercoherent.</p>
+<p>The predictor can also be continuous. Here the correlation of group 1
+falls and that of group 3 rises along <code>dose</code>, and
+<code><a href="../reference/fit_cilp.html">fit_cilp()</a></code> tests the slope. The trajectory plot shows each
+sample’s mean product against <code>dose</code>:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dose_grad</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.95</span>, length.out <span class="op">=</span> <span class="va">M</span><span class="op">)</span></span>
 <span><span class="va">cd_grad</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>dose <span class="op">=</span> <span class="va">dose_grad</span>, batch <span class="op">=</span> <span class="va">batch</span><span class="op">)</span></span>
@@ -251,13 +248,12 @@ trajectories across the full exposure gradient:</p>
 <p><img src="cilp-shifted-coexpression_files/figure-html/sim-cilp-dose-1.png" class="r-plt" alt="" width="624"></p>
 </div>
 <div class="section level2">
-<h2 id="real-data-trial-tcga-brca-tumor-vs--normal-patient-age">2. Real data trial: TCGA-BRCA Tumor vs. Normal &amp; patient
-Age<a class="anchor" aria-label="anchor" href="#real-data-trial-tcga-brca-tumor-vs--normal-patient-age"></a>
+<h2 id="tcga-breast-cancer-tumour-against-normal-and-age">2. TCGA breast cancer: tumour against normal, and age<a class="anchor" aria-label="anchor" href="#tcga-breast-cancer-tumour-against-normal-and-age"></a>
 </h2>
-<p>We now test regulatory decoherence on <code>tcga_brca_example</code>
-(<code>100</code> matched Normal–Tumor donor pairs), fitting the shared
-co-expression SBM after projecting out <code>sample_type</code>,
-<code>age</code>, and <code>tissue_site</code>:</p>
+<p><code>tcga_brca_example</code> holds 150 genes in 100 tumour and 100
+normal breast samples from the same donors. We fit one network to all
+samples after projecting out <code>sample_type</code>, <code>age</code>
+and <code>tissue_site</code>:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">tcga_brca_example</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42L</span><span class="op">)</span></span>
@@ -273,13 +269,12 @@ co-expression SBM after projecting out <code>sample_type</code>,
 <span><span class="co">#&gt; &lt;gensbm_network (pcor_shrink, sbm_nested): 150 genes, 335 edges, B0 = 3, B1 = 1, df_resid = 193, DL = 1035.61&gt;</span></span>
 <span><span class="co">#&gt;   blocks gain 35.1 nats over one block</span></span></code></pre></div>
 <div class="section level3">
-<h3 id="block-pair-shifted-co-expression-across-modules">Block-pair shifted co-expression across modules<a class="anchor" aria-label="anchor" href="#block-pair-shifted-co-expression-across-modules"></a>
+<h3 id="within-and-between-blocks">Within and between blocks<a class="anchor" aria-label="anchor" href="#within-and-between-blocks"></a>
 </h3>
-<p>Because TCGA tumors have both large mean shifts and elevated
-cell-to-cell variance relative to normal tissue, setting
-<code>strata = "sample_type"</code> enforces within-condition rank
-inverse-normal transformation (<code>"rank_int"</code>) before computing
-individual-level products:</p>
+<p>Tumours differ from normal tissue in both mean and variance.
+<code>strata = "sample_type"</code> rank-transforms each gene to a
+normal distribution within each sample type before the products are
+computed:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cilp_bp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_cilp.html">fit_cilp</a></span><span class="op">(</span></span>
 <span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>, <span class="va">net_brca</span>,</span>
@@ -304,19 +299,18 @@ individual-level products:</p>
 <span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">cilp_bp</span>, type <span class="op">=</span> <span class="st">"matrix"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="cilp-shifted-coexpression_files/figure-html/brca-cilp-matrix-1.png" class="r-plt" alt="" width="624"></p>
-<p>Inter-module cross-talk between the <strong>normal
-epithelial/stromal</strong> modules and the <strong>mitotic
-proliferation / luminal</strong> compartments exhibits pronounced
-<strong>decoherence</strong> in tumors (<code>padj &lt;= 0.05</code> on
-negative cross-block off-diagonals), reflecting breakdown of homeostatic
-tissue coordination during breast tumorigenesis.</p>
+<p>1 of the 6 tests is significant at <code>padj &lt;= 0.05</code> (M1 –
+M2: decoherent in tumours). The estimates are small next to the
+simulated ones.</p>
 </div>
 <div class="section level3">
-<h3 id="intra-block-decoherence-edge-attribution-continuous-age-scan">Intra-block decoherence, edge attribution &amp; continuous Age
-scan<a class="anchor" aria-label="anchor" href="#intra-block-decoherence-edge-attribution-continuous-age-scan"></a>
+<h3 id="blocks-their-edges-and-age">Blocks, their edges, and age<a class="anchor" aria-label="anchor" href="#blocks-their-edges-and-age"></a>
 </h3>
-<p><code><a href="../reference/block_decoherence.html">block_decoherence()</a></code> combines block-level and edge-level
-CILP shifts alongside <code><a href="../reference/block_assortativity.html">block_assortativity()</a></code> roles:</p>
+<p><code><a href="../reference/block_decoherence.html">block_decoherence()</a></code> runs the block test and the edge
+test together and adds each block’s assortativity. A block with no
+overall shift but with significant edges in both directions is
+<code>"mixed"</code>. The second call tests whether coordination within
+blocks changes with the donor’s age.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dec_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/block_decoherence.html">block_decoherence</a></span><span class="op">(</span></span>
 <span>  <span class="va">tcga_brca_example</span><span class="op">$</span><span class="va">expr</span>, <span class="va">net_brca</span>,</span>
@@ -348,6 +342,8 @@ CILP shifts alongside <code><a href="../reference/block_assortativity.html">bloc
 <span><span class="co">#&gt;  M3   33      25        0.825    0.004 0.003 1.507 0.216    stable</span></span>
 <span><span class="co">#&gt;  M2   42      98        0.265    0.002 0.002 1.467 0.216    stable</span></span>
 <span><span class="co">#&gt;  M1   75      98        0.713    0.000 0.002 0.083 0.934    stable</span></span></code></pre></div>
+<p>For tumour against normal, the blocks are labelled 2 mixed, 1 stable.
+For age, 0 of the 3 blocks change at <code>padj &lt;= 0.05</code>.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/plot_cilp.html">plot_cilp</a></span><span class="op">(</span><span class="va">dec_brca</span>, type <span class="op">=</span> <span class="st">"blocks"</span><span class="op">)</span></span>
