@@ -19,7 +19,9 @@ It answers two questions about co-expression:
   with no network and no threshold. These are co-expression modules in the
   usual sense, which partial correlations largely miss. See the
   [Functional modules](https://diogro.github.io/gensbm/articles/functional-modules.html)
-  article.
+  article. `fit_layered_functional_modules()` finds one set of modules for
+  several conditions, with a loading per gene and condition, so that
+  conditions can be compared on the same modules.
 
 ## Installation
 

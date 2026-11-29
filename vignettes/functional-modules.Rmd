@@ -395,7 +395,41 @@ par(op)
 
 Genes whose module stands alone at the program level come last.
 
-## 8. Limits and cost
+## 8. Across conditions
+
+With several conditions, fitting each one separately gives modules that do
+not line up, and fitting all samples together mixes the differences between
+conditions into the modules. `fit_layered_functional_modules()` fits one
+model with the conditions as layers. Each condition is residualized and
+scaled by itself. The conditions share the modules and programs, and every
+gene has one loading per condition. A gene that follows a module in one
+condition only stays in that module, with a loading near zero in the other.
+
+```{r layered}
+set.seed(6)
+lfm <- fit_layered_functional_modules(
+  brca$expr, condition = "sample_type", col_data = brca$col_data,
+  chains = 4, sweeps = 300, independent = FALSE
+)
+lfm
+```
+
+The modules are then a common reference for the conditions, and the
+differences are read on them:
+
+- `lfm$condition_modules` has, for each module and condition, its coherence
+  and its contribution to the modularity of that condition.
+  `lfm$condition_summary` has the modularity of each condition.
+- `lfm$genes` has a `loading_<condition>` column per condition.
+- `fit_cilp()` tests whether correlation within and between modules
+  differs between conditions.
+- `block_differential_expression()` tests whether differential expression
+  follows the modules.
+
+The [differential co-expression](differential-coexpression.html) article
+works through this on the same data.
+
+## 9. Limits and cost
 
 - **Time.** A sweep costs about genes x modules x residual df. On 1000 genes
   with several hundred residual df, 8 chains of 1000 sweeps take 5-7 minutes
@@ -411,11 +445,12 @@ Genes whose module stands alone at the program level come last.
 - **Programs need degrees of freedom.** On a 1000-gene liver cohort with 193
   residual df, modules were robust but programs mostly were not.
 
-## 9. Which function to use
+## 10. Which function to use
 
 | Question | Function | Structure returned |
 |---|---|---|
 | Which genes co-vary, whatever the cause? | `fit_functional_modules()` | modules, programs, loadings |
+| The same, comparably across conditions? | `fit_layered_functional_modules()` | shared modules, loadings per condition |
 | Which genes are directly linked? | `fit_expression_network()` | a sparse graph and its blocks |
 
 The two are complementary. Shared drivers produce correlation without

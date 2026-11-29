@@ -85,17 +85,22 @@ colnames(expr_sim) <- paste0("S", seq_len(M))
 ```
 
 CILP needs blocks to test. Each simulated group follows one shared factor,
-which is what `fit_functional_modules()` looks for, so we use it to find the
-groups. (A partial-correlation network finds no blocks in data like these:
-with 15 genes and correlation $\rho$, the partial correlation of two genes
-given the rest is $\rho / (1 + 13\rho) \approx 0.07$ at $\rho = 0.72$.)
+which is what the functional modules model looks for.
+`fit_layered_functional_modules()` finds one set of modules for both
+conditions: the conditions share the modules, and every gene has one loading
+per condition. So groups 1 and 3, which hold together in one condition only,
+are still found whole, and CILP can then test them. (A partial-correlation
+network finds no blocks in data like these: with 15 genes and correlation
+$\rho$, the partial correlation of two genes given the rest is
+$\rho / (1 + 13\rho) \approx 0.07$ at $\rho = 0.72$.)
 
 ```{r sim-modules}
 set.seed(1L)
-fm_sim <- fit_functional_modules(
-  expr_sim, col_data = cd_sim, design = ~ condition + batch,
-  chains = 4, sweeps = 300
+fm_sim <- fit_layered_functional_modules(
+  expr_sim, condition = "condition", col_data = cd_sim, design = ~ batch,
+  chains = 4, sweeps = 300, independent = FALSE
 )
+fm_sim$condition_modules
 table(module = fm_sim$genes$module, group = rep(1:3, each = 15L), useNA = "ifany")
 ```
 
@@ -172,9 +177,11 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 ## 2. TCGA breast cancer: tumour against normal, and age
 
 `tcga_brca_example` holds 150 genes in 100 tumour and 100 normal breast
-samples from the same donors. We find its co-expression modules after
-projecting out `sample_type`, `age` and `tissue_site`, and name each module
-by its most enriched gene set.
+samples from the same donors. We find one set of co-expression modules for
+tumour and normal tissue with `fit_layered_functional_modules()`, projecting
+out `age` and `tissue_site` within each, and name each module by its most
+enriched gene set. The same fit is used in the
+[differential co-expression](differential-coexpression.html) article.
 
 ```{r brca-setup}
 data(tcga_brca_example)
@@ -182,8 +189,11 @@ brca <- tcga_brca_example
 des <- ~ sample_type + age + tissue_site
 
 set.seed(6L)
-fm_brca <- fit_functional_modules(brca$expr, col_data = brca$col_data,
-                                  design = des, chains = 4, sweeps = 300)
+fm_brca <- fit_layered_functional_modules(
+  brca$expr, condition = "sample_type", col_data = brca$col_data,
+  design = ~ age + tissue_site,
+  chains = 4, sweeps = 300, independent = FALSE
+)
 fm_brca
 
 enr <- enrich_modules(fm_brca, brca$gene_sets)$table

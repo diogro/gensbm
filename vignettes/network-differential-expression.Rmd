@@ -268,18 +268,23 @@ plot_network_de(dde_brca, type = "hierarchy", label_top = 12L, arc_level = 0L)
 ### Tests of whole modules
 
 The network's blocks are too broad to test as units here: each mixes
-several gene sets. The co-expression modules from
-`fit_functional_modules()` are the better units. The block-level functions
-take that fit in place of the network, and use its reported modules as the
-blocks. Genes in no module are in no block.
+several gene sets. Co-expression modules are the better units. To ask
+whether the differential expression follows the modules, the modules must
+not be defined by it, so we use `fit_layered_functional_modules()`: one set
+of modules for tumour and normal tissue, from the co-variation within each.
+The block-level functions take that fit in place of the network, and use its
+reported modules as the blocks. Genes in no module are in no block. The same
+fit is used in the [differential co-expression](differential-coexpression.html)
+article.
 
 ```{r brca-fm}
 set.seed(6L)
-fm_brca <- fit_functional_modules(
+fm_brca <- fit_layered_functional_modules(
   tcga_brca_example$expr,
+  condition = "sample_type",
   col_data = tcga_brca_example$col_data,
-  design = ~ sample_type + age + tissue_site,
-  chains = 4, sweeps = 300
+  design = ~ age + tissue_site,
+  chains = 4, sweeps = 300, independent = FALSE
 )
 fm_brca
 
