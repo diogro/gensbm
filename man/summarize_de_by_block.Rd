@@ -19,7 +19,9 @@ summarize_de_by_block(
 \item{de_table}{Data frame (or \code{DESeqResults}-coercible table) containing
 gene-level differential expression statistics.}
 
-\item{network}{A \code{"gensbm_network"} or \code{"gensbm_layered_network"} object.}
+\item{network}{A \code{"gensbm_network"} or \code{"gensbm_layered_network"} object,
+or a \code{"gensbm_functional_modules"} fit (\code{\link[=fit_functional_modules]{fit_functional_modules()}}),
+whose reported modules (\code{level = 1L} for programs) are then summarized.}
 
 \item{level}{SBM hierarchy level (\code{0L} = finest).}
 

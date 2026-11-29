@@ -16,6 +16,45 @@
   b
 }
 
+# Block labels of a functional-modules fit, one per gene of `fm$genes`. Genes
+# of a reported module (level 0) or program (level 1, ...) keep that group's
+# id. Every other gene gets a label of its own, so that block-level functions
+# drop it through their minimum block size and never pool unassigned genes.
+.functional_block_vector <- function(fm, level = 0L, genes = NULL) {
+  level <- as.integer(level)
+  col <- if (level == 0L) "module" else paste0("level", level + 1L)
+  if (!col %in% names(fm$genes)) {
+    stop(sprintf("level %d is not in the fit (%d levels)", level, length(fm$levels)),
+         call. = FALSE)
+  }
+  lab <- as.integer(fm$genes[[col]])
+  na <- is.na(lab)
+  lab[na] <- max(c(0L, lab), na.rm = TRUE) + seq_len(sum(na))
+  if (is.null(genes)) return(lab)
+  idx <- match(genes, fm$genes$gene)
+  if (anyNA(idx)) {
+    stop(sprintf("%d gene(s) are not in the functional modules fit, e.g. %s",
+                 sum(is.na(idx)), paste(utils::head(genes[is.na(idx)], 3L), collapse = ", ")),
+         call. = FALSE)
+  }
+  lab[idx]
+}
+
+# Ids of the groups a functional-modules fit reports at `level`.
+.functional_reported_blocks <- function(fm, level = 0L) {
+  col <- if (as.integer(level) == 0L) "module" else paste0("level", as.integer(level) + 1L)
+  sort(unique(stats::na.omit(as.integer(fm$genes[[col]]))))
+}
+
+# Block vector of the `network` argument of the DE functions: a network's
+# blocks, or the groups of a functional-modules fit.
+.network_block_vector <- function(network, level = 0L) {
+  if (inherits(network, "gensbm_functional_modules")) {
+    return(.functional_block_vector(network, level = level))
+  }
+  .resolve_block_vector(network, level = level)
+}
+
 .resolve_block_vector <- function(blocks, level = 0L) {
   level <- as.integer(level)
   if (inherits(blocks, "gensbm_network") ||

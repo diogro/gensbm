@@ -27,7 +27,8 @@ settings. It offers two models, for two different questions:
   other genes are accounted for, and groups the genes by their links. WGCNA
   has no counterpart for this.
 
-This vignette runs both on one dataset and shows where each WGCNA step went.
+This vignette runs a WGCNA-style analysis on breast cancer data, then fits
+the network to the same data.
 
 | WGCNA step | `gensbm` |
 |---|---|
@@ -47,18 +48,19 @@ This vignette runs both on one dataset and shows where each WGCNA step went.
 
 ## 1. Load the data and check the samples
 
-`example_expression` holds 120 genes in 240 samples: two conditions, three
-batches, five sample traits and eight gene sets. The genes were simulated in
-five groups, stored in `true_blocks`.
+`tcga_brca_example` holds 150 genes in 200 breast samples from TCGA: a
+tumour and a normal sample from each of 100 donors. It comes with six
+hallmark gene sets. The tissue collection site is a batch variable.
 
 ```{r setup}
 library(gensbm)
-data(example_expression)
+data(tcga_brca_example)
+brca <- tcga_brca_example
 
 prep <- prepare_expression(
-  example_expression$expr,
-  col_data = example_expression$col_data,
-  check_design = ~ batch + condition
+  brca$expr,
+  col_data = brca$col_data,
+  check_design = ~ tissue_site
 )
 prep
 
@@ -66,187 +68,162 @@ qc <- detect_sample_outliers(prep$expr)
 qc
 ```
 
-## 2. Modules of co-varying genes
+## 2. Find the modules
 
-`fit_functional_modules()` projects `~ batch + condition` out of every gene
-and models the correlations of the residuals. It runs several independent
-chains and reports the modules that all of them find. The defaults are 8
-chains of 1000 sweeps; 4 chains of 300 sweeps are enough here.
+We project out the collection site and nothing else. Tumour status and age
+are the traits we want to relate the modules to, so they must stay in the
+data: a variable in `design` is removed from the eigengenes too.
+
+The defaults are 8 chains of 1000 sweeps. Here 4 chains of 300 sweeps are
+enough.
 
 ```{r functional}
-set.seed(7L)
+set.seed(11L)
 fm <- fit_functional_modules(
   prep$expr,
-  col_data = example_expression$col_data,
-  design = ~ batch + condition,
+  col_data = brca$col_data,
+  design = ~ tissue_site,
   chains = 4, sweeps = 300
 )
 fm
 ```
 
-`fm$genes` has one row per gene. `module` is `NA` for a gene in no module of at least
-five genes, which is what WGCNA puts in the grey module. `loading` is the gene's correlation with its module eigengene, which
-WGCNA calls module membership or kME. `level2` is the program: a group of
-modules whose eigengenes co-vary, as `mergeCloseModules()` would merge them,
-except that the modules stay separate below it.
+```{r functional-prose, include = FALSE}
+n_mod <- nrow(fm$levels$level1)
+n_grey <- sum(is.na(fm$genes$module))
+```
+
+The fit has `r n_mod` modules. `r n_grey` of the `r nrow(fm$genes)` genes are
+in no module of at least five genes (`module = NA`), which is what WGCNA puts
+in the grey module. The function runs several independent chains, and a
+module is **robust** when all of them find it.
+
+`fm$genes` has one row per gene. `loading` is the gene's correlation with its
+module eigengene, which WGCNA calls module membership or kME:
 
 ```{r functional-genes}
 head(fm$genes[order(-abs(fm$genes$loading)), ])
 ```
 
-Module-trait correlations and enrichment take the fit directly:
+## 3. Name the modules
 
-```{r functional-downstream}
-traits <- example_expression$col_data[, c(
-  "growth_rate", "metabolic_score", "proliferation_index",
-  "inflammation_score", "stress_index"
-)]
-assoc_fm <- correlate_eigengenes(fm$eigengenes, traits = traits)
-assoc_fm
+`enrich_modules()` tests every module against every gene set:
 
-enr_fm <- enrich_modules(fm, example_expression$gene_sets)
-enr_fm
+```{r enrich}
+enr <- enrich_modules(fm, brca$gene_sets)
+sig <- enr$table[enr$table$padj <= 0.05, ]
+sig[, c("module", "term", "overlap", "module_size", "padj")]
 ```
 
-```{r functional-traits-plot, fig.height = 5.5}
+```{r enrich-prose, include = FALSE}
+best <- vapply(split(as.character(sig$term), sig$module), function(v) v[1], "")
+```
+
+`r length(best)` of the `r n_mod` modules are enriched in a gene set. We
+name each module by its most enriched set.
+
+```{r enrich-plot, fig.height = 4.5}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot(assoc_fm)
+  plot(enr)
 }
 ```
 
-The [functional modules](functional-modules.html) article explains the model
-and how to read its robustness scores.
+## 4. Relate the modules to traits
 
-## 3. The network of direct links
+```{r traits}
+traits <- data.frame(
+  tumour = as.numeric(brca$col_data$sample_type == "tumor"),
+  age = brca$col_data$age,
+  row.names = rownames(brca$col_data)
+)
+assoc <- correlate_eigengenes(fm$eigengenes, traits = traits)
+tum <- assoc$table[assoc$table$trait == "tumour", ]
+tum$set <- best[sub("^ME", "M", tum$module)]
+tum[, c("module", "set", "cor", "padj")]
+```
 
-`fit_expression_network()` projects out the same design, estimates partial
-correlations, keeps the strongest as edges, and fits a stochastic block
-model to the resulting graph. With `blocks = "auto"` it compares block
-models by description length and reports whether the blocks describe the
-graph better than a single block does.
+```{r traits-prose, include = FALSE}
+tum_sig <- tum[tum$padj <= 0.05, ]
+up <- unique(stats::na.omit(tum_sig$set[tum_sig$cor > 0]))
+down <- unique(stats::na.omit(tum_sig$set[tum_sig$cor < 0]))
+age <- assoc$table[assoc$table$trait == "age", ]
+spell <- function(v) paste(gsub("_", " ", v), collapse = ", ")
+```
+
+`r nrow(tum_sig)` of the `r nrow(tum)` module eigengenes differ between
+tumour and normal samples. Modules that are higher in tumours are enriched in
+`r spell(up)`. Modules that are lower are enriched in `r spell(down)`.
+`r if (any(age$padj <= 0.05)) paste0(sum(age$padj <= 0.05), " module(s) correlate with age.") else "No module correlates with age."`
+
+```{r traits-plot, fig.height = 5}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(assoc)
+}
+```
+
+## 5. Programs: modules that co-vary
+
+WGCNA merges modules whose eigengenes are close. `fit_functional_modules()`
+keeps them apart and groups them into programs, in the `level2` column. A
+program holds modules whose eigengenes are correlated, in either direction.
+
+```{r programs}
+set_of <- best[paste0("M", fm$genes$module)]
+set_of[!is.na(fm$genes$module) & is.na(set_of)] <- "not enriched"
+table(set = set_of, program = fm$genes$level2, useNA = "ifany")
+```
+
+Genes in the `NA` column are in a module that stands alone. The
+[functional modules](functional-modules.html) article explains the model
+behind modules and programs, and how to read the robustness scores.
+
+## 6. The network of direct links
+
+`fit_expression_network()` asks a different question of the same data. It
+estimates partial correlations, keeps the strongest as edges, and fits a
+stochastic block model to the graph.
 
 ```{r fit}
 set.seed(42L)
 net <- fit_expression_network(
   prep$expr,
-  col_data = example_expression$col_data,
-  design = ~ batch + condition,
+  col_data = brca$col_data,
+  design = ~ tissue_site,
   method = "pcor_shrink",
-  blocks = "auto",
-  density = 0.040
+  density = 0.03
 )
 net
-```
-
-```{r fit-prose, include = FALSE}
-ov_net <- rgraphtool::partition_overlap(net$blocks, example_expression$true_blocks)
-```
-
-The fit has `r length(unique(net$blocks))` blocks, which match the simulated
-groups for `r round(100 * ov_net)`% of genes.
-
-```{r plots, fig.height=5.5}
-plot(net, type = "hierarchy", label_top = 10L, arc_level = 0L)
-
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot(net, type = "blocks")
-}
-```
-
-## 4. The two answers compared
-
-```{r compare}
 table(functional = fm$genes$module, network = net$blocks, useNA = "ifany")
 ```
 
-```{r compare-prose, include = FALSE}
-tab <- table(fm$genes$module, net$blocks)
-inside <- sum(apply(tab, 1, max)) / sum(tab)
-resid <- project_fixed_effects(prep$expr, ~ batch + condition,
-                               col_data = example_expression$col_data)$residuals
-within_r <- sapply(sort(unique(net$blocks)), function(b) {
-  r <- cor(t(resid[net$blocks == b, ]))
-  mean(r[upper.tri(r)] < 0)
-})
+The network has `r length(unique(net$blocks))` blocks where the functional
+model has `r n_mod` modules. This is expected. Genes of a co-expression
+module follow one shared driver, such as the amount of stroma in a sample or
+how fast the cells divide. Given the other genes of the module, any one pair
+has little correlation left, so the network has few edges inside a module to
+group its genes by.
+
+The network is the tool for a different job: finding which genes stay
+linked after everything else is accounted for. `hub_genes()` ranks genes by
+the weight of their edges inside their block:
+
+```{r hubs}
+head(hub_genes(net, top_n = 3L))
 ```
 
-The functional modules are smaller, and
-`r round(100 * mean(is.na(fm$genes$module)))`% of genes are in none. Of the
-genes in a functional module, `r round(100 * inside)`% sit in the network
-block that holds most of their module, so the two answers nest: each
-functional module is a tightly co-varying part of one network block.
-
-They differ because of how these data were simulated. Each group is a sparse
-web of direct links, positive and negative, with no shared driver. Inside a
-network block, `r round(100 * min(within_r))`-`r round(100 * max(within_r))`%
-of the gene pairs are negatively correlated, so the block as a whole does not
-co-vary, and only parts of it do. The real cohorts we have tried go the other
-way: shared drivers make large co-varying modules with few direct links
-inside them. The [functional modules](functional-modules.html) article shows
-this on TCGA breast cancer data.
-
-Use the functional modules when you would have used WGCNA. Use the network
-when the question is which genes are directly linked.
-
-## 5. Blocks of the network
-
-The remaining steps describe the network's blocks. `block_assortativity()`
-reports, for each block, how much of its edge weight stays inside the block,
-tests that against a null that keeps every gene's degree, and labels the
-block `"assortative"`, `"neutral"`, `"disassortative"` or `"isolated"`.
-
-```{r assortativity}
-ba <- block_assortativity(net)
-ba
+```{r plots, fig.height = 5.5}
+plot(net, type = "hierarchy", label_top = 10L, arc_level = 0L)
 ```
 
-```{r assortativity-profile, fig.height=4.6}
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot_block_assortativity(ba, type = "profile")
-}
-```
+The [Get started](gensbm.html) article follows the network analysis further.
 
-```{r assortativity-mixing, fig.height=4.8}
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot_block_assortativity(ba, type = "mixing")
-}
-```
+## 7. Tables and export
 
-`hub_genes()` ranks genes by the edge weight they have inside their block.
-Eigengene-trait correlations and enrichment work as they do for functional
-modules.
-
-```{r downstream}
-hubs <- hub_genes(net, top_n = 3L)
-head(hubs, 10L)
-
-assoc <- correlate_eigengenes(net, traits = traits)
-assoc
-
-enr <- enrich_modules(net, example_expression$gene_sets)
-enr
-
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  print(plot(assoc))
-  print(plot(enr))
-}
-```
-
-```{r downstream-prose, include = FALSE}
-sig <- enr$table[enr$table$padj <= 0.05, ]
-controls <- c("Housekeeping_Control", "Random_Background")
-```
-
-`r length(unique(sig$module))` of the `r length(unique(net$blocks))` blocks
-are enriched in a gene set`r if (!anyDuplicated(sig$term)) ", each in a different one" else ""`. The two control sets
-(`Housekeeping_Control` and `Random_Background`) are
-`r if (any(sig$term %in% controls)) "enriched in at least one block" else "enriched in none"`.
-
-## 6. Tables and export
+The gene table of the functional modules is a data frame, ready to write to
+a file. `export_cytoscape()` writes the network:
 
 ```{r export}
-mod_tbl <- as_data_frame(net, what = "modules")
-mod_tbl
+head(fm$levels$level1)
 
 tmp_prefix <- tempfile("gensbm_wgcna_")
 export_cytoscape(net, tmp_prefix, format = "graphml")

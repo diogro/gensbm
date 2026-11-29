@@ -34,28 +34,39 @@ them. `gensbm` uses the fitted network and its blocks in four ways:
 
 ## 1. A simulation with known direct effects
 
-We simulate four chains of 12 linked genes. The treatment acts directly on
-two genes only, `G6` in the first chain and `G18` in the second. In the third
-chain it acts on every gene, with alternating signs. The fourth chain is
-untouched. Because the genes are linked, the neighbours of `G6` and `G18`
-also change in mean.
+We simulate four groups of 12 genes. Within a group, about a third of the
+gene pairs are directly linked; there are no links between groups. The
+treatment acts directly on:
+
+- one gene in group 1 and one gene in group 2, the most connected gene of
+  each (`driver_genes`);
+- every gene of group 3, with alternating signs;
+- no gene of group 4.
+
+Because the genes are linked, the neighbours of the two driver genes also
+change in mean.
 
 ```{r sim-de}
 library(gensbm)
 set.seed(101L)
 
-B <- 4L; p_b <- 12L; N <- B * p_b; M <- 140L
+B <- 4L; p_b <- 12L; N <- B * p_b; M <- 200L
+group <- rep(seq_len(B), each = p_b)
 Om <- matrix(0, N, N)
 for (b in seq_len(B)) {
-  off <- (b - 1L) * p_b
-  for (j in 1:(p_b - 1L)) {
-    u <- off + j; v <- off + j + 1L
-    Om[u, v] <- Om[v, u] <- -0.46
-    if (j <= p_b - 2L) Om[u, v + 1L] <- Om[v + 1L, u] <- -0.15
-  }
+  pairs <- utils::combn(which(group == b), 2L)
+  linked <- pairs[, runif(ncol(pairs)) < 0.3, drop = FALSE]
+  Om[t(linked)] <- Om[t(linked[2:1, , drop = FALSE])] <- -0.2
 }
 diag(Om) <- rowSums(abs(Om)) + 0.15
 Sig <- solve(Om)
+rownames(Om) <- colnames(Om) <- paste0("G", seq_len(N))
+
+n_links <- rowSums(Om != 0) - 1
+drivers <- c(which(group == 1L)[which.max(n_links[group == 1L])],
+             which(group == 2L)[which.max(n_links[group == 2L])])
+driver_genes <- rownames(Om)[drivers]
+neighbour_genes <- setdiff(rownames(Om)[colSums(Om[drivers, ] != 0) > 0], driver_genes)
 
 cond <- factor(rep(c("control", "treated"), each = M / 2L),
                levels = c("control", "treated"))
@@ -63,22 +74,28 @@ batch <- factor(rep(c("B1", "B2"), length.out = M))
 cd_sim <- data.frame(condition = cond, batch = batch)
 
 delta_eta <- numeric(N)
-delta_eta[6L] <- 1.65
-delta_eta[18L] <- -1.55
-delta_eta[25:36] <- ifelse(seq_len(12L) %% 2L == 1L, 1.5, -1.5)
+delta_eta[drivers] <- c(1.6, -1.6)
+delta_eta[group == 3L] <- ifelse(seq_len(p_b) %% 2L == 1L, 1.6, -1.6)
 delta_mu <- as.numeric(Sig %*% delta_eta)
 
 Z <- t(matrix(rnorm(M * N), M, N) %*% chol(Sig))
 expr_sim <- Z + outer(delta_mu, as.numeric(cond == "treated")) +
   outer(rnorm(N, sd = 0.5), as.numeric(batch == "B2"))
-rownames(expr_sim) <- paste0("G", seq_len(N))
+rownames(expr_sim) <- rownames(Om)
 colnames(expr_sim) <- paste0("S", seq_len(M))
 
+set.seed(1L)
 net_sim <- fit_expression_network(
   expr_sim, col_data = cd_sim, design = ~ condition + batch,
-  method = "pcor_shrink", density = 0.07
+  method = "pcor_shrink", density = 0.12
 )
+net_sim
+table(block = net_sim$blocks, group)
+```
 
+The network's blocks are the simulated groups. Now the test:
+
+```{r sim-direct}
 dde_sim <- direct_vs_propagated_de(
   expr_sim, net_sim,
   design = ~ condition + batch, col_data = cd_sim,
@@ -86,21 +103,37 @@ dde_sim <- direct_vs_propagated_de(
 )
 dde_sim
 
-dde_sim$genes[c(4:8, 17:19), c("gene", "marginal_effect", "direct_effect", "marginal_padj", "direct_padj", "de_class")]
-```
-
-```{r sim-de-prose, include = FALSE}
 g <- dde_sim$genes
-cls <- function(ids) paste(sprintf("`%s` is `%s`", ids, g$de_class[match(ids, g$gene)]), collapse = ", ")
+g$role <- ifelse(g$gene %in% driver_genes, "acted on (groups 1, 2)",
+          ifelse(g$gene %in% neighbour_genes, "neighbour of a driver",
+          ifelse(group == 3L, "acted on (group 3)",
+          ifelse(group == 4L, "group 4", "rest of groups 1, 2"))))
+table(role = g$role, class = g$de_class)
 ```
 
 `marginal_effect` is the usual DE estimate, and `direct_effect` is the
-estimate given the gene's neighbours. A gene significant in both is a
-`"driver"`, and a gene significant only marginally is `"propagated"`. For the
-two genes the treatment acts on: `r cls(c("G6", "G18"))`. For their
-neighbours: `r cls(c("G5", "G7", "G17", "G19"))`. A gene significant only
-after conditioning is `"masked"`: its direct change was hidden by an opposite
-change arriving through its neighbours, as happens in the third chain.
+estimate given the gene's neighbours. The classes are:
+
+- `"driver"`: significant in both. The treatment acts on the gene.
+- `"propagated"`: significant only marginally. The change arrives through
+  the neighbours.
+- `"masked"`: significant only after conditioning. A direct change was
+  hidden by an opposite change arriving through the neighbours.
+
+```{r sim-de-prose, include = FALSE}
+cls <- function(ids) g$de_class[match(ids, g$gene)]
+nb <- cls(neighbour_genes)
+g3 <- cls(g$gene[group == 3L])
+```
+
+Both genes the treatment acts on in groups 1 and 2 are classed
+`r paste(unique(cls(driver_genes)), collapse = " and ")`. Of their
+`r length(nb)` neighbours, `r sum(nb == "propagated")` are classed
+propagated. In group 3, where the treatment acts on every gene,
+`r sum(g3 %in% c("driver", "masked"))` of `r length(g3)` genes are classed
+driver or masked. In group 4, where it acts on none,
+`r sum(cls(g$gene[group == 4L]) != "unchanged")` of `r sum(group == 4L)`
+genes are given a class other than unchanged.
 
 ```{r sim-direct-plot, fig.height=4.8}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
@@ -127,17 +160,21 @@ bde_sim <- block_differential_expression(
 bde_sim
 ```
 
+```{r sim-block-prose, include = FALSE}
+blk_of <- function(k) as.integer(names(which.max(table(net_sim$blocks[group == k]))))
+pat <- function(k) bde_sim$modules$pattern[match(blk_of(k), bde_sim$modules$block)]
+```
+
+The blocks of groups 1 and 2, where one gene pulls its neighbours along, are
+`r pat(1)` and `r pat(2)`. The block of group 3, with its alternating
+changes, is `r pat(3)`: its eigengene test alone would have missed or
+understated it. The block of group 4 is `r pat(4)`.
+
 ```{r sim-block-de-plot, fig.height=4.2}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot_network_de(bde_sim, type = "blocks")
 }
 ```
-
-```{r sim-block-prose, include = FALSE}
-n_blk_sim <- length(unique(net_sim$blocks))
-```
-
-`r if (n_blk_sim == 1L) "The network fit found one block here, not four, so the test sees all 48 genes as one block. It calls the block discordant, because the genes change in both directions." else paste0("The network fit found ", n_blk_sim, " blocks here.")`
 
 ## 3. TCGA breast cancer: tumour against normal
 
@@ -175,9 +212,9 @@ sets_per_block <- table(enr_brca$module[enr_brca$padj <= 0.05])
 
 The network has `r length(unique(net_brca$blocks))` blocks. They are broad:
 `r if (any(sets_per_block > 1L)) paste0("one block is enriched in ", max(sets_per_block), " of the six gene sets") else "no block is enriched in more than one gene set"`.
-The blocks group genes by their direct links, not by co-variation. For the
-finer co-expression modules of these data, see the
-[functional modules](functional-modules.html) article.
+The blocks group genes by their direct links, not by co-variation. We use
+the network for the test that needs its edges, and co-expression modules
+for the tests of whole modules further down.
 
 ### Direct and propagated changes
 
@@ -210,20 +247,46 @@ test, `r cl[["driver"]]` still differ given their neighbours (`"driver"`) and
 have no neighbours in the network, so there is nothing to condition on, and
 they are labelled `"unconditioned"`, not drivers.
 
-### Shrinkage within blocks and tests of whole blocks
+```{r brca-volcano, fig.height=4.6}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_network_de(dde_brca, type = "volcano", top_n = 14L)
+}
+```
 
-```{r brca-eb-block}
-de_eb <- differential_expression(
-  tcga_brca_example$expr, net_brca,
-  design = ~ sample_type + age + tissue_site,
+The direct effects can be drawn on the network:
+
+```{r brca-hier, fig.height=5.5}
+plot_network_de(dde_brca, type = "hierarchy", label_top = 12L, arc_level = 0L)
+```
+
+### Tests of whole modules
+
+The network's blocks are too broad to test as units here: each mixes
+several gene sets. The co-expression modules from
+`fit_functional_modules()` are the better units. The block-level functions
+take that fit in place of the network, and use its reported modules as the
+blocks. Genes in no module are in no block.
+
+```{r brca-fm}
+set.seed(6L)
+fm_brca <- fit_functional_modules(
+  tcga_brca_example$expr,
   col_data = tcga_brca_example$col_data,
-  contrast = "sample_typetumor",
-  method = "block_eb"
+  design = ~ sample_type + age + tissue_site,
+  chains = 4, sweeps = 300
 )
-de_eb
+fm_brca
 
+enr_fm <- enrich_modules(fm_brca, tcga_brca_example$gene_sets)$table
+enr_fm <- enr_fm[enr_fm$padj <= 0.05, ]
+set_of <- vapply(split(as.character(enr_fm$term), enr_fm$module), function(v) v[1], "")
+```
+
+`set_of` names each module by its most enriched gene set.
+
+```{r brca-block}
 bde_brca <- block_differential_expression(
-  tcga_brca_example$expr, net_brca,
+  tcga_brca_example$expr, fm_brca,
   design = ~ sample_type + age + tissue_site,
   col_data = tcga_brca_example$col_data,
   contrast = "sample_typetumor",
@@ -231,35 +294,49 @@ bde_brca <- block_differential_expression(
 )
 bde_brca
 
-summarize_de_by_block(de_eb$genes, net_brca)
+mod <- bde_brca$modules
+mod$set <- set_of[mod$module]
+mod[, c("module", "set", "size", "me_effect", "concordance", "pattern")]
 ```
 
-```{r brca-block-plot, fig.height=4.3}
+```{r brca-block-prose, include = FALSE}
+coh <- mod[mod$pattern == "coherent", ]
+spell <- function(v) {
+  v <- unique(stats::na.omit(v))
+  if (length(v) == 0L) "none" else paste(gsub("_", " ", v), collapse = ", ")
+}
+```
+
+`r nrow(coh)` of the `r nrow(mod)` modules shift coherently between tumour
+and normal samples. Modules higher in tumours are enriched in
+`r spell(coh$set[coh$me_effect > 0])`. Modules lower in tumours are enriched
+in `r spell(coh$set[coh$me_effect < 0])`.
+`r if (any(mod$pattern == "discordant")) paste0(sum(mod$pattern == "discordant"), " module(s) are discordant: their genes change in both directions.") else ""`
+
+```{r brca-block-plot, fig.height=4.6}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot_network_de(bde_brca, type = "blocks")
 }
 ```
 
-```{r brca-volcano, fig.height=4.6}
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot_network_de(dde_brca, type = "volcano", top_n = 14L)
-}
+### Shrinking gene effects towards their module
+
+`method = "block_eb"` shrinks each gene's effect towards the mean effect of
+its module, and moderates its variance. `summarize_de_by_block()` then
+summarizes any gene-level DE table by module. It also takes tables from
+`DESeq2`, `edgeR` or `limma`.
+
+```{r brca-eb}
+de_eb <- differential_expression(
+  tcga_brca_example$expr, fm_brca,
+  design = ~ sample_type + age + tissue_site,
+  col_data = tcga_brca_example$col_data,
+  contrast = "sample_typetumor",
+  method = "block_eb"
+)
+de_eb
+
+by_module <- summarize_de_by_block(de_eb$genes, fm_brca)
+by_module$set <- set_of[by_module$module]
+by_module[, c("module", "set", "size", "frac_sig", "mean_lfc", "concordance", "top_gene")]
 ```
-
-### Direct effects on the network
-
-```{r brca-hier, fig.height=5.5}
-plot_network_de(dde_brca, type = "hierarchy", label_top = 12L, arc_level = 0L)
-```
-
-```{r brca-block-prose, include = FALSE}
-pat <- table(factor(bde_brca$modules$pattern,
-                    levels = c("coherent", "discordant", "weak_directional", "unchanged")))
-```
-
-Of the `r nrow(bde_brca$modules)` blocks, `r pat[["coherent"]]`
-`r if (pat[["coherent"]] == 1L) "is" else "are"` coherent and
-`r pat[["discordant"]]` `r if (pat[["discordant"]] == 1L) "is" else "are"`
-discordant. A discordant block holds genes that go up in tumours together
-with genes that go down, which is expected when blocks are as broad as
-these.

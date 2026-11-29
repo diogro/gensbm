@@ -191,7 +191,11 @@
 #' @param network Optional `"gensbm_network"` or `"gensbm_layered_network"`
 #'   object providing SBM blocks and/or edges.
 #' @param blocks Optional integer/factor/character block vector (length `N`) when
-#'   `network = NULL` or overriding `network` modules.
+#'   `network = NULL` or overriding `network` modules. A
+#'   `"gensbm_functional_modules"` fit ([fit_functional_modules()]) is also
+#'   accepted: its reported modules are the blocks (`level = 1L` for
+#'   programs), matched to `expr` by gene name. Genes in no reported module
+#'   are each left alone, so they are not tested as blocks.
 #' @param scope Output granularity: `"blocks"` (default), `"block_pairs"`,
 #'   `"edges"`, or `"within_blocks"`.
 #' @param pair_source For `"blocks"` and `"block_pairs"`, average over `"edges"`
@@ -299,6 +303,9 @@ cilp_products <- function(expr,
   N <- nrow(mat)
   M <- ncol(mat)
 
+  if (inherits(blocks, "gensbm_functional_modules")) {
+    blocks <- .functional_block_vector(blocks, level = level, genes = genes)
+  }
   if (!is.null(blocks)) {
     part <- .resolve_partition_labels(blocks, N, level = level)
   } else if (!is.null(network)) {

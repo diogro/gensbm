@@ -27,7 +27,11 @@ cilp_products(
 object providing SBM blocks and/or edges.}
 
 \item{blocks}{Optional integer/factor/character block vector (length \code{N}) when
-\code{network = NULL} or overriding \code{network} modules.}
+\code{network = NULL} or overriding \code{network} modules. A
+\code{"gensbm_functional_modules"} fit (\code{\link[=fit_functional_modules]{fit_functional_modules()}}) is also
+accepted: its reported modules are the blocks (\code{level = 1L} for
+programs), matched to \code{expr} by gene name. Genes in no reported module
+are each left alone, so they are not tested as blocks.}
 
 \item{scope}{Output granularity: \code{"blocks"} (default), \code{"block_pairs"},
 \code{"edges"}, or \code{"within_blocks"}.}

@@ -787,8 +787,19 @@ factor. Parameters grow with the number of gene-factor edges, chosen by MDL.
 
 #### Phase G — Downstream integration
 
-- [ ] CILP on functional blocks: CILP tests coordination on the correlation
-      scale, so its blocks should come from the functional layer.
+- [x] CILP and block-level DE on functional blocks: `fit_cilp()`,
+      `block_differential_expression()`, `differential_expression()` and
+      `summarize_de_by_block()` take a `fit_functional_modules()` fit as
+      their blocks.
+- [ ] `direct_vs_propagated_de()` on null genes: in the simulation of the
+      network DE vignette, 2 of the 12 genes of the untouched group are
+      classed "masked" at padj <= 0.05, and 1-4 across the other settings
+      tried (link probability 0.3-0.45, weight 0.2-0.3, density 0.08-0.12).
+      That is more than the nominal rate. Suspects: the neighbours are
+      chosen from a network estimated on the same samples, and group 4
+      genes can pick up edges to changed genes. Write a calibration script
+      in `tools/calibration/` (null genes at several df and densities)
+      before relying on the "masked" and "driver" classes.
 - [ ] Conditions: functional layer per condition with a shared partition vs
       independent partitions (`Theta` or loadings changing is functional
       rewiring), the analogue of `edge_covariates` vs `independent_layers`.

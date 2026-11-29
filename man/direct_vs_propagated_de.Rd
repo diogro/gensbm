@@ -22,7 +22,13 @@ direct_vs_propagated_de(
 \item{expr}{Numeric \verb{N x M} expression matrix, \code{SummarizedExperiment}, or
 \code{DGEList} matching \code{network$genes}.}
 
-\item{network}{A \code{"gensbm_network"} or \code{"gensbm_layered_network"} object.}
+\item{network}{A \code{"gensbm_network"} or \code{"gensbm_layered_network"} object.
+\code{\link[=differential_expression]{differential_expression()}} (methods \code{"block_eb"} and \code{"marginal"}) and
+\code{\link[=block_differential_expression]{block_differential_expression()}} also take a
+\code{"gensbm_functional_modules"} fit (\code{\link[=fit_functional_modules]{fit_functional_modules()}}): its
+reported modules are the blocks (\code{level = 1L} for programs), and genes in
+no reported module are each left alone. \code{\link[=direct_vs_propagated_de]{direct_vs_propagated_de()}}
+needs a network, because it conditions on network neighbours.}
 
 \item{design}{Model formula (evaluated against \code{col_data}) or \verb{M x p} design
 matrix containing the target condition/predictor and covariates.}

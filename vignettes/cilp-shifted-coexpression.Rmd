@@ -82,47 +82,54 @@ expr_sim[, (M2 + 1L):M] <- expr_sim[, (M2 + 1L):M] * 1.4 + 2.5
 expr_sim <- expr_sim + outer(rnorm(N, sd = 0.4), as.numeric(batch == "B2"))
 rownames(expr_sim) <- paste0("G", seq_len(N))
 colnames(expr_sim) <- paste0("S", seq_len(M))
-
-net_sim <- fit_expression_network(
-  expr_sim, col_data = cd_sim, design = ~ condition + batch,
-  method = "pcor_shrink", density = 0.08
-)
-net_sim
 ```
 
-The network fit finds `r length(unique(net_sim$blocks))` block`r if (length(unique(net_sim$blocks)) > 1) "s" else ""`,
-not three. Each simulated group follows one shared factor, so its genes are
-strongly correlated but only weakly partially correlated: with 15 genes and
-correlation $\rho$, the partial correlation of two genes given the rest is
-$\rho / (1 + 13\rho) \approx 0.07$ at $\rho = 0.72$. Groups like these are
-what `fit_functional_modules()` is for (see the
-[functional modules](functional-modules.html) article).
-CILP tests the blocks it is given, so we pass the simulated groups as
-`blocks`.
+CILP needs blocks to test. Each simulated group follows one shared factor,
+which is what `fit_functional_modules()` looks for, so we use it to find the
+groups. (A partial-correlation network finds no blocks in data like these:
+with 15 genes and correlation $\rho$, the partial correlation of two genes
+given the rest is $\rho / (1 + 13\rho) \approx 0.07$ at $\rho = 0.72$.)
+
+```{r sim-modules}
+set.seed(1L)
+fm_sim <- fit_functional_modules(
+  expr_sim, col_data = cd_sim, design = ~ condition + batch,
+  chains = 4, sweeps = 300
+)
+table(module = fm_sim$genes$module, group = rep(1:3, each = 15L), useNA = "ifany")
+```
+
+`fit_cilp()` takes the fit as `blocks`. `pair_source = "all"` averages the
+products over every pair of genes in a module.
 
 ```{r sim-cilp-test}
-dec_sim <- block_decoherence(
-  expr_sim, net_sim, blocks = rep(1:3, each = 15L),
+cilp_sim <- fit_cilp(
+  expr_sim, blocks = fm_sim,
   formula = ~ condition + batch,
   col_data = cd_sim,
   contrast = c("condition", "treated", "control"),
-  strata = "condition"
+  strata = "condition",
+  scope = "blocks", pair_source = "all"
 )
-dec_sim
+cilp_sim
 ```
 
 ```{r sim-cilp-blocks, fig.height=4.2}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot_cilp(dec_sim, type = "blocks")
+  plot_cilp(cilp_sim, type = "blocks")
 }
 ```
 
 ```{r sim-cilp-prose, include = FALSE}
-st <- setNames(dec_sim$modules$decoherence_status, dec_sim$modules$module)
+mod_of <- function(k) {
+  m <- fm_sim$genes$module[rep(1:3, each = 15L) == k]
+  as.integer(names(which.max(table(m))))
+}
+st <- function(k) cilp_sim$results$direction[match(mod_of(k), cilp_sim$results$block)]
 ```
 
-The test labels group 1 `r st[["M1"]]`, group 2 `r st[["M2"]]` and group 3
-`r st[["M3"]]`.
+The test labels the module of group 1 `r st(1)`, that of group 2 `r st(2)`
+and that of group 3 `r st(3)`.
 
 The predictor can also be continuous. Here the correlation of group 1 falls
 and that of group 3 rises along `dose`, and `fit_cilp()` tests the slope.
@@ -165,111 +172,147 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 ## 2. TCGA breast cancer: tumour against normal, and age
 
 `tcga_brca_example` holds 150 genes in 100 tumour and 100 normal breast
-samples from the same donors. We fit one network to all samples after
-projecting out `sample_type`, `age` and `tissue_site`:
+samples from the same donors. We find its co-expression modules after
+projecting out `sample_type`, `age` and `tissue_site`, and name each module
+by its most enriched gene set.
 
 ```{r brca-setup}
 data(tcga_brca_example)
-set.seed(42L)
+brca <- tcga_brca_example
+des <- ~ sample_type + age + tissue_site
 
-net_brca <- fit_expression_network(
-  tcga_brca_example$expr,
-  col_data = tcga_brca_example$col_data,
-  design = ~ sample_type + age + tissue_site,
-  method = "pcor_shrink",
-  density = 0.03
-)
-net_brca
+set.seed(6L)
+fm_brca <- fit_functional_modules(brca$expr, col_data = brca$col_data,
+                                  design = des, chains = 4, sweeps = 300)
+fm_brca
+
+enr <- enrich_modules(fm_brca, brca$gene_sets)$table
+enr <- enr[enr$padj <= 0.05, ]
+set_of <- vapply(split(as.character(enr$term), enr$module), function(v) v[1], "")
+set_of
 ```
 
-### Within and between blocks
+### Within modules
 
 Tumours differ from normal tissue in both mean and variance.
 `strata = "sample_type"` rank-transforms each gene to a normal distribution
-within each sample type before the products are computed:
+within each sample type before the products are computed.
+
+```{r brca-blocks}
+cilp_blk <- fit_cilp(
+  brca$expr, blocks = fm_brca,
+  formula = des, col_data = brca$col_data,
+  contrast = c("sample_type", "tumor", "normal"),
+  strata = "sample_type",
+  scope = "blocks", pair_source = "all"
+)
+cilp_blk
+```
+
+```{r brca-blocks-prose, include = FALSE}
+rb <- cilp_blk$results
+rb_sig <- rb[rb$padj <= 0.05, , drop = FALSE]
+```
+
+`r nrow(rb_sig)` of the `r nrow(rb)` modules
+`r if (nrow(rb_sig) == 1L) "changes" else "change"` in internal coordination
+at `padj <= 0.05`. The genes of a module are about as tightly correlated in
+tumours as in normal tissue.
+
+```{r brca-cilp-blocks, fig.height=4.6}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot_cilp(cilp_blk, type = "blocks")
+}
+```
+
+### Between modules
+
+`scope = "block_pairs"` also tests every pair of modules: does the
+correlation between the genes of one module and the genes of another change?
 
 ```{r brca-block-pairs}
 cilp_bp <- fit_cilp(
-  tcga_brca_example$expr, net_brca,
-  formula = ~ sample_type + age + tissue_site,
-  col_data = tcga_brca_example$col_data,
+  brca$expr, blocks = fm_brca,
+  formula = des, col_data = brca$col_data,
   contrast = c("sample_type", "tumor", "normal"),
   strata = "sample_type",
-  scope = "block_pairs"
+  scope = "block_pairs", pair_source = "all"
 )
 cilp_bp
+
+bp <- cilp_bp$results
+between <- bp[bp$module_a != bp$module_b & bp$padj <= 0.05, ]
+between$set_a <- set_of[between$module_a]
+between$set_b <- set_of[between$module_b]
+head(between[, c("set_a", "set_b", "mean_product", "estimate", "padj", "direction")], 10L)
 ```
 
-```{r brca-cilp-matrix, fig.height=4.8}
+```{r brca-bp-prose, include = FALSE}
+n_between <- sum(bp$module_a != bp$module_b)
+```
+
+`r nrow(between)` of the `r n_between` pairs of modules change at
+`padj <= 0.05`. So the difference between tumour and normal tissue in these
+data is less in how tightly each module holds together than in how the
+modules relate to each other. `mean_product` is the average correlation
+between the two modules over all samples, and `estimate` is its change in
+tumours. The `direction` label compares the two: decoherent when the change
+is opposite in sign to the average correlation, hypercoherent when they
+agree. When the average is close to zero the label means little, and the
+estimate is the thing to read.
+
+```{r brca-cilp-matrix, fig.height=5.5}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot_cilp(cilp_bp, type = "matrix")
 }
 ```
 
-```{r brca-bp-prose, include = FALSE}
-bp <- cilp_bp$results
-bp_sig <- bp[bp$padj <= 0.05, , drop = FALSE]
-```
+### A continuous predictor: age
 
-`r nrow(bp_sig)` of the `r nrow(bp)` tests
-`r if (nrow(bp_sig) == 1L) "is" else "are"` significant at `padj <= 0.05`
-`r if (nrow(bp_sig) > 0L) paste0("(", paste(bp_sig$id, collapse = ", "), ": ", paste(bp_sig$direction, collapse = ", "), " in tumours)") else ""`.
-The estimates are small next to the simulated ones.
-
-### Blocks, their edges, and age
-
-`block_decoherence()` runs the block test and the edge test together and
-adds each block's assortativity. A block with no overall shift but with
-significant edges in both directions is `"mixed"`. The second call tests
-whether coordination within blocks changes with the donor's age.
-
-```{r brca-dec}
-dec_brca <- block_decoherence(
-  tcga_brca_example$expr, net_brca,
-  formula = ~ sample_type + age + tissue_site,
-  col_data = tcga_brca_example$col_data,
-  contrast = "sample_typetumor",
-  strata = "sample_type"
-)
-dec_brca
-
+```{r brca-age}
 cilp_age <- fit_cilp(
-  tcga_brca_example$expr, net_brca,
+  brca$expr, blocks = fm_brca,
   formula = ~ age + sample_type + tissue_site,
-  col_data = tcga_brca_example$col_data,
+  col_data = brca$col_data,
   contrast = "age",
   strata = "sample_type",
-  scope = "blocks"
+  scope = "blocks", pair_source = "all"
 )
 cilp_age
 ```
 
-```{r brca-dec-prose, include = FALSE}
-ds <- table(dec_brca$modules$decoherence_status)
-age <- cilp_age$results
+`r sum(cilp_age$results$padj <= 0.05)` of the `r nrow(cilp_age$results)`
+modules change in coordination with the donor's age.
+
+### Single edges of the network
+
+With a fitted network, `scope = "edges"` tests each edge by itself, and
+`block_decoherence()` combines the block test and the edge test in one
+table. Here the blocks are the network's own.
+
+```{r brca-dec}
+set.seed(42L)
+net_brca <- fit_expression_network(
+  brca$expr, col_data = brca$col_data, design = des,
+  method = "pcor_shrink", density = 0.03
+)
+
+dec_brca <- block_decoherence(
+  brca$expr, net_brca,
+  formula = des, col_data = brca$col_data,
+  contrast = "sample_typetumor",
+  strata = "sample_type"
+)
+dec_brca
 ```
 
-For tumour against normal, the blocks are labelled
-`r paste(sprintf("%d %s", as.integer(ds), names(ds)), collapse = ", ")`.
-For age, `r sum(age$padj <= 0.05)` of the `r nrow(age)` blocks
-`r if (sum(age$padj <= 0.05) == 1L) "changes" else "change"` at
-`padj <= 0.05`.
-
-```{r brca-cilp-blocks, fig.height=4.4}
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot_cilp(dec_brca, type = "blocks")
-}
-```
+`wk_ed` and `st_ed` count the edges of each block that weaken and
+strengthen in tumours. A block with no overall shift but with significant
+edges in both directions is `"mixed"`.
 
 ```{r brca-cilp-edges, fig.height=4.6}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot_cilp(dec_brca, type = "edges", top_n = 12L)
-}
-```
-
-```{r brca-cilp-traj, fig.height=4.8}
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  plot_cilp(dec_brca$cilp_blocks, type = "trajectory")
 }
 ```
 

@@ -128,7 +128,97 @@ plot_rewiring(lnet, type = "hierarchy",
 plot_rewiring(lnet, type = "hierarchy", separate = TRUE, ncol = 3L, label_top = 8L, arc_level = 0L)
 ```
 
-## 4. Single-cell data: one layer per cell type
+## 4. TCGA breast cancer: tumour against normal
+
+`tcga_brca_example` holds 150 genes in 100 tumour and 100 normal breast
+samples. One network per sample type, with age and collection site
+projected out:
+
+```{r brca-layers}
+data(tcga_brca_example)
+brca <- tcga_brca_example
+
+set.seed(42L)
+lg_brca <- build_layered_expression_graph(
+  brca$expr,
+  condition = "sample_type",
+  col_data = brca$col_data,
+  design = ~ age + tissue_site,
+  method = "pcor_shrink",
+  density = 0.03
+)
+lg_brca
+```
+
+The three tests take the layered graph directly, with any partition of the
+genes as `blocks`. The blocks of a partial-correlation network are broad in
+these data, so we use the co-expression modules from
+`fit_functional_modules()`, named by their most enriched gene set. See the
+[functional modules](functional-modules.html) article.
+
+```{r brca-modules}
+set.seed(6L)
+fm_brca <- fit_functional_modules(
+  brca$expr, col_data = brca$col_data,
+  design = ~ sample_type + age + tissue_site,
+  chains = 4, sweeps = 300
+)
+enr <- enrich_modules(fm_brca, brca$gene_sets)$table
+enr <- enr[enr$padj <= 0.05, ]
+set_of <- vapply(split(as.character(enr$term), enr$module), function(v) v[1], "")
+modules <- fm_brca$modules[lg_brca$genes]
+```
+
+`fm_brca$modules` has a label for every gene, including genes in no reported
+module, so we keep the rows of modules with at least five genes.
+
+```{r brca-rewiring}
+rew_brca <- module_rewiring(lg_brca, blocks = modules, n_perm = 200L, seed = 1L)
+rew_brca <- rew_brca[rew_brca$size >= 5L, ]
+rew_brca$set <- set_of[paste0("M", rew_brca$block)]
+rew_brca[, c("block", "set", "size", "edges_normal", "edges_tumor",
+             "mean_jaccard", "padj_rewired")]
+```
+
+```{r brca-rewiring-prose, include = FALSE}
+rw_sig <- rew_brca[which(rew_brca$padj_rewired <= 0.05), ]
+spell <- function(v) {
+  v <- unique(stats::na.omit(v))
+  if (length(v) == 0L) "none" else paste(gsub("_", " ", v), collapse = ", ")
+}
+```
+
+`r nrow(rw_sig)` of the `r nrow(rew_brca)` modules have fewer edges in
+common between tumour and normal tissue than under permuted labels
+(`padj_rewired <= 0.05`). Their gene sets: `r spell(rw_sig$set)`. The genes
+of these modules still co-vary in both tissues, but which pairs stay linked
+given the rest differs.
+
+Single edges are harder to detect with 100 samples per condition. Hubs sum
+over a gene's edges:
+
+```{r brca-edges}
+de_brca <- differential_edges(lg_brca, n_perm = 200L, seed = 1L)
+table(de_brca$status)
+de_brca[which(de_brca$padj <= 0.05),
+        c("from_gene", "to_gene", "weight_a", "weight_b", "padj", "status")]
+
+dh_brca <- differential_hubs(lg_brca, blocks = modules, seed = 1L)
+head(dh_brca[order(dh_brca$padj_k_total),
+             c("gene", "k_total_a", "k_total_b", "padj_k_total")], 5L)
+```
+
+```{r brca-edges-prose, include = FALSE}
+e_sig <- de_brca[which(de_brca$padj <= 0.05), ]
+erbb2 <- e_sig[(e_sig$from_gene == "ERBB2" & e_sig$to_gene == "GRB7") |
+               (e_sig$from_gene == "GRB7" & e_sig$to_gene == "ERBB2"), ]
+```
+
+`r nrow(e_sig)` edge`r if (nrow(e_sig) == 1L) " differs" else "s differ"` at
+`padj <= 0.05` (`weight_a` is normal tissue, `weight_b` tumour).
+`r if (nrow(erbb2) == 1L) paste0("One is ERBB2-GRB7, which is ", if (erbb2$weight_b > erbb2$weight_a) "stronger" else "weaker", " in tumours. The two genes are neighbours on chromosome 17 and are amplified together in HER2-positive tumours, which makes their expression rise and fall together across tumours.") else ""`
+
+## 5. Single-cell data: one layer per cell type
 
 `aggregate_pseudobulk()` sums single-cell counts by donor and cell type. Its
 `by_cell_type` element goes straight into

@@ -90,3 +90,52 @@ test_that("fit_functional_modules validates its arguments and uses the design", 
   expect_equal(fm$df_resid, 58L)
   expect_gt(rgraphtool::partition_overlap(fm$modules, sim$blocks), 0.9)
 })
+
+test_that("block-level DE and CILP take functional modules as blocks", {
+  set.seed(5)
+  sim <- sim_functional(N = 90L, M = 80L)
+  X <- sim$X
+  grp <- rep(c(0, 1), each = 40)
+  up <- sim$blocks == sim$blocks[1]
+  X[up, ] <- X[up, ] + outer(rep(1.5, sum(up)), grp)
+  # three genes on a driver of their own: a module too small to be reported
+  small <- rnorm(80)
+  X <- rbind(X, t(replicate(3, 0.9 * small + sqrt(1 - 0.81) * rnorm(80))))
+  rownames(X)[91:93] <- sprintf("small%d", 1:3)
+  cd <- data.frame(grp = factor(grp), row.names = colnames(X))
+  fm <- fit_functional_modules(X, col_data = cd, design = ~ grp, chains = 3, sweeps = 80, thin = 5,
+                               null_check = FALSE)
+  reported <- sort(unique(stats::na.omit(fm$genes$module)))
+  expect_true(any(is.na(fm$genes$module)))
+
+  # unassigned genes get labels of their own and never form a block
+  lab <- gensbm:::.functional_block_vector(fm)
+  expect_false(anyNA(lab))
+  expect_equal(sort(unique(lab[!is.na(fm$genes$module)])), reported)
+  expect_true(all(table(lab[is.na(fm$genes$module)]) == 1L))
+  expect_error(gensbm:::.functional_block_vector(fm, genes = c("nope", rownames(X))), "not in the functional")
+
+  bde <- block_differential_expression(X, fm, design = ~ grp, col_data = cd, n_rot = 499L,
+                                       min_size = 5L)
+  expect_setequal(bde$modules$block, reported)
+  up_mod <- unique(fm$genes$module[up]); up_mod <- up_mod[!is.na(up_mod)]
+  expect_true(all(bde$modules$pattern[bde$modules$block %in% up_mod] == "coherent"))
+
+  de <- differential_expression(X, fm, design = ~ grp, col_data = cd, method = "block_eb")
+  expect_equal(de$genes$gene, fm$genes$gene)
+  expect_equal(de$genes$block, as.integer(fm$genes$module))
+  expect_setequal(de$blocks$block, reported)
+  sm <- summarize_de_by_block(de, fm)
+  expect_setequal(sm$block, reported)
+  expect_error(direct_vs_propagated_de(X, fm, design = ~ grp, col_data = cd), "no edges")
+
+  # CILP matches genes by name, whatever the row order of expr
+  cl <- fit_cilp(X, blocks = fm, formula = ~ grp, col_data = cd, scope = "blocks",
+                 pair_source = "all", strata = "grp")
+  expect_setequal(cl$results$block, reported)
+  perm <- sample(nrow(X))
+  cl2 <- fit_cilp(X[perm, ], blocks = fm, formula = ~ grp, col_data = cd, scope = "blocks",
+                  pair_source = "all", strata = "grp")
+  expect_equal(cl2$results$estimate[order(cl2$results$block)],
+               cl$results$estimate[order(cl$results$block)])
+})

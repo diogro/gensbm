@@ -1,7 +1,8 @@
 # Network- and block-informed differential expression (Milestone 7).
 
 .align_expr_network <- function(expr, network, col_data = NULL, assay = NULL) {
-  .assert_gensbm_network_obj(network)
+  is_fm <- inherits(network, "gensbm_functional_modules")
+  if (!is_fm) .assert_gensbm_network_obj(network)
   inp <- .extract_expr_input(expr, col_data = col_data, assay = assay)
   mat <- inp$expr
   cd <- inp$col_data
@@ -9,7 +10,7 @@
   .warn_if_count_like(
     mat, if (is.null(caller)) "gensbm" else deparse(caller[[1L]])[1L]
   )
-  genes <- network$genes
+  genes <- if (is_fm) network$genes$gene else network$genes
 
   if (!is.null(rownames(mat)) && all(genes %in% rownames(mat))) {
     mat <- mat[genes, , drop = FALSE]
@@ -22,6 +23,21 @@
     ), call. = FALSE)
   }
   list(expr = mat, col_data = cd, genes = genes)
+}
+
+# With functional modules as the blocks, a gene in no reported module has a
+# placeholder label of its own. Report it as unassigned (NA), not as a block.
+.mark_unassigned_blocks <- function(df, network, level) {
+  if (!inherits(network, "gensbm_functional_modules")) return(df)
+  keep <- df$block %in% .functional_reported_blocks(network, level)
+  if ("gene" %in% names(df)) {
+    df$block[!keep] <- NA_integer_
+    df$module[!keep] <- NA_character_
+    return(df)
+  }
+  df <- df[keep, , drop = FALSE]
+  rownames(df) <- NULL
+  df
 }
 
 .resolve_contrast_vector <- function(design, col_data = NULL, n_samples, contrast = NULL) {
@@ -255,6 +271,12 @@
 #' @param expr Numeric `N x M` expression matrix, `SummarizedExperiment`, or
 #'   `DGEList` matching `network$genes`.
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
+#'   [differential_expression()] (methods `"block_eb"` and `"marginal"`) and
+#'   [block_differential_expression()] also take a
+#'   `"gensbm_functional_modules"` fit ([fit_functional_modules()]): its
+#'   reported modules are the blocks (`level = 1L` for programs), and genes in
+#'   no reported module are each left alone. [direct_vs_propagated_de()]
+#'   needs a network, because it conditions on network neighbours.
 #' @param design Model formula (evaluated against `col_data`) or `M x p` design
 #'   matrix containing the target condition/predictor and covariates.
 #' @param col_data Sample metadata `data.frame` when `design` is a formula.
@@ -306,6 +328,10 @@ direct_vs_propagated_de <- function(expr,
                                     ridge = 1e-4,
                                     padj_threshold = 0.05,
                                     padj_method = "BH") {
+  if (inherits(network, "gensbm_functional_modules")) {
+    stop("direct_vs_propagated_de() conditions on network neighbours, and ",
+         "functional modules have no edges; pass a gensbm_network", call. = FALSE)
+  }
   al <- .align_expr_network(expr, network, col_data = col_data, assay = assay)
   mat <- al$expr
   cd <- al$col_data
@@ -537,7 +563,7 @@ differential_expression <- function(expr,
   genes <- al$genes
   M <- ncol(mat)
 
-  b_vec <- .resolve_block_vector(network, level = level)
+  b_vec <- .network_block_vector(network, level = level)
   lm_info <- .resolve_contrast_vector(design, col_data = cd, n_samples = M, contrast = contrast)
   marg <- .ols_contrast_all(mat, lm_info)
 
@@ -557,7 +583,7 @@ differential_expression <- function(expr,
     )
     return(structure(
       list(
-        genes = gene_df,
+        genes = .mark_unassigned_blocks(gene_df, network, level),
         blocks = NULL,
         method = "marginal",
         contrast = lm_info$name,
@@ -694,8 +720,8 @@ differential_expression <- function(expr,
 
   structure(
     list(
-      genes = gene_df,
-      blocks = blk_df,
+      genes = .mark_unassigned_blocks(gene_df, network, level),
+      blocks = .mark_unassigned_blocks(blk_df, network, level),
       method = "block_eb",
       contrast = lm_info$name,
       df_resid = lm_info$df_resid,
@@ -766,7 +792,7 @@ block_differential_expression <- function(expr,
   genes <- al$genes
   M <- ncol(mat)
 
-  b_vec <- .resolve_block_vector(network, level = level)
+  b_vec <- .network_block_vector(network, level = level)
   lm_info <- .resolve_contrast_vector(design, col_data = cd, n_samples = M, contrast = contrast)
   marg <- .ols_contrast_all(mat, lm_info)
   marg_padj <- stats::p.adjust(marg$pvalue, method = padj_method)
@@ -916,7 +942,9 @@ block_differential_expression <- function(expr,
 #'
 #' @param de_table Data frame (or `DESeqResults`-coercible table) containing
 #'   gene-level differential expression statistics.
-#' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
+#' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object,
+#'   or a `"gensbm_functional_modules"` fit ([fit_functional_modules()]),
+#'   whose reported modules (`level = 1L` for programs) are then summarized.
 #' @param level SBM hierarchy level (`0L` = finest).
 #' @param gene_col,lfc_col,stat_col,padj_col Optional column names; when `NULL`,
 #'   auto-detects rownames plus standard `DESeq2`, `edgeR`, `limma`, or `gensbm`
@@ -952,7 +980,9 @@ summarize_de_by_block <- function(de_table,
                                   stat_col = NULL,
                                   padj_col = NULL,
                                   padj_threshold = 0.05) {
-  .assert_gensbm_network_obj(network)
+  is_fm <- inherits(network, "gensbm_functional_modules")
+  if (!is_fm) .assert_gensbm_network_obj(network)
+  net_genes <- if (is_fm) network$genes$gene else network$genes
   if (inherits(de_table, c("gensbm_de", "gensbm_block_de"))) {
     de_table <- de_table$genes
   }
@@ -995,13 +1025,14 @@ summarize_de_by_block <- function(de_table,
   padj_vec <- as.numeric(df[[pc]])
   stat_vec <- if (!is.null(sc)) as.numeric(df[[sc]]) else abs(lfc)
 
-  idx_match <- match(network$genes, genes_in)
+  idx_match <- match(net_genes, genes_in)
   if (!any(!is.na(idx_match))) {
     stop("No de_table genes match network$genes; supply `gene_col` or set ",
          "rownames(de_table) to gene identifiers", call. = FALSE)
   }
-  b_vec <- .resolve_block_vector(network, level = level)
-  u_blk <- sort(unique(b_vec))
+  b_vec <- .network_block_vector(network, level = level)
+  # for functional modules, summarize the reported groups only
+  u_blk <- if (is_fm) .functional_reported_blocks(network, level) else sort(unique(b_vec))
 
   matched_mask <- !is.na(idx_match) & !is.na(padj_vec[idx_match])
   tot_matched <- sum(matched_mask)
@@ -1020,7 +1051,7 @@ summarize_de_by_block <- function(de_table,
       st_b <- stat_vec[im]
       n_sig_b <- sum(pv_b <= padj_threshold)
       top_i <- which.min(ifelse(is.na(pv_b), 1, pv_b) - 1e-12 * abs(st_b))
-      top_g <- network$genes[idx_g[m_b][top_i]]
+      top_g <- net_genes[idx_g[m_b][top_i]]
       enr_p <- if (tot_sig > 0L && tot_matched > 0L) {
         stats::phyper(
           q = n_sig_b - 1L,  # P(X >= n_sig_b); equals 1 when n_sig_b = 0
@@ -1107,7 +1138,7 @@ print.gensbm_de <- function(x, n = 10L, ...) {
   g <- x$genes
   cat(sprintf(
     "<gensbm_de (method = %s): %d genes (%d blocks, contrast = %s, df_resid = %d, df_post = %.1f)>\n",
-    x$method, nrow(g), length(unique(g$block)), x$contrast, x$df_resid, x$df_post
+    x$method, nrow(g), length(unique(stats::na.omit(g$block))), x$contrast, x$df_resid, x$df_post
   ))
   cat(sprintf("  Significant (padj <= 0.05): %d / %d genes\n",
               sum(g$padj <= 0.05, na.rm = TRUE), nrow(g)))

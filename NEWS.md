@@ -9,6 +9,12 @@ answers the functional question (which genes co-vary, whatever the cause);
 links). Partial correlations remove the shared driver that defines a
 co-expression module, so those modules were largely invisible to it.
 
+* Functional modules can be the blocks of the block-level tests.
+  `block_differential_expression()`, `differential_expression()` (methods
+  `"block_eb"` and `"marginal"`) and `summarize_de_by_block()` take the fit
+  in place of the network, and `fit_cilp()` and `cilp_products()` take it as
+  `blocks`. Genes in no reported module are in no block.
+  `direct_vs_propagated_de()` still needs a network.
 * The model is a tree of hidden drivers (`rgraphtool::sample_block_factor()`,
   rgraphtool >= 0.6.1): each gene is a noisy copy of its module's driver
   with its own loading, and each module driver is a noisy copy of a
