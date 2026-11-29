@@ -179,19 +179,21 @@ fit_functional_modules <- function(expr, col_data = NULL, design = NULL, assay =
   summ <- vector("list", levels)
   gene_cols <- list()
   for (h in seq_len(levels)) {
+    # above level 1, a group holds only the genes of reported groups one
+    # level below (genes of small or unassigned modules carry no label)
     lab <- labs[[h]]
-    groups <- split(seq_len(N), lab)
+    if (h > 1L) lab[is.na(gene_cols[[h - 1L]])] <- NA_integer_
+    on <- which(!is.na(lab))
+    groups <- split(on, lab[on])
     size <- lengths(groups)
     children <- if (h == 1L) size else {
-      vapply(groups, function(m) length(unique(labs[[h - 1L]][m])), integer(1))
+      vapply(groups, function(m) length(unique(gene_cols[[h - 1L]][m])), integer(1))
     }
-    # level 1: modules of enough genes; above: groups of >= 2 children that
-    # are themselves reported one level below
-    keep <- if (h == 1L) size >= min_module_size else {
-      below_ok <- !is.na(gene_cols[[h - 1L]])
-      vapply(groups, function(m) length(unique(gene_cols[[h - 1L]][m][below_ok[m]])) >= 2L, logical(1))
-    }
+    # level 1: modules of enough genes; above: groups of >= 2 reported
+    # children
+    keep <- if (h == 1L) size >= min_module_size else children >= 2L
     ids <- as.integer(names(groups))[keep]
+    # robustness against the other chains' consensus at this level
     rob <- if (length(ids)) {
       .jaccard_robustness(groups[keep], lapply(cons[-ref], `[[`, h))
     } else numeric(0)
@@ -201,7 +203,7 @@ fit_functional_modules <- function(expr, col_data = NULL, design = NULL, assay =
     tab <- tab[order(-tab$size), , drop = FALSE]
     rownames(tab) <- NULL
     level_tabs[[h]] <- tab
-    col <- ifelse(lab %in% ids, lab, NA_integer_)
+    col <- ifelse(!is.na(lab) & lab %in% ids, lab, NA_integer_)
     gene_cols[[h]] <- col
     scored <- nrow(tab) >= 5L
     summ[[h]] <- data.frame(

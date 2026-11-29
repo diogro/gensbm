@@ -29,6 +29,12 @@ co-expression module, so those modules were largely invisible to it.
   report how many genes noise groups (`noise_shared`).
 * Agreement between chains cannot tell discrete modules from a continuum
   that every chain cuts the same way.
+* `enrich_modules()` accepts the result directly: it tests genes in reported
+  modules (`level = 0`) or programs (`level = 1`) against every fitted gene,
+  and keeps the module ids.
+* New article, *Functional modules from correlations*: why partial
+  correlations miss co-expression modules, how to read the results, what no
+  structure looks like, and a TCGA breast cancer example.
 
 ## Posterior modes: several chains, and what holds across them
 

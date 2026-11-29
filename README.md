@@ -10,6 +10,17 @@ from the sample size, finds modules with Bayesian stochastic block models
 the modules (hub genes, eigengenes, enrichment). It is built on
 [`rgraphtool`](https://github.com/diogro/rgraphtool).
 
+It answers two questions about co-expression:
+
+- **Which genes are directly linked?** `fit_expression_network()` builds a
+  sparse network from partial correlations and finds its blocks.
+- **Which genes co-vary, whatever the cause?** `fit_functional_modules()`
+  finds modules and programs of co-varying genes directly from correlations,
+  with no network and no threshold. These are co-expression modules in the
+  usual sense, which partial correlations largely miss. See the
+  [Functional modules](https://diogro.github.io/gensbm/articles/functional-modules.html)
+  article.
+
 ## Installation
 
 ```r

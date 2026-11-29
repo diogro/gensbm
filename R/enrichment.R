@@ -45,9 +45,12 @@
 #' test (`stats::phyper()`) strictly conditioned on the filtered network gene
 #' universe (avoiding genome-wide background inflation).
 #'
-#' @param network A `"gensbm_network"`, `"gensbm_layered_network"`, named block
+#' @param network A `"gensbm_network"`, `"gensbm_layered_network"`,
+#'   `"gensbm_functional_modules"` ([fit_functional_modules()]), named block
 #'   vector (names = gene IDs), or character vector of genes (when `blocks` is
-#'   provided).
+#'   provided). For functional modules, only genes in a reported group are
+#'   tested, against every fitted gene as the background, and module labels
+#'   keep their ids.
 #' @param gene_sets Either a named list of character vectors (pathway -> genes)
 #'   or a 2-column `data.frame` in `TERM2GENE` format (column 1 = term, column 2
 #'   = gene), compatible with `clusterProfiler` term tables.
@@ -55,9 +58,10 @@
 #'   `network` is a character vector of genes (or overriding modules in
 #'   `network`).
 #' @param level Hierarchy level (`0L` = finest) when extracting blocks from
-#'   `network`.
+#'   `network`. For functional modules, `0L` tests modules and `1L` programs.
 #' @param background Optional character vector defining the background universe;
-#'   defaults to `network$genes` (the exact genes entering network inference).
+#'   defaults to `network$genes` (the exact genes entering network inference),
+#'   or every fitted gene for functional modules.
 #' @param min_set_size,max_set_size Minimum and maximum gene-set size after
 #'   intersecting with `background` (defaults `3L` and `500L`).
 #' @param min_overlap Minimum overlapping genes required to report a
@@ -96,7 +100,20 @@ enrich_modules <- function(network,
   max_set_size <- max(min_set_size, as.integer(max_set_size))
   min_overlap <- max(1L, as.integer(min_overlap))
 
-  if (inherits(network, "gensbm_network") ||
+  if (inherits(network, "gensbm_functional_modules")) {
+    if (!is.null(blocks)) {
+      stop("blocks cannot be combined with functional modules; use level", call. = FALSE)
+    }
+    col <- if (level == 0L) "module" else paste0("level", level + 1L)
+    if (!col %in% names(network$genes)) {
+      stop(sprintf("level %d is not in the fit (%d levels)", level, length(network$levels)),
+           call. = FALSE)
+    }
+    lab <- network$genes[[col]]
+    if (is.null(background)) background <- network$genes$gene
+    genes <- network$genes$gene[!is.na(lab)]
+    b_vec <- as.integer(lab[!is.na(lab)])
+  } else if (inherits(network, "gensbm_network") ||
       inherits(network, "gensbm_layered_network")) {
     genes <- network$genes
     b_vec <- if (is.null(blocks)) {
@@ -111,7 +128,7 @@ enrich_modules <- function(network,
     genes <- network
     b_vec <- .resolve_block_vector(blocks, level = level)
   } else {
-    stop("network must be a gensbm_network, gensbm_layered_network, named block vector, or gene vector with blocks",
+    stop("network must be a gensbm_network, gensbm_layered_network, gensbm_functional_modules, named block vector, or gene vector with blocks",
          call. = FALSE)
   }
 

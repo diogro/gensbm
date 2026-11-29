@@ -17,9 +17,12 @@ enrich_modules(
 )
 }
 \arguments{
-\item{network}{A \code{"gensbm_network"}, \code{"gensbm_layered_network"}, named block
+\item{network}{A \code{"gensbm_network"}, \code{"gensbm_layered_network"},
+\code{"gensbm_functional_modules"} (\code{\link[=fit_functional_modules]{fit_functional_modules()}}), named block
 vector (names = gene IDs), or character vector of genes (when \code{blocks} is
-provided).}
+provided). For functional modules, only genes in a reported group are
+tested, against every fitted gene as the background, and module labels
+keep their ids.}
 
 \item{gene_sets}{Either a named list of character vectors (pathway -> genes)
 or a 2-column \code{data.frame} in \code{TERM2GENE} format (column 1 = term, column 2
@@ -30,10 +33,11 @@ or a 2-column \code{data.frame} in \code{TERM2GENE} format (column 1 = term, col
 \code{network}).}
 
 \item{level}{Hierarchy level (\code{0L} = finest) when extracting blocks from
-\code{network}.}
+\code{network}. For functional modules, \code{0L} tests modules and \code{1L} programs.}
 
 \item{background}{Optional character vector defining the background universe;
-defaults to \code{network$genes} (the exact genes entering network inference).}
+defaults to \code{network$genes} (the exact genes entering network inference),
+or every fitted gene for functional modules.}
 
 \item{min_set_size, max_set_size}{Minimum and maximum gene-set size after
 intersecting with \code{background} (defaults \code{3L} and \code{500L}).}

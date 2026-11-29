@@ -33,6 +33,16 @@ test_that("fit_functional_modules recovers planted modules and programs", {
   expect_equal(rownames(fm$eigengenes$eigengenes), colnames(sim$X))
   expect_true(all(abs(fm$genes$loading[!is.na(fm$genes$module)]) > 0.3))
   expect_output(print(fm), "robust across chains")
+  # enrichment takes the fit directly, keeping module ids
+  sets <- list(prog1 = rownames(sim$X)[sim$programs == 1], mod2 = rownames(sim$X)[sim$blocks == 2])
+  en <- enrich_modules(fm, sets)
+  top <- en$table[en$table$term == "mod2", ][1, ]
+  expect_equal(top$module, paste0("M", fm$genes$module[sim$blocks == 2][1]))
+  expect_equal(en$universe_size, 180L)
+  enp <- enrich_modules(fm, sets, level = 1L)
+  expect_equal(enp$table$module[enp$table$term == "prog1"][1], paste0("M", fm$genes$level2[1]))
+  expect_error(enrich_modules(fm, sets, level = 5L), "not in the fit")
+  expect_error(enrich_modules(fm, sets, blocks = fm$modules), "cannot be combined")
   # the block vector feeds other functions
   me <- module_eigengenes(sim$X, fm$modules, min_size = 5L)
   expect_equal(ncol(me$eigengenes), 9L)

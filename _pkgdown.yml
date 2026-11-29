@@ -108,6 +108,7 @@ articles:
   navbar: ~
   contents:
   - replacing-wgcna
+  - functional-modules
   - model-selection-cv-uncertainty
   - differential-coexpression
   - network-differential-expression
