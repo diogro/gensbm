@@ -75,7 +75,7 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="gensbm-gene-expression-networks-with-stochastic-block-models">gensbm: Gene Expression Networks with Stochastic Block Models<a class="anchor" aria-label="anchor" href="#gensbm-gene-expression-networks-with-stochastic-block-models"></a>
 </h1></div>
-<p><code>gensbm</code> provides regime-aware gene co-expression network reconstruction, Bayesian stochastic block model (SBM) module discovery, differential co-expression across conditions, and downstream functional diagnostics built on <a href="https://github.com/diogro/rgraphtool" class="external-link"><code>rgraphtool</code></a>.</p>
+<p><code>gensbm</code> reconstructs gene co-expression networks, with the estimator chosen from the sample size, finds modules with Bayesian stochastic block models (SBMs), tests for differential co-expression across conditions, and describes the modules (hub genes, eigengenes, enrichment). It is built on <a href="https://github.com/diogro/rgraphtool" class="external-link"><code>rgraphtool</code></a>.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -144,14 +144,14 @@
 <span><span class="va">rew</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/module_rewiring.html">module_rewiring</a></span><span class="op">(</span><span class="va">lnet</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">lnet</span>, type <span class="op">=</span> <span class="st">"rewiring"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/export_cytoscape.html">export_cytoscape</a></span><span class="op">(</span><span class="va">net</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"coexpression_net"</span><span class="op">)</span>, format <span class="op">=</span> <span class="st">"graphml"</span><span class="op">)</span></span></code></pre></div>
-<p>All entry points accept plain numeric matrices (<code>genes x samples</code>), <code>SummarizedExperiment</code> (including <code>DESeqTransform</code> and <code>SingleCellExperiment</code>), and <code>DGEList</code> objects. See the <a href="https://diogro.github.io/gensbm/articles/gensbm.html">Get started</a> article for a walkthrough.</p>
+<p>All entry points accept plain numeric matrices (<code>genes x samples</code>), <code>SummarizedExperiment</code> (including <code>DESeqTransform</code> and <code>SingleCellExperiment</code>), and <code>DGEList</code> objects. See the <a href="https://diogro.github.io/gensbm/articles/gensbm.html">Get started</a> article.</p>
 </div>
 <div class="section level2">
 <h2 id="good-practice">Good practice<a class="anchor" aria-label="anchor" href="#good-practice"></a>
 </h2>
 <ul>
 <li>
-<strong>Normalize first.</strong> The network and DE models assume log-scale expression, such as VST or log-CPM, and warn when the input looks like raw counts. <code><a href="reference/prepare_expression.html">prepare_expression()</a></code> can normalize for you.</li>
+<strong>Normalize first.</strong> The network and DE models assume log-scale expression, such as VST or log-CPM, and warn when the input looks like raw counts. <code><a href="reference/prepare_expression.html">prepare_expression()</a></code> can normalize the data.</li>
 <li>
 <strong>Put nuisance covariates in <code>design</code>.</strong> They are projected out exactly before inference. Module eigengenes are computed on the same residuals, so they carry no batch signal; use <code>eigengenes = "raw"</code> to keep it. Do not put the variable you want to study in <code>design</code>: projecting it out also removes it from the eigengenes.</li>
 <li>
@@ -165,7 +165,7 @@
 <li>
 <strong>Multiple starts in parallel.</strong> SBM fits keep the best of <code>nruns</code> starts (default 5). Run them in parallel with <code>cores = 4</code> (or <code>options(gensbm.cores = 4)</code>); results are identical for any <code>cores</code>. Total CPU use is <code>cores</code> x <code>nthreads</code>.</li>
 <li>
-<strong>Large networks.</strong> Partial correlations are computed without dense gene x gene matrices, so 20,000 genes fit in modest memory. Keep <code>density</code> at an average degree of a few tens of edges per gene.</li>
+<strong>Large networks.</strong> Partial correlations are computed without dense gene x gene matrices, so 20,000 genes do not need much memory. Keep <code>density</code> at an average degree of a few tens of edges per gene.</li>
 </ul>
 </div>
 </div>

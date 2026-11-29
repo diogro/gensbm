@@ -1,8 +1,9 @@
 # gensbm: Gene Expression Networks with Stochastic Block Models
 
-`gensbm` provides regime-aware gene co-expression network reconstruction,
-Bayesian stochastic block model (SBM) module discovery, differential
-co-expression across conditions, and downstream functional diagnostics built on
+`gensbm` reconstructs gene co-expression networks, with the estimator chosen
+from the sample size, finds modules with Bayesian stochastic block models
+(SBMs), tests for differential co-expression across conditions, and describes
+the modules (hub genes, eigengenes, enrichment). It is built on
 [`rgraphtool`](https://github.com/diogro/rgraphtool).
 
 ## Installation
@@ -75,14 +76,13 @@ export_cytoscape(net, file.path(tempdir(), "coexpression_net"), format = "graphm
 All entry points accept plain numeric matrices (`genes x samples`),
 `SummarizedExperiment` (including `DESeqTransform` and `SingleCellExperiment`),
 and `DGEList` objects. See the
-[Get started](https://diogro.github.io/gensbm/articles/gensbm.html) article
-for a walkthrough.
+[Get started](https://diogro.github.io/gensbm/articles/gensbm.html) article.
 
 ## Good practice
 
 - **Normalize first.** The network and DE models assume log-scale expression,
   such as VST or log-CPM, and warn when the input looks like raw counts.
-  `prepare_expression()` can normalize for you.
+  `prepare_expression()` can normalize the data.
 - **Put nuisance covariates in `design`.** They are projected out exactly
   before inference. Module eigengenes are computed on the same residuals, so
   they carry no batch signal; use `eigengenes = "raw"` to keep it. Do not put
@@ -108,5 +108,5 @@ for a walkthrough.
   `options(gensbm.cores = 4)`); results are identical for any `cores`.
   Total CPU use is `cores` x `nthreads`.
 - **Large networks.** Partial correlations are computed without dense
-  gene x gene matrices, so 20,000 genes fit in modest memory. Keep `density`
+  gene x gene matrices, so 20,000 genes do not need much memory. Keep `density`
   at an average degree of a few tens of edges per gene.
