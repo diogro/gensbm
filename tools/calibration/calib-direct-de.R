@@ -15,7 +15,9 @@
 #   oracle   the true edges
 #   same, global null   as "same", with no treatment effect anywhere
 #   crossfit the function's default: the "same" network is given, and the
-#            edges of each fold are re-selected on the other samples
+#            edges of each fold are re-selected on the other samples, twice
+#            as many as the network has (edge_factor = 2)
+#   crossfit, 1x   the same with edge_factor = 1
 # For "crossfit", shifted_neighbour refers to the given network's edges.
 # Genes are split by whether a conditioning neighbour has a mean shift.
 suppressMessages(pkgload::load_all(quiet = TRUE))
@@ -101,20 +103,23 @@ for (r in seq_len(reps)) {
     )[null_direct, ]
   }
 
-  # cross-fitting inside the function (the default), given the same network
-  g <- direct_vs_propagated_de(expr, nets$same, design = ~ condition, col_data = cd,
-                               contrast = c("condition", "treated", "control"), seed = r)$genes
-  g <- g[match(genes, g$gene), ]
-  p_cf <- g$direct_pvalue
+  # cross-fitting inside the function, given the same network
   ed <- nets$same$edges
   shifted_nb <- vapply(seq_len(N), function(i) {
     nb <- c(ed$to[ed$from == i], ed$from[ed$to == i])
     any(abs(delta_mu[nb]) > 0.5)
   }, logical(1))
-  rows[[length(rows) + 1L]] <- data.frame(
-    arm = "crossfit", gene_group = ifelse(group == 4L, "group 4", "groups 1-3"),
-    shifted_neighbour = shifted_nb, p = p_cf, conditioned = g$n_neighbors > 0L
-  )[delta_eta == 0, ]
+  for (a in c("crossfit", "crossfit, 1x")) {
+    g <- direct_vs_propagated_de(expr, nets$same, design = ~ condition, col_data = cd,
+                                 contrast = c("condition", "treated", "control"), seed = r,
+                                 edge_factor = if (a == "crossfit") 2 else 1)$genes
+    g <- g[match(genes, g$gene), ]
+    if (a == "crossfit") p_cf <- g$direct_pvalue
+    rows[[length(rows) + 1L]] <- data.frame(
+      arm = a, gene_group = ifelse(group == 4L, "group 4", "groups 1-3"),
+      shifted_neighbour = shifted_nb, p = g$direct_pvalue, conditioned = g$n_neighbors > 0L
+    )[delta_eta == 0, ]
+  }
   # power on the genes the treatment acts on
   truth <- delta_eta != 0
   g_same <- direct_vs_propagated_de(expr, nets$same, design = ~ condition, col_data = cd,
@@ -126,7 +131,7 @@ for (r in seq_len(reps)) {
 }
 res <- do.call(rbind, rows)
 res <- res[res$conditioned, ]
-res$arm <- factor(res$arm, levels = c("same", "indep", "oracle", "same, global null", "crossfit"))
+res$arm <- factor(res$arm, levels = c("same", "indep", "oracle", "same, global null", "crossfit, 1x", "crossfit"))
 out <- aggregate(p ~ shifted_neighbour + gene_group + arm, data = res,
                  FUN = function(p) c(n = length(p), rate_p05 = mean(p < 0.05), rate_p001 = mean(p < 0.001)))
 out <- cbind(out[, 1:3], as.data.frame(out$p))

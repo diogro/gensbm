@@ -18,6 +18,7 @@ direct_vs_propagated_de(
   padj_method = "BH",
   cross_fit = TRUE,
   folds = 2L,
+  edge_factor = 2,
   seed = 1L
 )
 }
@@ -63,13 +64,20 @@ on) (default \code{0.05}).}
 
 \item{cross_fit}{If \code{TRUE} (default), the conditioning neighbours of each
 fold of samples are re-selected on the other samples: the strongest
-shrinkage partial correlations of the \code{design} residuals, as many as
-\code{network} has edges. The fold estimates are combined by inverse
-variance. Use \code{FALSE} only when the edges of \code{network} were not selected
+shrinkage partial correlations of the \code{design} residuals, \code{edge_factor}
+times as many as \code{network} has edges. \code{direct_effect} is the
+inverse-variance mean of the fold estimates, and the test combines the
+fold t statistics by Stouffer's z (reported as \code{direct_t}). Use \code{FALSE} only when the edges of \code{network} were not selected
 on \code{expr} (a network fitted on other samples, or a known network); the
 test then conditions on those edges directly. See Details.}
 
-\item{folds}{Number of folds for \code{cross_fit} (default \code{2L}).}
+\item{folds}{Number of folds for \code{cross_fit} (default \code{2L}). More folds
+were worse calibrated in simulation.}
+
+\item{edge_factor}{Edges re-selected per fold, as a multiple of the
+network's edge count (default \code{2}, at least \code{1}). A network selected on
+part of the samples misses true links; extra edges recover some of them
+at a cost in residual degrees of freedom.}
 
 \item{seed}{Integer seed for the folds (default \code{1L}); \code{NULL} uses the
 current random state.}
@@ -94,10 +102,13 @@ effect and a strongly changed neighbour was called a driver or masked far
 too often (p < 0.05 for about 20\% of such genes in simulation). With
 cross-fitting the rate is about 6\%.
 
-Cross-fitting does not help with links the network misses. A change that
+Cross-fitting does not help with links the selection misses. A change that
 arrives through a missed link is read as direct, and a network selected on
-part of the samples misses more links. Read \code{"driver"} as "not explained
-by the neighbours found".
+part of the samples misses more links. \code{edge_factor = 2} reduces this: in
+simulation, genes with no direct effect in a group where other genes
+change reached p < 0.05 at 6-7\%, against 9-12\% with \code{edge_factor = 1},
+for up to 8 points of power. Read \code{"driver"} as "not explained by the
+neighbours found".
 }
 \examples{
 data(tcga_brca_example)

@@ -115,7 +115,8 @@ table(role = g$role, class = g$de_class)
 estimate given the gene's neighbours. The neighbours are not taken from the
 fitted network as it is. The function splits the samples in two, selects
 edges on one half and tests on the other, both ways, and combines the two
-estimates (`cross_fit = TRUE`). An edge selected on the same samples it is
+tests (`cross_fit = TRUE`). It selects twice as many edges as the network
+has, because a network estimated on half the samples misses links. An edge selected on the same samples it is
 tested on would make genes next to a strongly changed gene look like
 drivers. The classes are:
 

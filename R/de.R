@@ -386,12 +386,18 @@
 #'   (default `"BH"`).
 #' @param cross_fit If `TRUE` (default), the conditioning neighbours of each
 #'   fold of samples are re-selected on the other samples: the strongest
-#'   shrinkage partial correlations of the `design` residuals, as many as
-#'   `network` has edges. The fold estimates are combined by inverse
-#'   variance. Use `FALSE` only when the edges of `network` were not selected
+#'   shrinkage partial correlations of the `design` residuals, `edge_factor`
+#'   times as many as `network` has edges. `direct_effect` is the
+#'   inverse-variance mean of the fold estimates, and the test combines the
+#'   fold t statistics by Stouffer's z (reported as `direct_t`). Use `FALSE` only when the edges of `network` were not selected
 #'   on `expr` (a network fitted on other samples, or a known network); the
 #'   test then conditions on those edges directly. See Details.
-#' @param folds Number of folds for `cross_fit` (default `2L`).
+#' @param folds Number of folds for `cross_fit` (default `2L`). More folds
+#'   were worse calibrated in simulation.
+#' @param edge_factor Edges re-selected per fold, as a multiple of the
+#'   network's edge count (default `2`, at least `1`). A network selected on
+#'   part of the samples misses true links; extra edges recover some of them
+#'   at a cost in residual degrees of freedom.
 #' @param seed Integer seed for the folds (default `1L`); `NULL` uses the
 #'   current random state.
 #' @details
@@ -402,10 +408,13 @@
 #' too often (p < 0.05 for about 20% of such genes in simulation). With
 #' cross-fitting the rate is about 6%.
 #'
-#' Cross-fitting does not help with links the network misses. A change that
+#' Cross-fitting does not help with links the selection misses. A change that
 #' arrives through a missed link is read as direct, and a network selected on
-#' part of the samples misses more links. Read `"driver"` as "not explained
-#' by the neighbours found".
+#' part of the samples misses more links. `edge_factor = 2` reduces this: in
+#' simulation, genes with no direct effect in a group where other genes
+#' change reached p < 0.05 at 6-7%, against 9-12% with `edge_factor = 1`,
+#' for up to 8 points of power. Read `"driver"` as "not explained by the
+#' neighbours found".
 #' @return An S3 object of class `c("gensbm_direct_de", "gensbm_de")` containing
 #'   `genes` (gene-level marginal, direct, and propagated statistics),
 #'   `block_summary` (counts by block), `contrast`, `df_resid`,
@@ -440,6 +449,7 @@ direct_vs_propagated_de <- function(expr,
                                     padj_method = "BH",
                                     cross_fit = TRUE,
                                     folds = 2L,
+                                    edge_factor = 2,
                                     seed = 1L) {
   if (inherits(network, "gensbm_functional_modules")) {
     stop("direct_vs_propagated_de() conditions on network neighbours, and ",
@@ -488,8 +498,16 @@ direct_vs_propagated_de <- function(expr,
     # each fold is tested with edges re-selected on the other samples.
     n_folds <- as.integer(folds)
     if (is.na(n_folds) || n_folds < 2L) stop("folds must be at least 2", call. = FALSE)
+    if (!is.numeric(edge_factor) || length(edge_factor) != 1L || !is.finite(edge_factor) ||
+        edge_factor < 1) {
+      stop("edge_factor must be a number of at least 1", call. = FALSE)
+    }
     fold_id <- .cross_fit_folds(X, lm_info$rank, n_folds, seed)
-    n_edges <- nrow(ed)
+    # A network selected on part of the samples misses true links, and a
+    # change arriving through a missed link is read as direct. Extra edges
+    # selected on other samples cost degrees of freedom but add no bias.
+    n_edges <- min(N * (N - 1) / 2, ceiling(edge_factor * nrow(ed)))
+    z_sum <- numeric(N)
     w_sum <- numeric(N)
     wx_sum <- numeric(N)
     direct_df <- numeric(N)
@@ -513,13 +531,25 @@ direct_vs_propagated_de <- function(expr,
       w_sum <- w_sum + w_k
       wx_sum <- wx_sum + w_k * fit$effect
       direct_df <- direct_df + fit$df
+      # each fold's t statistic as a normal score, on the log scale so that
+      # very small p-values keep their precision
+      t_k <- ifelse(fit$se > 1e-12, fit$effect / fit$se, 0)
+      z_sum <- z_sum + sign(t_k) *
+        -stats::qnorm(stats::pt(-abs(t_k), df = fit$df, log.p = TRUE), log.p = TRUE)
       n_nbrs_used <- pmax(n_nbrs_used, fit$n_used)
     }
     direct_eff <- wx_sum / w_sum
     direct_se <- sqrt(1 / w_sum)
   }
-  direct_t <- ifelse(direct_se > 1e-12, direct_eff / direct_se, 0)
-  direct_p <- 2 * stats::pt(-abs(direct_t), df = direct_df)
+  if (n_folds > 1L) {
+    # Stouffer's z over the folds. Weighting the folds by their estimated
+    # variances instead was slightly anti-conservative.
+    direct_t <- z_sum / sqrt(n_folds)
+    direct_p <- 2 * stats::pnorm(-abs(direct_t))
+  } else {
+    direct_t <- ifelse(direct_se > 1e-12, direct_eff / direct_se, 0)
+    direct_p <- 2 * stats::pt(-abs(direct_t), df = direct_df)
+  }
 
   direct_padj <- stats::p.adjust(direct_p, method = padj_method)
   prop_eff <- marg$effect - direct_eff
@@ -590,6 +620,7 @@ direct_vs_propagated_de <- function(expr,
       df_resid = lm_info$df_resid,
       cross_fit = n_folds > 1L,
       folds = n_folds,
+      edge_factor = if (n_folds > 1L) edge_factor else NA_real_,
       padj_threshold = padj_threshold,
       padj_method = padj_method,
       network = network,

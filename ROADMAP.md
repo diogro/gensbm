@@ -802,13 +802,23 @@ factor. Parameters grow with the number of gene-factor edges, chosen by MDL.
       0.18-0.22 (true edges: 0.05; edges from an independent sample:
       0.05-0.07). Fixed by cross-fitting (`cross_fit = TRUE`): 0.06 for
       genes of an untouched group, power unchanged at 0.98.
-- [ ] `direct_vs_propagated_de()`, missed links: genes with no direct
-      effect whose true neighbours are shifted stay at 0.11 under
-      cross-fitting, because a half-sample network misses more true links
-      and the missed propagation is read as direct. Options: more folds
-      (larger selection sets), a larger re-selected edge count than the
-      network's, or reporting a per-gene measure of how complete the
-      conditioning set is.
+- [x] `direct_vs_propagated_de()`, missed links: genes with no direct
+      effect whose true neighbours are shifted stayed at 0.09-0.12
+      (p < 0.05) under cross-fitting, because a half-sample network misses
+      true links (it recovers 40-80% of them) and the missed propagation is
+      read as direct. Tried on four designs (48-100 genes, 60-200 samples):
+      - More folds make it worse: 5 and 10 folds give 0.09-0.15 even for
+        genes of an untouched group.
+      - Re-selecting twice as many edges as the network has: 0.06-0.09,
+        for 0-8 points of power. Four or eight times as many gain little
+        more and cost more power.
+      - Combining the folds by Stouffer's z instead of inverse variance:
+        about 0.01-0.02 lower, same power.
+      Built in: `edge_factor = 2` and Stouffer's z. On the vignette design
+      the rate is 0.07 (was 0.11), with power 0.97.
+- [ ] `direct_vs_propagated_de()`, residual inflation: about 0.07 remains
+      even when nearly every true link is recovered (eight times the
+      edges), so missed links are not all of it. Cause not found.
 - [ ] Conditions: functional layer per condition with a shared partition vs
       independent partitions (`Theta` or loadings changing is functional
       rewiring), the analogue of `edge_covariates` vs `independent_layers`.

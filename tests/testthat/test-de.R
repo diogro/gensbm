@@ -391,4 +391,11 @@ test_that("direct_vs_propagated_de cross-fits the conditioning neighbours", {
   cd$rare <- factor(c("x", rep("y", M - 1L)))
   expect_error(direct_vs_propagated_de(expr, net, ~ cond + rare, cd), "could not split")
   expect_error(direct_vs_propagated_de(expr, net, ~ cond, cd, folds = 1L), "at least 2")
+  expect_error(direct_vs_propagated_de(expr, net, ~ cond, cd, edge_factor = 0.5), "at least 1")
+
+  # the test is Stouffer's z over the folds, and more edges change the fit
+  expect_equal(cf$edge_factor, 2)
+  expect_equal(cf$genes$direct_pvalue, 2 * stats::pnorm(-abs(cf$genes$direct_t)))
+  one <- direct_vs_propagated_de(expr, net, ~ cond, cd, edge_factor = 1)
+  expect_true(mean(one$genes$n_neighbors) < mean(cf$genes$n_neighbors))
 })
