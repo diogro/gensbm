@@ -1,8 +1,9 @@
 url: https://diogro.github.io/gensbm/
 
-# Shared site layout (same in stanimal, indri, grnland, evomod2, rgraphtool):
-# build with `Rscript pkgdown/build_site.R`; the look is in pkgdown/extra.scss
-# and only the accent colour below is per package. The home page is the README.
+# Shared site layout (same in stanimal, indri, grnland, evomod2, gensbm,
+# rgraphtool): build with `Rscript pkgdown/build_site.R`; the look is in
+# pkgdown/extra.scss and only the accent colour below is per package. The home
+# page is the README.
 template:
   bootstrap: 5
   light-switch: true
@@ -12,6 +13,11 @@ template:
 
 home:
   title: "gensbm: gene expression networks with stochastic block models"
+  links:
+  - text: Guide for agents (AGENTS.md)
+    href: https://github.com/diogro/gensbm/blob/main/AGENTS.md
+  - text: Developer notes (DEVELOPMENT.md)
+    href: https://github.com/diogro/gensbm/blob/main/DEVELOPMENT.md
 
 navbar:
   structure:

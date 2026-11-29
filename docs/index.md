@@ -15,11 +15,14 @@ diagnostics built on
 remotes::install_github("diogro/gensbm")
 ```
 
-Optional packages: - `ggplot2`, for the plots. - `SummarizedExperiment`
-and `edgeR`, for those containers. - `DESeq2` (VST) and `rrcov` (robust
-outlier detection), for normalization and QC. - `recount3`,
-`ExpressionAtlas`, `AnnotationDbi` and `org.Hs.eg.db`, for the public
-dataset cache.
+Optional packages:
+
+- `ggplot2`, for the plots.
+- `SummarizedExperiment` and `edgeR`, for those containers.
+- `DESeq2` (VST) and `rrcov` (robust outlier detection), for
+  normalization and QC.
+- `recount3`, `ExpressionAtlas`, `AnnotationDbi` and `org.Hs.eg.db`, for
+  the public dataset cache.
 
 ## Quick start
 

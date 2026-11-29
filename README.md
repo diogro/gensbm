@@ -14,6 +14,7 @@ remotes::install_github("diogro/gensbm")
 ```
 
 Optional packages:
+
 - `ggplot2`, for the plots.
 - `SummarizedExperiment` and `edgeR`, for those containers.
 - `DESeq2` (VST) and `rrcov` (robust outlier detection), for normalization and
