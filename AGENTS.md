@@ -50,6 +50,9 @@ not here.
     `fit_layered_expression_network()`, `compare_condition_networks()`
   - permutation-calibrated tests: `differential_edges()`,
     `differential_hubs()`, `module_rewiring()`
+- `functional.R`: `fit_functional_modules()`, modules and programs from the
+  nested block-factor model (`rgraphtool::sample_block_factor()`), with
+  robustness between chains.
 - `cv.R`, `posterior.R`, `polish.R`: `cv_expression_network()`,
   `sample_module_posterior()`, `polish_network()`.
 - `modules.R`, `assortativity.R`: eigengenes, hub genes, trait correlation,

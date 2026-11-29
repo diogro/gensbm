@@ -8,6 +8,11 @@ name: R-CMD-check.yaml
 
 permissions: read-all
 
+# A new push cancels the run of the previous one on the same branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}

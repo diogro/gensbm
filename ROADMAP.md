@@ -675,6 +675,30 @@ Simulators (`tools/prototypes/nested-block-factor-check.R`, 2 chains):
 - Gradient: tiled consistently (chains agree, NMI 0.96). Dense loadings:
   chains disagree (NMI 0.69), so the robustness check flags it.
 
+Cohorts, 1000 genes (16 chains of 1000 sweeps, consensus partitions; the
+two values in brackets are the same measure on two halves of 8 chains):
+
+| cohort (df) | modules | genes in robust modules | programs | genes in robust programs |
+|---|---|---|---|---|
+| BLOOD (694) | ~107 | 53% (53, 51) | ~24 | 38% (33, 42) |
+| DMEL head HS (1126) | ~42 | 43% (44, 42) | ~10 | 47% (43, 48) |
+| LIVER (193) | ~114 | 39% (38, 41) | ~19 | 15% (19, 14) |
+
+- Every gene shares a driver in the cohorts; on matched noise 0.1-0.2% do,
+  with no module of 5 genes.
+- The pcor SBM had 0-1 reproducible modules on the same genes.
+- The top level (2-4 groups) cannot be scored: one group changing moves the
+  share by tens of points.
+- Positive gene loadings give about the same shares in BLOOD and LIVER and
+  lower ones in DMEL head (32% modules, 33% programs): sign-free is the
+  default.
+- Chains barely move (samples stay 93-99% similar to the chain's last
+  state), and program-level merge-split is accepted 10-40 times in 8000
+  sweeps: modes are sharp and separate, so robustness is between chains.
+- With 4 chains and last samples the shares moved by 5-10 points between
+  identical runs; consensus partitions and 8 or more chains fixed that for
+  modules.
+
 - [x] Likelihood without N x N matrices: the model covariance is diagonal
       plus rank `B`, so the Gaussian likelihood of `Z` follows from the
       Woodbury identity in O(N df + B^2 df + B^3), with rank-one updates when
@@ -702,11 +726,13 @@ Simulators (`tools/prototypes/nested-block-factor-check.R`, 2 chains):
 - [x] Greedy and merge-split moves plus MCMC, so the multi-chain robustness
       check applies.
       (Done: Gibbs, pair moves, gene-level merge-split; exact on enumeration.)
-- [ ] Placement: a domain-agnostic Gaussian block-factor state in
-      `rgraphtool`; `fit_expression_network(method = "block_cov")` in
-      `gensbm`, block factors as eigengenes. (rgraphtool part done:
-      `sample_block_factor()` in 0.6.0, a C++ port of the R reference,
-      exact on the same enumeration tests and about 100x faster.)
+- [x] Placement: `rgraphtool::sample_block_factor()` (0.6.0; consensus
+      partitions in 0.6.1), a C++ port of the R reference, exact on the
+      same enumeration tests and about 100x faster. In gensbm,
+      `fit_functional_modules()`: a function of its own, not a `method` of
+      `fit_expression_network()`, because there is no graph to return.
+      It reports modules, programs, robustness between chains, module
+      eigengenes and loadings.
 - [ ] Scale: a move scores every group (O(N B df) per sweep), and on noise
       B is close to N, so 1000 genes take 0.5 s per sweep and 20k genes
       would not finish. Use candidate groups drawn from a cheap proposal,
