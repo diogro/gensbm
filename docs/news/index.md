@@ -20,13 +20,13 @@ modules were largely invisible to it.
   changed gene was called a driver or masked far too often: in
   simulation, p \< 0.05 for 18-22% of such genes, against 5% with the
   true edges. Each half of the samples is now tested with edges
-  re-selected on the other half (shrinkage partial correlations, as many
-  edges as the network has), and the estimates are combined. The rate
-  drops to 6% for genes in an untouched group, with the same power.
-  Results change: use `cross_fit = FALSE` only with a network that was
-  not fitted on the same samples. A change arriving through a link the
-  network misses is still read as direct
-  (`tools/calibration/calib-direct-de.R`).
+  re-selected on the other half (shrinkage partial correlations,
+  `edge_factor = 2` times as many edges as the network has), and the two
+  tests are combined by Stouffer’s z. The rate drops to 6-7%, with power
+  at 0.97 against 0.98. Results change: use `cross_fit = FALSE` only
+  with a network that was not fitted on the same samples. A change
+  arriving through a link the selection misses is still read as direct;
+  the extra edges reduce that (`tools/calibration/calib-direct-de.R`).
 - Functional modules can be the blocks of the block-level tests.
   [`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md),
   [`differential_expression()`](https://diogro.github.io/gensbm/reference/differential_expression.md)
@@ -151,8 +151,11 @@ three fixes.
   finest modules, so it no longer covers the edges near the circle.
   `plot_expression_hierarchy(tree_leaves = TRUE)` draws those links
   again. The remaining tree is drawn more prominently (width 2.4, set
-  with `tree_lwd`; larger module nodes; alpha 0.8). Requires rgraphtool
-  0.6.2.
+  with `tree_lwd`; larger module nodes; a white halo keeps it visible on
+  dense edges). Hierarchy plots also look the same at any figure size:
+  line widths and point sizes scale with the circle (`size_scale`),
+  margins are compact (`mar`), and module labels that would overlap are
+  left out. Requires rgraphtool 0.6.2.
 - `plot_cilp(type = "hierarchy")` hides the tree by default, since it
   was drawn over the edges and hid the CILP colours. It keeps the module
   arcs. `show_tree = TRUE` brings the tree back in light grey

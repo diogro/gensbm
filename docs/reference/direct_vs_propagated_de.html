@@ -85,6 +85,7 @@ blanket neighbors in <code>network</code> to separate <strong>direct/canonical p
 <span>  padj_method <span class="op">=</span> <span class="st">"BH"</span>,</span>
 <span>  cross_fit <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  folds <span class="op">=</span> <span class="fl">2L</span>,</span>
+<span>  edge_factor <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -157,15 +158,24 @@ on) (default <code>0.05</code>).</p></dd>
 <dt id="arg-cross-fit">cross_fit<a class="anchor" aria-label="anchor" href="#arg-cross-fit"></a></dt>
 <dd><p>If <code>TRUE</code> (default), the conditioning neighbours of each
 fold of samples are re-selected on the other samples: the strongest
-shrinkage partial correlations of the <code>design</code> residuals, as many as
-<code>network</code> has edges. The fold estimates are combined by inverse
-variance. Use <code>FALSE</code> only when the edges of <code>network</code> were not selected
+shrinkage partial correlations of the <code>design</code> residuals, <code>edge_factor</code>
+times as many as <code>network</code> has edges. <code>direct_effect</code> is the
+inverse-variance mean of the fold estimates, and the test combines the
+fold t statistics by Stouffer's z (reported as <code>direct_t</code>). Use <code>FALSE</code> only when the edges of <code>network</code> were not selected
 on <code>expr</code> (a network fitted on other samples, or a known network); the
 test then conditions on those edges directly. See Details.</p></dd>
 
 
 <dt id="arg-folds">folds<a class="anchor" aria-label="anchor" href="#arg-folds"></a></dt>
-<dd><p>Number of folds for <code>cross_fit</code> (default <code>2L</code>).</p></dd>
+<dd><p>Number of folds for <code>cross_fit</code> (default <code>2L</code>). More folds
+were worse calibrated in simulation.</p></dd>
+
+
+<dt id="arg-edge-factor">edge_factor<a class="anchor" aria-label="anchor" href="#arg-edge-factor"></a></dt>
+<dd><p>Edges re-selected per fold, as a multiple of the
+network's edge count (default <code>2</code>, at least <code>1</code>). A network selected on
+part of the samples misses true links; extra edges recover some of them
+at a cost in residual degrees of freedom.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -188,10 +198,13 @@ coefficient times the neighbour's mean change, so a gene with no direct
 effect and a strongly changed neighbour was called a driver or masked far
 too often (p &lt; 0.05 for about 20% of such genes in simulation). With
 cross-fitting the rate is about 6%.</p>
-<p>Cross-fitting does not help with links the network misses. A change that
+<p>Cross-fitting does not help with links the selection misses. A change that
 arrives through a missed link is read as direct, and a network selected on
-part of the samples misses more links. Read <code>"driver"</code> as "not explained
-by the neighbours found".</p>
+part of the samples misses more links. <code>edge_factor = 2</code> reduces this: in
+simulation, genes with no direct effect in a group where other genes
+change reached p &lt; 0.05 at 6-7%, against 9-12% with <code>edge_factor = 1</code>,
+for up to 8 points of power. Read <code>"driver"</code> as "not explained by the
+neighbours found".</p>
     </div>
 
     <div class="section level2">
@@ -212,18 +225,18 @@ by the neighbours found".</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">dde</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_direct_de: 150 genes (2 blocks, contrast = sample_typetumor, df = 193)&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Classes (padj &lt;= 0.05): 71 driver, 63 propagated, 6 masked, 5 unchanged, 5 unconditioned</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     gene module nbrs marg_eff dir_eff marg_padj dir_padj      de_class</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      DCN     M1    5   -1.797  -2.593  1.66e-23 1.22e-58        driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     AQP7     M2    0   -4.020  -4.015  2.81e-40 2.36e-37 unconditioned</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    CIDEC     M2    0   -4.606  -4.570  1.76e-34 1.28e-31 unconditioned</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    PLIN1     M2    0   -4.905  -4.860  5.76e-34 1.36e-31 unconditioned</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    TUSC5     M2    0   -4.493  -4.449  3.94e-34 1.69e-31 unconditioned</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     GPD1     M2    0   -4.756  -4.725  6.74e-34 2.40e-31 unconditioned</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    FOXM1     M2    1    2.501   2.629  1.92e-39 1.25e-30        driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     CDK1     M1    2    2.663   1.356  3.32e-49 3.29e-25        driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  PCOLCE2     M2    1   -3.661  -3.252  1.02e-33 1.71e-23        driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    AURKB     M1    3    1.949   1.546  2.04e-34 3.47e-18        driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Classes (padj &lt;= 0.05): 48 driver, 91 propagated, 4 masked, 7 unchanged, 0 unconditioned</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     gene module nbrs marg_eff dir_eff marg_padj dir_padj de_class</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      DCN     M1    6   -1.797  -2.355  1.66e-23 2.36e-46   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     AQP7     M2    2   -4.020  -1.029  2.81e-40 6.22e-12   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   COL1A1     M2    5    2.601   0.768  3.03e-26 6.42e-11   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     OXTR     M1   12   -4.368  -2.871  1.31e-40 4.10e-10   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     CD3E     M1    5    0.066  -0.204  6.87e-01 1.76e-09   masked</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   COL1A2     M2    7    1.797  -0.398  2.26e-18 6.47e-08   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    IFIT3     M1    6    0.568  -0.437  4.79e-04 5.51e-07   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     RBP4     M2    3   -4.153  -0.530  3.00e-32 1.70e-06   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      BGN     M1   12    2.353   1.318  5.37e-39 5.72e-06   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  COL10A1     M1   11    5.876   1.249  1.01e-79 1.30e-05   driver</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

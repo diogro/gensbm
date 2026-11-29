@@ -27,11 +27,13 @@ plot_expression_hierarchy(
   vertex_cex = 0.7,
   show_tree = TRUE,
   tree_col = "#729fcf",
+  tree_leaves = FALSE,
   label_top = 0L,
   label_cex = 0.65,
   arc_level = NULL,
   arc_labels = TRUE,
   main = NULL,
+  annotate = NULL,
   output = NULL,
   width = 7,
   height = 7,
@@ -54,7 +56,8 @@ plot_expression_hierarchy(
 - ...:
 
   Additional arguments forwarded to
-  [`rgraphtool::plot_hierarchy()`](https://diogro.github.io/rgraphtool/reference/plot_hierarchy.html).
+  [`rgraphtool::plot_hierarchy()`](https://diogro.github.io/rgraphtool/reference/plot_hierarchy.html)
+  (e.g. `tree_lwd`, `size_scale`, `mar`).
 
 - network:
 
@@ -115,6 +118,13 @@ plot_expression_hierarchy(
   Colour of the hierarchy tree (default `"#729fcf"`, the light blue
   graph-tool uses).
 
+- tree_leaves:
+
+  Logical; whether the tree also links each gene to its finest module.
+  `FALSE` (default) starts the tree at the finest modules, as
+  graph-tool's `draw_hierarchy()` does, so it does not cover the edges
+  near the circle.
+
 - label_top:
 
   Integer number of top hub genes (by `k_in`) to label around the
@@ -142,6 +152,12 @@ plot_expression_hierarchy(
 - main:
 
   Optional plot title.
+
+- annotate:
+
+  Optional function of the hierarchy layout, called after drawing and
+  before the plot's margins are restored, to add legends or labels in
+  the plot's coordinates (the circle has radius 1).
 
 - output:
 

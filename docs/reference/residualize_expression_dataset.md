@@ -183,8 +183,8 @@ ds <- residualize_expression_dataset(
   id = "DEMO", remove_outliers = FALSE, min_max_cpm = 0, min_mean_cpm = 0,
   drop_mt = FALSE, annotate_genes = FALSE
 )
-#> Warning: edgeR not installed: gene filters use library-size CPM instead of TMM CPM.
-#> Warning: DESeq2 / SummarizedExperiment not installed: using log2(1 + CPM) instead of the DESeq2 variance-stabilizing transformation; results differ from a VST cache.
+#> calcNormFactors has been renamed to normLibSizes
+#> calcNormFactors has been renamed to normLibSizes
 ds
 #> <gensbm_dataset 'DEMO': 40 genes x 24 samples -> 22 df_resid (small (<80: pcor_shrink)), outliers removed = 0, covariates = 1>
 ```

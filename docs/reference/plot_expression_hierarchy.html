@@ -90,11 +90,13 @@ gene attribute, and top hub genes can be labeled around the perimeter.</p>
 <span>  vertex_cex <span class="op">=</span> <span class="fl">0.7</span>,</span>
 <span>  show_tree <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  tree_col <span class="op">=</span> <span class="st">"#729fcf"</span>,</span>
+<span>  tree_leaves <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  label_top <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  label_cex <span class="op">=</span> <span class="fl">0.65</span>,</span>
 <span>  arc_level <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  arc_labels <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  main <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  annotate <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  output <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  width <span class="op">=</span> <span class="fl">7</span>,</span>
 <span>  height <span class="op">=</span> <span class="fl">7</span>,</span>
@@ -117,7 +119,8 @@ gene attribute, and top hub genes can be labeled around the perimeter.</p>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments forwarded to <code><a href="https://diogro.github.io/rgraphtool/reference/plot_hierarchy.html" class="external-link">rgraphtool::plot_hierarchy()</a></code>.</p></dd>
+<dd><p>Additional arguments forwarded to <code><a href="https://diogro.github.io/rgraphtool/reference/plot_hierarchy.html" class="external-link">rgraphtool::plot_hierarchy()</a></code>
+(e.g. <code>tree_lwd</code>, <code>size_scale</code>, <code>mar</code>).</p></dd>
 
 
 <dt id="arg-network">network<a class="anchor" aria-label="anchor" href="#arg-network"></a></dt>
@@ -175,6 +178,13 @@ vector over the edges sets them.</p></dd>
 light blue graph-tool uses).</p></dd>
 
 
+<dt id="arg-tree-leaves">tree_leaves<a class="anchor" aria-label="anchor" href="#arg-tree-leaves"></a></dt>
+<dd><p>Logical; whether the tree also links each gene to its
+finest module. <code>FALSE</code> (default) starts the tree at the finest modules,
+as graph-tool's <code>draw_hierarchy()</code> does, so it does not cover the edges
+near the circle.</p></dd>
+
+
 <dt id="arg-label-top">label_top<a class="anchor" aria-label="anchor" href="#arg-label-top"></a></dt>
 <dd><p>Integer number of top hub genes (by <code>k_in</code>) to label around
 the perimeter (<code>0L</code> suppresses labels).</p></dd>
@@ -199,6 +209,12 @@ vector with one value per gene labels each arc with its genes' value.</p></dd>
 
 <dt id="arg-main">main<a class="anchor" aria-label="anchor" href="#arg-main"></a></dt>
 <dd><p>Optional plot title.</p></dd>
+
+
+<dt id="arg-annotate">annotate<a class="anchor" aria-label="anchor" href="#arg-annotate"></a></dt>
+<dd><p>Optional function of the hierarchy layout, called after
+drawing and before the plot's margins are restored, to add legends or
+labels in the plot's coordinates (the circle has radius 1).</p></dd>
 
 
 <dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
