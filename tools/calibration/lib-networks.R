@@ -103,6 +103,36 @@ sim_block_factor <- function(N = 200L, B = 4L, M = 200L, theta = "assortative",
                  if (global > 0) "_global" else "", if (overlap > 0) "_overlap" else ""))
 }
 
+# Hierarchical factors: `groups` top factors, each with `per_group` fine
+# factors f = a g + sqrt(1 - a^2) u (|a| in `a_range`; `flip` makes half
+# the fine factors load negatively, so a program holds anti-correlated
+# modules). Genes load on one fine factor. Truth: fine blocks and groups.
+sim_nested_factor <- function(N = 400L, M = 200L, groups = 3L, per_group = 4L,
+                              a_range = c(0.6, 0.9), loading = c(0.5, 0.85), flip = FALSE,
+                              nu = NULL) {
+  K <- groups * per_group
+  grp <- rep(seq_len(groups), each = per_group)
+  a <- stats::runif(K, a_range[1L], a_range[2L])
+  if (flip) a <- a * rep(c(1, -1), length.out = K)
+  Gm <- matrix(stats::rnorm(groups * M), groups, M)
+  Fm <- a * Gm[grp, , drop = FALSE] + sqrt(1 - a^2) * matrix(stats::rnorm(K * M), K, M)
+  b <- sort(rep(seq_len(K), length.out = N))
+  lam <- stats::runif(N, loading[1L], loading[2L])
+  X <- lam * Fm[b, , drop = FALSE] + sqrt(1 - lam^2) * matrix(stats::rnorm(N * M), N, M)
+  .finish(.heavy_tails(X, nu),
+          list(blocks = b, groups = grp[b], factor_loadings = a, loadings = lam, edges = NULL),
+          paste0("nested_factor", if (flip) "_flip" else ""))
+}
+
+# Dense loadings, no blocks: K factors, every gene loads on all of them with
+# normal loadings scaled so the factors explain `r2` of each gene's variance.
+sim_dense_factor <- function(N = 400L, M = 200L, K = 5L, r2 = 0.5, nu = NULL) {
+  W <- matrix(stats::rnorm(N * K), N, K)
+  W <- W * sqrt(r2 / rowSums(W^2))
+  X <- W %*% matrix(stats::rnorm(K * M), K, M) + sqrt(1 - r2) * matrix(stats::rnorm(N * M), N, M)
+  .finish(.heavy_tails(X, nu), list(blocks = NULL, loadings = W, edges = NULL), "dense_factor")
+}
+
 # Factor-driven modules plus sparse regulation in the residuals: the
 # functional and regulatory truths at once.
 sim_combined <- function(N = 200L, B = 4L, M = 200L, theta = "assortative", nu = NULL, ...) {

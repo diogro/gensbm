@@ -635,34 +635,89 @@ analogue of a degree-corrected SBM: `lambda` plays the degree, `Theta` the
 block-pair rates. Non-assortative by construction (off-diagonal `Theta` is
 free).
 
-- [ ] Likelihood without N x N matrices: the model covariance is diagonal
+**Design (2026-11-28; R reference `tools/prototypes/nested-block-factor.R`).**
+The hierarchy and the integrated loadings come from one model: a forest of
+latent factors on the correlation scale. Each gene is `lambda` times its
+block factor plus noise, each block factor is `a` times its parent factor
+plus noise, and roots are independent. The covariance at every level has
+the block-factor form above, so `Theta` is itself a block-factor model of
+the factors below it (a higher-order factor model). Choices:
+
+- Loadings uniform on a grid in (-1, 1), and in (0, 1) for positive gene
+  loadings: no hyperparameters. Loadings are integrated out by the sampler,
+  not fitted.
+- graph-tool's nonparametric partition prior at every level, plus root
+  indicators. B is sampled, not chosen by a penalty, and the prior's
+  log(n^2 / 2) nats per pair are a built-in multiplicity correction.
+- Singleton gene groups are noise genes, z ~ N(0, I): on noise every gene
+  stays a singleton. That is "no shared factor", distinct from one block
+  (one general factor). Above the genes, every group has at least two
+  children, since a single-child group only rescales its child.
+- No N x N or B x B matrix: given the tree, every latent is isotropic
+  Gaussian, with a scalar precision and a d-vector per node.
+- Sampler: a partially collapsed Gibbs sweep that draws the latents
+  top-down, then moves items level by level with that level's latents
+  integrated out. Groups above the genes form by pair moves. At the gene
+  level, merge-split moves use sequential allocation (Dahl), which fixed
+  single-gene moves being unable to split a block.
+- Exactness checked against full enumeration (4 genes, one and two levels):
+  total variation 0.008-0.012 at 20k sweeps, which is Monte Carlo error.
+
+Simulators (`tools/prototypes/nested-block-factor-check.R`, 2 chains):
+
+- Exact recovery (NMI 1.0) of the assortative, disassortative,
+  core-periphery and global-factor truths. Disassortative pairs share a
+  level-2 parent with opposite-sign loadings.
+- Nested truth (12 factors in 3 programs): level 1 at NMI 0.99, level 2 at
+  0.93-0.96, also with anti-correlated modules inside a program.
+- Noise: 1.4% of genes in transient pairs at df 200, 3.8% at df 50, and
+  9% at 20 genes per df.
+- Gradient: tiled consistently (chains agree, NMI 0.96). Dense loadings:
+  chains disagree (NMI 0.69), so the robustness check flags it.
+
+- [x] Likelihood without N x N matrices: the model covariance is diagonal
       plus rank `B`, so the Gaussian likelihood of `Z` follows from the
       Woodbury identity in O(N df + B^2 df + B^3), with rank-one updates when
       one gene moves. Positive definite by construction (`Theta` positive
       definite, `|lambda_i| < 1`).
-- [ ] Nested hierarchy over factors as the core, not an add-on (phase B:
+      (Done through the tree: isotropic latents, O((N + B) df) memory.)
+- [x] Nested hierarchy over factors as the core, not an add-on (phase B:
       the robust structure is at the level of factor groups): each level
       groups the factors of the level below, `Theta` structured by the
       groups, robustness reported per level. Zeros in `Theta` chosen by MDL
       as a secondary mechanism (real data rarely have uncorrelated block
       pairs). Fits a global factor naturally.
+      (Done: every level is the block-factor model of the level below.)
 - [ ] B is large and unsettled at the fine level (60-100 per 1000 genes, and
       variable between chains): the proper MDL, with loadings integrated
       out, must decide it; the BIC-style prototype penalty is likely too
       weak.
-- [ ] Loadings integrated out or under a per-block hierarchical prior, not
+- [x] Loadings integrated out or under a per-block hierarchical prior, not
       free parameters: with more genes than df, noise has large leading
       eigenvalues that free loadings can fit.
+      (Done: uniform grid prior, sampled jointly with the partition.)
 - [ ] Sign of loadings, decided like `weight_model = "auto"`: fit with
       `lambda` free in sign (anti-correlated genes share a block) and with
       `lambda > 0` (they separate), and keep the shorter description.
-- [ ] Greedy and merge-split moves plus MCMC, so the multi-chain robustness
+- [x] Greedy and merge-split moves plus MCMC, so the multi-chain robustness
       check applies.
+      (Done: Gibbs, pair moves, gene-level merge-split; exact on enumeration.)
 - [ ] Placement: a domain-agnostic Gaussian block-factor state in
       `rgraphtool`; `fit_expression_network(method = "block_cov")` in
-      `gensbm`, block factors as eigengenes.
+      `gensbm`, block factors as eigengenes. (rgraphtool part done:
+      `sample_block_factor()` in 0.6.0, a C++ port of the R reference,
+      exact on the same enumeration tests and about 100x faster.)
+- [ ] Scale: a move scores every group (O(N B df) per sweep), and on noise
+      B is close to N, so 1000 genes take 0.5 s per sweep and 20k genes
+      would not finish. Use candidate groups drawn from a cheap proposal,
+      accepted by Metropolis-Hastings.
+- [x] Merge-split above the gene level (programs moved only by pair and
+      single moves). Done in the C++ sampler for every level; with the move
+      on or off the posterior over program partitions is the same
+      (total variation 0.052 against 0.055 between two runs without it).
 - [ ] Acceptance: Phase A tables (including disassortative and
-      misspecified truth), one block on noise at every genes-to-df ratio,
+      misspecified truth), no shared factor on noise at every genes-to-df
+      ratio (beyond the matched-noise baseline),
       robust modules on the Phase B cohorts.
 
 #### Phase E — Gene-level functional network: sparse loadings (deprioritized)
