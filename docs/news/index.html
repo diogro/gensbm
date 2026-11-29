@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.10.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,13 +56,13 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="gensbm-development-version">gensbm (development version)<a class="anchor" aria-label="anchor" href="#gensbm-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.11.0" id="gensbm-0110">gensbm 0.11.0<a class="anchor" aria-label="anchor" href="#gensbm-0110"></a></h2>
 <div class="section level3">
-<h3 id="loadings-on-the-latent-factors-development-version">Loadings on the latent factors<a class="anchor" aria-label="anchor" href="#loadings-on-the-latent-factors-development-version"></a></h3>
+<h3 id="loadings-on-the-latent-factors-0-11-0">Loadings on the latent factors<a class="anchor" aria-label="anchor" href="#loadings-on-the-latent-factors-0-11-0"></a></h3>
 <p><code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> and <code><a href="../reference/fit_layered_functional_modules.html">fit_layered_functional_modules()</a></code> report the model’s own loadings: <code>loading</code> (or <code>loading_&lt;condition&gt;</code>) is the posterior mean of the gene’s loading on its module’s latent factor, over the kept sweeps of all chains (<code><a href="https://diogro.github.io/rgraphtool/reference/block_factor_loadings.html" class="external-link">rgraphtool::block_factor_loadings()</a></code>, rgraphtool &gt;= 0.6.4). The correlation with the module eigengene, which <code>loading</code> held before, is now <code>kme</code> (<code>kme_&lt;condition&gt;</code>). <code>factor_loadings</code> holds the full matrices, with the squared loadings and each gene’s membership. The noise floor of the model loadings is lower than that of eigengene correlations but not zero (coherence 0.12 against 0.16 for 12 unrelated genes and 50 samples).</p>
 </div>
 <div class="section level3">
-<h3 id="functional-modules-across-conditions-development-version">Functional modules across conditions<a class="anchor" aria-label="anchor" href="#functional-modules-across-conditions-development-version"></a></h3>
+<h3 id="functional-modules-across-conditions-0-11-0">Functional modules across conditions<a class="anchor" aria-label="anchor" href="#functional-modules-across-conditions-0-11-0"></a></h3>
 <p><code><a href="../reference/fit_layered_functional_modules.html">fit_layered_functional_modules()</a></code> finds one set of co-expression modules for several conditions. The conditions are layers of one model (<code>rgraphtool::sample_block_factor(layers = )</code>, rgraphtool &gt;= 0.6.3): they share the modules and programs, and every gene has one loading per condition. A gene that follows a module in one condition only stays in the module, so the modules are a common reference and the differences are read from the loadings.</p>
 <ul><li>Each condition is residualized and scaled by itself.</li>
 <li>Per condition: gene loadings on the module’s latent factor and module coherence (their mean square), both read from the sampler; correlations with and between module eigengenes; and whether the condition’s own fit finds each module.</li>
@@ -73,11 +73,11 @@
 <li>In a simulation with a module present in one of two conditions (50 samples each), the module was recovered whole in 6 of 6 runs; a fit with one loading per gene split it in about half.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="gene-ontology-sets-for-any-species-development-version">Gene Ontology sets for any species<a class="anchor" aria-label="anchor" href="#gene-ontology-sets-for-any-species-development-version"></a></h3>
+<h3 id="gene-ontology-sets-for-any-species-0-11-0">Gene Ontology sets for any species<a class="anchor" aria-label="anchor" href="#gene-ontology-sets-for-any-species-0-11-0"></a></h3>
 <p><code><a href="../reference/go_gene_sets.html">go_gene_sets()</a></code> builds the <code>gene_sets</code> input of <code><a href="../reference/enrich_modules.html">enrich_modules()</a></code> from a Bioconductor annotation package (<code>org.Mm.eg.db</code>, <code>org.Dm.eg.db</code>, …). It finds the identifier type of the genes, keeps the chosen GO branches, adds ancestor terms, and names sets by GO id and description. <code><a href="../reference/enrich_modules.html">enrich_modules()</a></code> itself was never tied to a species; this removes the manual step.</p>
 </div>
 <div class="section level3">
-<h3 id="functional-modules-from-correlations-with-no-network-and-no-threshold-development-version">Functional modules from correlations, with no network and no threshold<a class="anchor" aria-label="anchor" href="#functional-modules-from-correlations-with-no-network-and-no-threshold-development-version"></a></h3>
+<h3 id="functional-modules-from-correlations-with-no-network-and-no-threshold-0-11-0">Functional modules from correlations, with no network and no threshold<a class="anchor" aria-label="anchor" href="#functional-modules-from-correlations-with-no-network-and-no-threshold-0-11-0"></a></h3>
 <p><code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> finds modules of co-varying genes, and programs of co-varying modules, directly from the correlations of the residuals. It answers the functional question (which genes co-vary, whatever the cause); <code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code> keeps answering the regulatory one (direct links). Partial correlations remove the shared driver that defines a co-expression module, so those modules were largely invisible to it.</p>
 <ul><li>
 <code><a href="../reference/direct_vs_propagated_de.html">direct_vs_propagated_de()</a></code> cross-fits its conditioning neighbours (<code>cross_fit = TRUE</code>, the default). Edges selected on the tested samples have inflated coefficients, and a gene with no direct effect next to a strongly changed gene was called a driver or masked far too often: in simulation, p &lt; 0.05 for 18-22% of such genes, against 5% with the true edges. Each half of the samples is now tested with edges re-selected on the other half (shrinkage partial correlations, <code>edge_factor = 2</code> times as many edges as the network has), and the two tests are combined by Stouffer’s z. The rate drops to 6-7%, with power at 0.97 against 0.98. Results change: use <code>cross_fit = FALSE</code> only with a network that was not fitted on the same samples. A change arriving through a link the selection misses is still read as direct; the extra edges reduce that (<code>tools/calibration/calib-direct-de.R</code>).</li>
@@ -92,7 +92,7 @@
 <li>New article, <em>Functional modules from correlations</em>: why partial correlations miss co-expression modules, how to read the results, what no structure looks like, and a TCGA breast cancer example.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="posterior-modes-several-chains-and-what-holds-across-them-development-version">Posterior modes: several chains, and what holds across them<a class="anchor" aria-label="anchor" href="#posterior-modes-several-chains-and-what-holds-across-them-development-version"></a></h3>
+<h3 id="posterior-modes-several-chains-and-what-holds-across-them-0-11-0">Posterior modes: several chains, and what holds across them<a class="anchor" aria-label="anchor" href="#posterior-modes-several-chains-and-what-holds-across-them-0-11-0"></a></h3>
 <p><code><a href="../reference/sample_module_posterior.html">sample_module_posterior()</a></code> ran one MCMC chain from the fitted partition. On 1000-gene networks of real cohorts (LIVER, BLOOD, DMEL head), independent fits differed by 55-136 nats, and 4 chains found 2-4 posterior modes that no chain ever moved between: one chain hid the multimodality.</p>
 <ul><li>
 <code>chains = 4</code> (default) starts chains from independent fits of the same model, pools their samples and clusters them into modes. <code>cores</code> runs them in parallel.</li>
@@ -101,7 +101,7 @@
 <li>What holds across modes: <code>module_robustness</code> (each module’s best Jaccard overlap with a block of every other substantial mode), <code>gene_certainty$cross_mode_stability</code>, and <code>mode_agreement</code> (NMI between mode consensus partitions). <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> reports how many modules are found in every mode. On LIVER none of 8 modules was (best mean Jaccard 0.53); on DMEL head one module of 699 genes was (0.89). Report robust modules, not one partition.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="what-real-signal-looks-like-false-modules-on-noise-development-version">What real signal looks like: false modules on noise<a class="anchor" aria-label="anchor" href="#what-real-signal-looks-like-false-modules-on-noise-development-version"></a></h3>
+<h3 id="what-real-signal-looks-like-false-modules-on-noise-0-11-0">What real signal looks like: false modules on noise<a class="anchor" aria-label="anchor" href="#what-real-signal-looks-like-false-modules-on-noise-0-11-0"></a></h3>
 <p><code>pcor_shrink</code> networks of pure noise were called modular. Three causes, three fixes.</p>
 <ul><li>
 <strong>Weight scale (<code>weight_scale</code>, default <code>"excess"</code>).</strong> The kept weights are the tail of |z| above the selection threshold, and a normal fits that skewed tail badly. Splitting blocks then paid off as a mixture of normals, so pure noise gave 2 blocks with a 55-113 nat gain at any sample size, and the gain changed with the units of z. <code>"magnitude"</code> and <code>"sign"</code> now model the excess |z| - t as exponential, which fits a thresholded tail. On noise this removed every false split (raw weights: 2 of 8 at df &gt;= 60), and on blocks carried only by weight magnitudes it kept most of the power (NMI 0.31-0.43 against 0.28-0.32 raw). <code>"rank"</code> (normal scores of ranks) also removed the false splits but lost the weight-only blocks; <code>"raw"</code> keeps the old behaviour.</li>
@@ -111,12 +111,12 @@
 <strong>Low-df guard (<code>null_reps</code>).</strong> With many genes per residual degree of freedom, each gene’s residuals live in a low-dimensional space and the correlation graph of pure noise is a geometric graph full of triangles: 500 noise genes on 10 df gave 20-30 blocks, and noise looked modular from about 25 genes per df. Above 10 genes per df the pipeline is now refitted to 3 matched noise datasets, and the network is called modular only if its gain over one block exceeds the noise maximum and the noise mean + 3 sd. The noise gains are returned in <code>null_calibration</code>, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows the gain the modularity call rests on. The noise is shrunk with the data’s own intensity (new <code>pcor_lambda</code> argument; the fit records <code>shrink_lambda</code>): noise alone estimates intensity 1 at these sizes, which empties its graph and made the first version of the guard vacuous (threshold 0 on STAD).</li>
 </ul></div>
 <div class="section level3">
-<h3 id="hierarchy-module-arcs-development-version">Hierarchy module arcs<a class="anchor" aria-label="anchor" href="#hierarchy-module-arcs-development-version"></a></h3>
+<h3 id="hierarchy-module-arcs-0-11-0">Hierarchy module arcs<a class="anchor" aria-label="anchor" href="#hierarchy-module-arcs-0-11-0"></a></h3>
 <ul><li>
 <code>plot_expression_hierarchy(arc_level = )</code> marks the modules of a chosen hierarchy level with arcs outside the circle, labelled <code>M&lt;id&gt;</code> as in <code>plot_block_network(level = )</code>. Level-0 arcs take the module colours of their genes. With <code>label_top</code>, the hub-gene labels move outside the arcs. <code>arc_labels = FALSE</code> drops the module labels. Requires rgraphtool 0.5.6.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="plot-colours-development-version">Plot colours<a class="anchor" aria-label="anchor" href="#plot-colours-development-version"></a></h3>
+<h3 id="plot-colours-0-11-0">Plot colours<a class="anchor" aria-label="anchor" href="#plot-colours-0-11-0"></a></h3>
 <ul><li>Hierarchy plots draw the tree in graph-tool’s light blue (<code>#729fcf</code> at alpha 0.6). It was firebrick. The new <code>tree_col</code> argument of <code><a href="../reference/plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code> sets it.</li>
 <li>Condition-rewiring hierarchy overlays draw the tree in light grey (<code>#d3d7cf</code>), clear of the edge-status colours. Conserved edges are now dark slate (<code>#475569</code>), so they stand apart from the tree.</li>
 <li>Hierarchy plots no longer link each gene to its finest module in the tree, as in graph-tool’s <code>draw_hierarchy()</code>: the tree starts at the finest modules, so it no longer covers the edges near the circle. <code>plot_expression_hierarchy(tree_leaves = TRUE)</code> draws those links again. The remaining tree is drawn more prominently (width 2.4, set with <code>tree_lwd</code>; larger module nodes; a white halo keeps it visible on dense edges). Hierarchy plots also look the same at any figure size: line widths and point sizes scale with the circle (<code>size_scale</code>), margins are compact (<code>mar</code>), and module labels that would overlap are left out. Requires rgraphtool 0.6.2.</li>
@@ -136,7 +136,7 @@ Networks without a weight model get viridis when every weight is non-negative an
 <li>Edge widths scale with <code>|weight|</code> in the same plots (constant under <code>"topology"</code>). Thin edges are drawn first. <code><a href="../reference/plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code> gains <code>edge_lwd</code> to set them. <code><a href="../reference/plot_block_network.html">plot_block_network()</a></code> keeps widths by edge count. Requires rgraphtool 0.5.4.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="decision-how-edge-weight-signs-enter-the-block-model-weight_model--auto-development-version">Decision: how edge-weight signs enter the block model (<code>weight_model = "auto"</code>)<a class="anchor" aria-label="anchor" href="#decision-how-edge-weight-signs-enter-the-block-model-weight_model--auto-development-version"></a></h3>
+<h3 id="decision-how-edge-weight-signs-enter-the-block-model-weight_model--auto-0-11-0">Decision: how edge-weight signs enter the block model (<code>weight_model = "auto"</code>)<a class="anchor" aria-label="anchor" href="#decision-how-edge-weight-signs-enter-the-block-model-weight_model--auto-0-11-0"></a></h3>
 <p>This changes the default, and the reasoning matters for the paper.</p>
 <p><strong>The question.</strong> The sign of a partial correlation has two biological readings:</p>
 <ul><li>
