@@ -181,8 +181,14 @@ head(fm$genes)
 - `module_robust` says whether that module is robust.
 - `level2`, `level3`, ... give the gene's group at each higher level, or
   `NA` when its module stands alone there.
-- `loading` is the gene's correlation with its module eigengene. Its sign
-  tells you on which side of the module's driver the gene lies.
+- `loading` is the gene's loading on the hidden driver of its module, as
+  the model estimates it: the average over the sampled states, counting a
+  state in which the gene is outside the module as zero. Its sign tells you
+  on which side of the driver the gene lies, relative to the other genes of
+  the module.
+- `kme` is the gene's correlation with the module eigengene, the quantity
+  WGCNA calls module membership. The two usually agree; `loading` is the
+  model's own number, and `kme` needs no model.
 
 `fm$levels` has one table per level, one row per group:
 
@@ -420,7 +426,9 @@ differences are read on them:
 - `lfm$condition_modules` has, for each module and condition, its coherence
   and its contribution to the modularity of that condition.
   `lfm$condition_summary` has the modularity of each condition.
-- `lfm$genes` has a `loading_<condition>` column per condition.
+- `lfm$genes` has a `loading_<condition>` column per condition: the gene's
+  loading on the module's driver in that condition. `kme_<condition>` is
+  its correlation with the module eigengene there.
 - `fit_cilp()` tests whether correlation within and between modules
   differs between conditions.
 - `block_differential_expression()` tests whether differential expression

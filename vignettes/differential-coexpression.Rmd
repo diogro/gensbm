@@ -188,8 +188,9 @@ lost <- cm[which.min(dcoh), ]
 one_sided <- cm[abs(cm$found_normal - cm$found_tumor) >= 0.5, ]
 ```
 
-- `coherence` is the share of a module's variance on its first component
-  within a condition. The largest drop from normal to tumour is module
+- `coherence` is the mean squared loading of a module's genes on its
+  hidden driver within a condition: the share of their variance that the
+  driver explains there. The largest drop from normal to tumour is module
   `r lost$module` (`r gsub("_", " ", lost$set)`): `r lost$coherence_normal`
   against `r lost$coherence_tumor`.
 - `found` is the best overlap of the module with a module of that
@@ -220,7 +221,7 @@ ve_more <- cs$condition[which.max(cs$variance_explained)]
 
 By modularity, `r more` tissue is the more modular
 (`r paste(sprintf("%s %.2f", cs$condition, cs$modularity), collapse = ", ")`).
-`r if (more != ve_more) paste0("The share of variance the module eigengenes explain points the other way (", paste(sprintf("%s %.0f%%", cs$condition, 100 * cs$variance_explained), collapse = ", "), "). The two measure different things: a condition whose modules are each tight but also correlated with one another has a high variance explained and a low modularity.") else ""`
+`r if (more != ve_more) paste0("The share of variance the modules' drivers explain points the other way (", paste(sprintf("%s %.0f%%", cs$condition, 100 * cs$variance_explained), collapse = ", "), "). The two measure different things: a condition whose modules are each tight but also correlated with one another has a high variance explained and a low modularity.") else ""`
 
 `differential_modularity()` tests these differences by permuting the
 condition labels:

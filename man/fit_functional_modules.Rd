@@ -75,8 +75,17 @@ An object of class \code{gensbm_functional_modules}:
 (level 1; \code{NA} when the gene shares no driver or its module is
 smaller than \code{min_module_size}), \code{module_robust}, one column per
 higher level (\code{level2}, ...; \code{NA} when the gene's module stands
-alone at that level), and \code{loading}, the correlation of the gene
-with its module eigengene.}
+alone at that level), \code{loading}, the gene's loading on the latent
+factor of its module (the posterior mean over the kept sweeps of all
+chains, counting a sweep in which the gene is outside the module as
+zero), and \code{kme}, the correlation of the gene with its module
+eigengene. The sign of \code{loading} is relative within a module and is
+oriented to agree with \code{kme}.}
+\item{\code{factor_loadings}}{The output of
+\code{\link[rgraphtool:block_factor_loadings]{rgraphtool::block_factor_loadings()}} for the reported modules:
+\code{loading}, \code{loading_sq} (posterior mean of the squared loading, the
+share of the gene's variance that the module's factor explains) and
+\code{membership}.}
 \item{\code{levels}}{A list of data frames, one per level: \code{group}, \code{size}
 (genes), \code{children} (groups of the level below), \code{robustness} and
 \code{robust}. Above level 1 only groups with at least two children are

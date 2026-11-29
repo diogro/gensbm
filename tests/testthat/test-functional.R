@@ -168,13 +168,25 @@ test_that("fit_layered_functional_modules shares modules and describes them per 
   cm <- lfm$condition_modules
   m3 <- as.integer(names(which.max(table(lfm$genes$module[b == 3L]))))
   row3 <- cm[cm$module == m3, ]
-  expect_gt(row3$coherence_a, 0.6)
-  expect_lt(row3$coherence_b, 0.3)
-  expect_true(all(cm$coherence_a[cm$module != m3] > 0.5))
-  expect_true(all(cm$coherence_b[cm$module != m3] > 0.5))
+  expect_gt(row3$coherence_a, 0.5)
+  # below the share of variance on the first principal component, not zero
+  i3 <- which(lfm$genes$module == m3)
+  sv3 <- svd(lfm$layer_residuals$b[i3, ] - rowMeans(lfm$layer_residuals$b[i3, ]))$d
+  expect_lt(row3$coherence_b, sv3[1]^2 / sum(sv3^2))
+  expect_lt(row3$coherence_b, 0.2)
+  expect_true(all(cm$coherence_a[cm$module != m3] > 0.4))
+  expect_true(all(cm$coherence_b[cm$module != m3] > 0.4))
+  # loadings come from the model, per condition; kme from the eigengenes
+  expect_true(all(c("loading_a", "loading_b", "kme_a", "kme_b", "kme") %in% names(lfm$genes)))
+  expect_false("loading" %in% names(lfm$genes))
+  expect_equal(lfm$genes$loading_a, unname(lfm$factor_loadings$loading[, "a"]))
+  in1 <- which(lfm$genes$module != m3)
+  expect_gt(stats::cor(lfm$genes$loading_a[in1], lfm$genes$kme_a[in1]), 0.5)
+  expect_lt(mean(abs(lfm$genes$loading_b[b == 3L & lfm$genes$module %in% m3])),
+            mean(abs(lfm$genes$kme_b[b == 3L & lfm$genes$module %in% m3])))
   g3 <- lfm$genes[b == 3L & lfm$genes$module %in% m3, ]
   expect_gt(mean(abs(g3$loading_a)), 0.7)
-  expect_lt(mean(abs(g3$loading_b)), 0.4)
+  expect_lt(mean(abs(g3$loading_b)), 0.25)
   expect_gt(row3$found_a, 0.5)
   # condition "a" is the more modular one
   cs <- lfm$condition_summary

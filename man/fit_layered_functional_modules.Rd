@@ -86,7 +86,10 @@ needs.}
 An object of class \code{c("gensbm_layered_functional_modules", "gensbm_functional_modules")}: the elements of a
 \code{\link[=fit_functional_modules]{fit_functional_modules()}} fit for the shared modules, plus
 \describe{
-\item{\code{genes}}{with a \verb{loading_<condition>} column per condition.}
+\item{\code{genes}}{with \verb{loading_<condition>} (loading on the module's
+latent factor in that condition) and \verb{kme_<condition>} (correlation
+with the module eigengene of that condition) per condition, in place
+of \code{loading}. \code{factor_loadings} holds the full matrices.}
 \item{\code{condition_summary}}{One row per condition: residual \code{df},
 \code{modularity} (\eqn{Q} of the shared modules on the squared
 correlations of that condition), \code{variance_explained} (mean squared loading over all genes, with genes
@@ -121,13 +124,21 @@ in the module, with a loading near zero where it does not follow. So the
 modules are a common reference for all conditions, and what differs
 between conditions is read from the loadings, not from the partition.
 
-On that shared set of modules, each condition gets its own description:
-the share of a module's variance explained by its first component
-(\verb{coherence_<condition>}), each gene's correlation with the module
-eigengene computed in that condition (\verb{loading_<condition>}), and the
-correlations between module eigengenes (\code{module_cor}). A module that
-exists in one condition only shows as a high coherence there and a low one
-elsewhere.
+On that shared set of modules, each condition gets its own description,
+read from the model: each gene's loading on the module's latent factor in
+that condition (\verb{loading_<condition>}, the posterior mean over the kept
+sweeps), and the module's coherence (\verb{coherence_<condition>}), the mean
+over its genes of the squared loading, which is the share of their
+variance that the module's factor explains there. A module that exists in
+one condition only shows a high coherence there and a low one elsewhere.
+The loadings of unrelated genes are not zero: a factor finds whatever
+direction a few unrelated genes share by chance. In a simulated module of
+12 genes that is noise in one condition of 50 samples, coherence was
+0.12, against 0.16 for the share of variance on the first principal
+component. The modularity below has no such floor.
+\verb{kme_<condition>} keeps the correlation with the module eigengene computed
+in the condition, and \code{module_cor} the correlations between module
+eigengenes.
 
 With \code{independent = TRUE} the model is also fitted to each condition
 alone, and \verb{found_<condition>} gives the best Jaccard overlap of each
@@ -157,12 +168,9 @@ differ between two conditions. The expected weight \eqn{(e_r / 2E)^2} takes
 out the correlation that unrelated genes show by chance, so modularity
 has no noise floor of the kind coherence has.
 
-\code{variance_explained} is the share of the genes' variance that
-the module eigengenes of that condition explain. Coherence and variance
-explained are not zero for unrelated genes: the first component of \code{p}
-unrelated genes takes somewhat more than \code{1 / p} of their variance, and
-more with fewer samples. Compare conditions of similar size, or test the
-difference with \code{\link[=fit_cilp]{fit_cilp()}}.
+\code{variance_explained} is the share of the genes' variance that the
+modules' factors explain in that condition (the mean squared loading,
+with genes in no module counted as zero).
 }
 \examples{
 set.seed(1)

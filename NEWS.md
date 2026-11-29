@@ -1,5 +1,18 @@
 # gensbm (development version)
 
+## Loadings on the latent factors
+
+`fit_functional_modules()` and `fit_layered_functional_modules()` report the
+model's own loadings: `loading` (or `loading_<condition>`) is the posterior
+mean of the gene's loading on its module's latent factor, over the kept
+sweeps of all chains (`rgraphtool::block_factor_loadings()`, rgraphtool >=
+0.6.4). The correlation with the module eigengene, which `loading` held
+before, is now `kme` (`kme_<condition>`). `factor_loadings` holds the full
+matrices, with the squared loadings and each gene's membership. The noise
+floor of the model loadings is lower than that of eigengene correlations
+but not zero (coherence 0.12 against 0.16 for 12 unrelated genes and 50
+samples).
+
 ## Functional modules across conditions
 
 `fit_layered_functional_modules()` finds one set of co-expression modules
@@ -11,8 +24,10 @@ module, so the modules are a common reference and the differences are read
 from the loadings.
 
 * Each condition is residualized and scaled by itself.
-* Per condition: module coherence, gene loadings, correlations between
-  module eigengenes, and whether the condition's own fit finds each module.
+* Per condition: gene loadings on the module's latent factor and module
+  coherence (their mean square), both read from the sampler; correlations
+  with and between module eigengenes; and whether the condition's own fit
+  finds each module.
 * Is one condition more modular? Each module's contribution to the
   modularity of the squared-correlation graph of a condition
   (`modularity_<condition>`, the per-module assortativity of Zhang and

@@ -86,8 +86,17 @@
 #'     (level 1; `NA` when the gene shares no driver or its module is
 #'     smaller than `min_module_size`), `module_robust`, one column per
 #'     higher level (`level2`, ...; `NA` when the gene's module stands
-#'     alone at that level), and `loading`, the correlation of the gene
-#'     with its module eigengene.}
+#'     alone at that level), `loading`, the gene's loading on the latent
+#'     factor of its module (the posterior mean over the kept sweeps of all
+#'     chains, counting a sweep in which the gene is outside the module as
+#'     zero), and `kme`, the correlation of the gene with its module
+#'     eigengene. The sign of `loading` is relative within a module and is
+#'     oriented to agree with `kme`.}
+#'   \item{`factor_loadings`}{The output of
+#'     [rgraphtool::block_factor_loadings()] for the reported modules:
+#'     `loading`, `loading_sq` (posterior mean of the squared loading, the
+#'     share of the gene's variance that the module's factor explains) and
+#'     `membership`.}
 #'   \item{`levels`}{A list of data frames, one per level: `group`, `size`
 #'     (genes), `children` (groups of the level below), `robustness` and
 #'     `robust`. Above level 1 only groups with at least two children are
@@ -245,7 +254,15 @@ fit_functional_modules <- function(expr, col_data = NULL, design = NULL, assay =
                          module_robust = gene_cols[[1L]] %in% level_tabs[[1L]]$group[level_tabs[[1L]]$robust],
                          stringsAsFactors = FALSE)
   for (h in seq_len(levels)[-1L]) gene_tab[[paste0("level", h)]] <- gene_cols[[h]]
-  gene_tab$loading <- loading
+  # Loadings on the module's latent factor, from the sampler: the posterior
+  # mean over the kept sweeps of all chains, one column per layer. `kme` is
+  # the correlation with the module eigengene, which orients them.
+  fl <- rgraphtool::block_factor_loadings(
+    post, labels = gene_cols[[1L]],
+    reference = if (is.null(layers)) matrix(loading, ncol = 1L) else NULL
+  )
+  if (is.null(layers)) gene_tab$loading <- fl$loading[, 1L]
+  gene_tab$kme <- loading
 
   if (is.null(null_check)) null_check <- N > 10 * df
   noise_shared <- NA_real_
@@ -261,6 +278,7 @@ fit_functional_modules <- function(expr, col_data = NULL, design = NULL, assay =
   structure(list(
     genes = gene_tab, levels = level_tabs, summary = do.call(rbind, summ),
     modules = stats::setNames(labs[[1L]], genes), eigengenes = me,
+    factor_loadings = fl,
     shared = shared, noise_shared = noise_shared,
     reference_chain = ref, chain_agreement = mean(ov[upper.tri(ov)]),
     n_genes = N, df_resid = df, positive = isTRUE(positive), chains = chains,
@@ -345,13 +363,21 @@ print.gensbm_functional_modules <- function(x, ...) {
 #' modules are a common reference for all conditions, and what differs
 #' between conditions is read from the loadings, not from the partition.
 #'
-#' On that shared set of modules, each condition gets its own description:
-#' the share of a module's variance explained by its first component
-#' (`coherence_<condition>`), each gene's correlation with the module
-#' eigengene computed in that condition (`loading_<condition>`), and the
-#' correlations between module eigengenes (`module_cor`). A module that
-#' exists in one condition only shows as a high coherence there and a low one
-#' elsewhere.
+#' On that shared set of modules, each condition gets its own description,
+#' read from the model: each gene's loading on the module's latent factor in
+#' that condition (`loading_<condition>`, the posterior mean over the kept
+#' sweeps), and the module's coherence (`coherence_<condition>`), the mean
+#' over its genes of the squared loading, which is the share of their
+#' variance that the module's factor explains there. A module that exists in
+#' one condition only shows a high coherence there and a low one elsewhere.
+#' The loadings of unrelated genes are not zero: a factor finds whatever
+#' direction a few unrelated genes share by chance. In a simulated module of
+#' 12 genes that is noise in one condition of 50 samples, coherence was
+#' 0.12, against 0.16 for the share of variance on the first principal
+#' component. The modularity below has no such floor.
+#' `kme_<condition>` keeps the correlation with the module eigengene computed
+#' in the condition, and `module_cor` the correlations between module
+#' eigengenes.
 #'
 #' With `independent = TRUE` the model is also fitted to each condition
 #' alone, and `found_<condition>` gives the best Jaccard overlap of each
@@ -381,12 +407,9 @@ print.gensbm_functional_modules <- function(x, ...) {
 #' out the correlation that unrelated genes show by chance, so modularity
 #' has no noise floor of the kind coherence has.
 #'
-#' `variance_explained` is the share of the genes' variance that
-#' the module eigengenes of that condition explain. Coherence and variance
-#' explained are not zero for unrelated genes: the first component of `p`
-#' unrelated genes takes somewhat more than `1 / p` of their variance, and
-#' more with fewer samples. Compare conditions of similar size, or test the
-#' difference with [fit_cilp()].
+#' `variance_explained` is the share of the genes' variance that the
+#' modules' factors explain in that condition (the mean squared loading,
+#' with genes in no module counted as zero).
 #'
 #' @param expr Expression for all conditions (a matrix, `SummarizedExperiment`
 #'   or `DGEList`, split by `condition`), or a named list with one expression
@@ -407,7 +430,10 @@ print.gensbm_functional_modules <- function(x, ...) {
 #'   "gensbm_functional_modules")`: the elements of a
 #'   [fit_functional_modules()] fit for the shared modules, plus
 #' \describe{
-#'   \item{`genes`}{with a `loading_<condition>` column per condition.}
+#'   \item{`genes`}{with `loading_<condition>` (loading on the module's
+#'     latent factor in that condition) and `kme_<condition>` (correlation
+#'     with the module eigengene of that condition) per condition, in place
+#'     of `loading`. `factor_loadings` holds the full matrices.}
 #'   \item{`condition_summary`}{One row per condition: residual `df`,
 #'     `modularity` (\eqn{Q} of the shared modules on the squared
 #'     correlations of that condition), `variance_explained` (mean squared loading over all genes, with genes
@@ -525,22 +551,27 @@ fit_layered_functional_modules <- function(expr, condition = NULL, col_data = NU
     in_l <- layer_of == nm
     coh <- rep(NA_real_, length(ids))
     load_l <- rep(NA_real_, N)
+    fl_l <- fit$factor_loadings$loading[, nm]
     for (i in seq_along(ids)) {
       idx <- which(mod == ids[i])
       sv <- svd(t(res_l$R[idx, , drop = FALSE]), nu = 1L, nv = 0L)
-      coh[i] <- sv$d[1L]^2 / sum(sv$d^2)
+      coh[i] <- mean(fit$factor_loadings$loading_sq[idx, nm])
       pc1 <- sv$u[, 1L]
       # same orientation as the eigengene of all conditions
       ref <- me_all[in_l, paste0("ME", ids[i])]
       sgn <- suppressWarnings(stats::cor(pc1, ref))
       if (is.finite(sgn) && sgn < 0) pc1 <- -pc1
       load_l[idx] <- suppressWarnings(stats::cor(t(res_l$R[idx, , drop = FALSE]), pc1))[, 1L]
+      # the factor's sign is arbitrary: orient its loadings to agree with kme
+      if (sum(fl_l[idx] * load_l[idx], na.rm = TRUE) < 0) fl_l[idx] <- -fl_l[idx]
     }
+    fit$factor_loadings$loading[, nm] <- fl_l
+    fit$genes[[paste0("loading_", nm)]] <- fl_l
     cm[[paste0("coherence_", nm)]] <- coh
     mq <- .correlation_modularity(res_l$R, mod)
     cm[[paste0("modularity_", nm)]] <- mq$q[match(ids, mq$group)]
     modularity_l[nm] <- mq$Q
-    fit$genes[[paste0("loading_", nm)]] <- load_l
+    fit$genes[[paste0("kme_", nm)]] <- load_l
     module_cor[[l]] <- if (length(ids) > 0L) {
       r <- stats::cor(me_all[in_l, , drop = FALSE])
       dimnames(r) <- list(paste0("M", ids), paste0("M", ids))
@@ -573,12 +604,12 @@ fit_layered_functional_modules <- function(expr, condition = NULL, col_data = NU
     }
   }
 
-  # how modular each condition is: the share of the genes' variance that the
-  # module eigengenes of that condition explain (genes in no module count 0)
+  # the share of the genes' variance that the modules' factors explain in
+  # each condition (genes in no module count 0)
   cs <- data.frame(condition = layer_names, df = vapply(res_list, function(r) as.integer(r$df), integer(1)),
                    stringsAsFactors = FALSE)
   l2 <- vapply(layer_names, function(nm) {
-    v <- fit$genes[[paste0("loading_", nm)]]^2
+    v <- fit$factor_loadings$loading_sq[, nm]
     c(all = sum(v, na.rm = TRUE) / N, inside = if (any(!is.na(v))) mean(v, na.rm = TRUE) else NA_real_)
   }, numeric(2))
   cs$modularity <- unname(modularity_l[layer_names])
@@ -614,7 +645,7 @@ print.gensbm_layered_functional_modules <- function(x, n = 12L, ...) {
               paste(sprintf("%s %.3f", x$condition_summary$condition,
                             x$condition_summary$modularity), collapse = ", ")))
   if (nrow(cm) > 0L) {
-    cat("  shared modules by condition (coherence: share of variance on the first component; ",
+    cat("  shared modules by condition (coherence: mean squared loading on the module's factor; ",
         "modularity: contribution to Q",
         if (!is.null(x$independent)) "; found: best overlap with that condition's own fit" else "",
         "):\n", sep = "")

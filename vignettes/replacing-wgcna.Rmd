@@ -38,7 +38,7 @@ the network to the same data.
 | The grey module | genes with `module = NA` |
 | `mergeCloseModules()` | programs: the `level2` column |
 | `moduleEigengenes()` | `fm$eigengenes`, `module_eigengenes()` |
-| Module membership (kME) | the `loading` column |
+| Module membership (kME) | the `kme` column; `loading` is the model's own estimate |
 | Module-trait correlations | `correlate_eigengenes()` |
 | Enrichment of modules | `enrich_modules()` |
 | `adjacency()`, `TOMsimilarity()` | `fit_expression_network()`, a different kind of network |
@@ -98,11 +98,13 @@ in no module of at least five genes (`module = NA`), which is what WGCNA puts
 in the grey module. The function runs several independent chains, and a
 module is **robust** when all of them find it.
 
-`fm$genes` has one row per gene. `loading` is the gene's correlation with its
-module eigengene, which WGCNA calls module membership or kME:
+`fm$genes` has one row per gene. `kme` is the gene's correlation with its
+module eigengene, which WGCNA calls module membership or kME. `loading` is
+the model's estimate of how strongly the gene follows the module's hidden
+driver:
 
 ```{r functional-genes}
-head(fm$genes[order(-abs(fm$genes$loading)), ])
+head(fm$genes[order(-abs(fm$genes$kme)), ])
 ```
 
 ## 3. Name the modules
