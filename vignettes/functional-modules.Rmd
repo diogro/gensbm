@@ -296,8 +296,37 @@ n_mod <- nrow(fm_brca$levels$level1)
 n_named <- length(unique(sig$module))
 ```
 
-`r n_named` of the `r n_mod` modules are enriched in a hallmark set. The
-programs group modules whose drivers co-vary. Here are the hallmark sets of
+`r n_named` of the `r n_mod` modules are enriched in a hallmark set.
+
+### Gene Ontology terms
+
+The hallmark sets came with the data. `enrich_modules()` has no terms of its
+own and is not tied to a species: it tests whatever sets it is given.
+`go_gene_sets()` builds Gene Ontology sets from a Bioconductor annotation
+package, here `org.Hs.eg.db` for human. For another species, pass its
+package, such as `"org.Mm.eg.db"` or `"org.Dm.eg.db"`.
+
+```{r go-check, include = FALSE}
+has_go <- all(vapply(c("AnnotationDbi", "org.Hs.eg.db", "GO.db"),
+                     requireNamespace, logical(1), quietly = TRUE))
+```
+
+```{r brca-go, eval = has_go}
+go <- go_gene_sets(fm_brca, "org.Hs.eg.db", ontology = "BP")
+length(go)
+
+en_go <- enrich_modules(fm_brca, go, min_set_size = 5L, max_set_size = 50L)
+sig_go <- en_go$table[en_go$table$padj <= 0.05, ]
+top_go <- sig_go[!duplicated(sig_go$module), c("module", "term", "overlap", "module_size", "padj")]
+rownames(top_go) <- NULL
+top_go
+```
+
+`r if (has_go) paste0("The function reports which kind of gene identifier it found. Only the fitted genes enter the sets, so a set's size is its number of fitted genes, and we keep sets of 5 to 50 of them: with 150 genes, a term holding most of them says little. ", length(unique(sig_go$module)), " of the ", n_mod, " modules are enriched in at least one term; the table shows the most significant term of each.") else "This example was not run, because it needs the AnnotationDbi, org.Hs.eg.db and GO.db packages."`
+
+### Programs
+
+The programs group modules whose drivers co-vary. Here are the hallmark sets of
 the modules in each program (each module named by its most enriched set):
 
 ```{r brca-programs}

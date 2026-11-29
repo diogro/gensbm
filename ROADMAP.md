@@ -831,9 +831,23 @@ factor. Parameters grow with the number of gene-factor edges, chosen by MDL.
         Without the cap it is 0.054-0.058.
       A larger `edge_factor` with a larger `max_neighbors` trades power for
       calibration; the defaults stay at 2 and a third of the residual df.
-- [ ] Conditions: functional layer per condition with a shared partition vs
-      independent partitions (`Theta` or loadings changing is functional
-      rewiring), the analogue of `edge_covariates` vs `independent_layers`.
+- [x] Conditions: `fit_layered_functional_modules()` fits one tree to all
+      conditions, each residualized and scaled by itself, with one loading
+      per gene and per node in every condition
+      (`rgraphtool::sample_block_factor(layers = )`, 0.6.3). Given the tree
+      the layers are independent, so evidences sum over layers; the sampler
+      matches the enumerated two-layer posterior. A gene coherent in one
+      condition only stays in its module. Per condition it reports
+      coherence, loadings, eigengene correlations, variance explained, and
+      overlap with the condition's own fit. Differences are tested with
+      CILP and block-level DE on the fit.
+- [ ] Conditions, per-condition loadings from the model: the reported
+      loadings and coherence come from eigengenes, which have a noise floor
+      (the first component of unrelated genes). The sampler's own loadings
+      per layer, averaged over kept sweeps, would not.
+- [ ] Conditions, model comparison: shared against independent partitions
+      needs a description length or a held-out likelihood from the
+      sampler; today only overlaps are reported.
 - [ ] Enrichment, preservation and eigengenes on functional blocks.
 - [ ] Benchmarks and vignettes on the threshold-free estimators; density
       thresholds out of the defaults.

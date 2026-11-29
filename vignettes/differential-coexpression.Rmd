@@ -150,27 +150,98 @@ lg_brca <- build_layered_expression_graph(
 lg_brca
 ```
 
-The three tests take the layered graph directly, with any partition of the
-genes as `blocks`. The blocks of a partial-correlation network are broad in
-these data, so we use the co-expression modules from
-`fit_functional_modules()`, named by their most enriched gene set. See the
-[functional modules](functional-modules.html) article.
+### Co-expression modules in both conditions
+
+The blocks of a partial-correlation network are broad in these data, so we
+compare the conditions on co-expression modules.
+`fit_layered_functional_modules()` finds one set of modules for both
+conditions. The conditions share the modules, and every gene has one
+loading per condition, so a gene that follows a module in one condition
+only stays in that module. The modules are then a common reference, and the
+differences between conditions are read on them. See the
+[functional modules](functional-modules.html) article for the model.
 
 ```{r brca-modules}
 set.seed(6L)
-fm_brca <- fit_functional_modules(
-  brca$expr, col_data = brca$col_data,
-  design = ~ sample_type + age + tissue_site,
+lfm_brca <- fit_layered_functional_modules(
+  brca$expr,
+  condition = "sample_type",
+  col_data = brca$col_data,
+  design = ~ age + tissue_site,
   chains = 4, sweeps = 300
 )
-enr <- enrich_modules(fm_brca, brca$gene_sets)$table
+enr <- enrich_modules(lfm_brca, brca$gene_sets)$table
 enr <- enr[enr$padj <= 0.05, ]
 set_of <- vapply(split(as.character(enr$term), enr$module), function(v) v[1], "")
-modules <- fm_brca$modules[lg_brca$genes]
+
+cm <- lfm_brca$condition_modules
+cm$set <- set_of[paste0("M", cm$module)]
+num <- vapply(cm, is.double, logical(1))
+cm[num] <- lapply(cm[num], round, 2)
+cm[, c("module", "set", "size", "coherence_normal", "coherence_tumor",
+       "found_normal", "found_tumor")]
 ```
 
-`fm_brca$modules` has a label for every gene, including genes in no reported
-module, so we keep the rows of modules with at least five genes.
+```{r brca-modules-prose, include = FALSE}
+dcoh <- cm$coherence_tumor - cm$coherence_normal
+lost <- cm[which.min(dcoh), ]
+one_sided <- cm[abs(cm$found_normal - cm$found_tumor) >= 0.5, ]
+```
+
+- `coherence` is the share of a module's variance on its first component
+  within a condition. The largest drop from normal to tumour is module
+  `r lost$module` (`r gsub("_", " ", lost$set)`): `r lost$coherence_normal`
+  against `r lost$coherence_tumor`.
+- `found` is the best overlap of the module with a module of that
+  condition's own fit.
+  `r if (nrow(one_sided) > 0L) paste0("Module", if (nrow(one_sided) > 1L) "s " else " ", paste(one_sided$module, collapse = ", "), if (nrow(one_sided) > 1L) " are" else " is", " found in one condition's own fit and not in the other's.") else "No module is found in one condition's own fit and missing from the other's."`
+
+Is one condition more modular than the other? Take the genes as a weighted
+graph whose edge weights are the squared correlations within a condition.
+Each module contributes $q_r = e_{rr}/2E - (e_r/2E)^2$ to the modularity of
+that graph: the share of the weight that lies inside the module, minus the
+share expected from the total weight on its genes. This is the per-module
+assortativity of Zhang and Peixoto (2020), up to a constant factor, and the
+contributions sum to the modularity $Q$.
+
+```{r brca-condition-summary}
+lfm_brca$condition_summary
+q <- lfm_brca$condition_modules[, c("module", "modularity_normal", "modularity_tumor")]
+q$set <- set_of[paste0("M", q$module)]
+q[, 2:3] <- round(q[, 2:3], 3)
+q
+```
+
+```{r brca-modularity-prose, include = FALSE}
+cs <- lfm_brca$condition_summary
+more <- cs$condition[which.max(cs$modularity)]
+ve_more <- cs$condition[which.max(cs$variance_explained)]
+```
+
+By modularity, `r more` tissue is the more modular
+(`r paste(sprintf("%s %.2f", cs$condition, cs$modularity), collapse = ", ")`).
+`r if (more != ve_more) paste0("The share of variance the module eigengenes explain points the other way (", paste(sprintf("%s %.0f%%", cs$condition, 100 * cs$variance_explained), collapse = ", "), "). The two measure different things: a condition whose modules are each tight but also correlated with one another has a high variance explained and a low modularity.") else ""`
+
+These are descriptions. Two tests take the fit as their blocks:
+
+- `fit_cilp()` with `blocks = lfm_brca` tests whether the correlation
+  within and between modules differs (see the
+  [CILP](cilp-shifted-coexpression.html) article).
+- `block_differential_expression()` with the fit in place of the network
+  tests whether differential expression follows the modules (see the
+  [network differential expression](network-differential-expression.html)
+  article).
+
+### Rewiring of the direct links within modules
+
+The three tests of this article take the layered graph with any partition
+of the genes as `blocks`. `lfm_brca$modules` has a label for every gene,
+including genes in no reported module, so we keep the rows of modules with
+at least five genes.
+
+```{r brca-module-labels}
+modules <- lfm_brca$modules[lg_brca$genes]
+```
 
 ```{r brca-rewiring}
 rew_brca <- module_rewiring(lg_brca, blocks = modules, n_perm = 200L, seed = 1L)

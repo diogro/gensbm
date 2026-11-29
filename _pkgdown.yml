@@ -36,6 +36,7 @@ reference:
   contents:
   - fit_expression_network
   - fit_functional_modules
+  - fit_layered_functional_modules
   - select_network_method
   - polish_network
   - compare_expression_models

@@ -50,7 +50,9 @@ not here.
     `fit_layered_expression_network()`, `compare_condition_networks()`
   - permutation-calibrated tests: `differential_edges()`,
     `differential_hubs()`, `module_rewiring()`
-- `functional.R`: `fit_functional_modules()`, modules and programs from the
+- `functional.R`: `fit_layered_functional_modules()` (one set of modules for
+  several conditions, described per condition) and
+  `fit_functional_modules()`, modules and programs from the
   nested block-factor model (`rgraphtool::sample_block_factor()`), with
   robustness between chains.
 - `cv.R`, `posterior.R`, `polish.R`: `cv_expression_network()`,

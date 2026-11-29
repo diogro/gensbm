@@ -139,3 +139,77 @@ test_that("block-level DE and CILP take functional modules as blocks", {
   expect_equal(cl2$results$estimate[order(cl2$results$block)],
                cl$results$estimate[order(cl$results$block)])
 })
+
+test_that("fit_layered_functional_modules shares modules and describes them per condition", {
+  set.seed(1)
+  M <- 100L
+  cond <- rep(c("a", "b"), each = M / 2L)
+  f <- matrix(rnorm(3 * M), 3, M)
+  # module 3 holds together in condition "a" only; "b" has a higher mean and variance
+  strength <- rbind(rep(0.8, M), rep(0.8, M), ifelse(cond == "a", 0.85, 0))
+  b <- rep(1:3, each = 12L)
+  expr <- strength[b, ] * f[b, ] + sqrt(1 - strength[b, ]^2) * matrix(rnorm(36L * M), 36L, M)
+  expr[, cond == "b"] <- 2 * expr[, cond == "b"] + 3
+  dimnames(expr) <- list(sprintf("g%02d", 1:36), sprintf("s%03d", 1:M))
+  cd <- data.frame(cond = cond, row.names = colnames(expr))
+
+  lfm <- fit_layered_functional_modules(expr, condition = "cond", col_data = cd,
+                                        chains = 3, sweeps = 80, thin = 5)
+  expect_s3_class(lfm, c("gensbm_layered_functional_modules", "gensbm_functional_modules"))
+  expect_equal(lfm$layer_names, c("a", "b"))
+  expect_equal(unname(lfm$layer_df), c(49L, 49L))
+  expect_equal(lfm$df_resid, 98L)
+  # the module that holds together in one condition only is kept whole:
+  # every gene has one loading per condition
+  expect_gt(rgraphtool::partition_overlap(lfm$modules, b), 0.95)
+  expect_equal(rownames(lfm$eigengenes$eigengenes), unlist(lfm$layer_samples, use.names = FALSE))
+
+  # the condition-specific module is coherent in "a" only
+  cm <- lfm$condition_modules
+  m3 <- as.integer(names(which.max(table(lfm$genes$module[b == 3L]))))
+  row3 <- cm[cm$module == m3, ]
+  expect_gt(row3$coherence_a, 0.6)
+  expect_lt(row3$coherence_b, 0.3)
+  expect_true(all(cm$coherence_a[cm$module != m3] > 0.5))
+  expect_true(all(cm$coherence_b[cm$module != m3] > 0.5))
+  g3 <- lfm$genes[b == 3L & lfm$genes$module %in% m3, ]
+  expect_gt(mean(abs(g3$loading_a)), 0.7)
+  expect_lt(mean(abs(g3$loading_b)), 0.4)
+  expect_gt(row3$found_a, 0.5)
+  # condition "a" is the more modular one
+  cs <- lfm$condition_summary
+  expect_equal(cs$condition, c("a", "b"))
+  expect_gt(cs$modularity[1], cs$modularity[2] + 0.05)
+  expect_lt(abs(row3$modularity_b), 0.02)
+  expect_gt(row3$modularity_a, 0.05)
+  # contributions sum to Q, and match the dense definition on squared correlations
+  expect_equal(sum(cm$modularity_a) - sum(is.na(lfm$genes$module)) * 0, cs$modularity[1],
+               tolerance = if (anyNA(lfm$genes$module)) 0.01 else 1e-10)
+  Ra <- stats::cor(t(expr[, cond == "a"]))^2
+  diag(Ra) <- 0
+  lab <- lfm$genes$module
+  q_dense <- vapply(cm$module, function(id) {
+    i <- which(lab == id)
+    sum(Ra[i, i]) / sum(Ra) - (sum(Ra[i, ]) / sum(Ra))^2
+  }, numeric(1))
+  expect_equal(cm$modularity_a, q_dense, tolerance = 1e-8)
+  expect_gt(cs$variance_explained[1], cs$variance_explained[2] + 0.1)
+  expect_equal(lfm$posterior$layer_names, c("a", "b"))
+  expect_equal(dim(lfm$module_cor$a), c(nrow(cm), nrow(cm)))
+  expect_output(print(lfm), "across 2 conditions")
+
+  # a list of matrices gives the same layers; the fit works as blocks
+  lst <- list(a = expr[, cond == "a"], b = expr[, cond == "b"])
+  l2 <- fit_layered_functional_modules(lst, chains = 2, sweeps = 40, thin = 5, independent = FALSE)
+  expect_null(l2$independent)
+  expect_false(any(grepl("^found_", names(l2$condition_modules))))
+  expect_equal(unname(l2$layer_df), c(49L, 49L))
+  cl <- fit_cilp(expr, blocks = lfm, formula = ~ cond, col_data = cd, strata = "cond",
+                 scope = "blocks", pair_source = "all")
+  expect_equal(cl$results$direction[cl$results$block == m3], "decoherent")
+
+  expect_error(fit_layered_functional_modules(unname(expr), condition = cond, chains = 2, sweeps = 40),
+               "gene names")
+  expect_error(fit_layered_functional_modules(expr[, c(1:3, 51:100)], condition = cond[c(1:3, 51:100)],
+                                              chains = 2, sweeps = 40), "fewer than 3")
+})

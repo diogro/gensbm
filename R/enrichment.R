@@ -416,8 +416,6 @@ go_gene_sets <- function(genes, org_db, keytype = NULL,
     skip <- c("GO", "GOALL", "ONTOLOGY", "ONTOLOGYALL", "EVIDENCE", "EVIDENCEALL", "PATH",
               "PMID", "GENENAME", "ENZYME", "PFAM", "PROSITE", "IPI", "OMIM", "MAP", "GENETYPE")
     cand <- setdiff(types, skip)
-    # on a tie, prefer a primary identifier to ALIAS, which can be ambiguous
-    cand <- c(setdiff(cand, "ALIAS"), intersect(cand, "ALIAS"))
     hit <- vapply(cand, function(kt) {
       mean(genes %in% AnnotationDbi::keys(org_db, keytype = kt))
     }, numeric(1))
@@ -426,9 +424,17 @@ go_gene_sets <- function(genes, org_db, keytype = NULL,
                           "package (e.g. '%s'); check the species and strip version suffixes"),
                    genes[1L]), call. = FALSE)
     }
-    keytype <- cand[which.max(hit)]
+    # An alias can name several genes, so ALIAS is used only when it matches
+    # clearly more genes than the best primary identifier does.
+    primary <- hit[names(hit) != "ALIAS"]
+    best <- if (length(primary) > 0L && max(primary) >= max(hit) - 0.10) {
+      names(primary)[which.max(primary)]
+    } else {
+      names(hit)[which.max(hit)]
+    }
+    keytype <- best
     message(sprintf("go_gene_sets: using keytype \"%s\" (%.0f%% of genes match)",
-                    keytype, 100 * max(hit)))
+                    keytype, 100 * hit[[best]]))
   } else if (!keytype %in% types) {
     stop(sprintf("keytype '%s' is not in the annotation package; available: %s",
                  keytype, paste(types, collapse = ", ")), call. = FALSE)
