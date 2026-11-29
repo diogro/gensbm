@@ -18,6 +18,16 @@ from the loadings.
   (`modularity_<condition>`, the per-module assortativity of Zhang and
   Peixoto up to a constant), summing to `condition_summary$modularity`. It
   is computed without a gene x gene matrix.
+* `differential_modularity()` tests whether the modularity, and each
+  module's contribution, differ between two conditions, by permuting the
+  condition labels over the pooled residuals. The modules stay fixed, which
+  makes it mildly anti-conservative: with no true difference, up to 8.5% of
+  the global p-values were below 0.05 in simulation (4-6% with modules that
+  do not depend on the tested samples). `split = TRUE` adds a split-sample
+  test of the global difference: the modules are refitted on half of each
+  condition's samples and the difference is tested on the other half, both
+  ways. Its rate was 5-5.5% with conditions of equal size and 7% with 70
+  and 30 samples.
 * The fit works wherever a `fit_functional_modules()` fit does:
   `fit_cilp(blocks = )` tests changes in coordination, and
   `block_differential_expression()` tests whether differential expression

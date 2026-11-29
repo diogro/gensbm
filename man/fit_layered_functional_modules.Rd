@@ -22,7 +22,8 @@ fit_layered_functional_modules(
   min_robustness = 0.8,
   independent = TRUE,
   null_check = NULL,
-  keep_posterior = TRUE
+  keep_posterior = TRUE,
+  keep_residuals = TRUE
 )
 }
 \arguments{
@@ -76,6 +77,10 @@ does so when there are more than 10 genes per residual df, where noise
 forms pairs of genes; \code{TRUE} or \code{FALSE} forces it.}
 
 \item{keep_posterior}{Keep the \code{block_factor_posterior} in the result.}
+
+\item{keep_residuals}{If \code{TRUE} (default), keep each condition's residuals
+(\code{layer_residuals}, genes x samples), which \code{\link[=differential_modularity]{differential_modularity()}}
+needs.}
 }
 \value{
 An object of class \code{c("gensbm_layered_functional_modules", "gensbm_functional_modules")}: the elements of a
@@ -147,7 +152,8 @@ and Peixoto (2020) up to the factor \eqn{B}, and what
 \code{\link[=block_assortativity]{block_assortativity()}} calls \code{modularity_contrib}. The contributions
 (\verb{modularity_<condition>}) sum to the modularity \eqn{Q} of the condition
 (\code{condition_summary$modularity}), together with the small negative terms
-of the genes in no module. The expected weight \eqn{(e_r / 2E)^2} takes
+of the genes in no module. \code{\link[=differential_modularity]{differential_modularity()}} tests whether they
+differ between two conditions. The expected weight \eqn{(e_r / 2E)^2} takes
 out the correlation that unrelated genes show by chance, so modularity
 has no noise floor of the kind coherence has.
 

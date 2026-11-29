@@ -222,7 +222,46 @@ By modularity, `r more` tissue is the more modular
 (`r paste(sprintf("%s %.2f", cs$condition, cs$modularity), collapse = ", ")`).
 `r if (more != ve_more) paste0("The share of variance the module eigengenes explain points the other way (", paste(sprintf("%s %.0f%%", cs$condition, 100 * cs$variance_explained), collapse = ", "), "). The two measure different things: a condition whose modules are each tight but also correlated with one another has a high variance explained and a low modularity.") else ""`
 
-These are descriptions. Two tests take the fit as their blocks:
+`differential_modularity()` tests these differences by permuting the
+condition labels:
+
+```{r brca-diff-modularity}
+dm_brca <- differential_modularity(lfm_brca, n_perm = 500L, seed = 1L, split = TRUE)
+dm_brca
+```
+
+```{r brca-diff-modularity-prose, include = FALSE}
+dg <- dm_brca$global
+dmod <- dm_brca$modules
+dmod$set <- set_of[paste0("M", dmod$module)]
+sig <- dmod[dmod$padj <= 0.05, ]
+```
+
+The difference in modularity is `r sprintf("%+.2f", dg$delta)`. Two
+p-values are given for it.
+
+- The first (p = `r format(signif(dg$pvalue, 2))`) keeps the reported modules fixed.
+  Those modules were found on the same samples, which makes this test
+  somewhat too liberal: about 6 to 8% of its p-values are below 0.05 when
+  nothing differs.
+- The second, from `split = TRUE` (p = `r format(signif(dg$pvalue_split, 2))`), keeps
+  the tested samples out of the choice of modules. It fits the modules
+  again on half of each condition's samples, tests the difference on the
+  other half, swaps the halves, and combines the two tests. With
+  conditions of equal size, as here, about 5% of its p-values are below
+  0.05 when nothing differs. The difference is
+  `r paste(sprintf("%+.2f", dm_brca$halves$delta), collapse = " and ")` in
+  the two halves.
+
+`r nrow(sig)` of the `r nrow(dmod)` modules differ in their contribution at
+`padj <= 0.05`
+`r if (nrow(sig) > 0L) paste0("(", sum(sig$delta > 0), " higher in ", dm_brca$layers[2L], ", ", sum(sig$delta < 0), " lower)") else ""`.
+The module table always comes from the fixed-module test, so p-values near
+0.05 in it are weak evidence. A module's contribution is a share of the
+total, so the contributions move together; for one module by itself, use
+CILP.
+
+Two more tests take the fit as their blocks:
 
 - `fit_cilp()` with `blocks = lfm_brca` tests whether the correlation
   within and between modules differs (see the

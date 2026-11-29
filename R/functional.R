@@ -308,7 +308,10 @@ print.gensbm_functional_modules <- function(x, ...) {
 # to the factor B. No gene x gene matrix is formed: with unit rows U
 # (N x df), sum_{i in r, j in s} r_ij^2 = tr(G_r G_s), G_r = U_r' U_r.
 # `labels`: one label per gene, NA for genes in no group (each alone).
+# `Z`: genes x samples (or x residual coordinates); rows are centred here, so
+# the inner products of the unit rows are correlations.
 .correlation_modularity <- function(Z, labels) {
+  Z <- Z - rowMeans(Z)
   U <- Z / sqrt(rowSums(Z^2))
   N <- nrow(U)
   G_tot <- crossprod(U)
@@ -373,7 +376,8 @@ print.gensbm_functional_modules <- function(x, ...) {
 #' [block_assortativity()] calls `modularity_contrib`. The contributions
 #' (`modularity_<condition>`) sum to the modularity \eqn{Q} of the condition
 #' (`condition_summary$modularity`), together with the small negative terms
-#' of the genes in no module. The expected weight \eqn{(e_r / 2E)^2} takes
+#' of the genes in no module. [differential_modularity()] tests whether they
+#' differ between two conditions. The expected weight \eqn{(e_r / 2E)^2} takes
 #' out the correlation that unrelated genes show by chance, so modularity
 #' has no noise floor of the kind coherence has.
 #'
@@ -395,6 +399,9 @@ print.gensbm_functional_modules <- function(x, ...) {
 #'   formula or matrix, or a list with one per condition). Do not include the
 #'   condition.
 #' @param independent If `TRUE` (default), also fit each condition alone.
+#' @param keep_residuals If `TRUE` (default), keep each condition's residuals
+#'   (`layer_residuals`, genes x samples), which [differential_modularity()]
+#'   needs.
 #' @inheritParams fit_functional_modules
 #' @return An object of class `c("gensbm_layered_functional_modules",
 #'   "gensbm_functional_modules")`: the elements of a
@@ -442,7 +449,8 @@ fit_layered_functional_modules <- function(expr, condition = NULL, col_data = NU
                                            chains = 8L, sweeps = 1000L, burnin = sweeps, thin = 10L,
                                            cores = NULL, min_module_size = 5L,
                                            min_robustness = 0.8, independent = TRUE,
-                                           null_check = NULL, keep_posterior = TRUE) {
+                                           null_check = NULL, keep_posterior = TRUE,
+                                           keep_residuals = TRUE) {
   transform <- match.arg(transform)
   chains <- as.integer(chains); levels <- as.integer(levels)
   if (chains < 2L) stop("chains must be at least 2: robustness is measured between chains", call. = FALSE)
@@ -467,8 +475,8 @@ fit_layered_functional_modules <- function(expr, condition = NULL, col_data = NU
     replicate(C, design, simplify = FALSE)
   }
 
-  res_list <- vector("list", C)
-  names(res_list) <- layer_names
+  res_list <- design_mats <- vector("list", C)
+  names(res_list) <- names(design_mats) <- layer_names
   for (l in seq_len(C)) {
     mat_l <- layers_in[[l]]$expr[genes, , drop = FALSE]
     if (is.null(colnames(mat_l))) colnames(mat_l) <- paste0(layer_names[l], "_", seq_len(ncol(mat_l)))
@@ -481,6 +489,9 @@ fit_layered_functional_modules <- function(expr, condition = NULL, col_data = NU
            call. = FALSE)
     }
     res_list[[l]] <- res_l
+    if (!is.null(design_list[[l]])) {
+      design_mats[[l]] <- .build_design_matrix(design_list[[l]], layers_in[[l]]$col_data, ncol(mat_l))
+    }
   }
   pooled <- list(
     Z = do.call(cbind, lapply(res_list, `[[`, "Z")),
@@ -526,7 +537,7 @@ fit_layered_functional_modules <- function(expr, condition = NULL, col_data = NU
       load_l[idx] <- suppressWarnings(stats::cor(t(res_l$R[idx, , drop = FALSE]), pc1))[, 1L]
     }
     cm[[paste0("coherence_", nm)]] <- coh
-    mq <- .correlation_modularity(res_l$Z, mod)
+    mq <- .correlation_modularity(res_l$R, mod)
     cm[[paste0("modularity_", nm)]] <- mq$q[match(ids, mq$group)]
     modularity_l[nm] <- mq$Q
     fit$genes[[paste0("loading_", nm)]] <- load_l
@@ -581,6 +592,14 @@ fit_layered_functional_modules <- function(expr, condition = NULL, col_data = NU
   fit$layer_names <- layer_names
   fit$layer_samples <- layer_samples
   fit$layer_df <- vapply(res_list, function(r) as.integer(r$df), integer(1))
+  # scaled residuals of each condition, in sample space: differential_modularity()
+  # permutes condition labels over them
+  fit$layer_residuals <- if (isTRUE(keep_residuals)) lapply(res_list, `[[`, "R") else NULL
+  # design matrix of each condition (NULL without a design): the split-sample
+  # test projects it out again within each half of the samples
+  fit$layer_design <- if (isTRUE(keep_residuals)) design_mats else NULL
+  # what differential_modularity(split = TRUE) needs to repeat the fit
+  fit$settings <- list(levels = levels, sweeps = sweeps, burnin = burnin, thin = thin, cores = cores)
   class(fit) <- c("gensbm_layered_functional_modules", "gensbm_functional_modules")
   fit
 }
@@ -606,6 +625,258 @@ print.gensbm_layered_functional_modules <- function(x, n = 12L, ...) {
     show[is_q] <- lapply(show[is_q], round, 3)
     print(show, row.names = FALSE)
     if (nrow(cm) > nrow(show)) cat(sprintf("  ... %d more modules\n", nrow(cm) - nrow(show)))
+  }
+  invisible(x)
+}
+
+#' Test whether modularity differs between two conditions
+#'
+#' For the shared modules of a [fit_layered_functional_modules()] fit, tests
+#' whether the modularity of the squared-correlation graph, and each
+#' module's contribution to it, differ between two conditions.
+#'
+#' @details
+#' The statistics are the differences, second condition minus first, of the
+#' modularity \eqn{Q} and of every module's contribution \eqn{q_r} (see
+#' [fit_layered_functional_modules()]). The null distribution comes from
+#' permuting the condition labels over the pooled residuals of the two
+#' conditions, each condition having been residualized and scaled by itself.
+#' The permuted groups keep the sizes of the conditions, so a difference in
+#' sample size, which changes how much chance correlation dilutes the
+#' modularity, is part of the null.
+#'
+#' P-values are two-sided, and the module p-values are adjusted over the
+#' modules.
+#'
+#' The modules stay fixed over the permutations, although they were found on
+#' the same samples with the condition labels known. That makes the test
+#' mildly anti-conservative. In simulations with no difference between the
+#' conditions (`tools/calibration/calib-differential-modularity.R`), up to
+#' 8.5% of the global p-values and up to 8% of the module p-values were below
+#' 0.05, varying between designs from 3% upwards. With modules that do not
+#' depend on the tested samples, the rates were 4 to 6%. So treat p-values
+#' near 0.05 as weak evidence.
+#'
+#' `split = TRUE` adds a test of the global difference in which the tested
+#' samples have no part in choosing the modules. The samples of each condition are split in two at random. The
+#' modules are fitted again on one half, with the settings of `fit`, and the
+#' difference in modularity is tested on the other half; then the halves
+#' swap. The two tests are combined by Stouffer's z (`z_split`,
+#' `pvalue_split`). In the same simulations its rate was 5 to 5.5% with
+#' conditions of equal size, with or without a covariate, and 7% with 70
+#' and 30 samples, where a half of the smaller condition has 15. Its power
+#' was a little lower than the fixed-module test's (0.23 against 0.31 for
+#' one module of four lost). It costs two more fits. The modules of the two halves differ from each other and from
+#' the reported ones, so the module table always comes from the
+#' fixed-module test. Each half's z comes from its permutation p-value, so
+#' it cannot exceed what `n_perm` resolves; use more permutations for a
+#' sharper combined p-value. With a design, its columns are projected out
+#' again within every half, so the halves share no fitted coefficients.
+#'
+#' A module's contribution is a share of the total weight, so the
+#' contributions are not independent: when one module loses its coherence in
+#' a condition, the contributions of the others shift a little too. For a
+#' test of one module by itself, use [fit_cilp()].
+#'
+#' @param fit A `"gensbm_layered_functional_modules"` fit, made with
+#'   `keep_residuals = TRUE`.
+#' @param layers Two condition names or indices to compare (default: the
+#'   first two).
+#' @param n_perm Number of permutations of the condition labels (default
+#'   `1000L`).
+#' @param seed Optional integer seed for the permutations.
+#' @param padj_method Adjustment of the module p-values (default `"BH"`).
+#' @param split If `TRUE`, also run the split-sample test of the global
+#'   difference (see Details). Default `FALSE`.
+#' @return An object of class `"gensbm_differential_modularity"`:
+#' \describe{
+#'   \item{`global`}{One row: the modularity in each condition, their
+#'     difference `delta`, the permutation mean and standard deviation of
+#'     the difference, `z` and `pvalue`; with `split = TRUE` also `z_split`
+#'     and `pvalue_split`.}
+#'   \item{`halves`}{With `split = TRUE`, one row per half: the number of
+#'     modules found on the fitting half, and the difference, its permutation
+#'     mean and standard deviation, `pvalue` and `z` on the tested half.}
+#'   \item{`modules`}{The same per module, for its contribution to the
+#'     modularity, with `padj`.}
+#'   \item{`layers`, `n_perm`}{The compared conditions and the number of
+#'     permutations.}
+#' }
+#' @seealso [fit_layered_functional_modules()]; [fit_cilp()] for tests of
+#'   the correlation within and between modules.
+#' @examples
+#' set.seed(1)
+#' M <- 80
+#' cond <- rep(c("a", "b"), each = M / 2)
+#' f <- matrix(rnorm(3 * M), 3, M)
+#' # module 3 holds together in condition "a" only
+#' strength <- rbind(rep(0.8, M), rep(0.8, M), ifelse(cond == "a", 0.8, 0))
+#' b <- rep(1:3, each = 12)
+#' expr <- strength[b, ] * f[b, ] + sqrt(1 - strength[b, ]^2) * matrix(rnorm(36 * M), 36, M)
+#' dimnames(expr) <- list(paste0("g", 1:36), paste0("s", 1:M))
+#' lfm <- fit_layered_functional_modules(expr, condition = cond, chains = 3, sweeps = 60,
+#'                                       independent = FALSE)
+#' differential_modularity(lfm, n_perm = 200, seed = 1)
+#' @export
+differential_modularity <- function(fit, layers = NULL, n_perm = 1000L, seed = NULL,
+                                    padj_method = "BH", split = FALSE) {
+  if (!inherits(fit, "gensbm_layered_functional_modules")) {
+    stop("fit must come from fit_layered_functional_modules()", call. = FALSE)
+  }
+  if (is.null(fit$layer_residuals)) {
+    stop("the fit holds no residuals; refit with keep_residuals = TRUE", call. = FALSE)
+  }
+  nm <- fit$layer_names
+  if (is.null(layers)) layers <- nm[1:2]
+  if (is.numeric(layers)) layers <- nm[layers]
+  if (length(layers) != 2L || anyNA(layers) || !all(layers %in% nm) || layers[1L] == layers[2L]) {
+    stop(sprintf("layers must name two different conditions among: %s", paste(nm, collapse = ", ")),
+         call. = FALSE)
+  }
+  n_perm <- as.integer(n_perm)
+  if (is.na(n_perm) || n_perm < 19L) stop("n_perm must be at least 19", call. = FALSE)
+
+  Ra <- fit$layer_residuals[[layers[1L]]]
+  Rb <- fit$layer_residuals[[layers[2L]]]
+  P <- cbind(Ra, Rb)
+  na <- ncol(Ra)
+  M <- ncol(P)
+  labels <- fit$genes$module
+  ids <- fit$condition_modules$module
+
+  stat <- function(in_a) {
+    qa <- .correlation_modularity(P[, in_a, drop = FALSE], labels)
+    qb <- .correlation_modularity(P[, -in_a, drop = FALSE], labels)
+    c(qb$Q - qa$Q, qb$q[match(ids, qb$group)] - qa$q[match(ids, qa$group)])
+  }
+  qa <- .correlation_modularity(Ra, labels)
+  qb <- .correlation_modularity(Rb, labels)
+  obs <- stat(seq_len(na))
+
+  if (!is.null(seed)) {
+    has_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+    if (has_seed) old_seed <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+    on.exit({
+      if (has_seed) {
+        assign(".Random.seed", old_seed, envir = .GlobalEnv)
+      } else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+        rm(".Random.seed", envir = .GlobalEnv)
+      }
+    }, add = TRUE)
+    set.seed(as.integer(seed))
+  }
+  halves <- NULL
+  z_split <- p_split <- NA_real_
+  if (isTRUE(split)) {
+    # Split-sample test of the global difference: the modules are fitted on
+    # one half of each condition's samples and the difference is tested on
+    # the other half, both ways. The tested samples then had no part in
+    # choosing the modules.
+    st <- fit$settings
+    if (is.null(st)) stop("the fit holds no settings; refit it with this version of gensbm", call. = FALSE)
+    nb <- ncol(Rb)
+    if (min(na, nb) < 8L) stop("split = TRUE needs at least 8 samples per condition", call. = FALSE)
+    genes <- fit$genes$gene
+    Xa <- fit$layer_design[[layers[1L]]]
+    Xb <- fit$layer_design[[layers[2L]]]
+    # Residuals of a half, with the design projected out within the half.
+    # The stored residuals are R = (I - H) Y, and projecting the half's own
+    # design rows out of R[, half] equals projecting them out of Y[, half],
+    # so the two halves share no fitted coefficients.
+    half_res <- function(R, X, cols) {
+      .project_layer_nuisance(R[, cols, drop = FALSE],
+                              design = if (is.null(X)) NULL else X[cols, , drop = FALSE],
+                              col_data = NULL, transform = "zscore")
+    }
+    ha <- sample.int(na, na %/% 2L)
+    hb <- sample.int(nb, nb %/% 2L)
+    parts <- list(list(fa = ha, fb = hb, ta = setdiff(seq_len(na), ha), tb = setdiff(seq_len(nb), hb)),
+                  list(fa = setdiff(seq_len(na), ha), fb = setdiff(seq_len(nb), hb), ta = ha, tb = hb))
+    rows <- vector("list", 2L)
+    for (k in 1:2) {
+      pk <- parts[[k]]
+      res_k <- list(half_res(Ra, Xa, pk$fa), half_res(Rb, Xb, pk$fb))
+      pooled_k <- list(
+        Z = cbind(res_k[[1L]]$Z, res_k[[2L]]$Z), R = cbind(res_k[[1L]]$R, res_k[[2L]]$R),
+        E = cbind(res_k[[1L]]$E, res_k[[2L]]$E), df = res_k[[1L]]$df + res_k[[2L]]$df
+      )
+      fit_k <- .functional_modules_from_residuals(
+        pooled_k, genes, levels = st$levels, positive = fit$positive, chains = fit$chains,
+        sweeps = st$sweeps, burnin = st$burnin, thin = st$thin, cores = st$cores,
+        min_module_size = fit$min_module_size, min_robustness = fit$min_robustness,
+        null_check = FALSE, keep_posterior = FALSE,
+        layers = rep(layers, c(ncol(res_k[[1L]]$Z), ncol(res_k[[2L]]$Z)))
+      )
+      lab_k <- fit_k$genes$module
+      Pk <- cbind(half_res(Ra, Xa, pk$ta)$R, half_res(Rb, Xb, pk$tb)$R)
+      n_ta <- length(pk$ta)
+      stat_k <- function(in_a) {
+        .correlation_modularity(Pk[, -in_a, drop = FALSE], lab_k)$Q -
+          .correlation_modularity(Pk[, in_a, drop = FALSE], lab_k)$Q
+      }
+      obs_k <- stat_k(seq_len(n_ta))
+      null_k <- vapply(seq_len(n_perm), function(i) stat_k(sample.int(ncol(Pk), n_ta)), numeric(1))
+      mu_k <- mean(null_k)
+      p_k <- (1 + sum(abs(null_k - mu_k) >= abs(obs_k - mu_k) - 1e-12)) / (n_perm + 1)
+      rows[[k]] <- data.frame(
+        half = k, modules = sum(!is.na(unique(lab_k))), delta = obs_k, null_mean = mu_k,
+        null_sd = stats::sd(null_k), pvalue = p_k,
+        z = sign(obs_k - mu_k) * -stats::qnorm(p_k / 2), stringsAsFactors = FALSE
+      )
+    }
+    halves <- do.call(rbind, rows)
+    z_split <- sum(halves$z) / sqrt(2)
+    p_split <- 2 * stats::pnorm(-abs(z_split))
+  }
+
+  null <- vapply(seq_len(n_perm), function(i) stat(sample.int(M, na)), numeric(length(obs)))
+  if (!is.matrix(null)) null <- matrix(null, nrow = length(obs))
+  mu <- rowMeans(null)
+  sdv <- apply(null, 1L, stats::sd)
+  pval <- (1 + rowSums(abs(null - mu) >= abs(obs - mu) - 1e-12)) / (n_perm + 1)
+  z <- ifelse(sdv > 0, (obs - mu) / sdv, NA_real_)
+
+  tab <- function(i, first, second) {
+    out <- data.frame(first, second, delta = obs[i], null_mean = mu[i], null_sd = sdv[i],
+                      z = z[i], pvalue = pval[i], stringsAsFactors = FALSE)
+    names(out)[1:2] <- paste0("modularity_", layers)
+    out
+  }
+  global <- tab(1L, qa$Q, qb$Q)
+  if (isTRUE(split)) {
+    global$z_split <- z_split
+    global$pvalue_split <- p_split
+  }
+  mods <- cbind(
+    data.frame(module = ids, size = fit$condition_modules$size, stringsAsFactors = FALSE),
+    tab(1L + seq_along(ids), qa$q[match(ids, qa$group)], qb$q[match(ids, qb$group)])
+  )
+  mods$padj <- stats::p.adjust(mods$pvalue, method = padj_method)
+  mods <- mods[order(mods$pvalue, -abs(mods$delta)), , drop = FALSE]
+  rownames(mods) <- rownames(global) <- NULL
+  structure(list(global = global, modules = mods, halves = halves, layers = layers,
+                 n_perm = n_perm, padj_method = padj_method),
+            class = "gensbm_differential_modularity")
+}
+
+#' @export
+print.gensbm_differential_modularity <- function(x, n = 15L, ...) {
+  g <- x$global
+  cat(sprintf("Differential modularity, %s against %s (%d permutations of the condition labels)\n",
+              x$layers[2L], x$layers[1L], x$n_perm))
+  cat(sprintf("  modularity: %s %.3f, %s %.3f; difference %+.3f (z = %.2f, p = %.3g)\n",
+              x$layers[1L], g[[1L]], x$layers[2L], g[[2L]], g$delta, g$z, g$pvalue))
+  if (!is.null(x$halves)) {
+    cat(sprintf("  split-sample test of the difference: z = %.2f, p = %.3g (differences in the two halves: %s)\n",
+                g$z_split, g$pvalue_split, paste(sprintf("%+.3f", x$halves$delta), collapse = ", ")))
+  }
+  m <- x$modules
+  if (nrow(m) > 0L) {
+    cat(sprintf("  modules: %d of %d differ at padj <= 0.05\n", sum(m$padj <= 0.05), nrow(m)))
+    show <- utils::head(m, max(1L, as.integer(n)))
+    num <- vapply(show, is.double, logical(1))
+    show[num] <- lapply(show[num], signif, 3)
+    print(show[, setdiff(names(show), c("null_mean", "null_sd"))], row.names = FALSE)
   }
   invisible(x)
 }

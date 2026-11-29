@@ -198,6 +198,49 @@ test_that("fit_layered_functional_modules shares modules and describes them per 
   expect_equal(dim(lfm$module_cor$a), c(nrow(cm), nrow(cm)))
   expect_output(print(lfm), "across 2 conditions")
 
+  # the difference in modularity: global and for the one-condition module
+  dm <- differential_modularity(lfm, n_perm = 199L, seed = 1L)
+  expect_s3_class(dm, "gensbm_differential_modularity")
+  expect_equal(dm$layers, c("a", "b"))
+  expect_equal(dm$global$modularity_a, cs$modularity[1])
+  expect_equal(dm$global$delta, cs$modularity[2] - cs$modularity[1])
+  expect_lt(dm$global$pvalue, 0.05)
+  r3 <- dm$modules[dm$modules$module == m3, ]
+  expect_lt(r3$delta, 0)
+  expect_lte(r3$padj, 0.05)
+  expect_equal(r3$modularity_b - r3$modularity_a, r3$delta)
+  expect_setequal(dm$modules$module, cm$module)
+  # reproducible, the caller's random state untouched, direction follows `layers`
+  set.seed(3); u1 <- runif(1)
+  set.seed(3); dm2 <- differential_modularity(lfm, n_perm = 199L, seed = 1L); u2 <- runif(1)
+  expect_equal(dm2$modules$pvalue, dm$modules$pvalue)
+  expect_equal(u1, u2)
+  rev <- differential_modularity(lfm, layers = c("b", "a"), n_perm = 199L, seed = 1L)
+  expect_equal(rev$global$delta, -dm$global$delta)
+  expect_output(print(dm), "b against a")
+  # split-sample test of the global difference
+  sp <- differential_modularity(lfm, n_perm = 99L, seed = 1L, split = TRUE)
+  expect_equal(nrow(sp$halves), 2L)
+  expect_true(all(sp$halves$delta < 0))
+  expect_lt(sp$global$z_split, 0)
+  expect_equal(sp$global$pvalue_split, 2 * stats::pnorm(-abs(sp$global$z_split)))
+  expect_equal(sp$global$z_split, sum(sp$halves$z) / sqrt(2))
+  expect_setequal(sp$modules$module, cm$module)
+  expect_null(dm$halves)
+  expect_output(print(sp), "split-sample test")
+  old <- lfm; old$settings <- NULL
+  expect_error(differential_modularity(old, split = TRUE), "no settings")
+
+  # same condition twice: no difference
+  same <- lfm
+  same$layer_residuals$b <- same$layer_residuals$a[, sample(ncol(same$layer_residuals$a))]
+  expect_equal(differential_modularity(same, n_perm = 49L, seed = 1L)$global$delta, 0)
+  expect_error(differential_modularity(lfm, layers = c("a", "z")), "two different conditions")
+  expect_error(differential_modularity(lfm, n_perm = 5L), "at least 19")
+  no_res <- lfm; no_res$layer_residuals <- NULL
+  expect_error(differential_modularity(no_res), "keep_residuals")
+  expect_error(differential_modularity(list()), "fit_layered_functional_modules")
+
   # a list of matrices gives the same layers; the fit works as blocks
   lst <- list(a = expr[, cond == "a"], b = expr[, cond == "b"])
   l2 <- fit_layered_functional_modules(lst, chains = 2, sweeps = 40, thin = 5, independent = FALSE)

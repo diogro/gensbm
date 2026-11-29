@@ -51,7 +51,8 @@ not here.
   - permutation-calibrated tests: `differential_edges()`,
     `differential_hubs()`, `module_rewiring()`
 - `functional.R`: `fit_layered_functional_modules()` (one set of modules for
-  several conditions, described per condition) and
+  several conditions, described per condition), `differential_modularity()`
+  (permutation test of the modularity difference between conditions) and
   `fit_functional_modules()`, modules and programs from the
   nested block-factor model (`rgraphtool::sample_block_factor()`), with
   robustness between chains.
