@@ -255,16 +255,20 @@ The articles go deeper, in roughly the order of an analysis:
 
 1.  **Replacing WGCNA**: the full single-network workflow and how each
     WGCNA step maps to `gensbm`.
-2.  **Model selection, cross-validation and uncertainty**: choosing the
+2.  **Functional modules from correlations**: co-expression modules and
+    programs without a network or a threshold
+    ([`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)),
+    and when to use them instead of the regulatory network.
+3.  **Model selection, cross-validation and uncertainty**: choosing the
     estimator and SBM class, held-out validation, and posterior module
     certainty.
-3.  **Differential co-expression**: layered networks, rewired edges,
+4.  **Differential co-expression**: layered networks, rewired edges,
     hubs and modules across conditions.
-4.  **Network differential expression**: block-informed DE and the
+5.  **Network differential expression**: block-informed DE and the
     separation of direct from propagated effects.
-5.  **CILP shifted co-expression**: sample-level coordination shifts and
+6.  **CILP shifted co-expression**: sample-level coordination shifts and
     regulatory decoherence.
-6.  **Public datasets cache**: downloading, residualizing and caching
+7.  **Public datasets cache**: downloading, residualizing and caching
     public RNA-seq studies.
 
 All entry points accept plain numeric matrices (genes x samples),

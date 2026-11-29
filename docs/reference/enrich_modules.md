@@ -27,9 +27,13 @@ enrich_modules(
 
 - network:
 
-  A `"gensbm_network"`, `"gensbm_layered_network"`, named block vector
-  (names = gene IDs), or character vector of genes (when `blocks` is
-  provided).
+  A `"gensbm_network"`, `"gensbm_layered_network"`,
+  `"gensbm_functional_modules"`
+  ([`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)),
+  named block vector (names = gene IDs), or character vector of genes
+  (when `blocks` is provided). For functional modules, only genes in a
+  reported group are tested, against every fitted gene as the
+  background, and module labels keep their ids.
 
 - gene_sets:
 
@@ -45,11 +49,13 @@ enrich_modules(
 - level:
 
   Hierarchy level (`0L` = finest) when extracting blocks from `network`.
+  For functional modules, `0L` tests modules and `1L` programs.
 
 - background:
 
   Optional character vector defining the background universe; defaults
-  to `network$genes` (the exact genes entering network inference).
+  to `network$genes` (the exact genes entering network inference), or
+  every fitted gene for functional modules.
 
 - min_set_size, max_set_size:
 

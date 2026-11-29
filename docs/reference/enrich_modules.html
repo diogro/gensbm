@@ -32,6 +32,7 @@ universe (avoiding genome-wide background inflation)."></head><body>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
+    <li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
     <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
     <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
     <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
@@ -88,9 +89,12 @@ universe (avoiding genome-wide background inflation).</p>
 
 
 <dl><dt id="arg-network">network<a class="anchor" aria-label="anchor" href="#arg-network"></a></dt>
-<dd><p>A <code>"gensbm_network"</code>, <code>"gensbm_layered_network"</code>, named block
+<dd><p>A <code>"gensbm_network"</code>, <code>"gensbm_layered_network"</code>,
+<code>"gensbm_functional_modules"</code> (<code><a href="fit_functional_modules.html">fit_functional_modules()</a></code>), named block
 vector (names = gene IDs), or character vector of genes (when <code>blocks</code> is
-provided).</p></dd>
+provided). For functional modules, only genes in a reported group are
+tested, against every fitted gene as the background, and module labels
+keep their ids.</p></dd>
 
 
 <dt id="arg-gene-sets">gene_sets<a class="anchor" aria-label="anchor" href="#arg-gene-sets"></a></dt>
@@ -107,12 +111,13 @@ or a 2-column <code>data.frame</code> in <code>TERM2GENE</code> format (column 1
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
 <dd><p>Hierarchy level (<code>0L</code> = finest) when extracting blocks from
-<code>network</code>.</p></dd>
+<code>network</code>. For functional modules, <code>0L</code> tests modules and <code>1L</code> programs.</p></dd>
 
 
 <dt id="arg-background">background<a class="anchor" aria-label="anchor" href="#arg-background"></a></dt>
 <dd><p>Optional character vector defining the background universe;
-defaults to <code>network$genes</code> (the exact genes entering network inference).</p></dd>
+defaults to <code>network$genes</code> (the exact genes entering network inference),
+or every fitted gene for functional modules.</p></dd>
 
 
 <dt id="arg-min-set-size-max-set-size">min_set_size, max_set_size<a class="anchor" aria-label="anchor" href="#arg-min-set-size-max-set-size"></a></dt>

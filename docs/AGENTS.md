@@ -62,6 +62,11 @@ vignettes and the roxygen docs, not here.
     [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md),
     [`differential_hubs()`](https://diogro.github.io/gensbm/reference/differential_hubs.md),
     [`module_rewiring()`](https://diogro.github.io/gensbm/reference/module_rewiring.md)
+- `functional.R`:
+  [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md),
+  modules and programs from the nested block-factor model
+  ([`rgraphtool::sample_block_factor()`](https://diogro.github.io/rgraphtool/reference/sample_block_factor.html)),
+  with robustness between chains.
 - `cv.R`, `posterior.R`, `polish.R`:
   [`cv_expression_network()`](https://diogro.github.io/gensbm/reference/cv_expression_network.md),
   [`sample_module_posterior()`](https://diogro.github.io/gensbm/reference/sample_module_posterior.md),

@@ -1,0 +1,480 @@
+# Functional modules from correlations
+
+A gene network can answer two different questions:
+
+- **Regulatory:** which genes are directly linked, once every other gene
+  is accounted for? This is a question about partial correlations, and
+  [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
+  answers it.
+- **Functional:** which genes co-vary, whatever the cause: a shared
+  regulator, a pathway responding as a unit, or changes in cell-type
+  composition? This is a question about correlations, and
+  [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+  answers it.
+
+Co-expression modules in the usual sense, the kind WGCNA looks for, are
+functional modules. This vignette explains why partial correlations
+largely miss them, how
+[`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+finds them without a network or a threshold, and how to read its
+results.
+
+## 1. Why partial correlations miss co-expression modules
+
+A typical co-expression module exists because many genes respond to one
+shared driver. Partial correlation asks whether two genes are linked
+once all the *other* genes are accounted for. Inside a module, the other
+genes already carry the driver’s signal, so conditioning on them removes
+exactly what holds the module together.
+
+Here is one module of 15 genes, each a noisy copy of one driver:
+
+``` r
+
+library(gensbm)
+set.seed(1)
+M <- 300
+driver <- rnorm(M)
+module <- t(replicate(15, 0.85 * driver + sqrt(1 - 0.85^2) * rnorm(M)))
+
+r <- cor(t(module))
+pc <- -cov2cor(solve(cov(t(module))))
+c(correlation = mean(r[upper.tri(r)]),
+  partial_correlation = mean(pc[upper.tri(pc)]))
+#>         correlation partial_correlation 
+#>          0.69754684          0.06931245
+```
+
+The genes correlate strongly, but their pairwise partial correlations
+are close to zero. For a module of `p` genes with correlation `rho`, the
+partial correlation is `rho / (1 + (p - 2) rho)`, and it shrinks as the
+module grows. A network built on partial correlations has almost no
+edges inside this module.
+
+## 2. The model: a tree of hidden drivers
+
+[`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+models the correlations directly. It builds no network, so there is no
+edge threshold, density or soft power to choose.
+
+- Every gene in a **module** is a noisy copy of the module’s hidden
+  driver. Each gene has its own **loading**, between -1 and 1, which
+  says how closely it follows the driver.
+- Module drivers can themselves be correlated. Each module driver is a
+  noisy copy of a **program** driver, with its own loading. Programs can
+  sit under higher-level groups in the same way.
+- Two genes correlate by the product of the loadings along the path
+  between them in the tree. Two genes in one module correlate by
+  `loading_i * loading_j`.
+
+Loadings are averaged over rather than fitted, and the number of modules
+and programs is sampled from the posterior, so nothing is chosen by a
+penalty or a cut-off. A negative loading lets anti-correlated genes
+share a module, and anti-correlated modules share a program.
+
+A gene that shares no driver with any other gene is left **unassigned**.
+On pure noise every gene is unassigned. That answer, “these genes do not
+co-vary”, is different from “one big module”, which would mean one
+general driver.
+
+The sampler runs several independent chains. Chains of this model rarely
+move between posterior modes, so the function compares the chains with
+each other and reports which modules all of them find.
+
+## 3. A simulated example with known truth
+
+We simulate 3 programs, each of 3 modules of 20 genes. In each program,
+one module follows the program driver with a negative loading, so it is
+anti-correlated with its two sibling modules.
+
+``` r
+
+set.seed(2)
+M <- 150
+n_prog <- 3; per_prog <- 3; n_genes <- 20
+programs <- matrix(rnorm(n_prog * M), n_prog, M)
+a <- runif(n_prog * per_prog, 0.6, 0.85) * rep(c(1, 1, -1), n_prog)
+drivers <- a * programs[rep(seq_len(n_prog), each = per_prog), ] +
+  sqrt(1 - a^2) * matrix(rnorm(n_prog * per_prog * M), n_prog * per_prog, M)
+true_module <- rep(seq_len(n_prog * per_prog), each = n_genes)
+true_program <- rep(seq_len(n_prog), each = per_prog * n_genes)
+loading <- runif(length(true_module), 0.55, 0.85)
+expr <- loading * drivers[true_module, ] +
+  sqrt(1 - loading^2) * matrix(rnorm(length(true_module) * M), length(true_module), M)
+dimnames(expr) <- list(sprintf("gene%03d", seq_along(true_module)), sprintf("s%03d", 1:M))
+```
+
+The defaults are 8 chains of 1000 sweeps. Here 4 chains of 300 sweeps
+are enough and keep the vignette fast. `cores` runs the chains in
+parallel.
+
+``` r
+
+set.seed(3)
+fm <- fit_functional_modules(expr, chains = 4, sweeps = 300)
+fm
+#> Functional modules (nested block-factor model): 180 genes, 149 residual df, 4 chains
+#>   genes sharing a driver: 100.0%
+#>   level 1: 9 modules holding 100% of genes; 9 robust across chains, holding 100%
+#>   level 2: 3 programs holding 100% of genes; 3 robust across chains (too few for a stable share)
+#>   level 3: no groups
+#>   -> report the robust modules; chain agreement does not prove modules are discrete
+```
+
+The printout gives one line per level:
+
+- **Level 1, modules:** how many modules of at least `min_module_size`
+  genes (default 5) were found, and how many are **robust**: on average
+  over the other chains, the best-matching group of each chain’s
+  consensus partition overlaps the module by a Jaccard index of at least
+  0.8.
+- **Level 2, programs:** groups of at least two reported modules, scored
+  the same way.
+- **Level 3:** the next level up. With fewer than five groups a level’s
+  share of robust genes is not reported, because one group changing
+  would move it by tens of points.
+
+Compare the found modules and programs with the simulated ones:
+
+``` r
+
+table(found = fm$genes$module, simulated = true_module)
+#>      simulated
+#> found  1  2  3  4  5  6  7  8  9
+#>     1 20  0  0  0  0  0  0  0  0
+#>     2  0 20  0  0  0  0  0  0  0
+#>     3  0  0 20  0  0  0  0  0  0
+#>     4  0  0  0 20  0  0  0  0  0
+#>     5  0  0  0  0 20  0  0  0  0
+#>     6  0  0  0  0  0 20  0  0  0
+#>     7  0  0  0  0  0  0 20  0  0
+#>     8  0  0  0  0  0  0  0 20  0
+#>     9  0  0  0  0  0  0  0  0 20
+table(found = fm$genes$level2, simulated = true_program)
+#>      simulated
+#> found  1  2  3
+#>     1 60  0  0
+#>     2  0 60  0
+#>     3  0  0 60
+```
+
+The found modules match the simulated ones for 100% of genes, and every
+found program holds the modules of one simulated program, including the
+module that follows its program with a negative loading.
+
+### The regulatory network on the same data
+
+[`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
+on the same genes:
+
+``` r
+
+set.seed(3)
+net <- fit_expression_network(expr, method = "pcor_shrink", nested = FALSE)
+c(blocks = length(unique(net$blocks)),
+  overlap_with_simulated = rgraphtool::partition_overlap(net$blocks, true_module))
+#>                 blocks overlap_with_simulated 
+#>              1.0000000              0.1111111
+```
+
+It finds 1 block, overlapping the simulated modules for 11% of genes.
+Conditioning on the other genes removes the drivers that define the
+modules. This is not a failure of the network method: these data contain
+no direct regulation, only shared drivers, so there are no direct links
+for it to find.
+
+## 4. Reading the results
+
+`fm$genes` has one row per gene:
+
+``` r
+
+head(fm$genes)
+#>      gene module module_robust level2 level3   loading
+#> 1 gene001      1          TRUE      1     NA 0.6490411
+#> 2 gene002      1          TRUE      1     NA 0.6606624
+#> 3 gene003      1          TRUE      1     NA 0.4771071
+#> 4 gene004      1          TRUE      1     NA 0.8598432
+#> 5 gene005      1          TRUE      1     NA 0.8435616
+#> 6 gene006      1          TRUE      1     NA 0.7634422
+```
+
+- `module` is the gene’s module, or `NA` when the gene shares no driver
+  or its module is smaller than `min_module_size`.
+- `module_robust` says whether that module is robust.
+- `level2`, `level3`, … give the gene’s group at each higher level, or
+  `NA` when its module stands alone there.
+- `loading` is the gene’s correlation with its module eigengene. Its
+  sign tells you on which side of the module’s driver the gene lies.
+
+`fm$levels` has one table per level, one row per group:
+
+``` r
+
+fm$levels$level2
+#>   group size children robustness robust
+#> 1     1   60        3          1   TRUE
+#> 2     2   60        3          1   TRUE
+#> 3     3   60        3          1   TRUE
+```
+
+`children` is the number of groups of the level below. `fm$summary`
+holds the per-level counts behind the printout, and `fm$modules` is a
+named label vector for every gene, singletons included, that other
+functions accept as `blocks`. `fm$eigengenes` holds
+[`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md)
+for the reported modules.
+
+### What robustness does and does not tell you
+
+A robust module is one that independent chains agree on. That is
+evidence against an arbitrary partition, but not proof that the module
+is discrete: if expression varies along a continuous gradient, every
+chain may cut the gradient at the same places. A continuum and discrete
+modules can only be told apart with other evidence, such as the biology
+of the genes.
+
+## 5. What no structure looks like
+
+On pure noise every gene stays unassigned:
+
+``` r
+
+set.seed(4)
+noise <- matrix(rnorm(200 * 15), 200, 15, dimnames = list(sprintf("g%03d", 1:200), NULL))
+fm_noise <- fit_functional_modules(noise, chains = 4, sweeps = 100)
+fm_noise
+#> Functional modules (nested block-factor model): 200 genes, 14 residual df, 4 chains
+#>   genes sharing a driver: 22.2% (matched noise: 17.0%)
+#>   level 1: no modules
+#>   level 2: no programs
+#>   level 3: no groups
+#>   -> no shared structure: genes do not co-vary beyond noise
+```
+
+This matrix has 200 genes on 14 residual degrees of freedom. With that
+many genes per residual df, some noise genes correlate strongly by
+chance and form pairs. So when genes outnumber residual df by more than
+10 to 1, the function also runs short chains on matched noise (same
+genes, same df) and prints the share of genes that noise groups. Treat
+any modules from data that group about as many genes as matched noise as
+uninterpretable. `null_check = TRUE` or `FALSE` forces the check on or
+off.
+
+## 6. Signs: anti-correlated genes
+
+With the default free-sign loadings, genes that move in opposite
+directions can share one module. With `positive = TRUE`, every gene
+loads positively on its module’s driver: anti-correlated genes then fall
+in separate modules, and the two modules are joined by a program with
+loadings of opposite sign.
+
+``` r
+
+set.seed(5)
+f <- rnorm(100)
+pair <- rbind(t(replicate(20, 0.8 * f + 0.6 * rnorm(100))),
+              t(replicate(20, -0.8 * f + 0.6 * rnorm(100))))
+rownames(pair) <- sprintf("g%02d", 1:40)
+side <- rep(c("up", "down"), each = 20)
+
+free <- fit_functional_modules(pair, chains = 3, sweeps = 100)
+pos <- fit_functional_modules(pair, positive = TRUE, chains = 3, sweeps = 100)
+table(free = free$genes$module, side)
+#>     side
+#> free down up
+#>    1   20 20
+table(positive = pos$genes$module, side)
+#>         side
+#> positive down up
+#>        1    0 20
+#>        2   20  0
+table(program = pos$genes$level2, side)
+#>        side
+#> program down up
+#>       1   20 20
+```
+
+Neither choice is right in general. On three 1000-gene cohorts, positive
+loadings gave about the same share of robust modules in two and a lower
+share in the third, so free signs are the default.
+
+## 7. A real dataset: TCGA breast cancer
+
+`tcga_brca_example` holds 150 genes measured in 100 tumour and 100
+normal breast samples, with six hallmark gene sets. We project out the
+tumour versus normal difference, so the modules describe co-variation
+within sample types rather than the difference between them.
+
+``` r
+
+data(tcga_brca_example)
+brca <- tcga_brca_example
+set.seed(6)
+fm_brca <- fit_functional_modules(brca$expr, col_data = brca$col_data,
+                                  design = ~ sample_type, chains = 4, sweeps = 300)
+fm_brca
+#> Functional modules (nested block-factor model): 150 genes, 198 residual df, 4 chains
+#>   genes sharing a driver: 100.0%
+#>   level 1: 12 modules holding 89% of genes; 11 robust across chains, holding 85%
+#>   level 2: 5 programs holding 89% of genes; 2 robust across chains, holding 27%
+#>   level 3: 2 groups holding 89% of genes; 0 robust across chains (too few for a stable share)
+#>   -> report the robust modules; chain agreement does not prove modules are discrete
+```
+
+[`enrich_modules()`](https://diogro.github.io/gensbm/reference/enrich_modules.md)
+takes the fit directly. It tests only genes in a reported module,
+against every fitted gene as the background, and keeps the module ids:
+
+``` r
+
+en <- enrich_modules(fm_brca, gene_sets = brca$gene_sets)
+sig <- en$table[en$table$padj <= 0.05, ]
+sig[, c("module", "term", "overlap", "module_size", "padj")]
+#>    module                     term overlap module_size         padj
+#> 1      M1 Cell_Cycle_Proliferation      25          25 3.680108e-27
+#> 2      M5    Adipose_Normal_Stroma      18          22 5.913765e-16
+#> 3      M2     Luminal_ER_Signaling      16          20 3.664241e-13
+#> 4      M9           ECM_Remodeling       9           9 2.915863e-08
+#> 5     M11        Immune_Interferon       9           9 2.915863e-08
+#> 6     M12        Immune_Interferon       7           7 3.162901e-06
+#> 7     M13      Basal_Myoepithelial       9          13 1.110084e-05
+#> 8      M8           ECM_Remodeling       6           6 2.439952e-05
+#> 9     M15      Basal_Myoepithelial       5           6 1.149489e-03
+#> 10     M7           ECM_Remodeling       4           5 7.140188e-03
+#> 11    M10        Immune_Interferon       4           5 7.140188e-03
+```
+
+11 of the 12 modules are enriched in a hallmark set. The programs group
+modules whose drivers co-vary. Here are the hallmark sets of the modules
+in each program (each module named by its most enriched set):
+
+``` r
+
+best <- tapply(as.character(sig$term), sub("^M", "", sig$module), function(v) v[1])
+best[setdiff(as.character(fm_brca$levels$level1$group), names(best))] <- "unannotated"
+hallmark <- best[as.character(fm_brca$genes$module)]
+table(hallmark, program = fm_brca$genes$level2, useNA = "ifany")
+#>                           program
+#> hallmark                    1  2  3  4  5 <NA>
+#>   Adipose_Normal_Stroma    22  0  0  0  0    0
+#>   Basal_Myoepithelial       0  0  0  0 19    0
+#>   Cell_Cycle_Proliferation 25  0  0  0  0    0
+#>   ECM_Remodeling            0  0 20  0  0    0
+#>   Immune_Interferon         0  0  0 21  0    0
+#>   Luminal_ER_Signaling      0 20  0  0  0    0
+#>   unannotated               0  7  0  0  0    0
+#>   <NA>                      0  0  0  0  0   16
+```
+
+Modules of one program can be anti-correlated: the program holds them
+because their drivers co-vary, in either direction. The correlation of
+the module eigengenes gives the sign for each pair of modules in a
+program:
+
+``` r
+
+me <- fm_brca$eigengenes$eigengenes
+prog_of <- tapply(fm_brca$genes$level2, fm_brca$genes$module, function(v) v[1])
+pairs <- do.call(rbind, lapply(split(names(prog_of), prog_of), function(ms) {
+  if (length(ms) < 2L) return(NULL)
+  ab <- utils::combn(ms, 2L)
+  data.frame(program = prog_of[ab[1, ]],
+             module_a = paste0("M", ab[1, ], " ", best[ab[1, ]]),
+             module_b = paste0("M", ab[2, ], " ", best[ab[2, ]]),
+             eigengene_cor = round(diag(cor(me[, paste0("ME", ab[1, ]), drop = FALSE],
+                                            me[, paste0("ME", ab[2, ]), drop = FALSE])), 2),
+             row.names = NULL)
+}))
+rownames(pairs) <- NULL
+pairs
+#>   program                    module_a                 module_b eigengene_cor
+#> 1       1 M1 Cell_Cycle_Proliferation M5 Adipose_Normal_Stroma         -0.39
+#> 2       2     M2 Luminal_ER_Signaling          M16 unannotated          0.51
+#> 3       3           M7 ECM_Remodeling        M8 ECM_Remodeling          0.68
+#> 4       3           M7 ECM_Remodeling        M9 ECM_Remodeling          0.87
+#> 5       3           M8 ECM_Remodeling        M9 ECM_Remodeling          0.73
+#> 6       4       M10 Immune_Interferon    M11 Immune_Interferon          0.81
+#> 7       4       M10 Immune_Interferon    M12 Immune_Interferon          0.51
+#> 8       4       M11 Immune_Interferon    M12 Immune_Interferon          0.44
+#> 9       5     M13 Basal_Myoepithelial  M15 Basal_Myoepithelial          0.79
+```
+
+In program 1, M1 Cell_Cycle_Proliferation and M5 Adipose_Normal_Stroma
+are anti-correlated (eigengene correlation -0.39): one program, opposite
+responses.
+
+`level = 1` tests the programs instead:
+
+``` r
+
+en_prog <- enrich_modules(fm_brca, gene_sets = brca$gene_sets, level = 1)
+en_prog$table[en_prog$table$padj <= 0.05, c("module", "term", "overlap", "module_size", "padj")]
+#>   module                     term overlap module_size         padj
+#> 1     M4        Immune_Interferon      20          21 1.734862e-22
+#> 2     M3           ECM_Remodeling      19          20 1.074375e-20
+#> 3     M1 Cell_Cycle_Proliferation      25          47 7.581993e-15
+#> 4     M5      Basal_Myoepithelial      14          19 1.524942e-10
+#> 5     M2     Luminal_ER_Signaling      16          27 1.998473e-10
+#> 6     M1    Adipose_Normal_Stroma      18          47 3.404613e-08
+```
+
+The correlation matrix of the residuals, with genes ordered by program
+and then module, shows the structure the model found. Red is positive
+and blue negative correlation; black lines separate programs. Modules
+are dense blocks, and modules of one program are joined by weaker
+blocks, positive or negative.
+
+``` r
+
+proj <- project_fixed_effects(brca$expr, design = ~ sample_type, col_data = brca$col_data)
+R <- cor(t(proj$residuals))
+assigned <- which(!is.na(fm_brca$genes$module))
+ord <- assigned[order(fm_brca$genes$level2[assigned], fm_brca$genes$module[assigned],
+                      na.last = TRUE)]
+n <- length(ord)
+cols <- grDevices::hcl.colors(51, "Blue-Red 3")
+op <- par(mar = c(1, 1, 3, 1))
+image(seq_len(n), seq_len(n), R[ord, ord][, n:1], col = cols, zlim = c(-1, 1),
+      axes = FALSE, xlab = "", ylab = "",
+      main = "Residual correlations, ordered by program and module")
+cuts <- cumsum(rle(as.character(fm_brca$genes$level2[ord]))$lengths) + 0.5
+abline(v = cuts[-length(cuts)], h = n + 1 - cuts[-length(cuts)], lwd = 1.5)
+```
+
+![](functional-modules_files/figure-html/brca-heatmap-1.png)
+
+``` r
+
+par(op)
+```
+
+Genes whose module stands alone at the program level come last.
+
+## 8. Limits and cost
+
+- **Time.** A sweep costs about genes x modules x residual df. On 1000
+  genes with several hundred residual df, 8 chains of 1000 sweeps take
+  5-7 minutes with the chains in parallel. Data with little shared
+  structure are slower, because nearly every gene is its own group: 1000
+  noise genes took about an hour. Large unfiltered gene sets are not yet
+  practical; filter first, for example with
+  [`filter_expression_genes()`](https://diogro.github.io/gensbm/reference/filter_expression_genes.md).
+- **Gaussian residuals.** Heavy tails and outliers affect the model as
+  they affect any correlation. `transform = "nonparanormal"`
+  rank-transforms each gene before projection.
+- **Robustness is between chains.** Use at least 4 chains, and 8 or more
+  for stable shares of robust genes.
+- **Programs need degrees of freedom.** On a 1000-gene liver cohort with
+  193 residual df, modules were robust but programs mostly were not.
+
+## 9. Which function to use
+
+| Question | Function | Structure returned |
+|----|----|----|
+| Which genes co-vary, whatever the cause? | [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md) | modules, programs, loadings |
+| Which genes are directly linked? | [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md) | a sparse graph and its blocks |
+
+The two are complementary. Shared drivers produce correlation without
+direct links, and direct regulation can be invisible in a module
+dominated by its driver.

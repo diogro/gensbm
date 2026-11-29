@@ -4,6 +4,8 @@
 
 - [Replacing WGCNA with
   gensbm](https://diogro.github.io/gensbm/articles/replacing-wgcna.md):
+- [Functional modules from
+  correlations](https://diogro.github.io/gensbm/articles/functional-modules.md):
 - [Automatic Model Selection, Cross-Validation & Posterior
   Uncertainty](https://diogro.github.io/gensbm/articles/model-selection-cv-uncertainty.md):
 - [Differential Co-Expression Across Conditions with Layered

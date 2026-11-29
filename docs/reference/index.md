@@ -22,6 +22,8 @@
 
 - [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
   : Fit a regime-aware gene co-expression network and SBM hierarchy
+- [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+  : Functional modules from correlations (nested block-factor model)
 - [`select_network_method()`](https://diogro.github.io/gensbm/reference/select_network_method.md)
   : Select the recommended co-expression network inference regime
 - [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md)

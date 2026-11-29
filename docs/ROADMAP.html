@@ -26,6 +26,7 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
+    <li><a class="dropdown-item" href="articles/functional-modules.html">Functional modules from correlations</a></li>
     <li><a class="dropdown-item" href="articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
     <li><a class="dropdown-item" href="articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
     <li><a class="dropdown-item" href="articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
@@ -411,17 +412,44 @@
 <li>Sampler: a partially collapsed Gibbs sweep that draws the latents top-down, then moves items level by level with that level’s latents integrated out. Groups above the genes form by pair moves. At the gene level, merge-split moves use sequential allocation (Dahl), which fixed single-gene moves being unable to split a block.</li>
 <li>Exactness checked against full enumeration (4 genes, one and two levels): total variation 0.008-0.012 at 20k sweeps, which is Monte Carlo error.</li>
 </ul><p>Simulators (<code>tools/prototypes/nested-block-factor-check.R</code>, 2 chains):</p>
-<ul><li><p>Exact recovery (NMI 1.0) of the assortative, disassortative, core-periphery and global-factor truths. Disassortative pairs share a level-2 parent with opposite-sign loadings.</p></li>
-<li><p>Nested truth (12 factors in 3 programs): level 1 at NMI 0.99, level 2 at 0.93-0.96, also with anti-correlated modules inside a program.</p></li>
-<li><p>Noise: 1.4% of genes in transient pairs at df 200, 3.8% at df 50, and 9% at 20 genes per df.</p></li>
-<li><p>Gradient: tiled consistently (chains agree, NMI 0.96). Dense loadings: chains disagree (NMI 0.69), so the robustness check flags it.</p></li>
+<ul><li>Exact recovery (NMI 1.0) of the assortative, disassortative, core-periphery and global-factor truths. Disassortative pairs share a level-2 parent with opposite-sign loadings.</li>
+<li>Nested truth (12 factors in 3 programs): level 1 at NMI 0.99, level 2 at 0.93-0.96, also with anti-correlated modules inside a program.</li>
+<li>Noise: 1.4% of genes in transient pairs at df 200, 3.8% at df 50, and 9% at 20 genes per df.</li>
+<li>Gradient: tiled consistently (chains agree, NMI 0.96). Dense loadings: chains disagree (NMI 0.69), so the robustness check flags it.</li>
+</ul><p>Cohorts, 1000 genes (16 chains of 1000 sweeps, consensus partitions; the two values in brackets are the same measure on two halves of 8 chains):</p>
+<table class="table"><colgroup><col width="20%"><col width="20%"><col width="20%"><col width="20%"><col width="20%"></colgroup><thead><tr><th>cohort (df)</th>
+<th>modules</th>
+<th>genes in robust modules</th>
+<th>programs</th>
+<th>genes in robust programs</th>
+</tr></thead><tbody><tr><td>BLOOD (694)</td>
+<td>~107</td>
+<td>53% (53, 51)</td>
+<td>~24</td>
+<td>38% (33, 42)</td>
+</tr><tr><td>DMEL head HS (1126)</td>
+<td>~42</td>
+<td>43% (44, 42)</td>
+<td>~10</td>
+<td>47% (43, 48)</td>
+</tr><tr><td>LIVER (193)</td>
+<td>~114</td>
+<td>39% (38, 41)</td>
+<td>~19</td>
+<td>15% (19, 14)</td>
+</tr></tbody></table><ul><li><p>Every gene shares a driver in the cohorts; on matched noise 0.1-0.2% do, with no module of 5 genes.</p></li>
+<li><p>The pcor SBM had 0-1 reproducible modules on the same genes.</p></li>
+<li><p>The top level (2-4 groups) cannot be scored: one group changing moves the share by tens of points.</p></li>
+<li><p>Positive gene loadings give about the same shares in BLOOD and LIVER and lower ones in DMEL head (32% modules, 33% programs): sign-free is the default.</p></li>
+<li><p>Chains barely move (samples stay 93-99% similar to the chain’s last state), and program-level merge-split is accepted 10-40 times in 8000 sweeps: modes are sharp and separate, so robustness is between chains.</p></li>
+<li><p>With 4 chains and last samples the shares moved by 5-10 points between identical runs; consensus partitions and 8 or more chains fixed that for modules.</p></li>
 <li><p><label><input type="checkbox" checked>Likelihood without N x N matrices: the model covariance is diagonal plus rank <code>B</code>, so the Gaussian likelihood of <code>Z</code> follows from the Woodbury identity in O(N df + B^2 df + B^3), with rank-one updates when one gene moves. Positive definite by construction (<code>Theta</code> positive definite, <code>|lambda_i| &lt; 1</code>). (Done through the tree: isotropic latents, O((N + B) df) memory.)</label></p></li>
 <li><p><label><input type="checkbox" checked>Nested hierarchy over factors as the core, not an add-on (phase B: the robust structure is at the level of factor groups): each level groups the factors of the level below, <code>Theta</code> structured by the groups, robustness reported per level. Zeros in <code>Theta</code> chosen by MDL as a secondary mechanism (real data rarely have uncorrelated block pairs). Fits a global factor naturally. (Done: every level is the block-factor model of the level below.)</label></p></li>
 <li><p><label><input type="checkbox">B is large and unsettled at the fine level (60-100 per 1000 genes, and variable between chains): the proper MDL, with loadings integrated out, must decide it; the BIC-style prototype penalty is likely too weak.</label></p></li>
 <li><p><label><input type="checkbox" checked>Loadings integrated out or under a per-block hierarchical prior, not free parameters: with more genes than df, noise has large leading eigenvalues that free loadings can fit. (Done: uniform grid prior, sampled jointly with the partition.)</label></p></li>
 <li><p><label><input type="checkbox">Sign of loadings, decided like <code>weight_model = "auto"</code>: fit with <code>lambda</code> free in sign (anti-correlated genes share a block) and with <code>lambda &gt; 0</code> (they separate), and keep the shorter description.</label></p></li>
 <li><p><label><input type="checkbox" checked>Greedy and merge-split moves plus MCMC, so the multi-chain robustness check applies. (Done: Gibbs, pair moves, gene-level merge-split; exact on enumeration.)</label></p></li>
-<li><p><label><input type="checkbox">Placement: a domain-agnostic Gaussian block-factor state in <code>rgraphtool</code>; <code>fit_expression_network(method = "block_cov")</code> in <code>gensbm</code>, block factors as eigengenes. (rgraphtool part done: <code>sample_block_factor()</code> in 0.6.0, a C++ port of the R reference, exact on the same enumeration tests and about 100x faster.)</label></p></li>
+<li><p><label><input type="checkbox" checked>Placement: <code><a href="https://diogro.github.io/rgraphtool/reference/sample_block_factor.html" class="external-link">rgraphtool::sample_block_factor()</a></code> (0.6.0; consensus partitions in 0.6.1), a C++ port of the R reference, exact on the same enumeration tests and about 100x faster. In gensbm, <code><a href="reference/fit_functional_modules.html">fit_functional_modules()</a></code>: a function of its own, not a <code>method</code> of <code><a href="reference/fit_expression_network.html">fit_expression_network()</a></code>, because there is no graph to return. It reports modules, programs, robustness between chains, module eigengenes and loadings.</label></p></li>
 <li><p><label><input type="checkbox">Scale: a move scores every group (O(N B df) per sweep), and on noise B is close to N, so 1000 genes take 0.5 s per sweep and 20k genes would not finish. Use candidate groups drawn from a cheap proposal, accepted by Metropolis-Hastings.</label></p></li>
 <li><p><label><input type="checkbox" checked>Merge-split above the gene level (programs moved only by pair and single moves). Done in the C++ sampler for every level; with the move on or off the posterior over program partitions is the same (total variation 0.052 against 0.055 between two runs without it).</label></p></li>
 <li><p><label><input type="checkbox">Acceptance: Phase A tables (including disassortative and misspecified truth), no shared factor on noise at every genes-to-df ratio (beyond the matched-noise baseline), robust modules on the Phase B cohorts.</label></p></li>

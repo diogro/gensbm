@@ -889,18 +889,44 @@ the factors below it (a higher-order factor model). Choices:
 
 Simulators (`tools/prototypes/nested-block-factor-check.R`, 2 chains):
 
-Exact recovery (NMI 1.0) of the assortative, disassortative,
-core-periphery and global-factor truths. Disassortative pairs share a
-level-2 parent with opposite-sign loadings.
+- Exact recovery (NMI 1.0) of the assortative, disassortative,
+  core-periphery and global-factor truths. Disassortative pairs share a
+  level-2 parent with opposite-sign loadings.
+- Nested truth (12 factors in 3 programs): level 1 at NMI 0.99, level 2
+  at 0.93-0.96, also with anti-correlated modules inside a program.
+- Noise: 1.4% of genes in transient pairs at df 200, 3.8% at df 50, and
+  9% at 20 genes per df.
+- Gradient: tiled consistently (chains agree, NMI 0.96). Dense loadings:
+  chains disagree (NMI 0.69), so the robustness check flags it.
 
-Nested truth (12 factors in 3 programs): level 1 at NMI 0.99, level 2 at
-0.93-0.96, also with anti-correlated modules inside a program.
+Cohorts, 1000 genes (16 chains of 1000 sweeps, consensus partitions; the
+two values in brackets are the same measure on two halves of 8 chains):
 
-Noise: 1.4% of genes in transient pairs at df 200, 3.8% at df 50, and 9%
-at 20 genes per df.
+| cohort (df) | modules | genes in robust modules | programs | genes in robust programs |
+|----|----|----|----|----|
+| BLOOD (694) | ~107 | 53% (53, 51) | ~24 | 38% (33, 42) |
+| DMEL head HS (1126) | ~42 | 43% (44, 42) | ~10 | 47% (43, 48) |
+| LIVER (193) | ~114 | 39% (38, 41) | ~19 | 15% (19, 14) |
 
-Gradient: tiled consistently (chains agree, NMI 0.96). Dense loadings:
-chains disagree (NMI 0.69), so the robustness check flags it.
+Every gene shares a driver in the cohorts; on matched noise 0.1-0.2% do,
+with no module of 5 genes.
+
+The pcor SBM had 0-1 reproducible modules on the same genes.
+
+The top level (2-4 groups) cannot be scored: one group changing moves
+the share by tens of points.
+
+Positive gene loadings give about the same shares in BLOOD and LIVER and
+lower ones in DMEL head (32% modules, 33% programs): sign-free is the
+default.
+
+Chains barely move (samples stay 93-99% similar to the chain’s last
+state), and program-level merge-split is accepted 10-40 times in 8000
+sweeps: modes are sharp and separate, so robustness is between chains.
+
+With 4 chains and last samples the shares moved by 5-10 points between
+identical runs; consensus partitions and 8 or more chains fixed that for
+modules.
 
 Likelihood without N x N matrices: the model covariance is diagonal plus
 rank `B`, so the Gaussian likelihood of `Z` follows from the Woodbury
@@ -934,11 +960,15 @@ Greedy and merge-split moves plus MCMC, so the multi-chain robustness
 check applies. (Done: Gibbs, pair moves, gene-level merge-split; exact
 on enumeration.)
 
-Placement: a domain-agnostic Gaussian block-factor state in
-`rgraphtool`; `fit_expression_network(method = "block_cov")` in
-`gensbm`, block factors as eigengenes. (rgraphtool part done:
-`sample_block_factor()` in 0.6.0, a C++ port of the R reference, exact
-on the same enumeration tests and about 100x faster.)
+Placement:
+[`rgraphtool::sample_block_factor()`](https://diogro.github.io/rgraphtool/reference/sample_block_factor.html)
+(0.6.0; consensus partitions in 0.6.1), a C++ port of the R reference,
+exact on the same enumeration tests and about 100x faster. In gensbm,
+[`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md):
+a function of its own, not a `method` of
+[`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md),
+because there is no graph to return. It reports modules, programs,
+robustness between chains, module eigengenes and loadings.
 
 Scale: a move scores every group (O(N B df) per sweep), and on noise B
 is close to N, so 1000 genes take 0.5 s per sweep and 20k genes would

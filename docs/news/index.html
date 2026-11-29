@@ -26,6 +26,7 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
+    <li><a class="dropdown-item" href="../articles/functional-modules.html">Functional modules from correlations</a></li>
     <li><a class="dropdown-item" href="../articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
     <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
     <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
@@ -56,6 +57,18 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="gensbm-development-version">gensbm (development version)<a class="anchor" aria-label="anchor" href="#gensbm-development-version"></a></h2>
+<div class="section level3">
+<h3 id="functional-modules-from-correlations-with-no-network-and-no-threshold-development-version">Functional modules from correlations, with no network and no threshold<a class="anchor" aria-label="anchor" href="#functional-modules-from-correlations-with-no-network-and-no-threshold-development-version"></a></h3>
+<p><code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> finds modules of co-varying genes, and programs of co-varying modules, directly from the correlations of the residuals. It answers the functional question (which genes co-vary, whatever the cause); <code><a href="../reference/fit_expression_network.html">fit_expression_network()</a></code> keeps answering the regulatory one (direct links). Partial correlations remove the shared driver that defines a co-expression module, so those modules were largely invisible to it.</p>
+<ul><li>The model is a tree of hidden drivers (<code><a href="https://diogro.github.io/rgraphtool/reference/sample_block_factor.html" class="external-link">rgraphtool::sample_block_factor()</a></code>, rgraphtool &gt;= 0.6.1): each gene is a noisy copy of its module’s driver with its own loading, and each module driver is a noisy copy of a program’s. Loadings are averaged over and the number of modules is sampled, so there is no density, top-k or soft-power parameter. Anti-correlated genes or modules share a driver through loadings of opposite sign; <code>positive = TRUE</code> keeps them in separate modules.</li>
+<li>A gene that shares no driver is left unassigned. On matched noise for three 1000-gene cohorts, 0.1-0.2% of genes shared one; in the cohorts, all did.</li>
+<li>Robustness is measured between independent chains, on their consensus partitions. With 16 chains, 39-53% of genes sat in modules that every chain reproduced (GTEx liver, DMEL head, blood), where the pcor SBM had 0-1 reproducible modules. Reproducible programs held 38-47% of genes at 694-1126 residual df and 15% at 193. Levels with fewer than five groups are not scored.</li>
+<li>With more than 10 genes per residual df, short chains on matched noise report how many genes noise groups (<code>noise_shared</code>).</li>
+<li>Agreement between chains cannot tell discrete modules from a continuum that every chain cuts the same way.</li>
+<li>
+<code><a href="../reference/enrich_modules.html">enrich_modules()</a></code> accepts the result directly: it tests genes in reported modules (<code>level = 0</code>) or programs (<code>level = 1</code>) against every fitted gene, and keeps the module ids.</li>
+<li>New article, <em>Functional modules from correlations</em>: why partial correlations miss co-expression modules, how to read the results, what no structure looks like, and a TCGA breast cancer example.</li>
+</ul></div>
 <div class="section level3">
 <h3 id="posterior-modes-several-chains-and-what-holds-across-them-development-version">Posterior modes: several chains, and what holds across them<a class="anchor" aria-label="anchor" href="#posterior-modes-several-chains-and-what-holds-across-them-development-version"></a></h3>
 <p><code><a href="../reference/sample_module_posterior.html">sample_module_posterior()</a></code> ran one MCMC chain from the fitted partition. On 1000-gene networks of real cohorts (LIVER, BLOOD, DMEL head), independent fits differed by 55-136 nats, and 4 chains found 2-4 posterior modes that no chain ever moved between: one chain hid the multimodality.</p>

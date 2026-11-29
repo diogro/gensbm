@@ -43,6 +43,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="articles/replacing-wgcna.html">Replacing WGCNA with gensbm</a></li>
+    <li><a class="dropdown-item" href="articles/functional-modules.html">Functional modules from correlations</a></li>
     <li><a class="dropdown-item" href="articles/model-selection-cv-uncertainty.html">Automatic Model Selection, Cross-Validation &amp; Posterior Uncertainty</a></li>
     <li><a class="dropdown-item" href="articles/differential-coexpression.html">Differential Co-Expression Across Conditions with Layered SBMs</a></li>
     <li><a class="dropdown-item" href="articles/network-differential-expression.html">Network- &amp; Block-Informed Differential Expression</a></li>
@@ -78,6 +79,13 @@
 <!-- badges: start -->
 
 <p><code>gensbm</code> reconstructs gene co-expression networks, with the estimator chosen from the sample size, finds modules with Bayesian stochastic block models (SBMs), tests for differential co-expression across conditions, and describes the modules (hub genes, eigengenes, enrichment). It is built on <a href="https://github.com/diogro/rgraphtool" class="external-link"><code>rgraphtool</code></a>.</p>
+<p>It answers two questions about co-expression:</p>
+<ul>
+<li>
+<strong>Which genes are directly linked?</strong> <code><a href="reference/fit_expression_network.html">fit_expression_network()</a></code> builds a sparse network from partial correlations and finds its blocks.</li>
+<li>
+<strong>Which genes co-vary, whatever the cause?</strong> <code><a href="reference/fit_functional_modules.html">fit_functional_modules()</a></code> finds modules and programs of co-varying genes directly from correlations, with no network and no threshold. These are co-expression modules in the usual sense, which partial correlations largely miss. See the <a href="https://diogro.github.io/gensbm/articles/functional-modules.html">Functional modules</a> article.</li>
+</ul>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>

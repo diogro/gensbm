@@ -2,6 +2,46 @@
 
 ## gensbm (development version)
 
+### Functional modules from correlations, with no network and no threshold
+
+[`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+finds modules of co-varying genes, and programs of co-varying modules,
+directly from the correlations of the residuals. It answers the
+functional question (which genes co-vary, whatever the cause);
+[`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
+keeps answering the regulatory one (direct links). Partial correlations
+remove the shared driver that defines a co-expression module, so those
+modules were largely invisible to it.
+
+- The model is a tree of hidden drivers
+  ([`rgraphtool::sample_block_factor()`](https://diogro.github.io/rgraphtool/reference/sample_block_factor.html),
+  rgraphtool \>= 0.6.1): each gene is a noisy copy of its module’s
+  driver with its own loading, and each module driver is a noisy copy of
+  a program’s. Loadings are averaged over and the number of modules is
+  sampled, so there is no density, top-k or soft-power parameter.
+  Anti-correlated genes or modules share a driver through loadings of
+  opposite sign; `positive = TRUE` keeps them in separate modules.
+- A gene that shares no driver is left unassigned. On matched noise for
+  three 1000-gene cohorts, 0.1-0.2% of genes shared one; in the cohorts,
+  all did.
+- Robustness is measured between independent chains, on their consensus
+  partitions. With 16 chains, 39-53% of genes sat in modules that every
+  chain reproduced (GTEx liver, DMEL head, blood), where the pcor SBM
+  had 0-1 reproducible modules. Reproducible programs held 38-47% of
+  genes at 694-1126 residual df and 15% at 193. Levels with fewer than
+  five groups are not scored.
+- With more than 10 genes per residual df, short chains on matched noise
+  report how many genes noise groups (`noise_shared`).
+- Agreement between chains cannot tell discrete modules from a continuum
+  that every chain cuts the same way.
+- [`enrich_modules()`](https://diogro.github.io/gensbm/reference/enrich_modules.md)
+  accepts the result directly: it tests genes in reported modules
+  (`level = 0`) or programs (`level = 1`) against every fitted gene, and
+  keeps the module ids.
+- New article, *Functional modules from correlations*: why partial
+  correlations miss co-expression modules, how to read the results, what
+  no structure looks like, and a TCGA breast cancer example.
+
 ### Posterior modes: several chains, and what holds across them
 
 [`sample_module_posterior()`](https://diogro.github.io/gensbm/reference/sample_module_posterior.md)

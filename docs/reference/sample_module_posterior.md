@@ -103,8 +103,9 @@ started.
 **What holds across modes.** Rather than trusting one mode, check what
 every mode agrees on. `module_robustness` gives, for each module of the
 primary mode, its best Jaccard overlap with a block of each other mode
-(`robustness` is the mean): modules near 1 are found whatever the mode;
-low values mark modules that exist in one reading of the data only.
+(`robustness` is the mean; modes with under 5% of the samples are left
+out as transient): modules near 1 are found whatever the mode; low
+values mark modules that exist in one reading of the data only.
 `gene_certainty$cross_mode_stability` is the fraction of other modes in
 which a gene stays with the bulk of its module. `mode_agreement` holds
 the NMI between the modes' consensus partitions.
