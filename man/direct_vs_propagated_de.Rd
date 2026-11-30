@@ -2,7 +2,7 @@
 % Please edit documentation in R/de.R
 \name{direct_vs_propagated_de}
 \alias{direct_vs_propagated_de}
-\title{Decompose marginal differential expression into direct vs. network-propagated shifts}
+\title{Separate direct changes from changes that arrive through the network}
 \usage{
 direct_vs_propagated_de(
   expr,
@@ -89,10 +89,11 @@ An S3 object of class \code{c("gensbm_direct_de", "gensbm_de")} containing
 \code{padj_threshold}, \code{network}, and \code{level}.
 }
 \description{
-Conditions each gene's differential expression test on its GMRF Markov
-blanket neighbors in \code{network} to separate \strong{direct/canonical perturbations}
-(upstream drivers) from \strong{secondary network-propagated shifts} and
-\strong{network-masked signals}.
+Tests each gene's differential expression again after conditioning on its
+neighbours in \code{network}. A gene that still differs is changed directly (a
+driver). A gene that no longer differs follows its neighbours (propagated).
+A gene that differs only after conditioning had a direct change hidden by an
+opposite change arriving through its neighbours (masked).
 }
 \details{
 An edge chosen for its large partial correlation in the tested samples has

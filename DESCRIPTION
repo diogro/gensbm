@@ -2,7 +2,7 @@ Package: gensbm
 Type: Package
 Title: Gene Expression Network Inference with Stochastic Block Models
 Version: 0.11.0
-Date: 2026-11-27
+Date: 2026-11-29
 Authors@R: person(
     given = "Diogo",
     family = "Melo",
@@ -16,7 +16,9 @@ Description: Regime-aware gene co-expression network reconstruction, module
     fixed-effect covariate projection, design-aware gene filtering, adapters
     for Bioconductor containers ('SummarizedExperiment', 'DGEList'), shrinkage
     partial-correlation and sufficient-statistic Gram-matrix inference, SBM
-    model selection against a single-block null, module eigengenes, hub-gene
+    model selection against a single-block null, functional modules and
+    programs of co-varying genes from a nested block-factor model (for one or
+    several conditions), module eigengenes, hub-gene
     rankings and trait association, permutation-calibrated differential
     co-expression across conditions (rewired edges, hubs and modules),
     block-informed differential expression separating direct from propagated

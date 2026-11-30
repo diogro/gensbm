@@ -42,9 +42,9 @@ not here.
 - `preprocess.R`, `qc-pseudobulk.R`: `project_fixed_effects()`,
   `filter_expression_genes()`, `prepare_expression()`,
   `detect_sample_outliers()`, `aggregate_pseudobulk()`.
-- `network.R`, `compare.R`: `select_network_method()`,
+- `network.R`, `compare.R`, `weight-models.R`: `select_network_method()`,
   `fit_expression_network()`, `compare_expression_models()`,
-  `compare_expression_weights()`.
+  `compare_expression_weights()`, and the edge-weight models of the SBM.
 - `layered.R`:
   - building: `build_layered_expression_graph()`,
     `fit_layered_expression_network()`, `compare_condition_networks()`

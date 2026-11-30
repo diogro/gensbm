@@ -2,7 +2,7 @@
 % Please edit documentation in R/de.R
 \name{differential_expression}
 \alias{differential_expression}
-\title{Network- and block-informed gene-level differential expression}
+\title{Gene-level differential expression using the network and its blocks}
 \usage{
 differential_expression(
   expr,
@@ -60,14 +60,15 @@ standard error accounts for the remaining neighbours.}
 An S3 object of class \code{"gensbm_de"} (or \code{c("gensbm_direct_de", "gensbm_de")} when \code{method = "gmrf_direct"}).
 }
 \description{
-Tests gene-level differential expression under \code{design} while exploiting
-\code{network} and its SBM blocks via:
+Tests each gene for differential expression under \code{design}, using \code{network}
+and its blocks in one of three ways:
 \itemize{
-\item \code{"block_eb"} (default): hierarchical empirical Bayes shrinkage across
-SBM blocks combined with Smyth-style empirical Bayes variance moderation;
-\item \code{"gmrf_direct"}: delegates to \code{\link[=direct_vs_propagated_de]{direct_vs_propagated_de()}} to separate direct
-drivers from propagated shifts;
-\item \code{"marginal"}: standard exact vectorized OLS annotated by SBM block.
+\item \code{"block_eb"} (default): shrinks each gene's effect towards the mean of its
+block (empirical Bayes), with moderated variances (Smyth);
+\item \code{"gmrf_direct"}: calls \code{\link[=direct_vs_propagated_de]{direct_vs_propagated_de()}} to separate direct from
+propagated changes;
+\item \code{"marginal"}: the usual gene-by-gene linear model, annotated with each
+gene's block.
 }
 }
 \examples{

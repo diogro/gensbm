@@ -1,9 +1,9 @@
 # Tidy data.frame conversions and Cytoscape TSV / GraphML exporters.
 
-#' Convert a fitted gensbm network into a tidy data.frame
+#' Tables of genes, edges or modules from a fitted network
 #'
-#' Extracts tidy gene-level, edge-level, or module-level tables from a
-#' `"gensbm_network"` or `"gensbm_layered_network"` object.
+#' Returns a data frame of genes, edges or modules from a `"gensbm_network"` or
+#' `"gensbm_layered_network"` object.
 #'
 #' @param x A `"gensbm_network"` or `"gensbm_layered_network"` object.
 #' @param what Table granularity: `"genes"` (default), `"edges"`, or

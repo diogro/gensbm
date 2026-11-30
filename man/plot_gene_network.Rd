@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot-network.R
 \name{plot_gene_network}
 \alias{plot_gene_network}
-\title{Plot a group-attracted co-expression gene network or module subnetwork}
+\title{Plot the gene network, or one module of it}
 \usage{
 plot_gene_network(
   network,
@@ -61,9 +61,10 @@ A \code{ggplot2} object when \code{engine = "ggplot"}, or an invisible list
 (\code{graph}, \code{pos}, \code{genes}, \code{hubs}) when \code{engine = "base"}.
 }
 \description{
-Computes a module-attracted layout with \code{\link[rgraphtool:sfdp_layout]{rgraphtool::sfdp_layout()}} and
-renders nodes scaled by intramodular connectivity (\code{k_in}), colored by
-module or gene-level attribute, and optionally highlighting top hub genes.
+Lays the genes out with \code{\link[rgraphtool:sfdp_layout]{rgraphtool::sfdp_layout()}}, pulling the genes of a
+module together. Vertex size is connectivity within the module (\code{k_in}),
+colour is the module or a gene attribute, and the top hub genes can be
+highlighted.
 }
 \examples{
 set.seed(42)

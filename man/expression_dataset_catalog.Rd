@@ -2,7 +2,7 @@
 % Please edit documentation in R/datasets-cache.R
 \name{expression_dataset_catalog}
 \alias{expression_dataset_catalog}
-\title{List curated public RNA-seq studies supported by gensbm}
+\title{Catalog of public RNA-seq studies}
 \usage{
 expression_dataset_catalog(preset = NULL, source = NULL, catalog_path = NULL)
 }
@@ -19,9 +19,9 @@ bundled schema (\verb{id,source,group,tissue,class,columns_to_ignore,preset,name
 A \code{data.frame} of matching public RNA-seq study entries.
 }
 \description{
-Reads the curated catalog of GTEx v8, TCGA, SRA (\code{recount3}), and Expression
-Atlas studies bundled with \code{gensbm} (or a custom catalog CSV) and optionally
-filters by preset or repository source.
+Reads the catalog of GTEx v8, TCGA, SRA (\code{recount3}) and Expression Atlas
+studies that comes with \code{gensbm}, or a catalog CSV of your own, and
+optionally filters it by preset or source.
 }
 \examples{
 cat_curated <- expression_dataset_catalog(preset = "curated")

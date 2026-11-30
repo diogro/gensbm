@@ -2,7 +2,7 @@
 % Please edit documentation in R/preservation.R
 \name{module_preservation}
 \alias{module_preservation}
-\title{Evaluate module preservation and predictive replication in an external cohort}
+\title{Test whether modules are preserved in a second dataset}
 \usage{
 module_preservation(
   net_ref,
@@ -56,11 +56,12 @@ An S3 object of class \code{"gensbm_preservation"} containing \code{modules}
 \code{mean_r2_test}), \code{n_common}, and \code{net_test}.
 }
 \description{
-Tests whether modules discovered in a reference network (\code{net_ref}) replicate
-in an independent expression cohort (\code{expr_test}) by combining partition
-similarity (NMI, ARI, VI), hypergeometric gene-overlap testing, internal edge
-Jaccard, edge-weight correlation, test-cohort eigengene variance explained,
-and out-of-sample held-out node-wise ridge \eqn{R^2} preservation.
+Tests whether the modules of a reference network (\code{net_ref}) are found again
+in an independent dataset (\code{expr_test}). It combines the agreement of the
+partitions (NMI, ARI, VI), a hypergeometric test of gene overlap, the
+overlap of internal edges (Jaccard), the correlation of edge weights, the
+variance that eigengenes explain in the test data, and how well the
+reference network predicts held-out expression there (ridge \eqn{R^2}).
 }
 \details{
 The raw statistics are not comparable across module sizes: for

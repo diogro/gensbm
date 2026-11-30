@@ -2,7 +2,7 @@
 % Please edit documentation in R/modules.R
 \name{module_eigengenes}
 \alias{module_eigengenes}
-\title{Compute sign-aligned module eigengenes (PC1) for SBM blocks}
+\title{Module eigengenes (first principal component, sign-aligned)}
 \usage{
 module_eigengenes(expr, blocks, level = 0L, min_size = 2L, assay = NULL)
 }
@@ -26,7 +26,7 @@ List with \code{eigengenes} (\verb{M x B_kept} matrix), \code{pve} (variance
 explained by PC1 per module), and \code{block_sizes}.
 }
 \description{
-Compute sign-aligned module eigengenes (PC1) for SBM blocks
+Module eigengenes (first principal component, sign-aligned)
 }
 \examples{
 set.seed(1)

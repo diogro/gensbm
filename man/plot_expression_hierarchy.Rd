@@ -3,7 +3,7 @@
 \name{plot.gensbm_network}
 \alias{plot.gensbm_network}
 \alias{plot_expression_hierarchy}
-\title{Plot a radial edge-bundled co-expression SBM hierarchy}
+\title{Plot the network on its block hierarchy}
 \usage{
 \method{plot}{gensbm_network}(x, type = c("hierarchy", "blocks", "network", "assortativity"), ...)
 
@@ -110,11 +110,12 @@ labels in the plot's coordinates (the circle has radius 1).}
 The hierarchy layout coordinates invisibly.
 }
 \description{
-Wraps \code{\link[rgraphtool:plot_hierarchy]{rgraphtool::plot_hierarchy()}} for fitted \code{"gensbm_network"} or
-\code{"gensbm_layered_network"} objects (across nested SBMs, flat/PP models,
-\code{mdl_cov}/\code{shrink_cov} block hierarchies, and multilayer SBMs). Edges are
-coloured to match the weight model (see Details), vertices by module or custom
-gene attribute, and top hub genes can be labeled around the perimeter.
+Draws the genes on a circle, grouped by block, with edges bundled along the
+hierarchy (\code{\link[rgraphtool:plot_hierarchy]{rgraphtool::plot_hierarchy()}}). It works for \code{"gensbm_network"}
+and \code{"gensbm_layered_network"} objects of every model (nested SBMs, flat and
+planted-partition models, \code{mdl_cov}/\code{shrink_cov} hierarchies, and layered
+SBMs). Edges are coloured to match the weight model (see Details), vertices
+by module or by a gene attribute, and the top hub genes can be labelled.
 }
 \details{
 Edge colours follow the \code{weight_model} the partition was fitted with, so they

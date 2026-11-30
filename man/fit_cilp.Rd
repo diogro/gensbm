@@ -2,7 +2,7 @@
 % Please edit documentation in R/cilp.R
 \name{fit_cilp}
 \alias{fit_cilp}
-\title{Fit block-structured CILP regression for shifted co-expression}
+\title{Test for shifted co-expression with CILP}
 \usage{
 fit_cilp(
   expr,
@@ -104,11 +104,12 @@ An S3 object of class \code{"gensbm_cilp"} containing \code{results} (sorted by
 \code{network}, and \code{level}.
 }
 \description{
-Tests whether sample-level co-expression products vary systematically with a
-categorical perturbation, continuous environmental/clinical gradient, or
-genetic predictor using the \emph{Correlation by Individual Level Product} (CILP;
-Lea et al. 2019, \emph{eLife} 8:e40538) model with heteroscedasticity-robust
-(\code{HC3}) standard errors and SBM hierarchical FDR control.
+Tests whether the correlation between genes changes with a condition, a
+continuous variable or a genotype. It regresses the per-sample products of
+\emph{Correlation by Individual Level Product} (CILP; Lea et al. 2019, \emph{eLife}
+8:e40538) on the predictor, with heteroscedasticity-robust (\code{HC3}) standard
+errors. Tests of single pairs are corrected in two stages: blocks first,
+then pairs within the significant blocks.
 }
 \examples{
 data(tcga_brca_example)

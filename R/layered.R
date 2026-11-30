@@ -122,12 +122,12 @@
   me_list
 }
 
-#' Build an aligned multilayer co-expression graph across conditions or cohorts
+#' Build a layered co-expression graph, one layer per condition
 #'
-#' Harmonizes genes across two or more conditions/cohorts, projects out
-#' optional nuisance covariates per layer, estimates each condition's network
-#' (`"pcor_shrink"`, `"shrink_cov"`, `"mdl_cov"`, or `"auto"`), and constructs
-#' an aligned undirected multilayer `rgraphtool` graph with `"layer"` and
+#' Matches the genes of two or more conditions or cohorts, projects out
+#' nuisance covariates within each, estimates each condition's network
+#' (`"pcor_shrink"`, `"shrink_cov"`, `"mdl_cov"`, or `"auto"`), and puts the
+#' networks in one undirected `rgraphtool` graph as layers, with `"layer"` and
 #' `"z_pcor"` edge attributes.
 #'
 #' @param expr Either a named list of expression matrices / `SummarizedExperiment`
@@ -686,12 +686,12 @@ print.gensbm_layered_graph <- function(x, ...) {
   invisible(x)
 }
 
-#' Compare conserved vs. rewired layered co-expression models
+#' Compare layered models with shared or separate conditions
 #'
-#' Tests whether co-expression across conditions/cohorts is best explained by a
-#' conserved block affinity structure (`edge_covariates`, `pp_edge_covariates`)
-#' or by condition-specific rewiring (`independent_layers`,
-#' `pp_independent_layers`), using [rgraphtool::compare_layered_models()].
+#' Asks whether the conditions are described best by one block structure shared
+#' by all of them (`edge_covariates`, `pp_edge_covariates`) or by a separate
+#' one for each (`independent_layers`, `pp_independent_layers`), using
+#' [rgraphtool::compare_layered_models()].
 #'
 #' @param network A `"gensbm_layered_network"`, `"gensbm_layered_graph"`, or raw
 #'   expression input accepted by [build_layered_expression_graph()].
@@ -902,11 +902,11 @@ print.gensbm_condition_comparison <- function(x, ...) {
   invisible(x)
 }
 
-#' Fit a joint layered co-expression network across conditions or cohorts
+#' Fit one block model to the networks of several conditions
 #'
-#' Builds or takes a [build_layered_expression_graph()] and fits a joint
-#' multilayer stochastic block model (`"general"`, `"modular"`, or `"auto"`),
-#' optionally comparing conserved vs. rewired dynamics via
+#' Takes or builds a [build_layered_expression_graph()] and fits a layered
+#' stochastic block model to it (`"general"`, `"modular"`, or `"auto"`). It can
+#' also compare shared against separate conditions with
 #' [compare_condition_networks()].
 #'
 #' @param expr A `"gensbm_layered_graph"` or expression data accepted by
@@ -1168,11 +1168,12 @@ print.gensbm_layered_network <- function(x, ...) {
   list(lg = lg, blocks = b_vec)
 }
 
-#' Summarize per-module co-expression rewiring across conditions
+#' Rewiring of each module between conditions
 #'
-#' Computes per-module cross-condition internal edge Jaccard overlap, shared
-#' partial-correlation consistency, and per-layer internal density, mean weight,
-#' and intramodular edge fraction.
+#' For each module, computes the overlap of its internal edges between
+#' conditions (Jaccard index), the agreement of the partial correlations of the
+#' shared edges, and, per layer, the internal density, the mean weight and the
+#' share of edges that stay inside the module.
 #'
 #' @param network A `"gensbm_layered_network"` or `"gensbm_layered_graph"`.
 #' @param blocks Optional block vector or state when `network` is a
@@ -1427,11 +1428,11 @@ module_rewiring <- function(network, blocks = NULL, level = 0L,
   idx
 }
 
-#' Identify differential hub genes between two conditions
+#' Genes whose connectivity differs between two conditions
 #'
-#' Computes intramodular and total connectivity ([hub_genes()]) separately in
-#' two layers and ranks genes by the shift in intramodular hub strength
-#' `delta_k_in = k_in_b - k_in_a`.
+#' Computes each gene's connectivity within its module and in total
+#' ([hub_genes()]) in two layers, and ranks genes by the change within the
+#' module, `delta_k_in = k_in_b - k_in_a`.
 #'
 #' Connectivity of density-thresholded graphs depends on sample size: a
 #' smaller condition spends more of its edge budget on noise, so raw
@@ -1624,11 +1625,11 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
   df
 }
 
-#' Test for differential partial correlations per edge between two conditions
+#' Edges that differ between two conditions
 #'
-#' Tests every edge present in at least one of the two compared layers for a
-#' change in Fisher-\eqn{z} partial correlation, adjusts p-values via
-#' Benjamini-Hochberg FDR, and classifies edges as `"gained"`, `"lost"`,
+#' Tests every edge present in at least one of the two layers for a change in
+#' partial correlation (on Fisher's \eqn{z} scale), adjusts the p-values
+#' (Benjamini-Hochberg), and labels each edge `"gained"`, `"lost"`,
 #' `"sign_flipped"`, `"rewired"`, or `"conserved"` (plus `"new"` and
 #' `"dropped"` for edges of genes measured in only one layer).
 #'

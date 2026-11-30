@@ -177,15 +177,18 @@
   )
 }
 
-#' Compute individual-level co-expression products (CILP) structured by SBM blocks
+#' Per-sample co-expression products (CILP)
 #'
-#' Implements the *Correlation by Individual Level Product* (CILP; Lea et al.,
-#' 2019, *eLife* 8:e40538) transformation across four SBM-informed scopes:
-#' - `"blocks"`: per-sample intra-module coherence \eqn{\bar{p}_{rr,k}}
-#' - `"block_pairs"`: per-sample intra- and inter-module coupling \eqn{\bar{p}_{rs,k}}
-#' - `"edges"`: individual-level products \eqn{z_{ik} z_{jk}} for every edge in
-#'   `network`
-#' - `"within_blocks"`: all unordered gene pairs residing in the same SBM block
+#' Computes the products of *Correlation by Individual Level Product* (CILP;
+#' Lea et al., 2019, *eLife* 8:e40538). For two standardized genes, the product
+#' of their values in one sample is that sample's contribution to their
+#' correlation. `scope` chooses which products are returned:
+#' - `"blocks"`: per sample, the mean product within each block
+#'   \eqn{\bar{p}_{rr,k}}
+#' - `"block_pairs"`: per sample, the mean product within and between blocks
+#'   \eqn{\bar{p}_{rs,k}}
+#' - `"edges"`: the products \eqn{z_{ik} z_{jk}} for every edge in `network`
+#' - `"within_blocks"`: the products of every pair of genes in the same block
 #'
 #' @param expr Numeric `N x M` matrix, `SummarizedExperiment`, or `DGEList`.
 #' @param network Optional `"gensbm_network"` or `"gensbm_layered_network"`
@@ -566,13 +569,14 @@ print.gensbm_cilp_products <- function(x, ...) {
   invisible(x)
 }
 
-#' Fit block-structured CILP regression for shifted co-expression
+#' Test for shifted co-expression with CILP
 #'
-#' Tests whether sample-level co-expression products vary systematically with a
-#' categorical perturbation, continuous environmental/clinical gradient, or
-#' genetic predictor using the *Correlation by Individual Level Product* (CILP;
-#' Lea et al. 2019, *eLife* 8:e40538) model with heteroscedasticity-robust
-#' (`HC3`) standard errors and SBM hierarchical FDR control.
+#' Tests whether the correlation between genes changes with a condition, a
+#' continuous variable or a genotype. It regresses the per-sample products of
+#' *Correlation by Individual Level Product* (CILP; Lea et al. 2019, *eLife*
+#' 8:e40538) on the predictor, with heteroscedasticity-robust (`HC3`) standard
+#' errors. Tests of single pairs are corrected in two stages: blocks first,
+#' then pairs within the significant blocks.
 #'
 #' @inheritParams cilp_products
 #' @param formula Sample-level model formula (evaluated against `col_data`) or
@@ -880,12 +884,12 @@ print.gensbm_cilp <- function(x, n = 12L, ...) {
   invisible(x)
 }
 
-#' Attribute regulatory decoherence across SBM modules and edge structure
+#' Classify each block as decoherent, hypercoherent, mixed or stable
 #'
-#' Integrates block-level and edge-level CILP tests (Lea et al. 2019, *eLife*
-#' 8:e40538) with [block_assortativity()] to classify each SBM module as
-#' `"decoherent"` (systematic weakening of coordination), `"hypercoherent"`
-#' (gain of coordination), `"mixed"`, or `"stable"`.
+#' Combines the block-level and edge-level CILP tests (Lea et al. 2019, *eLife*
+#' 8:e40538) with [block_assortativity()], and labels each block `"decoherent"`
+#' (its genes become less coordinated), `"hypercoherent"` (more coordinated),
+#' `"mixed"` or `"stable"`.
 #'
 #' @param x Either expression data (`matrix`/`SummarizedExperiment`/`DGEList`) or
 #'   a pre-fitted `"gensbm_cilp"` object (with `scope = "blocks"` or `"edges"`).
@@ -1116,23 +1120,22 @@ print.gensbm_decoherence <- function(x, ...) {
   invisible(x)
 }
 
-#' Visualize block-structured CILP shifted co-expression and regulatory decoherence
+#' Plot CILP results
 #'
-#' Visualizes results from [fit_cilp()] or [block_decoherence()] across five views:
-#' - `"blocks"`: per-block CILP coherence shift profile with 95% `HC3` confidence
-#'   intervals and BH FDR significance stars.
-#' - `"matrix"`: \eqn{B \times B} diverging heatmap of intra- and inter-module
-#'   CILP shifts (`scope = "block_pairs"`).
-#' - `"edges"`: baseline co-expression (`mean_product`) vs. condition/predictor
-#'   shift (`estimate`) scatter for edge-level CILP (`scope = "edges"` or
-#'   `"within_blocks"`).
-#' - `"trajectory"`: individual-level module coherence scores plotted against
-#'   the categorical or continuous sample predictor (showing single-sample
-#'   variance and trajectory slopes explicitly).
-#' - `"hierarchy"`: radial edge-bundled SBM hierarchy colored by edge CILP
-#'   decoherence vs. hyper-coherence status. The SBM tree is hidden by default
-#'   so the edges stay visible; pass `show_tree = TRUE` to draw it (in light
-#'   grey unless `tree_col` is given).
+#' Plots the results of [fit_cilp()] or [block_decoherence()]. There are five
+#' views:
+#' - `"blocks"`: the shift in each block's coherence, with 95% `HC3` confidence
+#'   intervals and stars for BH-adjusted significance.
+#' - `"matrix"`: a \eqn{B \times B} heatmap of the shifts within and between
+#'   blocks (`scope = "block_pairs"`).
+#' - `"edges"`: for single pairs (`scope = "edges"` or `"within_blocks"`), the
+#'   mean product (`mean_product`) against its shift (`estimate`).
+#' - `"trajectory"`: each sample's block coherence against the predictor,
+#'   categorical or continuous.
+#' - `"hierarchy"`: the SBM hierarchy with edges coloured as decoherent or
+#'   hypercoherent. The SBM tree is hidden by default so the edges stay
+#'   visible; pass `show_tree = TRUE` to draw it (in light grey unless
+#'   `tree_col` is given).
 #'
 #' @param x A `"gensbm_cilp"` or `"gensbm_decoherence"` object.
 #' @param type Plot type: `"blocks"`, `"matrix"`, `"edges"`, `"trajectory"`, or

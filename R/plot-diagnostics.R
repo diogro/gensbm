@@ -18,10 +18,10 @@
   }, character(1))
 }
 
-#' Plot a module-eigengene vs. trait correlation heatmap
+#' Heatmap of correlations between module eigengenes and traits
 #'
-#' Visualizes signed correlations returned by [correlate_eigengenes()] with
-#' Benjamini-Hochberg FDR significance stars.
+#' Plots the correlations from [correlate_eigengenes()], with stars for
+#' BH-adjusted significance.
 #'
 #' @param assoc A `"gensbm_eigengene_traits"` object returned by
 #'   [correlate_eigengenes()].
@@ -85,10 +85,10 @@ plot_module_traits <- function(assoc,
   p
 }
 
-#' Plot Bayesian/MDL model comparison across SBM classes or condition layers
+#' Plot a comparison of block models
 #'
-#' Visualizes posterior model weights, description-length / evidence deltas, or
-#' log Bayes factors from [compare_expression_models()] or
+#' Plots posterior model weights, differences in description length or
+#' evidence, or log Bayes factors, from [compare_expression_models()] or
 #' [compare_condition_networks()].
 #'
 #' @param comparison A `"gensbm_model_comparison"` or
@@ -185,10 +185,11 @@ plot_model_comparison <- function(comparison,
   p + ggplot2::scale_y_continuous(limits = y_lims, expand = y_exp)
 }
 
-#' Plot cross-validation predictive accuracy and partition stability
+#' Plot cross-validation results
 #'
-#' Visualizes held-out node-wise ridge \eqn{R^2} and cross-fold partition NMI
-#' across candidate regularization/density values from [cv_expression_network()].
+#' Plots held-out \eqn{R^2} and the agreement of the blocks between folds (NMI)
+#' against the candidate values of density or regularization from
+#' [cv_expression_network()].
 #'
 #' @param cv A `"gensbm_cv"` object returned by [cv_expression_network()].
 #' @param show_stability Logical; whether to show cross-fold NMI stability in a
@@ -316,14 +317,13 @@ plot_cv <- function(cv, show_stability = TRUE, title = NULL) {
   list(network = net_sub, edge_col = col_out)
 }
 
-#' Visualize condition-specific co-expression rewiring diagnostics
+#' Plot differences between conditions
 #'
-#' Produces per-module rewiring summaries (`"modules"`), differential hub
-#' scatter plots (`"hubs"`), Fisher-\eqn{z} differential edge plots
-#' (`"edges"`), or radial edge-bundled hierarchies colored by rewiring status
-#' (`"hierarchy"`). For `type = "hierarchy"` and `type = "edges"`, `edge_status`
-#' restricts the displayed edge classes and `separate = TRUE` splits each status
-#' into its own panel instead of overlaying them in a single plot.
+#' Plots the rewiring of each module (`"modules"`), differential hubs
+#' (`"hubs"`), differential edges (`"edges"`), or the hierarchy with edges
+#' coloured by status (`"hierarchy"`). For `type = "hierarchy"` and `type =
+#' "edges"`, `edge_status` restricts the edge classes shown, and `separate =
+#' TRUE` gives each status its own panel.
 #'
 #' @param network A `"gensbm_layered_network"` (or `"gensbm_layered_graph"` for
 #'   `type` in `c("hubs", "edges")`, or `"modules"` when `blocks` is supplied).

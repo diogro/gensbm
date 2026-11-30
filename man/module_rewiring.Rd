@@ -2,7 +2,7 @@
 % Please edit documentation in R/layered.R
 \name{module_rewiring}
 \alias{module_rewiring}
-\title{Summarize per-module co-expression rewiring across conditions}
+\title{Rewiring of each module between conditions}
 \usage{
 module_rewiring(network, blocks = NULL, level = 0L, n_perm = 200L, seed = NULL)
 }
@@ -26,9 +26,10 @@ A \code{data.frame} ordered from most rewired to most conserved (by
 \code{mean_jaccard = NA} (undefined) and sort last.
 }
 \description{
-Computes per-module cross-condition internal edge Jaccard overlap, shared
-partial-correlation consistency, and per-layer internal density, mean weight,
-and intramodular edge fraction.
+For each module, computes the overlap of its internal edges between
+conditions (Jaccard index), the agreement of the partial correlations of the
+shared edges, and, per layer, the internal density, the mean weight and the
+share of edges that stay inside the module.
 }
 \details{
 Overlap of density-thresholded graphs depends on sample size and

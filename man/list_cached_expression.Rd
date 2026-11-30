@@ -2,7 +2,7 @@
 % Please edit documentation in R/datasets-cache.R
 \name{list_cached_expression}
 \alias{list_cached_expression}
-\title{List cached processed expression datasets}
+\title{List the processed datasets in the cache}
 \usage{
 list_cached_expression(cache_dir = NULL)
 }
@@ -14,7 +14,7 @@ list_cached_expression(cache_dir = NULL)
 A \code{data.frame} summarizing cached datasets in \verb{<cache_dir>/manifest.csv}.
 }
 \description{
-List cached processed expression datasets
+List the processed datasets in the cache
 }
 \examples{
 tmp_cache <- tempfile("gensbm_cache_")

@@ -2,7 +2,7 @@
 % Please edit documentation in R/datasets-cache.R
 \name{residualize_expression_dataset}
 \alias{residualize_expression_dataset}
-\title{Filter, normalize, remove outliers, and QR-residualize an RNA-seq cohort}
+\title{Filter, normalize and residualize an RNA-seq study}
 \usage{
 residualize_expression_dataset(
   raw_obj,
@@ -96,13 +96,12 @@ optional packages change them, with a warning (log2 CPM without DESeq2,
 library-size CPM without edgeR, MAD outliers without rrcov).
 }
 \description{
-Runs the end-to-end preprocessing pipeline used by \code{expVar2} / \code{gensbm}:
-optional control-tissue restriction, technical replicate summing, low-CPM
-and mitochondrial gene filtering, curated nuisance-covariate selection,
-\code{DESeq2} variance-stabilizing transformation (with \code{log1p_cpm} fallback when
-\code{DESeq2} is unavailable), robust-PCA or MAD sample outlier removal, exact
-QR fixed-effect orthogonal projection via \code{\link[=project_fixed_effects]{project_fixed_effects()}}, and
-optional Ensembl-to-symbol gene annotation.
+Runs the processing steps of the dataset cache in order: keep control
+samples (optional), sum technical replicates, drop low-count and
+mitochondrial genes, choose nuisance covariates, normalize with the \code{DESeq2}
+variance-stabilizing transform (\code{log1p_cpm} when \code{DESeq2} is not installed),
+remove outlier samples (robust PCA or MAD), project out the covariates with
+\code{\link[=project_fixed_effects]{project_fixed_effects()}}, and map Ensembl ids to gene symbols (optional).
 }
 \details{
 Automatic nuisance covariates (when \code{covariates = NULL}): GTEx and TCGA use

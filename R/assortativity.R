@@ -316,12 +316,12 @@
   )
 }
 
-#' Compute per-block assortativity and mixing diagnostics for a graph partition
+#' Assortativity of each block of a partition
 #'
-#' Quantifies how assortative vs. disassortative each individual module/block is
-#' relative to the rest of the network and to a degree-preserving configuration
-#' null model. Every global assortativity and modularity summary satisfies an
-#' exact decomposition across blocks:
+#' Measures how much of each block's edge weight stays inside the block, and
+#' tests it against a null model that keeps every vertex's degree (the
+#' configuration model). The per-block values add up exactly to the global
+#' summaries:
 #' \itemize{
 #'   \item Global Newman (2003) categorical assortativity \eqn{r_{\text{global}}}
 #'     equals the \eqn{a_r (1 - a_r)}-weighted average of the per-block
@@ -689,12 +689,12 @@ print.gensbm_block_assortativity <- function(x, n = 15L, ...) {
   invisible(x)
 }
 
-#' Plot per-block assortativity profiles, mixing matrices, or observed-vs-null scatter
+#' Plot the assortativity of each block
 #'
-#' Visualizes module-level assortativity from [block_assortativity()] (or
-#' computes it automatically from any supported network or state) across three
-#' views: `"profile"` (sorted lollipop chart), `"mixing"` (block-by-block mixing
-#' heatmap), or `"scatter"` (observed vs. null-expected internal stub fraction).
+#' Plots the result of [block_assortativity()], or computes it first from a
+#' network or state. There are three views: `"profile"` (one point per block,
+#' sorted), `"mixing"` (a block-by-block heatmap) and `"scatter"` (each block's
+#' observed share of internal stubs against the share expected under the null).
 #'
 #' @param x A `"gensbm_block_assortativity"` object or any input accepted by
 #'   [block_assortativity()].

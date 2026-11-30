@@ -2,7 +2,7 @@
 % Please edit documentation in R/cilp.R
 \name{cilp_products}
 \alias{cilp_products}
-\title{Compute individual-level co-expression products (CILP) structured by SBM blocks}
+\title{Per-sample co-expression products (CILP)}
 \usage{
 cilp_products(
   expr,
@@ -71,14 +71,17 @@ An S3 object of class \code{"gensbm_cilp_products"} containing \code{products}
 \code{blocks}, and \code{strata_used}.
 }
 \description{
-Implements the \emph{Correlation by Individual Level Product} (CILP; Lea et al.,
-2019, \emph{eLife} 8:e40538) transformation across four SBM-informed scopes:
+Computes the products of \emph{Correlation by Individual Level Product} (CILP;
+Lea et al., 2019, \emph{eLife} 8:e40538). For two standardized genes, the product
+of their values in one sample is that sample's contribution to their
+correlation. \code{scope} chooses which products are returned:
 \itemize{
-\item \code{"blocks"}: per-sample intra-module coherence \eqn{\bar{p}_{rr,k}}
-\item \code{"block_pairs"}: per-sample intra- and inter-module coupling \eqn{\bar{p}_{rs,k}}
-\item \code{"edges"}: individual-level products \eqn{z_{ik} z_{jk}} for every edge in
-\code{network}
-\item \code{"within_blocks"}: all unordered gene pairs residing in the same SBM block
+\item \code{"blocks"}: per sample, the mean product within each block
+\eqn{\bar{p}_{rr,k}}
+\item \code{"block_pairs"}: per sample, the mean product within and between blocks
+\eqn{\bar{p}_{rs,k}}
+\item \code{"edges"}: the products \eqn{z_{ik} z_{jk}} for every edge in \code{network}
+\item \code{"within_blocks"}: the products of every pair of genes in the same block
 }
 }
 \examples{

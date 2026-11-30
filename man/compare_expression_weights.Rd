@@ -2,7 +2,7 @@
 % Please edit documentation in R/compare.R
 \name{compare_expression_weights}
 \alias{compare_expression_weights}
-\title{Compare edge-weight likelihood models on a co-expression graph}
+\title{Compare edge-weight models on a co-expression graph}
 \usage{
 compare_expression_weights(
   network,
@@ -59,9 +59,9 @@ parallel (see \code{\link[=fit_expression_network]{fit_expression_network()}}).}
 An \code{"rgraphtool_weight_model_comparison"} object.
 }
 \description{
-Wraps \code{\link[rgraphtool:compare_weight_models]{rgraphtool::compare_weight_models()}} on a \code{gensbm_network} or weighted
-\code{rgraphtool_graph} to test which continuous or transformed edge-weight
-distribution best explains observed co-expression edge weights.
+Tests which distribution describes the edge weights of a \code{gensbm_network} or
+a weighted \code{rgraphtool_graph} best, with
+\code{\link[rgraphtool:compare_weight_models]{rgraphtool::compare_weight_models()}}.
 }
 \examples{
 set.seed(42)

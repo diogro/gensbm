@@ -2,7 +2,7 @@
 % Please edit documentation in R/enrichment.R
 \name{enrich_modules}
 \alias{enrich_modules}
-\title{Exact hypergeometric gene-set enrichment per SBM module}
+\title{Gene-set enrichment of modules}
 \usage{
 enrich_modules(
   network,
@@ -60,10 +60,9 @@ pairs with no overlap; \code{padj_module} adjusts within each module.
 \code{padj_global} is kept as an alias of \code{padj}.
 }
 \description{
-Tests every inferred co-expression module for over-representation against a
-collection of pathways, GO terms, or regulons using an exact hypergeometric
-test (\code{stats::phyper()}) strictly conditioned on the filtered network gene
-universe (avoiding genome-wide background inflation).
+Tests every module for over-representation of each gene set (pathways, GO
+terms, regulons) with a hypergeometric test (\code{stats::phyper()}). The
+background is the set of genes in the network, not the genome.
 }
 \examples{
 data(example_expression)

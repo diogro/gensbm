@@ -2,7 +2,7 @@
 % Please edit documentation in R/cv.R
 \name{cv_expression_network}
 \alias{cv_expression_network}
-\title{Cross-validate co-expression network prediction and module stability}
+\title{Cross-validate a co-expression network}
 \usage{
 cv_expression_network(
   expr,
@@ -71,12 +71,13 @@ An S3 object of class \code{"gensbm_cv"} containing \code{summary},
 \code{blocks}, and \code{param_name}.
 }
 \description{
-Performs leakage-free K-fold sample cross-validation of
-\code{\link[=fit_expression_network]{fit_expression_network()}}, evaluating held-out node-wise ridge \eqn{R^2},
-held-out Gaussian pseudo-log-likelihood, cross-fold partition stability
-(NMI, ARI, variation of information), and per-gene co-clustering stability.
-Supports tuning \code{density} (for \code{"pcor_shrink"}) or \code{xl1} (for \code{"shrink_cov"}
-/ \code{"mdl_cov"}).
+K-fold cross-validation of \code{\link[=fit_expression_network]{fit_expression_network()}} over samples. Each
+fold is projected and scaled with its training samples only. Held-out
+samples are scored by how well each gene is predicted from its network
+neighbours (ridge \eqn{R^2}) and by the Gaussian pseudo-log-likelihood. The
+blocks are compared between folds (NMI, ARI, variation of information), and
+each gene gets a co-clustering stability. Use it to choose \code{density} (for
+\code{"pcor_shrink"}) or \code{xl1} (for \code{"shrink_cov"} / \code{"mdl_cov"}).
 }
 \examples{
 set.seed(42)

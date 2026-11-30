@@ -2,7 +2,7 @@
 % Please edit documentation in R/layered.R
 \name{differential_edges}
 \alias{differential_edges}
-\title{Test for differential partial correlations per edge between two conditions}
+\title{Edges that differ between two conditions}
 \usage{
 differential_edges(
   network,
@@ -46,9 +46,9 @@ descending, with \code{null_sd} (the permutation null SD of \code{delta_z}) and
 genes measured in one layer only).
 }
 \description{
-Tests every edge present in at least one of the two compared layers for a
-change in Fisher-\eqn{z} partial correlation, adjusts p-values via
-Benjamini-Hochberg FDR, and classifies edges as \code{"gained"}, \code{"lost"},
+Tests every edge present in at least one of the two layers for a change in
+partial correlation (on Fisher's \eqn{z} scale), adjusts the p-values
+(Benjamini-Hochberg), and labels each edge \code{"gained"}, \code{"lost"},
 \code{"sign_flipped"}, \code{"rewired"}, or \code{"conserved"} (plus \code{"new"} and
 \code{"dropped"} for edges of genes measured in only one layer).
 }

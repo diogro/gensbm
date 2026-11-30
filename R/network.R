@@ -1,9 +1,8 @@
-#' Select the recommended co-expression network inference regime
+#' Choose the network estimator from the sample size
 #'
-#' Chooses the empirical inference method based on residual degrees of freedom
-#' (`df_resid`): `"pcor_shrink"` for very small cohorts (`df_resid < 80`),
-#' `"shrink_cov"` for transitional sample sizes (`80 <= df_resid < 120`),
-#' and `"mdl_cov"` for moderate-to-large cohorts (`df_resid >= 120`).
+#' Chooses the estimator from the residual degrees of freedom (`df_resid`):
+#' `"pcor_shrink"` below 80, `"shrink_cov"` from 80 to 119, and `"mdl_cov"`
+#' from 120.
 #'
 #' @param n_genes Number of genes (`N`).
 #' @param df_resid Effective sample size / residual degrees of freedom
@@ -264,13 +263,14 @@ select_network_method <- function(n_genes, df_resid) {
        dl_total = entropy + .weight_model_offset(wm, g, degree_corrected, degree_prior, weight_scale))
 }
 
-#' Fit a regime-aware gene co-expression network and SBM hierarchy
+#' Fit a gene co-expression network and its blocks
 #'
-#' High-level entry point wrapping covariate orthogonalization, two-stage
-#' automatic model selection (Stage 1 graph estimator with 0-edge collapse
-#' guardrail when `method = "auto"` and `fallback = TRUE`; Stage 2 community
-#' structure selection across general SBMs, assortative planted-partition
-#' modules, and the `B = 1` null model), and module eigengene extraction.
+#' The main entry point. It projects out the nuisance `design`, estimates the
+#' network, chooses the block structure, and computes module eigengenes. With
+#' `method = "auto"` the estimator is chosen from the sample size, and with
+#' `fallback = TRUE` another estimator is tried if the first returns no edges.
+#' The block structure is chosen among general SBMs, planted-partition modules,
+#' and a single block with no modules (`B = 1`).
 #'
 #' @param expr Numeric `N x M` expression matrix (genes x samples), a
 #'   `SummarizedExperiment` (including `DESeqTransform`), or a `DGEList`.

@@ -258,14 +258,15 @@
        Z_tr_eval = Z_tr_eval, Z_te_eval = Z_te_eval)
 }
 
-#' Cross-validate co-expression network prediction and module stability
+#' Cross-validate a co-expression network
 #'
-#' Performs leakage-free K-fold sample cross-validation of
-#' [fit_expression_network()], evaluating held-out node-wise ridge \eqn{R^2},
-#' held-out Gaussian pseudo-log-likelihood, cross-fold partition stability
-#' (NMI, ARI, variation of information), and per-gene co-clustering stability.
-#' Supports tuning `density` (for `"pcor_shrink"`) or `xl1` (for `"shrink_cov"`
-#' / `"mdl_cov"`).
+#' K-fold cross-validation of [fit_expression_network()] over samples. Each
+#' fold is projected and scaled with its training samples only. Held-out
+#' samples are scored by how well each gene is predicted from its network
+#' neighbours (ridge \eqn{R^2}) and by the Gaussian pseudo-log-likelihood. The
+#' blocks are compared between folds (NMI, ARI, variation of information), and
+#' each gene gets a co-clustering stability. Use it to choose `density` (for
+#' `"pcor_shrink"`) or `xl1` (for `"shrink_cov"` / `"mdl_cov"`).
 #'
 #' @param expr Numeric `N x M` expression matrix, `SummarizedExperiment`, or
 #'   `DGEList`.

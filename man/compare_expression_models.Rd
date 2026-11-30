@@ -2,7 +2,7 @@
 % Please edit documentation in R/compare.R
 \name{compare_expression_models}
 \alias{compare_expression_models}
-\title{Compare stochastic block model classes and the B = 1 null model}
+\title{Compare block models, including a single block with no modules}
 \usage{
 compare_expression_models(
   network,
@@ -89,10 +89,10 @@ An S3 object of class \code{"gensbm_model_comparison"} containing \code{summary}
 \code{method}, and \code{evidence_method}.
 }
 \description{
-Compares hierarchical (\code{"sbm_nested"}), flat (\code{"sbm_flat"}), planted-partition
-(\code{"pp"}, \code{"pp_uniform"}), and homogeneous single-block (\code{"null"}, $B = 1$)
-models on an inferred co-expression network via minimum description length
-(\code{method = "map"}) or Bayesian marginal likelihood (\code{method = "posterior"}).
+Compares a nested SBM (\code{"sbm_nested"}), a flat SBM (\code{"sbm_flat"}), two
+planted-partition models (\code{"pp"}, \code{"pp_uniform"}) and a single block with no
+modules (\code{"null"}, $B = 1$) on a co-expression network, by description
+length (\code{method = "map"}) or by marginal likelihood (\code{method = "posterior"}).
 }
 \examples{
 set.seed(42)

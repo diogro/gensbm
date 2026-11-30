@@ -3,7 +3,7 @@
 \name{plot_cv}
 \alias{plot_cv}
 \alias{plot.gensbm_cv}
-\title{Plot cross-validation predictive accuracy and partition stability}
+\title{Plot cross-validation results}
 \usage{
 plot_cv(cv, show_stability = TRUE, title = NULL)
 
@@ -25,8 +25,9 @@ second facet (default \code{TRUE}).}
 A \code{ggplot2} object.
 }
 \description{
-Visualizes held-out node-wise ridge \eqn{R^2} and cross-fold partition NMI
-across candidate regularization/density values from \code{\link[=cv_expression_network]{cv_expression_network()}}.
+Plots held-out \eqn{R^2} and the agreement of the blocks between folds (NMI)
+against the candidate values of density or regularization from
+\code{\link[=cv_expression_network]{cv_expression_network()}}.
 }
 \examples{
 set.seed(42)

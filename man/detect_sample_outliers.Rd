@@ -2,7 +2,7 @@
 % Please edit documentation in R/qc-pseudobulk.R
 \name{detect_sample_outliers}
 \alias{detect_sample_outliers}
-\title{Detect sample outliers via robust PCA distances and sample connectivity}
+\title{Detect outlier samples}
 \usage{
 detect_sample_outliers(
   expr,
@@ -30,10 +30,10 @@ An S3 object of class \code{"gensbm_outliers"} containing \code{table},
 and \code{z_threshold}.
 }
 \description{
-Evaluates robust Mahalanobis-style PCA scores (using coordinate-wise median
-and MAD across the top \code{n_pcs} sample PCs) alongside mean inter-sample
-Pearson correlation connectivity (\code{z_k}), flagging samples whose deviation
-exceeds \code{z_threshold}.
+Scores each sample by its robust distance on the top \code{n_pcs} principal
+components (each centred by its median and scaled by its MAD) and by its
+mean correlation with the other samples (\code{z_k}), and flags samples beyond
+\code{z_threshold}.
 }
 \examples{
 data(example_expression)

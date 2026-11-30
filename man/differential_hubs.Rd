@@ -2,7 +2,7 @@
 % Please edit documentation in R/layered.R
 \name{differential_hubs}
 \alias{differential_hubs}
-\title{Identify differential hub genes between two conditions}
+\title{Genes whose connectivity differs between two conditions}
 \usage{
 differential_hubs(
   network,
@@ -37,9 +37,9 @@ A \code{data.frame} sorted by \code{pvalue_k_in} (when tested), then by
 \code{abs(delta_k_in)} and \code{abs(delta_k_total)} descending.
 }
 \description{
-Computes intramodular and total connectivity (\code{\link[=hub_genes]{hub_genes()}}) separately in
-two layers and ranks genes by the shift in intramodular hub strength
-\code{delta_k_in = k_in_b - k_in_a}.
+Computes each gene's connectivity within its module and in total
+(\code{\link[=hub_genes]{hub_genes()}}) in two layers, and ranks genes by the change within the
+module, \code{delta_k_in = k_in_b - k_in_a}.
 }
 \details{
 Connectivity of density-thresholded graphs depends on sample size: a

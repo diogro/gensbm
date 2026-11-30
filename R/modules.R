@@ -82,7 +82,7 @@
   as.integer(blocks)
 }
 
-#' Compute sign-aligned module eigengenes (PC1) for SBM blocks
+#' Module eigengenes (first principal component, sign-aligned)
 #'
 #' @param expr Numeric `N x M` expression matrix, a `SummarizedExperiment`, or
 #'   a `DGEList`.
@@ -208,7 +208,7 @@ module_eigengenes <- function(expr, blocks, level = 0L, min_size = 2L,
   E
 }
 
-#' Rank hub genes per SBM module by intramodular connectivity
+#' Hub genes of each module, by connectivity within the module
 #'
 #' @param network A `gensbm_network` object, or an edge `data.frame` with integer
 #'   columns `from` and `to` (and optional `weight`).

@@ -5,7 +5,7 @@
 \alias{plot.gensbm_de}
 \alias{plot.gensbm_direct_de}
 \alias{plot.gensbm_block_de}
-\title{Visualize network- and block-informed differential expression}
+\title{Plot network-informed differential expression}
 \usage{
 plot_network_de(
   x,
@@ -44,17 +44,16 @@ A \code{ggplot2} object, or the radial hierarchy layout invisibly for
 \code{type = "hierarchy"}.
 }
 \description{
-Renders four complementary diagnostic views for \code{"gensbm_direct_de"},
-\code{"gensbm_de"}, or \code{"gensbm_block_de"} objects:
+Plots \code{"gensbm_direct_de"}, \code{"gensbm_de"} or \code{"gensbm_block_de"} objects.
+There are four views:
 \itemize{
-\item \code{"direct_vs_marginal"}: scatter comparing marginal OLS effects against
-Markov-blanket direct effects (separating upstream drivers from propagated
-responders).
-\item \code{"volcano"}: signed differential expression volcano plot colored by
-network driver class or SBM module.
-\item \code{"blocks"}: module-level directional vs. multivariate DE lollipop profile.
-\item \code{"hierarchy"}: radial edge-bundled SBM hierarchy colored by direct or
-moderated DE effects via \code{\link[=plot_expression_hierarchy]{plot_expression_hierarchy()}}.
+\item \code{"direct_vs_marginal"}: each gene's marginal effect against its direct
+effect given its neighbours.
+\item \code{"volcano"}: a volcano plot coloured by class (driver, propagated, ...) or
+by block.
+\item \code{"blocks"}: the eigengene and multivariate tests of each block.
+\item \code{"hierarchy"}: the SBM hierarchy coloured by direct or moderated effects,
+via \code{\link[=plot_expression_hierarchy]{plot_expression_hierarchy()}}.
 }
 }
 \examples{

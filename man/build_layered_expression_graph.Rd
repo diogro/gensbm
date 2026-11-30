@@ -2,7 +2,7 @@
 % Please edit documentation in R/layered.R
 \name{build_layered_expression_graph}
 \alias{build_layered_expression_graph}
-\title{Build an aligned multilayer co-expression graph across conditions or cohorts}
+\title{Build a layered co-expression graph, one layer per condition}
 \usage{
 build_layered_expression_graph(
   expr,
@@ -77,10 +77,10 @@ measured in any condition (see Details).}
 An S3 object of class \code{"gensbm_layered_graph"}.
 }
 \description{
-Harmonizes genes across two or more conditions/cohorts, projects out
-optional nuisance covariates per layer, estimates each condition's network
-(\code{"pcor_shrink"}, \code{"shrink_cov"}, \code{"mdl_cov"}, or \code{"auto"}), and constructs
-an aligned undirected multilayer \code{rgraphtool} graph with \code{"layer"} and
+Matches the genes of two or more conditions or cohorts, projects out
+nuisance covariates within each, estimates each condition's network
+(\code{"pcor_shrink"}, \code{"shrink_cov"}, \code{"mdl_cov"}, or \code{"auto"}), and puts the
+networks in one undirected \code{rgraphtool} graph as layers, with \code{"layer"} and
 \code{"z_pcor"} edge attributes.
 }
 \details{

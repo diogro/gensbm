@@ -1,9 +1,9 @@
-#' Exact QR fixed-effects projection for Gaussian network reconstruction
+#' Project a design out of expression data
 #'
-#' Projects an `N x M` gene-expression matrix onto an orthonormal basis `Q` of
-#' the orthogonal complement of the `M x p` design matrix `X`, producing an
-#' `N x (M - r)` matrix `Z = expr %*% Q` whose columns are exact i.i.d. draws
-#' with exact residual degrees of freedom `df_resid = M - r`.
+#' Projects an `N x M` expression matrix onto an orthonormal basis `Q` of the
+#' space orthogonal to the `M x p` design matrix `X`. The result is an `N x (M
+#' - r)` matrix `Z = expr %*% Q` whose columns are independent and identically
+#' distributed, with exactly `df_resid = M - r` residual degrees of freedom.
 #'
 #' @param expr Numeric `N x M` matrix (genes x samples), a
 #'   `SummarizedExperiment` (including `DESeqTransform`), or a `DGEList`.
@@ -113,7 +113,7 @@ print.gensbm_projection <- function(x, ...) {
   invisible(x)
 }
 
-#' Design-aware gene filtering via residual variance and nested-model ANOVA
+#' Filter genes by residual variance and by a test of the signal terms
 #'
 #' @param expr Numeric `N x M` expression matrix, a `SummarizedExperiment`, or
 #'   a `DGEList`.

@@ -3,7 +3,7 @@
 \name{plot_module_traits}
 \alias{plot_module_traits}
 \alias{plot.gensbm_eigengene_traits}
-\title{Plot a module-eigengene vs. trait correlation heatmap}
+\title{Heatmap of correlations between module eigengenes and traits}
 \usage{
 plot_module_traits(
   assoc,
@@ -34,8 +34,8 @@ inside each cell (default \code{TRUE}).}
 A \code{ggplot2} object.
 }
 \description{
-Visualizes signed correlations returned by \code{\link[=correlate_eigengenes]{correlate_eigengenes()}} with
-Benjamini-Hochberg FDR significance stars.
+Plots the correlations from \code{\link[=correlate_eigengenes]{correlate_eigengenes()}}, with stars for
+BH-adjusted significance.
 }
 \examples{
 set.seed(1)

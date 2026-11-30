@@ -4,7 +4,7 @@
 \alias{plot_model_comparison}
 \alias{plot.gensbm_model_comparison}
 \alias{plot.gensbm_condition_comparison}
-\title{Plot Bayesian/MDL model comparison across SBM classes or condition layers}
+\title{Plot a comparison of block models}
 \usage{
 plot_model_comparison(
   comparison,
@@ -33,8 +33,8 @@ or \code{"log_bf_vs_null"}.}
 A \code{ggplot2} object.
 }
 \description{
-Visualizes posterior model weights, description-length / evidence deltas, or
-log Bayes factors from \code{\link[=compare_expression_models]{compare_expression_models()}} or
+Plots posterior model weights, differences in description length or
+evidence, or log Bayes factors, from \code{\link[=compare_expression_models]{compare_expression_models()}} or
 \code{\link[=compare_condition_networks]{compare_condition_networks()}}.
 }
 \examples{

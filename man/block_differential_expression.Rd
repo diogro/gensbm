@@ -2,7 +2,7 @@
 % Please edit documentation in R/de.R
 \name{block_differential_expression}
 \alias{block_differential_expression}
-\title{Covariance-aware multivariate and eigengene differential expression per SBM block}
+\title{Differential expression of whole blocks}
 \usage{
 block_differential_expression(
   expr,
@@ -60,13 +60,12 @@ An S3 object of class \code{"gensbm_block_de"} containing \code{modules}
 \code{hier_padj}), \code{contrast}, \code{df_resid}, \code{n_rot}, \code{network}, and \code{level}.
 }
 \description{
-Tests every SBM module at hierarchy \code{level} for differential expression across
-conditions or continuous predictors using (1) a sign-aligned module eigengene
-linear model (sensitive to coherent directional shifts) and (2) an exact
-rotation-invariant multivariate Hotelling \eqn{T^2} test using shrinkage
-covariance under the reduced null subspace (sensitive to discordant or
-variance/rewiring shifts as well as coherent shifts), plus Benjamini-Bogomolov
-hierarchical gene-level FDR.
+Tests each block at hierarchy \code{level} for differential expression in two
+ways. (1) A linear model on the block's sign-aligned eigengene detects genes
+that shift in one direction. (2) A multivariate Hotelling \eqn{T^2} test
+with a shrinkage covariance, calibrated by rotations, also detects genes
+that shift in different directions. Gene-level p-values are then adjusted
+within the significant blocks (Benjamini-Bogomolov).
 }
 \examples{
 data(tcga_brca_example)

@@ -2,7 +2,7 @@
 % Please edit documentation in R/network.R
 \name{select_network_method}
 \alias{select_network_method}
-\title{Select the recommended co-expression network inference regime}
+\title{Choose the network estimator from the sample size}
 \usage{
 select_network_method(n_genes, df_resid)
 }
@@ -16,10 +16,9 @@ select_network_method(n_genes, df_resid)
 A list with \code{method}, \code{df_resid}, \code{n_genes}, and \code{rationale}.
 }
 \description{
-Chooses the empirical inference method based on residual degrees of freedom
-(\code{df_resid}): \code{"pcor_shrink"} for very small cohorts (\code{df_resid < 80}),
-\code{"shrink_cov"} for transitional sample sizes (\verb{80 <= df_resid < 120}),
-and \code{"mdl_cov"} for moderate-to-large cohorts (\code{df_resid >= 120}).
+Chooses the estimator from the residual degrees of freedom (\code{df_resid}):
+\code{"pcor_shrink"} below 80, \code{"shrink_cov"} from 80 to 119, and \code{"mdl_cov"}
+from 120.
 }
 \examples{
 select_network_method(n_genes = 500, df_resid = 40)

@@ -153,14 +153,14 @@
        nattempts = tot_att, history = hist_df)
 }
 
-#' Polish SBM block partitions with MCMC equilibration, simulated annealing, or restarts
+#' Refine a fitted partition with MCMC, annealing or restarts
 #'
-#' Refines the fitted stochastic block model partition on complex or rugged
-#' co-expression landscapes where fast greedy heuristics can settle in local
-#' optima. Wraps [rgraphtool::mcmc_equilibrate()], [rgraphtool::mcmc_anneal()],
-#' [rgraphtool::mcmc_sweep()], and multi-start restarts (plus optional
-#' zero-temperature merge-split quenching `beta = Inf`), keeping the minimum
-#' description-length partition when `keep_best = TRUE`.
+#' Continues the search for a better partition from a fitted network. The
+#' default fit is a fast greedy search, which can stop at a local optimum. Uses
+#' [rgraphtool::mcmc_equilibrate()], [rgraphtool::mcmc_anneal()],
+#' [rgraphtool::mcmc_sweep()] or several restarts, optionally followed by
+#' greedy merge-split moves at zero temperature (`beta = Inf`), and keeps the
+#' partition with the shortest description length when `keep_best = TRUE`.
 #'
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
 #' @param method Polishing strategy: `"equilibrate"` (default, Markov-chain
@@ -460,11 +460,11 @@ polish_network <- function(network,
   network
 }
 
-#' Plot SBM polishing trajectory (description length and inverse temperature)
+#' Plot the description length during polishing
 #'
-#' Visualizes the per-sweep description length (and inverse temperature `beta`
-#' schedule when available, e.g. under `method = "anneal"`) recorded by
-#' [polish_network()] when run with `history = TRUE`.
+#' Plots the description length at each sweep from [polish_network()] run with
+#' `history = TRUE`, and the inverse temperature `beta` when it was recorded
+#' (for example with `method = "anneal"`).
 #'
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` polished
 #'   with `history = TRUE`.

@@ -38,12 +38,11 @@
   out
 }
 
-#' Exact hypergeometric gene-set enrichment per SBM module
+#' Gene-set enrichment of modules
 #'
-#' Tests every inferred co-expression module for over-representation against a
-#' collection of pathways, GO terms, or regulons using an exact hypergeometric
-#' test (`stats::phyper()`) strictly conditioned on the filtered network gene
-#' universe (avoiding genome-wide background inflation).
+#' Tests every module for over-representation of each gene set (pathways, GO
+#' terms, regulons) with a hypergeometric test (`stats::phyper()`). The
+#' background is the set of genes in the network, not the genome.
 #'
 #' @param network A `"gensbm_network"`, `"gensbm_layered_network"`,
 #'   `"gensbm_functional_modules"` ([fit_functional_modules()]), named block

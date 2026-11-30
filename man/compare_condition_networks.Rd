@@ -2,7 +2,7 @@
 % Please edit documentation in R/layered.R
 \name{compare_condition_networks}
 \alias{compare_condition_networks}
-\title{Compare conserved vs. rewired layered co-expression models}
+\title{Compare layered models with shared or separate conditions}
 \usage{
 compare_condition_networks(
   network,
@@ -79,10 +79,10 @@ An S3 object of class \code{"gensbm_condition_comparison"}, including
 \code{shared_genes}, the genes the models were fitted on.
 }
 \description{
-Tests whether co-expression across conditions/cohorts is best explained by a
-conserved block affinity structure (\code{edge_covariates}, \code{pp_edge_covariates})
-or by condition-specific rewiring (\code{independent_layers},
-\code{pp_independent_layers}), using \code{\link[rgraphtool:compare_layered_models]{rgraphtool::compare_layered_models()}}.
+Asks whether the conditions are described best by one block structure shared
+by all of them (\code{edge_covariates}, \code{pp_edge_covariates}) or by a separate
+one for each (\code{independent_layers}, \code{pp_independent_layers}), using
+\code{\link[rgraphtool:compare_layered_models]{rgraphtool::compare_layered_models()}}.
 }
 \details{
 The models are compared on the genes measured in every condition.

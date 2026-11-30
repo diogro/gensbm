@@ -3,7 +3,7 @@
 \docType{data}
 \name{tcga_brca_example}
 \alias{tcga_brca_example}
-\title{Curated paired TCGA-BRCA Tumor vs. Normal RNA-seq benchmark dataset}
+\title{TCGA breast cancer example: paired tumour and normal samples}
 \format{
 A list with 3 elements:
 \describe{
@@ -24,12 +24,11 @@ Derived locally from TCGA-BRCA raw counts via \code{recount3}.
 data(tcga_brca_example)
 }
 \description{
-A real human breast invasive carcinoma (TCGA-BRCA) RNA-seq benchmark dataset
-containing \code{150} expressed genes measured across \code{200} paired samples (\code{100}
-\code{"Solid Tissue Normal"} and \code{100} \code{"Primary Tumor"} from \code{100} paired donors)
-retrieved via \code{recount3}. Expression values are library-size normalized
-\eqn{\log_2(\text{CPM} + 1)} across \code{125} curated breast-cancer hallmark
-genes spanning six pathways plus the \code{25} highest-variance expressed genes.
+150 genes in 200 samples of TCGA breast invasive carcinoma (TCGA-BRCA): a
+\code{"Solid Tissue Normal"} and a \code{"Primary Tumor"} sample from each of 100
+donors, retrieved with \code{recount3}. Expression is library-size normalized
+\eqn{\log_2(\text{CPM} + 1)}. The genes are 125 breast-cancer hallmark genes
+from six pathways and the 25 highest-variance expressed genes.
 }
 \references{
 Cancer Genome Atlas Network (2012). Comprehensive molecular portraits of

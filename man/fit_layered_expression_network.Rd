@@ -2,7 +2,7 @@
 % Please edit documentation in R/layered.R
 \name{fit_layered_expression_network}
 \alias{fit_layered_expression_network}
-\title{Fit a joint layered co-expression network across conditions or cohorts}
+\title{Fit one block model to the networks of several conditions}
 \usage{
 fit_layered_expression_network(
   expr,
@@ -79,9 +79,9 @@ or \code{\link[=compare_condition_networks]{compare_condition_networks()}}.}
 An S3 object of class \code{"gensbm_layered_network"}.
 }
 \description{
-Builds or takes a \code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}} and fits a joint
-multilayer stochastic block model (\code{"general"}, \code{"modular"}, or \code{"auto"}),
-optionally comparing conserved vs. rewired dynamics via
+Takes or builds a \code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}} and fits a layered
+stochastic block model to it (\code{"general"}, \code{"modular"}, or \code{"auto"}). It can
+also compare shared against separate conditions with
 \code{\link[=compare_condition_networks]{compare_condition_networks()}}.
 }
 \examples{

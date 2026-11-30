@@ -349,12 +349,13 @@
   )
 }
 
-#' Decompose marginal differential expression into direct vs. network-propagated shifts
+#' Separate direct changes from changes that arrive through the network
 #'
-#' Conditions each gene's differential expression test on its GMRF Markov
-#' blanket neighbors in `network` to separate **direct/canonical perturbations**
-#' (upstream drivers) from **secondary network-propagated shifts** and
-#' **network-masked signals**.
+#' Tests each gene's differential expression again after conditioning on its
+#' neighbours in `network`. A gene that still differs is changed directly (a
+#' driver). A gene that no longer differs follows its neighbours (propagated).
+#' A gene that differs only after conditioning had a direct change hidden by an
+#' opposite change arriving through its neighbours (masked).
 #'
 #' @param expr Numeric `N x M` expression matrix, `SummarizedExperiment`, or
 #'   `DGEList` matching `network$genes`.
@@ -630,15 +631,16 @@ direct_vs_propagated_de <- function(expr,
   )
 }
 
-#' Network- and block-informed gene-level differential expression
+#' Gene-level differential expression using the network and its blocks
 #'
-#' Tests gene-level differential expression under `design` while exploiting
-#' `network` and its SBM blocks via:
-#' - `"block_eb"` (default): hierarchical empirical Bayes shrinkage across
-#'   SBM blocks combined with Smyth-style empirical Bayes variance moderation;
-#' - `"gmrf_direct"`: delegates to [direct_vs_propagated_de()] to separate direct
-#'   drivers from propagated shifts;
-#' - `"marginal"`: standard exact vectorized OLS annotated by SBM block.
+#' Tests each gene for differential expression under `design`, using `network`
+#' and its blocks in one of three ways:
+#' - `"block_eb"` (default): shrinks each gene's effect towards the mean of its
+#'   block (empirical Bayes), with moderated variances (Smyth);
+#' - `"gmrf_direct"`: calls [direct_vs_propagated_de()] to separate direct from
+#'   propagated changes;
+#' - `"marginal"`: the usual gene-by-gene linear model, annotated with each
+#'   gene's block.
 #'
 #' @inheritParams direct_vs_propagated_de
 #' @param method Inference mode: `"block_eb"` (default), `"gmrf_direct"`, or
@@ -861,15 +863,14 @@ differential_expression <- function(expr,
   )
 }
 
-#' Covariance-aware multivariate and eigengene differential expression per SBM block
+#' Differential expression of whole blocks
 #'
-#' Tests every SBM module at hierarchy `level` for differential expression across
-#' conditions or continuous predictors using (1) a sign-aligned module eigengene
-#' linear model (sensitive to coherent directional shifts) and (2) an exact
-#' rotation-invariant multivariate Hotelling \eqn{T^2} test using shrinkage
-#' covariance under the reduced null subspace (sensitive to discordant or
-#' variance/rewiring shifts as well as coherent shifts), plus Benjamini-Bogomolov
-#' hierarchical gene-level FDR.
+#' Tests each block at hierarchy `level` for differential expression in two
+#' ways. (1) A linear model on the block's sign-aligned eigengene detects genes
+#' that shift in one direction. (2) A multivariate Hotelling \eqn{T^2} test
+#' with a shrinkage covariance, calibrated by rotations, also detects genes
+#' that shift in different directions. Gene-level p-values are then adjusted
+#' within the significant blocks (Benjamini-Bogomolov).
 #'
 #' @inheritParams direct_vs_propagated_de
 #' @param min_size Minimum block size tested (default `2L`).
@@ -1059,12 +1060,12 @@ block_differential_expression <- function(expr,
   )
 }
 
-#' Summarize external DESeq2, edgeR, limma, or gensbm DE results by SBM block
+#' Summarize a differential expression table by block
 #'
-#' Maps an external differential-expression table onto the modules of a
-#' `gensbm_network` or `gensbm_layered_network` and computes per-block DE
-#' counts, directional concordance, and exact hypergeometric block-enrichment
-#' p-values for DE genes.
+#' Takes a gene-level table from `DESeq2`, `edgeR`, `limma` or `gensbm`. For
+#' each block of a network, or module of a functional-modules fit, it counts
+#' the DE genes, measures how far they agree in direction, and tests the block
+#' for an excess of DE genes (hypergeometric test).
 #'
 #' @param de_table Data frame (or `DESeqResults`-coercible table) containing
 #'   gene-level differential expression statistics.
@@ -1313,18 +1314,17 @@ print.gensbm_block_de <- function(x, ...) {
   invisible(x)
 }
 
-#' Visualize network- and block-informed differential expression
+#' Plot network-informed differential expression
 #'
-#' Renders four complementary diagnostic views for `"gensbm_direct_de"`,
-#' `"gensbm_de"`, or `"gensbm_block_de"` objects:
-#' - `"direct_vs_marginal"`: scatter comparing marginal OLS effects against
-#'   Markov-blanket direct effects (separating upstream drivers from propagated
-#'   responders).
-#' - `"volcano"`: signed differential expression volcano plot colored by
-#'   network driver class or SBM module.
-#' - `"blocks"`: module-level directional vs. multivariate DE lollipop profile.
-#' - `"hierarchy"`: radial edge-bundled SBM hierarchy colored by direct or
-#'   moderated DE effects via [plot_expression_hierarchy()].
+#' Plots `"gensbm_direct_de"`, `"gensbm_de"` or `"gensbm_block_de"` objects.
+#' There are four views:
+#' - `"direct_vs_marginal"`: each gene's marginal effect against its direct
+#'   effect given its neighbours.
+#' - `"volcano"`: a volcano plot coloured by class (driver, propagated, ...) or
+#'   by block.
+#' - `"blocks"`: the eigengene and multivariate tests of each block.
+#' - `"hierarchy"`: the SBM hierarchy coloured by direct or moderated effects,
+#'   via [plot_expression_hierarchy()].
 #'
 #' @param x A `"gensbm_direct_de"`, `"gensbm_de"`, or `"gensbm_block_de"`
 #'   object.

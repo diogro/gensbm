@@ -2,7 +2,7 @@
 % Please edit documentation in R/posterior.R
 \name{sample_module_posterior}
 \alias{sample_module_posterior}
-\title{Sample posterior module partitions and quantify gene membership certainty}
+\title{Sample partitions from the posterior and measure each gene's certainty}
 \usage{
 sample_module_posterior(
   network,
@@ -58,10 +58,11 @@ An S3 object of class \code{"gensbm_posterior"} containing \code{consensus},
 \code{certainty_threshold}, and \code{network}.
 }
 \description{
-Draws or reuses MCMC posterior block partitions for a fitted \code{"gensbm_network"}
-or \code{"gensbm_layered_network"}, aligns and clusters competing posterior modes
-via \code{\link[rgraphtool:mode_cluster_state]{rgraphtool::mode_cluster_state()}}, and computes per-gene posterior
-module probabilities, Shannon entropy, and core vs. bridge classification.
+Samples block partitions by MCMC for a fitted \code{"gensbm_network"} or
+\code{"gensbm_layered_network"} (or reuses stored samples), groups them into
+posterior modes with \code{\link[rgraphtool:mode_cluster_state]{rgraphtool::mode_cluster_state()}}, and computes each
+gene's module probabilities, their entropy, and whether the gene is in the
+core of a module or between modules.
 }
 \details{
 \strong{Modes.} Partitions of real co-expression networks often have several

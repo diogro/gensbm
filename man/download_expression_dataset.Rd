@@ -2,7 +2,7 @@
 % Please edit documentation in R/datasets-cache.R
 \name{download_expression_dataset}
 \alias{download_expression_dataset}
-\title{Download and raw-cache a public RNA-seq study from recount3 or Expression Atlas}
+\title{Download a public RNA-seq study from recount3 or Expression Atlas}
 \usage{
 download_expression_dataset(
   id,
@@ -32,9 +32,9 @@ A list containing \code{id}, \code{source}, \code{file_source}, \code{counts}, \
 and \code{rse}.
 }
 \description{
-Downloads raw read counts and sample metadata for any GTEx v8, TCGA, or SRA
-project in \code{recount3}, or any RNA-seq study in \code{ExpressionAtlas}, and caches
-the raw object under \verb{<cache_dir>/raw/<id>.rds}.
+Downloads the raw counts and sample metadata of any GTEx v8, TCGA or SRA
+project in \code{recount3}, or any RNA-seq study in \code{ExpressionAtlas}, and stores
+them under \verb{<cache_dir>/raw/<id>.rds}.
 }
 \examples{
 \dontrun{

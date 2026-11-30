@@ -3,7 +3,7 @@
 \name{plot.gensbm_posterior}
 \alias{plot.gensbm_posterior}
 \alias{plot_module_marginals}
-\title{Plot posterior module membership uncertainty as pie-chart vertices}
+\title{Plot the uncertainty of each gene's module}
 \usage{
 \method{plot}{gensbm_posterior}(x, ...)
 
@@ -64,9 +64,10 @@ when \verb{<= 30} genes are shown).}
 The list returned by \code{\link[rgraphtool:plot_marginals]{rgraphtool::plot_marginals()}} invisibly.
 }
 \description{
-Wraps \code{\link[rgraphtool:plot_marginals]{rgraphtool::plot_marginals()}} on a \code{"gensbm_posterior"} object returned
-by \code{\link[=sample_module_posterior]{sample_module_posterior()}}, drawing each gene as a pie chart of its
-posterior block probabilities so core vs. bridge genes are immediately visible.
+Draws each gene of a \code{"gensbm_posterior"} object
+(\code{\link[=sample_module_posterior]{sample_module_posterior()}}) as a pie chart of its posterior block
+probabilities, with \code{\link[rgraphtool:plot_marginals]{rgraphtool::plot_marginals()}}, so genes that sit
+between modules stand out.
 }
 \examples{
 set.seed(42)

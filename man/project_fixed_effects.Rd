@@ -2,7 +2,7 @@
 % Please edit documentation in R/preprocess.R
 \name{project_fixed_effects}
 \alias{project_fixed_effects}
-\title{Exact QR fixed-effects projection for Gaussian network reconstruction}
+\title{Project a design out of expression data}
 \usage{
 project_fixed_effects(
   expr,
@@ -41,10 +41,11 @@ An S3 object of class \code{"gensbm_projection"} containing
 \code{rank}, \code{Q}, \code{design_matrix}, and \code{transform}.
 }
 \description{
-Projects an \verb{N x M} gene-expression matrix onto an orthonormal basis \code{Q} of
-the orthogonal complement of the \verb{M x p} design matrix \code{X}, producing an
-\verb{N x (M - r)} matrix \code{Z = expr \%*\% Q} whose columns are exact i.i.d. draws
-with exact residual degrees of freedom \code{df_resid = M - r}.
+Projects an \verb{N x M} expression matrix onto an orthonormal basis \code{Q} of the
+space orthogonal to the \verb{M x p} design matrix \code{X}. The result is an `N x (M
+\itemize{
+\item r)\code{matrix}Z = expr \%*\% Q\verb{whose columns are independent and identically distributed, with exactly}df_resid = M - r` residual degrees of freedom.
+}
 }
 \examples{
 set.seed(1)

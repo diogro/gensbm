@@ -2,7 +2,7 @@
 % Please edit documentation in R/modules.R
 \name{hub_genes}
 \alias{hub_genes}
-\title{Rank hub genes per SBM module by intramodular connectivity}
+\title{Hub genes of each module, by connectivity within the module}
 \usage{
 hub_genes(network, blocks = NULL, level = 0L, top_n = NULL)
 }
@@ -24,7 +24,7 @@ A \code{data.frame} with columns \code{gene}, \code{block}, \code{k_in}, \code{k
 descending \code{k_in}, and descending \code{deg_in}.
 }
 \description{
-Rank hub genes per SBM module by intramodular connectivity
+Hub genes of each module, by connectivity within the module
 }
 \examples{
 edges <- data.frame(

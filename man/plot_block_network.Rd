@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot-network.R
 \name{plot_block_network}
 \alias{plot_block_network}
-\title{Plot the coarse-grained B x B module meso-graph}
+\title{Plot the network of modules}
 \usage{
 plot_block_network(
   network,
@@ -53,11 +53,11 @@ A \code{ggplot2} object when \code{engine = "ggplot"}, or an invisible summary
 list (\code{graph}, \code{pos}, \code{nodes}, \code{edges}) when \code{engine = "base"}.
 }
 \description{
-Contracts all genes into their SBM modules and renders module sizes,
-internal vs. inter-module connectivity, and optional continuous module
-attributes (e.g., module–trait correlations) using
-\code{\link[rgraphtool:sfdp_layout]{rgraphtool::sfdp_layout()}} and \code{ggplot2} (or base \code{\link[rgraphtool:plot_graph]{rgraphtool::plot_graph()}}).
-Designed to remain readable even when networks contain thousands of genes.
+Contracts the genes of each module into one vertex and shows module sizes,
+connections within and between modules, and optionally a module attribute
+such as a trait correlation. Uses \code{\link[rgraphtool:sfdp_layout]{rgraphtool::sfdp_layout()}} with \code{ggplot2}
+(or base \code{\link[rgraphtool:plot_graph]{rgraphtool::plot_graph()}}). It stays readable for networks of
+thousands of genes.
 }
 \examples{
 set.seed(42)

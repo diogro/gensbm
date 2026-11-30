@@ -1,10 +1,9 @@
-#' Synthetic multi-condition RNA-seq benchmark dataset with batch effects
+#' Simulated expression data with two conditions and three batches
 #'
-#' A biologically structured synthetic co-expression dataset containing 120 named
-#' genes measured across 240 samples (`S001`–`S240`, 120 `control` and 120
-#' `treated`) spanning three technical batches (`Batch1`, `Batch2`, `Batch3`),
-#' together with five physiological/clinical traits, eight pathway gene sets,
-#' planted co-expression module assignments, and six pleiotropic bridge TFs.
+#' A simulated dataset of 120 named genes in 240 samples (`S001`–`S240`, 120
+#' `control` and 120 `treated`) from three batches (`Batch1`, `Batch2`,
+#' `Batch3`). It comes with five sample traits, eight gene sets, the planted
+#' module of each gene, and six transcription factors that bridge modules.
 #'
 #' The 120 genes span five pathways and six bridge transcription factors:
 #' - **Module 1 (24 genes)** — *Ribosome & Translation* (`RPL1`–`RPL12`,
@@ -44,14 +43,13 @@
 #'   `gensbm` vignette workflows.
 "example_expression"
 
-#' Curated paired TCGA-BRCA Tumor vs. Normal RNA-seq benchmark dataset
+#' TCGA breast cancer example: paired tumour and normal samples
 #'
-#' A real human breast invasive carcinoma (TCGA-BRCA) RNA-seq benchmark dataset
-#' containing `150` expressed genes measured across `200` paired samples (`100`
-#' `"Solid Tissue Normal"` and `100` `"Primary Tumor"` from `100` paired donors)
-#' retrieved via `recount3`. Expression values are library-size normalized
-#' \eqn{\log_2(\text{CPM} + 1)} across `125` curated breast-cancer hallmark
-#' genes spanning six pathways plus the `25` highest-variance expressed genes.
+#' 150 genes in 200 samples of TCGA breast invasive carcinoma (TCGA-BRCA): a
+#' `"Solid Tissue Normal"` and a `"Primary Tumor"` sample from each of 100
+#' donors, retrieved with `recount3`. Expression is library-size normalized
+#' \eqn{\log_2(\text{CPM} + 1)}. The genes are 125 breast-cancer hallmark genes
+#' from six pathways and the 25 highest-variance expressed genes.
 #'
 #' @format A list with 3 elements:
 #' \describe{

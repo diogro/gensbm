@@ -262,13 +262,14 @@
   sort(unique(idx))
 }
 
-#' Plot a radial edge-bundled co-expression SBM hierarchy
+#' Plot the network on its block hierarchy
 #'
-#' Wraps [rgraphtool::plot_hierarchy()] for fitted `"gensbm_network"` or
-#' `"gensbm_layered_network"` objects (across nested SBMs, flat/PP models,
-#' `mdl_cov`/`shrink_cov` block hierarchies, and multilayer SBMs). Edges are
-#' coloured to match the weight model (see Details), vertices by module or custom
-#' gene attribute, and top hub genes can be labeled around the perimeter.
+#' Draws the genes on a circle, grouped by block, with edges bundled along the
+#' hierarchy ([rgraphtool::plot_hierarchy()]). It works for `"gensbm_network"`
+#' and `"gensbm_layered_network"` objects of every model (nested SBMs, flat and
+#' planted-partition models, `mdl_cov`/`shrink_cov` hierarchies, and layered
+#' SBMs). Edges are coloured to match the weight model (see Details), vertices
+#' by module or by a gene attribute, and the top hub genes can be labelled.
 #'
 #' @details
 #' Edge colours follow the `weight_model` the partition was fitted with, so they
@@ -475,13 +476,13 @@ plot_expression_hierarchy <- function(network,
   invisible(draw_fn())
 }
 
-#' Plot the coarse-grained B x B module meso-graph
+#' Plot the network of modules
 #'
-#' Contracts all genes into their SBM modules and renders module sizes,
-#' internal vs. inter-module connectivity, and optional continuous module
-#' attributes (e.g., module–trait correlations) using
-#' [rgraphtool::sfdp_layout()] and `ggplot2` (or base [rgraphtool::plot_graph()]).
-#' Designed to remain readable even when networks contain thousands of genes.
+#' Contracts the genes of each module into one vertex and shows module sizes,
+#' connections within and between modules, and optionally a module attribute
+#' such as a trait correlation. Uses [rgraphtool::sfdp_layout()] with `ggplot2`
+#' (or base [rgraphtool::plot_graph()]). It stays readable for networks of
+#' thousands of genes.
 #'
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
 #' @param level Hierarchy level (`0L` = finest) at which to contract modules.
@@ -743,11 +744,12 @@ plot_block_network <- function(network,
   p
 }
 
-#' Plot a group-attracted co-expression gene network or module subnetwork
+#' Plot the gene network, or one module of it
 #'
-#' Computes a module-attracted layout with [rgraphtool::sfdp_layout()] and
-#' renders nodes scaled by intramodular connectivity (`k_in`), colored by
-#' module or gene-level attribute, and optionally highlighting top hub genes.
+#' Lays the genes out with [rgraphtool::sfdp_layout()], pulling the genes of a
+#' module together. Vertex size is connectivity within the module (`k_in`),
+#' colour is the module or a gene attribute, and the top hub genes can be
+#' highlighted.
 #'
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
 #' @param module Optional integer vector of module IDs to focus on.
@@ -921,11 +923,12 @@ plot_gene_network <- function(network,
   p
 }
 
-#' Plot posterior module membership uncertainty as pie-chart vertices
+#' Plot the uncertainty of each gene's module
 #'
-#' Wraps [rgraphtool::plot_marginals()] on a `"gensbm_posterior"` object returned
-#' by [sample_module_posterior()], drawing each gene as a pie chart of its
-#' posterior block probabilities so core vs. bridge genes are immediately visible.
+#' Draws each gene of a `"gensbm_posterior"` object
+#' ([sample_module_posterior()]) as a pie chart of its posterior block
+#' probabilities, with [rgraphtool::plot_marginals()], so genes that sit
+#' between modules stand out.
 #'
 #' @param posterior A `"gensbm_posterior"` object from [sample_module_posterior()].
 #' @param genes Optional character vector of gene symbols or integer indices to
@@ -1047,11 +1050,12 @@ plot_module_marginals <- function(posterior,
   invisible(draw_fn())
 }
 
-#' Launch an interactive HTML5 BFS co-expression neighborhood explorer
+#' Explore a gene's neighbourhood interactively
 #'
-#' Wraps [rgraphtool::interactive_bfs()] on a `"gensbm_network"` or
-#' `"gensbm_layered_network"` using a module-grouped SFDP layout, letting users
-#' hover or click any gene to inspect its multi-hop co-expression neighborhood.
+#' Opens an interactive HTML view of a `"gensbm_network"` or
+#' `"gensbm_layered_network"`, laid out by module
+#' ([rgraphtool::interactive_bfs()]). Hover over or click a gene to see its
+#' neighbours up to a few steps away.
 #'
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
 #' @param gene Seed gene symbol (or vertex index). When `NULL`, defaults to the
@@ -1139,11 +1143,11 @@ explore_network <- function(network,
   invisible(res)
 }
 
-#' Plot gene-by-pathway / regulator bipartite module structure
+#' Plot genes against gene sets as a bipartite graph
 #'
-#' Builds a bipartite gene x gene-set incidence graph from a fitted `"gensbm_network"`
-#' or `"gensbm_layered_network"` and a named collection of pathways or regulons,
-#' and renders it with [rgraphtool::plot_bipartite()].
+#' Builds the bipartite graph of genes and gene sets from a fitted
+#' `"gensbm_network"` or `"gensbm_layered_network"` and a named collection of
+#' gene sets, and draws it with [rgraphtool::plot_bipartite()].
 #'
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
 #' @param gene_sets Either a named list of character vectors (pathway -> genes)

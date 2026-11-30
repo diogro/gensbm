@@ -13,7 +13,8 @@ using the package are in the [README](README.md) and the vignettes.
 - Every Suggests package is needed to run the full test suite, all branches of
   the examples, and the online dataset vignette. These are
   `SummarizedExperiment`, `S4Vectors`, `Matrix`, `DESeq2`, `edgeR`,
-  `recount3`, `ExpressionAtlas`, `rrcov`, `AnnotationDbi` and `org.Hs.eg.db`.
+  `recount3`, `ExpressionAtlas`, `rrcov`, `AnnotationDbi`, `GO.db` and
+  `org.Hs.eg.db`.
   Tests skip the branches whose package is missing.
 - With packages in a custom library, set `R_LIBS_USER=<path-to-your-R-library>`
   before calling `R` or `Rscript`.

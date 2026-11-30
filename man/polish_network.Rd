@@ -2,7 +2,7 @@
 % Please edit documentation in R/polish.R
 \name{polish_network}
 \alias{polish_network}
-\title{Polish SBM block partitions with MCMC equilibration, simulated annealing, or restarts}
+\title{Refine a fitted partition with MCMC, annealing or restarts}
 \usage{
 polish_network(
   network,
@@ -104,12 +104,12 @@ description length and the SBM description lengths are reported in
 \code{polish$dl_before} / \code{polish$dl_after}.
 }
 \description{
-Refines the fitted stochastic block model partition on complex or rugged
-co-expression landscapes where fast greedy heuristics can settle in local
-optima. Wraps \code{\link[rgraphtool:mcmc_equilibrate]{rgraphtool::mcmc_equilibrate()}}, \code{\link[rgraphtool:mcmc_anneal]{rgraphtool::mcmc_anneal()}},
-\code{\link[rgraphtool:mcmc_sweep]{rgraphtool::mcmc_sweep()}}, and multi-start restarts (plus optional
-zero-temperature merge-split quenching \code{beta = Inf}), keeping the minimum
-description-length partition when \code{keep_best = TRUE}.
+Continues the search for a better partition from a fitted network. The
+default fit is a fast greedy search, which can stop at a local optimum. Uses
+\code{\link[rgraphtool:mcmc_equilibrate]{rgraphtool::mcmc_equilibrate()}}, \code{\link[rgraphtool:mcmc_anneal]{rgraphtool::mcmc_anneal()}},
+\code{\link[rgraphtool:mcmc_sweep]{rgraphtool::mcmc_sweep()}} or several restarts, optionally followed by
+greedy merge-split moves at zero temperature (\code{beta = Inf}), and keeps the
+partition with the shortest description length when \code{keep_best = TRUE}.
 }
 \examples{
 set.seed(42)

@@ -2,7 +2,7 @@
 % Please edit documentation in R/assortativity.R
 \name{block_assortativity}
 \alias{block_assortativity}
-\title{Compute per-block assortativity and mixing diagnostics for a graph partition}
+\title{Assortativity of each block of a partition}
 \usage{
 block_assortativity(
   network,
@@ -69,10 +69,10 @@ matrix \eqn{\omega_{rs} = e_{rs} / (a_r^{\text{out}} a_s^{\text{in}})}.}
 }
 }
 \description{
-Quantifies how assortative vs. disassortative each individual module/block is
-relative to the rest of the network and to a degree-preserving configuration
-null model. Every global assortativity and modularity summary satisfies an
-exact decomposition across blocks:
+Measures how much of each block's edge weight stays inside the block, and
+tests it against a null model that keeps every vertex's degree (the
+configuration model). The per-block values add up exactly to the global
+summaries:
 \itemize{
 \item Global Newman (2003) categorical assortativity \eqn{r_{\text{global}}}
 equals the \eqn{a_r (1 - a_r)}-weighted average of the per-block

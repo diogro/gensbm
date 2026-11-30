@@ -3,7 +3,7 @@
 \name{plot_block_assortativity}
 \alias{plot_block_assortativity}
 \alias{plot.gensbm_block_assortativity}
-\title{Plot per-block assortativity profiles, mixing matrices, or observed-vs-null scatter}
+\title{Plot the assortativity of each block}
 \usage{
 plot_block_assortativity(
   x,
@@ -57,10 +57,10 @@ stars \code{"***"}, \code{"**"}, \code{"*"} (default \code{c(0.001, 0.01, 0.05)}
 A \code{ggplot2} object.
 }
 \description{
-Visualizes module-level assortativity from \code{\link[=block_assortativity]{block_assortativity()}} (or
-computes it automatically from any supported network or state) across three
-views: \code{"profile"} (sorted lollipop chart), \code{"mixing"} (block-by-block mixing
-heatmap), or \code{"scatter"} (observed vs. null-expected internal stub fraction).
+Plots the result of \code{\link[=block_assortativity]{block_assortativity()}}, or computes it first from a
+network or state. There are three views: \code{"profile"} (one point per block,
+sorted), \code{"mixing"} (a block-by-block heatmap) and \code{"scatter"} (each block's
+observed share of internal stubs against the share expected under the null).
 }
 \examples{
 data(example_expression)

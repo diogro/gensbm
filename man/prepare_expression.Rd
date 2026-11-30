@@ -2,7 +2,7 @@
 % Please edit documentation in R/qc-pseudobulk.R
 \name{prepare_expression}
 \alias{prepare_expression}
-\title{Screen low-expression genes, normalize counts, and validate design rank}
+\title{Filter genes, normalize, and check the design}
 \usage{
 prepare_expression(
   expr,
@@ -49,10 +49,11 @@ An S3 object of class \code{"gensbm_prepared"} containing \code{expr}, \code{col
 \code{design_check}.
 }
 \description{
-Performs low-expression filtering, variance screening, optional normalization
-(\code{"none"}, \code{"log1p_cpm"}, \code{"log2p1"}, or \code{"vst"} via \code{DESeq2}), and optional
-nuisance-vs-signal design collinearity checks before calling
-\code{\link[=project_fixed_effects]{project_fixed_effects()}} or \code{\link[=fit_expression_network]{fit_expression_network()}}.
+Drops low-expression and low-variance genes, optionally normalizes
+(\code{"none"}, \code{"log1p_cpm"}, \code{"log2p1"}, or \code{"vst"} via \code{DESeq2}), and
+optionally checks that the nuisance and signal terms of the design are not
+collinear. Run it before \code{\link[=project_fixed_effects]{project_fixed_effects()}} or
+\code{\link[=fit_expression_network]{fit_expression_network()}}.
 }
 \examples{
 data(example_expression)

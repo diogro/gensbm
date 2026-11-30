@@ -2,7 +2,7 @@
 % Please edit documentation in R/datasets-cache.R
 \name{load_cached_expression}
 \alias{load_cached_expression}
-\title{Load a cached preprocessed expression dataset}
+\title{Load a processed dataset from the cache}
 \usage{
 load_cached_expression(id, cache_dir = NULL)
 }
@@ -16,7 +16,7 @@ load_cached_expression(id, cache_dir = NULL)
 A \code{"gensbm_dataset"} object.
 }
 \description{
-Load a cached preprocessed expression dataset
+Load a processed dataset from the cache
 }
 \examples{
 \dontrun{

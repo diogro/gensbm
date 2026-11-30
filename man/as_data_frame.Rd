@@ -4,7 +4,7 @@
 \alias{as_data_frame}
 \alias{as_data_frame.gensbm_network}
 \alias{as_data_frame.gensbm_layered_network}
-\title{Convert a fitted gensbm network into a tidy data.frame}
+\title{Tables of genes, edges or modules from a fitted network}
 \usage{
 as_data_frame(x, what = c("genes", "edges", "modules"), level = 0L, ...)
 
@@ -26,8 +26,8 @@ as_data_frame(x, what = c("genes", "edges", "modules"), level = 0L, ...)
 A \code{data.frame}.
 }
 \description{
-Extracts tidy gene-level, edge-level, or module-level tables from a
-\code{"gensbm_network"} or \code{"gensbm_layered_network"} object.
+Returns a data frame of genes, edges or modules from a \code{"gensbm_network"} or
+\code{"gensbm_layered_network"} object.
 }
 \examples{
 data(example_expression)

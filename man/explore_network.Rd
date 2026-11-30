@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot-network.R
 \name{explore_network}
 \alias{explore_network}
-\title{Launch an interactive HTML5 BFS co-expression neighborhood explorer}
+\title{Explore a gene's neighbourhood interactively}
 \usage{
 explore_network(
   network,
@@ -48,9 +48,10 @@ The \code{"rgraphtool_interactive_bfs"} object invisibly, augmented with
 \code{source_genes} and \code{genes}.
 }
 \description{
-Wraps \code{\link[rgraphtool:interactive_bfs]{rgraphtool::interactive_bfs()}} on a \code{"gensbm_network"} or
-\code{"gensbm_layered_network"} using a module-grouped SFDP layout, letting users
-hover or click any gene to inspect its multi-hop co-expression neighborhood.
+Opens an interactive HTML view of a \code{"gensbm_network"} or
+\code{"gensbm_layered_network"}, laid out by module
+(\code{\link[rgraphtool:interactive_bfs]{rgraphtool::interactive_bfs()}}). Hover over or click a gene to see its
+neighbours up to a few steps away.
 }
 \examples{
 set.seed(42)

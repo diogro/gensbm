@@ -2,7 +2,7 @@
 % Please edit documentation in R/preprocess.R
 \name{filter_expression_genes}
 \alias{filter_expression_genes}
-\title{Design-aware gene filtering via residual variance and nested-model ANOVA}
+\title{Filter genes by residual variance and by a test of the signal terms}
 \usage{
 filter_expression_genes(
   expr,
@@ -44,7 +44,7 @@ List with filtered \code{expr} matrix, \code{stats} data.frame, and logical
 \code{keep} vector.
 }
 \description{
-Design-aware gene filtering via residual variance and nested-model ANOVA
+Filter genes by residual variance and by a test of the signal terms
 }
 \examples{
 set.seed(1)

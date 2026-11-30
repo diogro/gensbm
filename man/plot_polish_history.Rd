@@ -2,7 +2,7 @@
 % Please edit documentation in R/polish.R
 \name{plot_polish_history}
 \alias{plot_polish_history}
-\title{Plot SBM polishing trajectory (description length and inverse temperature)}
+\title{Plot the description length during polishing}
 \usage{
 plot_polish_history(network, title = NULL)
 }
@@ -16,9 +16,9 @@ with \code{history = TRUE}.}
 A \code{ggplot2} object.
 }
 \description{
-Visualizes the per-sweep description length (and inverse temperature \code{beta}
-schedule when available, e.g. under \code{method = "anneal"}) recorded by
-\code{\link[=polish_network]{polish_network()}} when run with \code{history = TRUE}.
+Plots the description length at each sweep from \code{\link[=polish_network]{polish_network()}} run with
+\code{history = TRUE}, and the inverse temperature \code{beta} when it was recorded
+(for example with \code{method = "anneal"}).
 }
 \examples{
 set.seed(42)

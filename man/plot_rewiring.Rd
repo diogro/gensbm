@@ -3,7 +3,7 @@
 \name{plot_rewiring}
 \alias{plot_rewiring}
 \alias{plot.gensbm_layered_network}
-\title{Visualize condition-specific co-expression rewiring diagnostics}
+\title{Plot differences between conditions}
 \usage{
 plot_rewiring(
   network,
@@ -67,12 +67,9 @@ radial hierarchy layout invisibly for \code{type = "hierarchy"} with
 \code{type = "hierarchy"} with \code{separate = TRUE}.
 }
 \description{
-Produces per-module rewiring summaries (\code{"modules"}), differential hub
-scatter plots (\code{"hubs"}), Fisher-\eqn{z} differential edge plots
-(\code{"edges"}), or radial edge-bundled hierarchies colored by rewiring status
-(\code{"hierarchy"}). For \code{type = "hierarchy"} and \code{type = "edges"}, \code{edge_status}
-restricts the displayed edge classes and \code{separate = TRUE} splits each status
-into its own panel instead of overlaying them in a single plot.
+Plots the rewiring of each module (\code{"modules"}), differential hubs
+(\code{"hubs"}), differential edges (\code{"edges"}), or the hierarchy with edges
+coloured by status (\code{"hierarchy"}). For \code{type = "hierarchy"} and \code{type = "edges"}, \code{edge_status} restricts the edge classes shown, and \code{separate = TRUE} gives each status its own panel.
 }
 \examples{
 set.seed(42)

@@ -189,7 +189,7 @@ samples from the same donors. The genes come from six hallmark gene sets
 plus high-variance genes. To build the full cohort from `recount3`:
 
 ```{r tcga-online, eval = FALSE}
-raw_brca <- download_expression_dataset("BRCA", target = "all")
+raw_brca <- download_expression_dataset("BRCA")
 ```
 
 Here we use the bundled data. The network is fitted after projecting out

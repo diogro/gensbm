@@ -39,12 +39,13 @@
   list(mat = mat, col_data = col_data, is_sparse = is_sp)
 }
 
-#' Screen low-expression genes, normalize counts, and validate design rank
+#' Filter genes, normalize, and check the design
 #'
-#' Performs low-expression filtering, variance screening, optional normalization
-#' (`"none"`, `"log1p_cpm"`, `"log2p1"`, or `"vst"` via `DESeq2`), and optional
-#' nuisance-vs-signal design collinearity checks before calling
-#' [project_fixed_effects()] or [fit_expression_network()].
+#' Drops low-expression and low-variance genes, optionally normalizes
+#' (`"none"`, `"log1p_cpm"`, `"log2p1"`, or `"vst"` via `DESeq2`), and
+#' optionally checks that the nuisance and signal terms of the design are not
+#' collinear. Run it before [project_fixed_effects()] or
+#' [fit_expression_network()].
 #'
 #' @param expr Expression matrix (`genes x samples`), sparse `Matrix`,
 #'   `SummarizedExperiment` (including `SingleCellExperiment` /
@@ -229,12 +230,12 @@ print.gensbm_prepared <- function(x, ...) {
   invisible(x)
 }
 
-#' Detect sample outliers via robust PCA distances and sample connectivity
+#' Detect outlier samples
 #'
-#' Evaluates robust Mahalanobis-style PCA scores (using coordinate-wise median
-#' and MAD across the top `n_pcs` sample PCs) alongside mean inter-sample
-#' Pearson correlation connectivity (`z_k`), flagging samples whose deviation
-#' exceeds `z_threshold`.
+#' Scores each sample by its robust distance on the top `n_pcs` principal
+#' components (each centred by its median and scaled by its MAD) and by its
+#' mean correlation with the other samples (`z_k`), and flags samples beyond
+#' `z_threshold`.
 #'
 #' @param expr Expression matrix (`genes x samples`), `SummarizedExperiment`, or
 #'   `DGEList`.
@@ -329,12 +330,12 @@ print.gensbm_outliers <- function(x, ...) {
   invisible(x)
 }
 
-#' Aggregate single-cell counts into donor x cell-type pseudobulk profiles
+#' Sum single-cell counts by donor and cell type
 #'
-#' Aggregates cell-level count matrices (including sparse `Matrix` objects,
-#' `SummarizedExperiment` / `SingleCellExperiment`, or `DGEList`) into pseudobulk
-#' counts per donor (and optionally per cell type), filtering low-cell groups
-#' and returning aligned `by_cell_type` matrices ready for
+#' Sums cell-level counts (matrices, sparse `Matrix` objects,
+#' `SummarizedExperiment` / `SingleCellExperiment`, or `DGEList`) per donor,
+#' and optionally per cell type, dropping groups with too few cells. The
+#' `by_cell_type` matrices it returns go straight into
 #' [fit_expression_network()] or [fit_layered_expression_network()].
 #'
 #' @param counts Single-cell count matrix (`genes x cells`), sparse `Matrix`,

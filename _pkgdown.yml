@@ -35,13 +35,15 @@ reference:
 - title: Network inference
   contents:
   - fit_expression_network
-  - fit_functional_modules
-  - fit_layered_functional_modules
-  - differential_modularity
   - select_network_method
   - polish_network
   - compare_expression_models
   - compare_expression_weights
+- title: Functional modules
+  contents:
+  - fit_functional_modules
+  - fit_layered_functional_modules
+  - differential_modularity
 - title: Differential co-expression
   contents:
   - build_layered_expression_graph

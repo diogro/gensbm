@@ -3,7 +3,7 @@
 \docType{data}
 \name{example_expression}
 \alias{example_expression}
-\title{Synthetic multi-condition RNA-seq benchmark dataset with batch effects}
+\title{Simulated expression data with two conditions and three batches}
 \format{
 A list with 5 elements:
 \describe{
@@ -29,11 +29,10 @@ precision matrices across conserved and condition-rewired modules matching
 data(example_expression)
 }
 \description{
-A biologically structured synthetic co-expression dataset containing 120 named
-genes measured across 240 samples (\code{S001}–\code{S240}, 120 \code{control} and 120
-\code{treated}) spanning three technical batches (\code{Batch1}, \code{Batch2}, \code{Batch3}),
-together with five physiological/clinical traits, eight pathway gene sets,
-planted co-expression module assignments, and six pleiotropic bridge TFs.
+A simulated dataset of 120 named genes in 240 samples (\code{S001}–\code{S240}, 120
+\code{control} and 120 \code{treated}) from three batches (\code{Batch1}, \code{Batch2},
+\code{Batch3}). It comes with five sample traits, eight gene sets, the planted
+module of each gene, and six transcription factors that bridge modules.
 }
 \details{
 The 120 genes span five pathways and six bridge transcription factors:

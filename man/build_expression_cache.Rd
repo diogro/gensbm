@@ -2,7 +2,7 @@
 % Please edit documentation in R/datasets-cache.R
 \name{build_expression_cache}
 \alias{build_expression_cache}
-\title{Download, residualize, remove outliers, and cache public expression cohorts}
+\title{Download, process and cache public expression studies}
 \usage{
 build_expression_cache(
   ids = NULL,
@@ -45,10 +45,10 @@ A list with \code{manifest} (\code{data.frame}) and \code{failed} (character vec
 IDs that errored), invisibly.
 }
 \description{
-Batch pipeline that downloads selected cohorts from \code{\link[=expression_dataset_catalog]{expression_dataset_catalog()}}
-via \code{recount3} or \code{ExpressionAtlas} (or reuses cached raw \code{.rds} files), runs
-\code{\link[=residualize_expression_dataset]{residualize_expression_dataset()}}, saves compressed \code{"gensbm_dataset"} objects
-atomically under \verb{<cache_dir>/processed/<id>.rds}, and writes
+Downloads the chosen studies of \code{\link[=expression_dataset_catalog]{expression_dataset_catalog()}} from
+\code{recount3} or \code{ExpressionAtlas} (or reuses cached raw \code{.rds} files), runs
+\code{\link[=residualize_expression_dataset]{residualize_expression_dataset()}} on each, saves the \code{"gensbm_dataset"}
+objects under \verb{<cache_dir>/processed/<id>.rds}, and writes
 \verb{<cache_dir>/manifest.csv}.
 }
 \examples{

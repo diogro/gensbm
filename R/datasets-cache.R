@@ -114,11 +114,11 @@
   )
 }
 
-#' List curated public RNA-seq studies supported by gensbm
+#' Catalog of public RNA-seq studies
 #'
-#' Reads the curated catalog of GTEx v8, TCGA, SRA (`recount3`), and Expression
-#' Atlas studies bundled with `gensbm` (or a custom catalog CSV) and optionally
-#' filters by preset or repository source.
+#' Reads the catalog of GTEx v8, TCGA, SRA (`recount3`) and Expression Atlas
+#' studies that comes with `gensbm`, or a catalog CSV of your own, and
+#' optionally filters it by preset or source.
 #'
 #' @param preset Optional preset filter: `"curated"`, `"extra"`, `"all"`,
 #'   `"recount3"`, or `"EA"`.
@@ -355,11 +355,11 @@ expression_dataset_catalog <- function(preset = NULL,
   )
 }
 
-#' Download and raw-cache a public RNA-seq study from recount3 or Expression Atlas
+#' Download a public RNA-seq study from recount3 or Expression Atlas
 #'
-#' Downloads raw read counts and sample metadata for any GTEx v8, TCGA, or SRA
-#' project in `recount3`, or any RNA-seq study in `ExpressionAtlas`, and caches
-#' the raw object under `<cache_dir>/raw/<id>.rds`.
+#' Downloads the raw counts and sample metadata of any GTEx v8, TCGA or SRA
+#' project in `recount3`, or any RNA-seq study in `ExpressionAtlas`, and stores
+#' them under `<cache_dir>/raw/<id>.rds`.
 #'
 #' @param id Study identifier (e.g. `"SALIVARY_GLAND"`, `"BRCA"`, `"SRP035988"`,
 #'   or `"E-GEUV-1"`).
@@ -944,15 +944,14 @@ download_expression_dataset <- function(id,
 
 `%||%` <- function(a, b) if (!is.null(a)) a else b
 
-#' Filter, normalize, remove outliers, and QR-residualize an RNA-seq cohort
+#' Filter, normalize and residualize an RNA-seq study
 #'
-#' Runs the end-to-end preprocessing pipeline used by `expVar2` / `gensbm`:
-#' optional control-tissue restriction, technical replicate summing, low-CPM
-#' and mitochondrial gene filtering, curated nuisance-covariate selection,
-#' `DESeq2` variance-stabilizing transformation (with `log1p_cpm` fallback when
-#' `DESeq2` is unavailable), robust-PCA or MAD sample outlier removal, exact
-#' QR fixed-effect orthogonal projection via [project_fixed_effects()], and
-#' optional Ensembl-to-symbol gene annotation.
+#' Runs the processing steps of the dataset cache in order: keep control
+#' samples (optional), sum technical replicates, drop low-count and
+#' mitochondrial genes, choose nuisance covariates, normalize with the `DESeq2`
+#' variance-stabilizing transform (`log1p_cpm` when `DESeq2` is not installed),
+#' remove outlier samples (robust PCA or MAD), project out the covariates with
+#' [project_fixed_effects()], and map Ensembl ids to gene symbols (optional).
 #'
 #' Automatic nuisance covariates (when `covariates = NULL`): GTEx and TCGA use
 #' curated column lists. Other studies use every metadata column that looks
@@ -1326,12 +1325,12 @@ print.gensbm_dataset <- function(x, ...) {
   manifest
 }
 
-#' Download, residualize, remove outliers, and cache public expression cohorts
+#' Download, process and cache public expression studies
 #'
-#' Batch pipeline that downloads selected cohorts from [expression_dataset_catalog()]
-#' via `recount3` or `ExpressionAtlas` (or reuses cached raw `.rds` files), runs
-#' [residualize_expression_dataset()], saves compressed `"gensbm_dataset"` objects
-#' atomically under `<cache_dir>/processed/<id>.rds`, and writes
+#' Downloads the chosen studies of [expression_dataset_catalog()] from
+#' `recount3` or `ExpressionAtlas` (or reuses cached raw `.rds` files), runs
+#' [residualize_expression_dataset()] on each, saves the `"gensbm_dataset"`
+#' objects under `<cache_dir>/processed/<id>.rds`, and writes
 #' `<cache_dir>/manifest.csv`.
 #'
 #' @param ids Optional character vector of study IDs overriding `preset`.
@@ -1441,7 +1440,7 @@ build_expression_cache <- function(ids = NULL,
   invisible(list(manifest = manifest, failed = failed))
 }
 
-#' List cached processed expression datasets
+#' List the processed datasets in the cache
 #'
 #' @param cache_dir Cache root directory (defaults to
 #'   `tools::R_user_dir("gensbm", "cache")`).
@@ -1460,7 +1459,7 @@ list_cached_expression <- function(cache_dir = NULL) {
   utils::read.csv(manifest_path, stringsAsFactors = FALSE)
 }
 
-#' Load a cached preprocessed expression dataset
+#' Load a processed dataset from the cache
 #'
 #' @param id Study identifier cached under `<cache_dir>/processed/<id>.rds`.
 #' @param cache_dir Cache root directory (defaults to

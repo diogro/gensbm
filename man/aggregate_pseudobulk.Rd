@@ -2,7 +2,7 @@
 % Please edit documentation in R/qc-pseudobulk.R
 \name{aggregate_pseudobulk}
 \alias{aggregate_pseudobulk}
-\title{Aggregate single-cell counts into donor x cell-type pseudobulk profiles}
+\title{Sum single-cell counts by donor and cell type}
 \usage{
 aggregate_pseudobulk(
   counts,
@@ -48,10 +48,10 @@ An S3 object of class \code{"gensbm_pseudobulk"} containing \code{expr},
 \code{normalize}.
 }
 \description{
-Aggregates cell-level count matrices (including sparse \code{Matrix} objects,
-\code{SummarizedExperiment} / \code{SingleCellExperiment}, or \code{DGEList}) into pseudobulk
-counts per donor (and optionally per cell type), filtering low-cell groups
-and returning aligned \code{by_cell_type} matrices ready for
+Sums cell-level counts (matrices, sparse \code{Matrix} objects,
+\code{SummarizedExperiment} / \code{SingleCellExperiment}, or \code{DGEList}) per donor,
+and optionally per cell type, dropping groups with too few cells. The
+\code{by_cell_type} matrices it returns go straight into
 \code{\link[=fit_expression_network]{fit_expression_network()}} or \code{\link[=fit_layered_expression_network]{fit_layered_expression_network()}}.
 }
 \examples{

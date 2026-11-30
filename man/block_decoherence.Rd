@@ -2,7 +2,7 @@
 % Please edit documentation in R/cilp.R
 \name{block_decoherence}
 \alias{block_decoherence}
-\title{Attribute regulatory decoherence across SBM modules and edge structure}
+\title{Classify each block as decoherent, hypercoherent, mixed or stable}
 \usage{
 block_decoherence(
   x,
@@ -38,10 +38,10 @@ An S3 object of class \code{"gensbm_decoherence"} containing \code{modules}
 and \code{global}.
 }
 \description{
-Integrates block-level and edge-level CILP tests (Lea et al. 2019, \emph{eLife}
-8:e40538) with \code{\link[=block_assortativity]{block_assortativity()}} to classify each SBM module as
-\code{"decoherent"} (systematic weakening of coordination), \code{"hypercoherent"}
-(gain of coordination), \code{"mixed"}, or \code{"stable"}.
+Combines the block-level and edge-level CILP tests (Lea et al. 2019, \emph{eLife}
+8:e40538) with \code{\link[=block_assortativity]{block_assortativity()}}, and labels each block \code{"decoherent"}
+(its genes become less coordinated), \code{"hypercoherent"} (more coordinated),
+\code{"mixed"} or \code{"stable"}.
 }
 \examples{
 data(tcga_brca_example)

@@ -157,12 +157,13 @@
   list(state = st, dl = dl)
 }
 
-#' Compare stochastic block model classes and the B = 1 null model
+#' Compare block models, including a single block with no modules
 #'
-#' Compares hierarchical (`"sbm_nested"`), flat (`"sbm_flat"`), planted-partition
-#' (`"pp"`, `"pp_uniform"`), and homogeneous single-block (`"null"`, $B = 1$)
-#' models on an inferred co-expression network via minimum description length
-#' (`method = "map"`) or Bayesian marginal likelihood (`method = "posterior"`).
+#' Compares a nested SBM (`"sbm_nested"`), a flat SBM (`"sbm_flat"`), two
+#' planted-partition models (`"pp"`, `"pp_uniform"`) and a single block with no
+#' modules (`"null"`, $B = 1$) on a co-expression network, by description
+#' length (`method = "map"`) or by marginal likelihood (`method =
+#' "posterior"`).
 #'
 #' @param network A `gensbm_network` object returned by
 #'   [fit_expression_network()], or an `rgraphtool_graph`.
@@ -447,11 +448,11 @@ print.gensbm_model_comparison <- function(x, ...) {
   invisible(x)
 }
 
-#' Compare edge-weight likelihood models on a co-expression graph
+#' Compare edge-weight models on a co-expression graph
 #'
-#' Wraps [rgraphtool::compare_weight_models()] on a `gensbm_network` or weighted
-#' `rgraphtool_graph` to test which continuous or transformed edge-weight
-#' distribution best explains observed co-expression edge weights.
+#' Tests which distribution describes the edge weights of a `gensbm_network` or
+#' a weighted `rgraphtool_graph` best, with
+#' [rgraphtool::compare_weight_models()].
 #'
 #' @param network A `gensbm_network` object or weighted `rgraphtool_graph`.
 #' @param weights Optional numeric edge-weight vector or edge property name

@@ -4,7 +4,7 @@
 \alias{plot_cilp}
 \alias{plot.gensbm_cilp}
 \alias{plot.gensbm_decoherence}
-\title{Visualize block-structured CILP shifted co-expression and regulatory decoherence}
+\title{Plot CILP results}
 \usage{
 plot_cilp(
   x,
@@ -44,22 +44,21 @@ A \code{ggplot2} object, or the hierarchy layout invisibly for
 \code{type = "hierarchy"}.
 }
 \description{
-Visualizes results from \code{\link[=fit_cilp]{fit_cilp()}} or \code{\link[=block_decoherence]{block_decoherence()}} across five views:
+Plots the results of \code{\link[=fit_cilp]{fit_cilp()}} or \code{\link[=block_decoherence]{block_decoherence()}}. There are five
+views:
 \itemize{
-\item \code{"blocks"}: per-block CILP coherence shift profile with 95\% \code{HC3} confidence
-intervals and BH FDR significance stars.
-\item \code{"matrix"}: \eqn{B \times B} diverging heatmap of intra- and inter-module
-CILP shifts (\code{scope = "block_pairs"}).
-\item \code{"edges"}: baseline co-expression (\code{mean_product}) vs. condition/predictor
-shift (\code{estimate}) scatter for edge-level CILP (\code{scope = "edges"} or
-\code{"within_blocks"}).
-\item \code{"trajectory"}: individual-level module coherence scores plotted against
-the categorical or continuous sample predictor (showing single-sample
-variance and trajectory slopes explicitly).
-\item \code{"hierarchy"}: radial edge-bundled SBM hierarchy colored by edge CILP
-decoherence vs. hyper-coherence status. The SBM tree is hidden by default
-so the edges stay visible; pass \code{show_tree = TRUE} to draw it (in light
-grey unless \code{tree_col} is given).
+\item \code{"blocks"}: the shift in each block's coherence, with 95\% \code{HC3} confidence
+intervals and stars for BH-adjusted significance.
+\item \code{"matrix"}: a \eqn{B \times B} heatmap of the shifts within and between
+blocks (\code{scope = "block_pairs"}).
+\item \code{"edges"}: for single pairs (\code{scope = "edges"} or \code{"within_blocks"}), the
+mean product (\code{mean_product}) against its shift (\code{estimate}).
+\item \code{"trajectory"}: each sample's block coherence against the predictor,
+categorical or continuous.
+\item \code{"hierarchy"}: the SBM hierarchy with edges coloured as decoherent or
+hypercoherent. The SBM tree is hidden by default so the edges stay
+visible; pass \code{show_tree = TRUE} to draw it (in light grey unless
+\code{tree_col} is given).
 }
 }
 \examples{

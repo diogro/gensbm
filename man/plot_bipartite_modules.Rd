@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot-network.R
 \name{plot_bipartite_modules}
 \alias{plot_bipartite_modules}
-\title{Plot gene-by-pathway / regulator bipartite module structure}
+\title{Plot genes against gene sets as a bipartite graph}
 \usage{
 plot_bipartite_modules(
   network,
@@ -52,9 +52,9 @@ A list with \code{state} (the bipartite state) and \code{incidence} (the
 filtered gene x pathway matrix) invisibly.
 }
 \description{
-Builds a bipartite gene x gene-set incidence graph from a fitted \code{"gensbm_network"}
-or \code{"gensbm_layered_network"} and a named collection of pathways or regulons,
-and renders it with \code{\link[rgraphtool:plot_bipartite]{rgraphtool::plot_bipartite()}}.
+Builds the bipartite graph of genes and gene sets from a fitted
+\code{"gensbm_network"} or \code{"gensbm_layered_network"} and a named collection of
+gene sets, and draws it with \code{\link[rgraphtool:plot_bipartite]{rgraphtool::plot_bipartite()}}.
 }
 \examples{
 set.seed(42)
