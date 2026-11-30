@@ -34,12 +34,21 @@ still default to `seed = NULL`.
 
 ## Figures: two engines, one colour scale
 
-* Every statistical figure has a `ggplot2` version and a base R version,
-  chosen by a new `engine` argument. `"auto"` (default) uses `ggplot2` when
+* Every figure has a `ggplot2` version and a base R version, chosen by a
+  new `engine` argument. This includes the hierarchy plots
+  (`plot_expression_hierarchy()` and the hierarchy views of
+  `plot_rewiring()`, `plot_cilp()` and `plot_network_de()`),
+  `plot_module_marginals()` and `plot_bipartite_modules()`, which were base
+  R only; their `ggplot2` versions come from rgraphtool 0.6.7, now
+  required. `explore_network()` stays an interactive HTML view. `"auto"` (default) uses `ggplot2` when
   it is installed and base graphics otherwise, so the plots no longer stop
   without `ggplot2`. `plot_block_network()` and `plot_gene_network()` also
   default to `"auto"`. Both engines draw the same numbers; the base
   versions return the plotted data invisibly.
+* With `ggplot2` installed, the hierarchy plots now return a `ggplot`
+  object where they returned the layout. Legends and labels are added with
+  `+`; `annotate` applies to base graphics only. Pass `engine = "base"` for
+  the previous behaviour.
 * Positive is blue and negative is red in every diverging scale:
   module-trait correlations, the block-affinity matrix, CILP shifts, the
   change in hub connectivity, module attributes on the network of modules,

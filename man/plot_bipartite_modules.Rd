@@ -16,6 +16,7 @@ plot_bipartite_modules(
   width = 7,
   height = 5,
   dpi = 150,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 }
@@ -45,10 +46,14 @@ include it (default \code{1L}).}
 \item{width, height, dpi}{Output device dimensions passed to
 \code{\link[rgraphtool:save_graph_plot]{rgraphtool::save_graph_plot()}}.}
 
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
+
 \item{...}{Further arguments passed to \code{\link[rgraphtool:plot_bipartite]{rgraphtool::plot_bipartite()}}.}
 }
 \value{
-A list with \code{state} (the bipartite state) and \code{incidence} (the
+A \code{ggplot2} object, or, with base graphics, a list with \code{state} (the bipartite state) and \code{incidence} (the
 filtered gene x pathway matrix) invisibly.
 }
 \description{

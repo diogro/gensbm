@@ -1241,8 +1241,24 @@ plot_cilp <- function(x,
         col = unname(col_map), lwd = 2.2, bty = "n", cex = 0.78
       )
     }
+    engine <- .plot_engine(engine, "plot_cilp")
+    if (engine == "ggplot") {
+      out_file <- dots$output
+      dots$output <- NULL
+      p <- do.call(plot_expression_hierarchy,
+                   c(list(net, edge_col = e_col, main = ttl, engine = "ggplot"), dots))
+      p <- .gg_add_line_legend(p, c("decoherent (-)", "hypercoherent (+)", "stable"),
+                               unname(col_map), "Shift")
+      if (!is.null(out_file)) {
+        ggplot2::ggsave(out_file, p, width = if (is.null(dots$width)) 7 else dots$width,
+                        height = if (is.null(dots$height)) 7 else dots$height,
+                        dpi = if (is.null(dots$dpi)) 150 else dots$dpi)
+        return(invisible(p))
+      }
+      return(p)
+    }
     lay <- do.call(plot_expression_hierarchy,
-                   c(list(net, edge_col = e_col, main = ttl, annotate = leg), dots))
+                   c(list(net, edge_col = e_col, main = ttl, annotate = leg, engine = "base"), dots))
     return(invisible(lay))
   }
 

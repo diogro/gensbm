@@ -31,6 +31,7 @@ plot_expression_hierarchy(
   width = 7,
   height = 7,
   dpi = 150,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 }
@@ -99,15 +100,21 @@ vector with one value per gene labels each arc with its genes' value.}
 
 \item{annotate}{Optional function of the hierarchy layout, called after
 drawing and before the plot's margins are restored, to add legends or
-labels in the plot's coordinates (the circle has radius 1).}
+labels in the plot's coordinates (the circle has radius 1). Base graphics only;
+with \code{ggplot2}, add layers to the returned plot.}
 
 \item{output}{Optional file path exported via \code{\link[rgraphtool:save_graph_plot]{rgraphtool::save_graph_plot()}}.}
 
 \item{width, height, dpi}{Output device dimensions passed to
 \code{\link[rgraphtool:save_graph_plot]{rgraphtool::save_graph_plot()}}.}
+
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
 }
 \value{
-The hierarchy layout coordinates invisibly.
+A \code{ggplot2} object, to which layers can be added with \code{+}. With base
+graphics, the hierarchy layout invisibly.
 }
 \description{
 Draws the genes on a circle, grouped by block, with edges bundled along the

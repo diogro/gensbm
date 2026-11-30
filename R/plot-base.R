@@ -320,3 +320,19 @@
 .base_panel_label <- function(label) {
   graphics::mtext(label, side = 3L, adj = 0, line = 0.3, cex = 0.8, font = 2L)
 }
+
+# A legend of line colours on a ggplot whose layers set their colours as
+# identity aesthetics (the hierarchy plots): an empty layer carries the keys.
+.gg_add_line_legend <- function(p, labels, cols, title = NULL) {
+  if (length(labels) == 0L) return(p)
+  d <- data.frame(x = NA_real_, y = NA_real_, key = factor(labels, levels = labels))
+  x <- y <- key <- NULL
+  p + ggplot2::geom_line(data = d, mapping = ggplot2::aes(x = x, y = y, colour = key),
+                         na.rm = TRUE, linewidth = 1.1, show.legend = TRUE) +
+    ggplot2::scale_colour_manual(values = stats::setNames(unname(cols), labels), name = title,
+                                 drop = FALSE) +
+    ggplot2::theme(legend.position = "right")
+}
+
+# Arguments in `dots` that `fn` takes.
+.dots_for <- function(dots, fn) dots[intersect(names(dots), names(formals(fn)))]

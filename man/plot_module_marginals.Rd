@@ -22,6 +22,7 @@ plot_module_marginals(
   width = 7,
   height = 6,
   dpi = 150,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 }
@@ -59,9 +60,14 @@ when \verb{<= 30} genes are shown).}
 
 \item{width, height, dpi}{Output device dimensions passed to
 \code{\link[rgraphtool:save_graph_plot]{rgraphtool::save_graph_plot()}}.}
+
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
 }
 \value{
-The list returned by \code{\link[rgraphtool:plot_marginals]{rgraphtool::plot_marginals()}} invisibly.
+A \code{ggplot2} object, or, with base graphics, the list returned by
+\code{\link[rgraphtool:plot_marginals]{rgraphtool::plot_marginals()}} invisibly.
 }
 \description{
 Draws each gene of a \code{"gensbm_posterior"} object

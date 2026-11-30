@@ -1394,7 +1394,8 @@ plot_network_de <- function(x,
     } else {
       title
     }
-    return(plot_expression_hierarchy(x$network, vertex_attr = attr_vec, main = ttl, ...))
+    return(plot_expression_hierarchy(x$network, vertex_attr = attr_vec, main = ttl,
+                                     engine = engine, ...))
   }
 
   engine <- .plot_engine(engine, "plot_network_de")

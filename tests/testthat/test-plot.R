@@ -41,11 +41,11 @@ test_that("plot_expression_hierarchy renders across nested, flat, dynamics, and 
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)
 
-  lay1 <- plot_expression_hierarchy(net_nested, label_top = 4L)
+  lay1 <- plot_expression_hierarchy(net_nested, engine = "base", label_top = 4L)
   expect_true(is.list(lay1))
   expect_equal(nrow(lay1$vertices), nrow(expr))
 
-  lay2 <- plot(net_flat, type = "hierarchy", vertex_attr = seq_len(nrow(expr)))
+  lay2 <- plot(net_flat, type = "hierarchy", engine = "base", vertex_attr = seq_len(nrow(expr)))
   expect_equal(nrow(lay2$vertices), nrow(expr))
 
   # Dynamics state hierarchy (bs)
@@ -57,7 +57,7 @@ test_that("plot_expression_hierarchy renders across nested, flat, dynamics, and 
   expr_d <- t(matrix(rnorm(90 * 16), 90, 16) %*% chol(solve(Om_d)))
   rownames(expr_d) <- paste0("D", seq_len(16))
   net_dyn <- fit_expression_network(expr_d, method = "shrink_cov", xl1 = 0.1)
-  lay_dyn <- plot_expression_hierarchy(net_dyn)
+  lay_dyn <- plot_expression_hierarchy(net_dyn, engine = "base")
   expect_equal(nrow(lay_dyn$vertices), 16L)
 
   # Layered state hierarchy + file export
@@ -65,7 +65,7 @@ test_that("plot_expression_hierarchy renders across nested, flat, dynamics, and 
   lnet <- fit_layered_expression_network(cohorts, method = "pcor_shrink", density = 0.25)
   tmp_pdf <- tempfile(fileext = ".pdf")
   on.exit(unlink(tmp_pdf), add = TRUE)
-  plot(lnet, type = "hierarchy", output = tmp_pdf)
+  plot(lnet, type = "hierarchy", engine = "base", output = tmp_pdf)
   expect_true(file.exists(tmp_pdf))
   expect_gt(file.info(tmp_pdf)$size, 0)
 })
@@ -115,11 +115,11 @@ test_that("plot_module_marginals, explore_network, and plot_bipartite_modules wo
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)
 
-  marg_res <- plot(post, max_genes = 14L)
+  marg_res <- plot(post, max_genes = 14L, engine = "base")
   expect_true(is.matrix(marg_res$probabilities))
   expect_lte(nrow(marg_res$probabilities), 14L)
 
-  marg_sub <- plot_module_marginals(post, genes = rownames(expr)[1:8])
+  marg_sub <- plot_module_marginals(post, genes = rownames(expr)[1:8], engine = "base")
   expect_equal(nrow(marg_sub$probabilities), 8L)
 
   # Interactive BFS HTML5 explorer + static snapshot
@@ -140,9 +140,9 @@ test_that("plot_module_marginals, explore_network, and plot_bipartite_modules wo
     PathA = rownames(expr)[1:9],
     PathB = rownames(expr)[10:18]
   )
-  bp1 <- plot_bipartite_modules(net, gs, type = "matrix", fit_sbm = FALSE)
+  bp1 <- plot_bipartite_modules(net, gs, type = "matrix", fit_sbm = FALSE, engine = "base")
   expect_s3_class(bp1$state, "rgraphtool_bipartite_block_state")
-  bp2 <- plot_bipartite_modules(net, gs, type = "meso", fit_sbm = TRUE)
+  bp2 <- plot_bipartite_modules(net, gs, type = "meso", fit_sbm = TRUE, engine = "base")
   expect_s3_class(bp2$state, "rgraphtool_bipartite_block_state")
 })
 
@@ -198,15 +198,15 @@ test_that("ggplot2 diagnostic and rewiring plots build without errors", {
 
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)
-  lay_rw <- plot_rewiring(lnet, type = "hierarchy", label_top = 4L)
+  lay_rw <- plot_rewiring(lnet, type = "hierarchy", engine = "base", label_top = 4L)
   expect_equal(nrow(lay_rw$vertices), 16L)
 
-  lay_sub <- plot_rewiring(lnet, type = "hierarchy",
+  lay_sub <- plot_rewiring(lnet, type = "hierarchy", engine = "base",
                            edge_status = c("gained", "lost"),
                            separate = FALSE, label_top = 4L)
   expect_equal(lay_sub$vertices, lay_rw$vertices)
 
-  lays_sep <- plot_rewiring(lnet, type = "hierarchy",
+  lays_sep <- plot_rewiring(lnet, type = "hierarchy", engine = "base",
                             edge_status = c("gained", "sign_flipped"),
                             separate = TRUE, ncol = 2L, label_top = 4L)
   expect_type(lays_sep, "list")
@@ -214,13 +214,13 @@ test_that("ggplot2 diagnostic and rewiring plots build without errors", {
   expect_equal(lays_sep$gained$vertices, lay_rw$vertices)
   expect_equal(lays_sep$sign_flipped$vertices, lay_rw$vertices)
 
-  lays_all_sep <- plot_rewiring(lnet, type = "hierarchy", separate = TRUE, label_top = 4L)
+  lays_all_sep <- plot_rewiring(lnet, type = "hierarchy", engine = "base", separate = TRUE, label_top = 4L)
   expect_type(lays_all_sep, "list")
   expect_true(length(lays_all_sep) >= 1L)
 
   out_png <- tempfile(fileext = ".png")
   on.exit(unlink(out_png), add = TRUE)
-  plot_rewiring(lnet, type = "hierarchy", separate = TRUE,
+  plot_rewiring(lnet, type = "hierarchy", engine = "base", separate = TRUE,
                 label_top = 4L, output = out_png, width = 8, height = 4)
   expect_true(file.exists(out_png) && file.info(out_png)$size > 0)
 })
@@ -262,7 +262,7 @@ test_that("plot_rewiring hierarchy overlay colours each edge by its own status",
   )
   pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)
-  plot_rewiring(lnet, type = "hierarchy", separate = FALSE)
+  plot_rewiring(lnet, type = "hierarchy", engine = "base", separate = FALSE)
 
   cap <- captured[[1L]]
   ed <- rgraphtool::graph_edges(cap$graph)
@@ -314,11 +314,11 @@ test_that("plot_expression_hierarchy draws module arcs at a chosen level", {
   expr <- t(matrix(rnorm(60 * N), 60, N) %*% chol(solve(Om)))
   net <- fit_expression_network(expr, method = "pcor_shrink", density = 0.25)
   pdf(NULL); on.exit(dev.off(), add = TRUE)
-  lay <- plot_expression_hierarchy(net, arc_level = 0, label_top = 3)
+  lay <- plot_expression_hierarchy(net, engine = "base", arc_level = 0, label_top = 3)
   expect_equal(sort(lay$arcs$size), sort(as.integer(table(net$blocks))))
   expect_setequal(lay$arcs$label, paste0("M", unique(net$blocks)))
   expect_true(all(lay$arcs$end > lay$arcs$start))
-  expect_null(plot_expression_hierarchy(net)$arcs)
+  expect_null(plot_expression_hierarchy(net, engine = "base")$arcs)
   expect_error(plot_expression_hierarchy(net, arc_level = 50), "arc_level")
 })
 
@@ -386,5 +386,48 @@ test_that("every statistical figure has a base and a ggplot version, with positi
       expect_s3_class(do.call(fn, c(list(f[[1L]]), args, list(engine = "ggplot"))), "ggplot")
       expect_s3_class(do.call(fn, c(list(f[[1L]]), args)), "ggplot")
     }
+  }
+})
+
+test_that("hierarchy, marginal and bipartite figures have ggplot versions", {
+  skip_if_not_installed("ggplot2")
+  expr <- .plot_test_fixture()
+  net <- fit_expression_network(expr, method = "pcor_shrink", blocks = "general",
+                                nested = TRUE, density = 0.25)
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  base <- plot_expression_hierarchy(net, engine = "base", arc_level = 0, label_top = 3)
+  p <- plot_expression_hierarchy(net, arc_level = 0, label_top = 3)
+  expect_s3_class(p, "ggplot")
+  # same layout, and one text layer with the three hub labels
+  expect_equal(attr(p, "graph_layout")$vertices, base$vertices)
+  labs <- unlist(lapply(seq_along(p@layers), function(i) ggplot2::layer_data(p, i)$label))
+  hubs <- net$genes[order(gensbm:::.gene_k_in(net), decreasing = TRUE)[1:3]]
+  expect_true(all(hubs %in% labs))
+  tmp <- tempfile(fileext = ".png")
+  on.exit(unlink(tmp), add = TRUE)
+  expect_s3_class(plot(net, type = "hierarchy", output = tmp), "ggplot")
+  expect_gt(file.info(tmp)$size, 0)
+
+  lyr <- .layered_plot_fixture()
+  lnet <- fit_layered_expression_network(lyr, density = 0.3, nruns = 1L)
+  pr <- plot_rewiring(lnet, type = "hierarchy", n_perm = 20L, seed = 1L)
+  expect_s3_class(pr, "ggplot")
+  expect_no_error(ggplot2::ggplot_build(pr))
+  de <- differential_edges(lnet, n_perm = 20L, seed = 1L)
+  de <- de[de$from != de$to, ]
+  ps <- plot_rewiring(lnet, type = "hierarchy", separate = TRUE, n_perm = 20L, seed = 1L)
+  expect_s3_class(ps, "ggplot")
+  # one panel per status, each holding the edges of that status only
+  d <- ggplot2::layer_data(ps, 1L)
+  per_panel <- as.integer(table(unique(d[, c("group", "PANEL")])$PANEL))
+  expect_equal(sort(per_panel), sort(as.integer(table(de$status))))
+
+  set.seed(3)
+  post <- sample_module_posterior(net, nsamples = 12L, thin = 2L, burnin = 6L, chains = 2L)
+  expect_s3_class(plot(post, max_genes = 14L), "ggplot")
+  gs <- list(a = rownames(expr)[1:6], b = rownames(expr)[10:16])
+  for (type in c("matrix", "meso", "network")) {
+    expect_s3_class(plot_bipartite_modules(net, gs, type = type), "ggplot")
   }
 })

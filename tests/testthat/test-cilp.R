@@ -211,7 +211,10 @@ test_that("CILP works end-to-end on real tcga_brca_example and renders all plots
 
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)
-  expect_no_error(plot(dec, type = "hierarchy", label_top = 8L))
+  expect_no_error(plot(dec, type = "hierarchy", label_top = 8L, engine = "base"))
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    expect_s3_class(plot(dec, type = "hierarchy", label_top = 8L), "ggplot")
+  }
 })
 
 test_that("block_decoherence keeps a blocks= override's labels and gene sets", {

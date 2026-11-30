@@ -467,6 +467,7 @@ plot_rewiring <- function(network,
                           engine = c("auto", "ggplot", "base"),
                           ...) {
   type <- match.arg(type)
+  engine <- .plot_engine(engine, "plot_rewiring")
   top_n <- max(0L, as.integer(top_n))
   edge_status <- .resolve_rewiring_edge_status(edge_status)
   separate <- isTRUE(separate)
@@ -530,8 +531,21 @@ plot_rewiring <- function(network,
         title
       }
 
+      leg_st <- if (!is.null(edge_status)) edge_status else intersect(names(status_cols), unique(de_plot$status))
+      if (engine == "ggplot") {
+        counts <- vapply(leg_st, function(s) sum(de_plot$status == s), integer(1))
+        p <- do.call(plot_expression_hierarchy,
+                     c(list(network = net_sub, edge_col = e_col, main = ttl, engine = "ggplot"),
+                       plot_dots))
+        p <- .gg_add_line_legend(p, sprintf("%s (%d)", leg_st, counts), status_cols[leg_st],
+                                 "Edge status")
+        if (!is.null(out_file)) {
+          ggplot2::ggsave(out_file, p, width = out_w, height = out_h, dpi = out_dpi)
+          return(invisible(p))
+        }
+        return(p)
+      }
       leg <- function(lay) {
-        leg_st <- if (!is.null(edge_status)) edge_status else intersect(names(status_cols), unique(de_plot$status))
         if (length(leg_st) > 0L) {
           counts <- vapply(leg_st, function(s) sum(de_plot$status == s), integer(1))
           graphics::legend(
@@ -545,7 +559,8 @@ plot_rewiring <- function(network,
       draw_overlay <- function() {
         do.call(
           plot_expression_hierarchy,
-          c(list(network = net_sub, edge_col = e_col, main = ttl, annotate = leg), plot_dots)
+          c(list(network = net_sub, edge_col = e_col, main = ttl, annotate = leg, engine = "base"),
+            plot_dots)
         )
       }
 
@@ -570,6 +585,28 @@ plot_rewiring <- function(network,
     if (is.null(dots$width)) out_w <- max(7, 4.2 * nc)
     if (is.null(dots$height)) out_h <- max(5, 4.2 * nr)
 
+    if (engine == "ggplot") {
+      # one graph with the edges of every panel; each edge is drawn in the
+      # panel of its status, and genes, tree and arcs in all of them
+      de_all <- de[de$status %in% panel_statuses, , drop = FALSE]
+      sub_all <- .subset_rewiring_hierarchy_network(
+        network, nst_base, de_all, edge_col = unname(status_cols[de_all$status])
+      )
+      st_edge <- names(status_cols)[match(sub_all$edge_col, status_cols)]
+      n_st <- vapply(panel_statuses, function(s) sum(st_edge == s), integer(1))
+      pan <- factor(st_edge, levels = panel_statuses,
+                    labels = sprintf("%s (n = %d)", panel_statuses, n_st))
+      p <- do.call(plot_expression_hierarchy,
+                   c(list(network = sub_all$network, edge_col = sub_all$edge_col,
+                          main = if (is.null(title)) "" else title, engine = "ggplot",
+                          edge_panel = pan, panel_ncol = nc), plot_dots))
+      if (!is.null(out_file)) {
+        ggplot2::ggsave(out_file, p, width = out_w, height = out_h, dpi = out_dpi)
+        return(invisible(p))
+      }
+      return(p)
+    }
+
     draw_separate <- function() {
       op <- graphics::par(no.readonly = TRUE)
       on.exit(graphics::par(op), add = TRUE)
@@ -592,7 +629,7 @@ plot_rewiring <- function(network,
         panel_ttl <- sprintf("%s (n = %d)", st, nrow(de_st))
         lays[[st]] <- do.call(
           plot_expression_hierarchy,
-          c(list(network = net_st, edge_col = e_col_st, main = panel_ttl), plot_dots)
+          c(list(network = net_st, edge_col = e_col_st, main = panel_ttl, engine = "base"), plot_dots)
         )
       }
       if (has_outer) {
@@ -608,8 +645,6 @@ plot_rewiring <- function(network,
     }
     return(invisible(draw_separate()))
   }
-
-  engine <- .plot_engine(engine, "plot_rewiring")
 
   if (type == "modules") {
     mr <- module_rewiring(network)

@@ -34,7 +34,8 @@ remotes::install_github("diogro/gensbm")
 
 Optional packages:
 
-- `ggplot2`, for the plots.
+- `ggplot2`, for the `ggplot2` versions of the plots. Without it every plot
+  is drawn with base graphics (`engine = "base"` forces that).
 - `SummarizedExperiment` and `edgeR`, for those containers.
 - `DESeq2` (VST) and `rrcov` (robust outlier detection), for normalization and
   QC.

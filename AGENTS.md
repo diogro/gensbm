@@ -67,8 +67,9 @@ not here.
   - plots: `plot_network_de()`, `plot_cilp()`
 - `enrichment.R`, `preservation.R`, `export.R`, `datasets-cache.R`:
   enrichment, preservation, export, and the public dataset cache.
-- `plot-network.R`, `plot-diagnostics.R`, `data.R`: S3 plot methods and the
-  bundled datasets.
+- `plot-network.R`, `plot-diagnostics.R`, `plot-base.R`, `data.R`: S3 plot
+  methods, the base-graphics versions of the figures with the helpers both
+  engines share, and the bundled datasets.
 
 ## 3. Statistical invariants
 
@@ -168,6 +169,13 @@ not here.
     script in `tools/calibration/`.
 
 ## 4. Plot and vignette conventions
+
+- Every figure has a `ggplot2` and a base R version, chosen by `engine`
+  (`.plot_engine()`; `"auto"` prefers `ggplot2` when installed). Prepare
+  the data once and hand the same numbers to both. Base versions restore
+  `par()` on exit and return the plotted data invisibly.
+- Diverging colour scales are negative red, positive blue, everywhere
+  (`.diverging_cols()`, `.gg_fill_diverging()`, `.gg_colour_diverging()`).
 
 - Inside `if (requireNamespace("ggplot2", ...)) { ... }` only the last
   expression auto-prints. Put each plot in its own chunk or wrap it in

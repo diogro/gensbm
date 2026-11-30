@@ -327,10 +327,15 @@
 #'   [rgraphtool::save_graph_plot()].
 #' @param annotate Optional function of the hierarchy layout, called after
 #'   drawing and before the plot's margins are restored, to add legends or
-#'   labels in the plot's coordinates (the circle has radius 1).
+#'   labels in the plot's coordinates (the circle has radius 1). Base graphics only;
+#'   with `ggplot2`, add layers to the returned plot.
 #' @param ... Further arguments passed to [rgraphtool::plot_hierarchy()]
 #'   (e.g. `tree_lwd`, `size_scale`, `mar`).
-#' @return The hierarchy layout coordinates invisibly.
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @return A `ggplot2` object, to which layers can be added with `+`. With base
+#'   graphics, the hierarchy layout invisibly.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -365,8 +370,10 @@ plot_expression_hierarchy <- function(network,
                                       width = 7,
                                       height = 7,
                                       dpi = 150,
+                                      engine = c("auto", "ggplot", "base"),
                                       ...) {
   .assert_gensbm_network_obj(network)
+  engine <- .plot_engine(engine, "plot_expression_hierarchy")
   label_top <- max(0L, as.integer(label_top))
   nst <- .as_nested_hierarchy_state(network)
 
@@ -407,7 +414,7 @@ plot_expression_hierarchy <- function(network,
 
   if (is.null(main)) {
     b0 <- length(unique(network$blocks))
-    main <- sprintf("Co-expression Hierarchy (%s, B0 = %d)", network$model, b0)
+    main <- sprintf("Network on its block hierarchy (%s, %d blocks)", network$model, b0)
   }
 
   k_vec <- if (label_top > 0L) .gene_k_in(network) else NULL
@@ -422,6 +429,34 @@ plot_expression_hierarchy <- function(network,
   arc_r <- 1.06
   gene_r <- if (is.null(arc_level)) 1.07 else arc_r + 0.05
   arc_label_r <- if (label_top > 0L && !is.null(arc_level)) arc_r + 0.18 else arc_r + 0.05
+
+  if (engine == "ggplot") {
+    p <- do.call(rgraphtool::ggplot_hierarchy, c(
+      list(nst, beta = beta, vertex_col = v_col, edge_col = e_col, edge_lwd = e_lwd,
+           vertex_cex = vertex_cex, show_tree = show_tree, tree_col = tree_col,
+           tree_leaves = tree_leaves, arc_level = arc_level, arc_col = arc_col,
+           arc_labels = arc_lab, arc_radius = arc_r, arc_label_radius = arc_label_r,
+           main = main),
+      .dots_for(list(...), rgraphtool::ggplot_hierarchy)
+    ))
+    if (label_top > 0L && network$n_genes > 0L) {
+      lay <- attr(p, "graph_layout")
+      top_idx <- order(k_vec, decreasing = TRUE)[seq_len(min(label_top, network$n_genes))]
+      a <- atan2(lay$vertices[top_idx, 2L], lay$vertices[top_idx, 1L])
+      ldf <- data.frame(x = gene_r * cos(a), y = gene_r * sin(a), label = network$genes[top_idx],
+                        hj = (1 - cos(a)) / 2, vj = (1 - sin(a)) / 2)
+      x <- y <- label <- hj <- vj <- NULL
+      p <- p + ggplot2::geom_text(
+        data = ldf, mapping = ggplot2::aes(x = x, y = y, label = label, hjust = hj, vjust = vj),
+        size = 3.9 * label_cex, colour = "#0F172A"
+      )
+    }
+    if (!is.null(output)) {
+      ggplot2::ggsave(output, p, width = width, height = height, dpi = dpi)
+      return(invisible(p))
+    }
+    return(p)
+  }
 
   # drawn by plot_hierarchy() before it restores the margins, so the labels
   # (and the caller's `annotate`) use the plot's own coordinates
@@ -951,7 +986,11 @@ plot_gene_network <- function(network,
 #' @param width,height,dpi Output device dimensions passed to
 #'   [rgraphtool::save_graph_plot()].
 #' @param ... Further arguments passed to [rgraphtool::plot_marginals()].
-#' @return The list returned by [rgraphtool::plot_marginals()] invisibly.
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @return A `ggplot2` object, or, with base graphics, the list returned by
+#'   [rgraphtool::plot_marginals()] invisibly.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -979,7 +1018,9 @@ plot_module_marginals <- function(posterior,
                                   width = 7,
                                   height = 6,
                                   dpi = 150,
+                                  engine = c("auto", "ggplot", "base"),
                                   ...) {
+  engine <- .plot_engine(engine, "plot_module_marginals")
   if (!inherits(posterior, "gensbm_posterior")) {
     stop("posterior must be a gensbm_posterior object from sample_module_posterior()",
          call. = FALSE)
@@ -1031,9 +1072,22 @@ plot_module_marginals <- function(posterior,
   }
 
   if (is.null(main)) {
-    main <- sprintf("Posterior Module Marginals (%d genes, %d mode%s)",
+    main <- sprintf("Posterior probability of each gene's module (%d genes, %d mode%s)",
                     length(idx), posterior$n_modes,
                     if (posterior$n_modes == 1L) "" else "s")
+  }
+  if (engine == "ggplot") {
+    p <- do.call(rgraphtool::ggplot_marginals, c(
+      list(sub$graph, probs, positions = pos, radius = radius, palette = palette,
+           labels = lbl, label_cex = label_cex, main = main),
+      .dots_for(list(...), rgraphtool::ggplot_marginals)
+    ))
+    p <- p + ggplot2::labs(fill = "Module")
+    if (!is.null(output)) {
+      ggplot2::ggsave(output, p, width = width, height = height, dpi = dpi)
+      return(invisible(p))
+    }
+    return(p)
   }
 
   draw_fn <- function() {
@@ -1168,7 +1222,10 @@ explore_network <- function(network,
 #' @param width,height,dpi Output device dimensions passed to
 #'   [rgraphtool::save_graph_plot()].
 #' @param ... Further arguments passed to [rgraphtool::plot_bipartite()].
-#' @return A list with `state` (the bipartite state) and `incidence` (the
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @return A `ggplot2` object, or, with base graphics, a list with `state` (the bipartite state) and `incidence` (the
 #'   filtered gene x pathway matrix) invisibly.
 #' @export
 #' @examples
@@ -1194,8 +1251,10 @@ plot_bipartite_modules <- function(network,
                                    width = 7,
                                    height = 5,
                                    dpi = 150,
+                                   engine = c("auto", "ggplot", "base"),
                                    ...) {
   .assert_gensbm_network_obj(network)
+  engine <- .plot_engine(engine, "plot_bipartite_modules")
   type <- match.arg(type)
   min_overlap <- max(1L, as.integer(min_overlap))
   genes <- network$genes
@@ -1246,6 +1305,17 @@ plot_bipartite_modules <- function(network,
     bp_state <- rgraphtool::bipartite_block_state(inc, blocks = init_b, dim_labels = dim_labels)
   }
 
+  if (engine == "ggplot") {
+    p <- do.call(rgraphtool::ggplot_bipartite, c(
+      list(bp_state, type = type, main = main),
+      .dots_for(list(...), rgraphtool::ggplot_bipartite)
+    ))
+    if (!is.null(output)) {
+      ggplot2::ggsave(output, p, width = width, height = height, dpi = dpi)
+      return(invisible(p))
+    }
+    return(p)
+  }
   draw_fn <- function() {
     rgraphtool::plot_bipartite(bp_state, type = type, main = main, ...)
   }

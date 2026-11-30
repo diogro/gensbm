@@ -247,7 +247,10 @@ test_that("Network DE works end-to-end on real tcga_brca_example and renders all
 
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)
-  expect_no_error(plot_network_de(dde, type = "hierarchy", label_top = 8L))
+  expect_no_error(plot_network_de(dde, type = "hierarchy", label_top = 8L, engine = "base"))
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    expect_s3_class(plot_network_de(dde, type = "hierarchy", label_top = 8L), "ggplot")
+  }
 })
 
 test_that("contrast names resolve through design terms, not column-name prefixes", {
