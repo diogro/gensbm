@@ -1,3 +1,13 @@
+# gensbm 0.12.1
+
+* The `ggplot2` hierarchy plots scale their lines, points and labels with
+  the number of panels (rgraphtool >= 0.6.8, now required). The panelled
+  view of `plot_rewiring(type = "hierarchy", separate = TRUE)` was heavy and
+  crowded. Hub labels that would overlap are dropped.
+* A dataset-cache test simulated counts with no correlation, so the network
+  fitted to them had no edges and warned. The counts now have co-expressed
+  genes and the test checks that the network has edges.
+
 # gensbm 0.12.0
 
 ## One name for the smallest group: `min_module_size`

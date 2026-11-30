@@ -446,9 +446,11 @@ plot_expression_hierarchy <- function(network,
       ldf <- data.frame(x = gene_r * cos(a), y = gene_r * sin(a), label = network$genes[top_idx],
                         hj = (1 - cos(a)) / 2, vj = (1 - sin(a)) / 2)
       x <- y <- label <- hj <- vj <- NULL
+      # labels shrink with the circle (as the arcs and lines do), and
+      # overlapping ones are dropped
       p <- p + ggplot2::geom_text(
         data = ldf, mapping = ggplot2::aes(x = x, y = y, label = label, hjust = hj, vjust = vj),
-        size = 3.9 * label_cex, colour = "#0F172A"
+        size = 3.9 * label_cex * sqrt(lay$size_scale), colour = "#0F172A", check_overlap = TRUE
       )
     }
     if (!is.null(output)) {

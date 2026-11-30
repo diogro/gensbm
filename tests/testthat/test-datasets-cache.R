@@ -28,6 +28,12 @@ test_that("residualize_expression_dataset filters, VST-normalizes, removes outli
   cnt <- matrix(rpois(N * M, lambda = 120), nrow = N, ncol = M,
                 dimnames = list(paste0("ENSG", sprintf("%011d", seq_len(N))),
                                 paste0("Sample", seq_len(M))))
+  # two groups of genes that follow their own sample-level factor, so the
+  # network has correlations to find once batch is projected out
+  for (rows in list(3:9, 26:40)) {
+    f <- exp(runif(M, -0.35, 0.35))
+    cnt[rows, ] <- rpois(length(rows) * M, lambda = 120 * rep(f, each = length(rows)))
+  }
   # Inject batch shift and 1 extreme outlier, then zero out silent & MT genes
   batch <- rep(c("B1", "B2"), each = M / 2L)
   cnt[10:25, batch == "B2"] <- cnt[10:25, batch == "B2"] + 80L
@@ -91,9 +97,11 @@ test_that("residualize_expression_dataset filters, VST-normalizes, removes outli
   expect_s3_class(ds_loaded, "gensbm_dataset")
 
   # Direct fit_expression_network on gensbm_dataset object
-  net <- fit_expression_network(ds_loaded, method = "pcor_shrink", density = 0.15)
+  net <- expect_no_warning(fit_expression_network(ds_loaded, method = "pcor_shrink", density = 0.15))
   expect_s3_class(net, "gensbm_network")
   expect_equal(net$n_genes, ds_loaded$n_genes)
+  expect_lt(net$shrink_lambda, 1)
+  expect_gt(nrow(net$edges), 0L)
 })
 
 test_that("residualize_expression_dataset handles constant genes and permuted metadata", {
