@@ -163,7 +163,7 @@
 #' partition with the shortest description length when `keep_best = TRUE`.
 #'
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
-#' @param method Polishing strategy: `"equilibrate"` (default, Markov-chain
+#' @param method Method: `"equilibrate"` (default, Markov-chain
 #'   equilibration via [rgraphtool::mcmc_equilibrate()]), `"anneal"` (simulated
 #'   annealing cooling over `beta_range` via [rgraphtool::mcmc_anneal()]),
 #'   `"mcmc"` (fixed-temperature multiflip sweeps via [rgraphtool::mcmc_sweep()]),
@@ -180,23 +180,23 @@
 #' @param nbreaks Number of plateau breaks for equilibration convergence
 #'   (default `2L`).
 #' @param max_niter Hard cap on sweeps inside equilibration (default `500L`).
-#' @param multiflip Logical; whether to use merge-split multiflip MCMC proposals
+#' @param multiflip Whether to use merge-split multiflip MCMC proposals
 #'   (default `TRUE`).
-#' @param quench Logical; whether to finish each pass with a zero-temperature
+#' @param quench Whether to finish each pass with a zero-temperature
 #'   greedy quench (`beta = Inf`, default `TRUE`).
 #' @param quench_niter Number of greedy quench sweeps when `quench = TRUE`
 #'   (default `15L`).
-#' @param keep_best Logical; keep the lower description-length partition between
+#' @param keep_best Keep the lower description-length partition between
 #'   pre-polish and post-polish states (default `TRUE`).
 #' @param nruns Number of multi-start runs when `method = "restarts"` (default
 #'   `3L`).
 #' @param cores Number of worker processes running the `restarts` in
 #'   parallel (see [fit_expression_network()]).
-#' @param joint Logical; for `"mdl_cov"` / `"shrink_cov"` dynamics states,
+#' @param joint For `"mdl_cov"` / `"shrink_cov"` dynamics states,
 #'   whether to re-run coupled network+block reconstruction via
 #'   [rgraphtool::reconstruct_dynamics()] (`TRUE`) or polish blocks on the
 #'   extracted weighted graph (`FALSE`, default).
-#' @param history Logical; whether to record per-sweep entropy/temperature traces
+#' @param history Whether to record per-sweep entropy/temperature traces
 #'   for [plot_polish_history()] (default `FALSE`).
 #' @param mcmc_args Named list of extra arguments forwarded to
 #'   [rgraphtool::mcmc_sweep()].
@@ -204,8 +204,8 @@
 #'   refresh `network$eigengenes` after polishing single-condition networks.
 #' @param min_module_size Minimum module size passed to [module_eigengenes()]
 #'   when refreshing eigengenes (default `2L`).
-#' @param nthreads Optional number of OpenMP/C++ threads.
-#' @param verbose Logical; print C++ equilibration/annealing progress.
+#' @param nthreads Number of `rgraphtool` threads (`NULL` leaves the current setting unchanged).
+#' @param verbose Print progress.
 #' @return The updated `"gensbm_network"` or `"gensbm_layered_network"` object
 #'   with refreshed `blocks`, `blocks_l1`, `state`, `entropy`, `is_modular`, and
 #'   a `polish` summary list. Stored posterior samples (`bs_samples`) are
@@ -348,7 +348,7 @@ polish_network <- function(network,
     network$is_modular <- (nrow(network$edges) > 0L) && (length(unique(blk$blocks)) > 1L)
     if (!is.null(expr) && inherits(network, "gensbm_network")) {
       mat_e <- .eigengene_input_matrix(network, .extract_expr_input(expr)$expr)
-      network$eigengenes <- module_eigengenes(mat_e, blk$blocks, min_size = min_module_size)
+      network$eigengenes <- module_eigengenes(mat_e, blk$blocks, min_module_size = min_module_size)
     }
     network$polish <- list(
       method = method, dl_before = dl_before, dl_after = dl_after,
@@ -435,11 +435,11 @@ polish_network <- function(network,
     network$is_modular <- (nrow(network$edges) > 0L) && (length(unique(blk$blocks)) > 1L)
     if (!is.null(expr)) {
       mat_e <- .eigengene_input_matrix(network, .extract_expr_input(expr)$expr)
-      network$eigengenes <- module_eigengenes(mat_e, blk$blocks, min_size = min_module_size)
+      network$eigengenes <- module_eigengenes(mat_e, blk$blocks, min_module_size = min_module_size)
     }
   } else if (inherits(network, "gensbm_layered_network")) {
     network$eigengenes <- .layered_eigengenes(network$layered_graph, blk$blocks,
-                                              min_size = min_module_size)
+                                              min_module_size = min_module_size)
   }
 
   network$polish <- list(
@@ -469,7 +469,11 @@ polish_network <- function(network,
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` polished
 #'   with `history = TRUE`.
 #' @param title Optional plot title.
-#' @return A `ggplot2` object.
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @return A `ggplot2` object, or, with base graphics, the plotted data
+#'   invisibly.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -486,9 +490,10 @@ polish_network <- function(network,
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
 #'   plot_polish_history(net)
 #' }
-plot_polish_history <- function(network, title = NULL) {
+plot_polish_history <- function(network, title = NULL,
+                                engine = c("auto", "ggplot", "base")) {
   .assert_gensbm_network_obj(network)
-  .require_ggplot2("plot_polish_history")
+  engine <- .plot_engine(engine, "plot_polish_history")
   if (is.null(network$polish) || is.null(network$polish$history) ||
       nrow(network$polish$history) == 0L) {
     stop("No polishing history recorded; re-run polish_network(..., history = TRUE)",
@@ -517,15 +522,31 @@ plot_polish_history <- function(network, title = NULL) {
   df$metric <- factor(df$metric, levels = unique(df$metric))
 
   if (is.null(title)) {
-    title <- sprintf("SBM Polishing Trajectory (%s, dS = %.2f)",
+    title <- sprintf("Description length during polishing (%s, change %.2f nats)",
                      network$polish$method, network$polish$dS)
+  }
+  if (engine == "base") {
+    lv <- levels(df$metric)
+    op <- .base_panels_begin(length(lv), 1L, title)
+    on.exit(graphics::par(op), add = TRUE)
+    for (m in lv) {
+      d <- df[df$metric == m, , drop = FALSE]
+      .base_par(mar = c(3.8, 4.6, 2, 1))
+      .base_window(base::range(d$iter), grDevices::extendrange(d$value[is.finite(d$value)], f = 0.06),
+                   xlab = "MCMC sweep")
+      graphics::lines(d$iter, d$value, col = "#2E7D6F", lwd = 2)
+      .base_panel_label(m)
+    }
+    .base_panels_title(title)
+    return(invisible(df))
   }
 
   iter <- value <- NULL
   p <- ggplot2::ggplot(df, ggplot2::aes(x = iter, y = value)) +
     ggplot2::geom_line(colour = "#2E7D6F", linewidth = 0.8) +
     ggplot2::labs(title = title, x = "MCMC sweep", y = NULL) +
-    ggplot2::theme_minimal(base_size = 11)
+    ggplot2::theme_minimal(base_size = 11) +
+    ggplot2::theme(plot.title.position = "plot")
   if (length(panels) > 1L) {
     p <- p + ggplot2::facet_wrap(~ metric, scales = "free_y", ncol = 1L)
   }

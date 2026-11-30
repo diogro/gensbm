@@ -84,14 +84,14 @@
 #' @param net_test Optional pre-fitted `"gensbm_network"` on `expr_test`. When
 #'   `NULL`, automatically fits `fit_expression_network()` on shared genes.
 #' @param level Hierarchy level (`0L` = finest) used for module comparison.
-#' @param min_size Minimum number of shared genes per module required to test
+#' @param min_module_size Minimum number of shared genes per module required to test
 #'   preservation (default `3L`).
-#' @param ridge_lambda Ridge penalty passed to cross-validated test-cohort
-#'   predictive evaluation (default `1e-2`).
+#' @param ridge_lambda Ridge penalty for predicting held-out expression in
+#'   the test data (default `1e-2`).
 #' @param n_perm Number of random gene sets per module used to calibrate the
 #'   preservation statistics (default `100L`; `0L` skips calibration).
 #' @param seed Optional integer seed for the random gene sets.
-#' @param ... Additional arguments forwarded to [fit_expression_network()] when
+#' @param ... Further arguments passed to [fit_expression_network()] when
 #'   `net_test = NULL`.
 #' @details The raw statistics are not comparable across module sizes: for
 #'   pure noise, the test-cohort eigengene PVE of a 3-gene module is about
@@ -107,7 +107,7 @@
 #'   Langfelder et al. (2011). `hypergeom_pvalue` is the best-matching test
 #'   module's overlap p-value, Bonferroni-corrected for the number of test
 #'   modules it was chosen from.
-#' @return An S3 object of class `"gensbm_preservation"` containing `modules`
+#' @return An object of class `"gensbm_preservation"` containing `modules`
 #'   (per-module metrics, the uncalibrated `preservation_score`, null-calibrated
 #'   `z_*` statistics, `z_summary` and `tier`), `global`
 #'   (list of `nmi`, `ari`, `vi`, `edge_jaccard`, `edge_weight_cor`,
@@ -138,13 +138,13 @@ module_preservation <- function(net_ref,
                                 assay = NULL,
                                 net_test = NULL,
                                 level = 0L,
-                                min_size = 3L,
+                                min_module_size = 3L,
                                 ridge_lambda = 1e-2,
                                 n_perm = 100L,
                                 seed = NULL,
                                 ...) {
   .assert_gensbm_network_obj(net_ref)
-  min_size <- max(2L, as.integer(min_size))
+  min_module_size <- max(2L, as.integer(min_module_size))
 
   inp_t <- .extract_expr_input(expr_test, col_data = col_data, assay = assay)
   mat_t <- inp_t$expr
@@ -154,9 +154,9 @@ module_preservation <- function(net_ref,
   }
 
   common <- intersect(net_ref$genes, rownames(mat_t))
-  if (length(common) < min_size) {
+  if (length(common) < min_module_size) {
     stop(sprintf("Only %d shared genes between reference and test cohorts (need >= %d)",
-                 length(common), min_size), call. = FALSE)
+                 length(common), min_module_size), call. = FALSE)
   }
   mat_c <- mat_t[common, , drop = FALSE]
 
@@ -237,10 +237,10 @@ module_preservation <- function(net_ref,
   glob_r2 <- mean(gene_r2_t, na.rm = TRUE)
 
   # Test-cohort eigengene PVE under reference partition
-  me_t <- module_eigengenes(Z_t, b_ref_c, min_size = min_size)
+  me_t <- module_eigengenes(Z_t, b_ref_c, min_module_size = min_module_size)
 
   tab_ref <- table(b_ref_c)
-  kept_mods <- sort(as.integer(names(tab_ref)[tab_ref >= min_size]))
+  kept_mods <- sort(as.integer(names(tab_ref)[tab_ref >= min_module_size]))
   test_mods <- sort(unique(b_test_c))
   U <- length(common)
 

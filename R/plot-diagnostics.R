@@ -27,10 +27,14 @@
 #'   [correlate_eigengenes()].
 #' @param sig_levels Length-3 numeric vector of `padj` cutoffs corresponding to
 #'   `"***"`, `"**"`, and `"*"` (default `c(0.001, 0.01, 0.05)`).
-#' @param show_values Logical; whether to print correlation values and stars
+#' @param show_values Whether to print correlation values and stars
 #'   inside each cell (default `TRUE`).
 #' @param title Optional plot title.
-#' @return A `ggplot2` object.
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @return A `ggplot2` object, or, with base graphics, the plotted data
+#'   invisibly.
 #' @export
 #' @examples
 #' set.seed(1)
@@ -45,12 +49,13 @@
 plot_module_traits <- function(assoc,
                                sig_levels = c(0.001, 0.01, 0.05),
                                show_values = TRUE,
-                               title = "Module-Trait Associations") {
+                               title = "Module-trait correlations",
+                               engine = c("auto", "ggplot", "base")) {
   if (!inherits(assoc, "gensbm_eigengene_traits")) {
     stop("assoc must be a gensbm_eigengene_traits object from correlate_eigengenes()",
          call. = FALSE)
   }
-  .require_ggplot2("plot_module_traits")
+  engine <- .plot_engine(engine, "plot_module_traits")
 
   df <- assoc$table
   mod_levels <- rev(rownames(assoc$cor))
@@ -60,23 +65,38 @@ plot_module_traits <- function(assoc,
   stars <- .sig_stars(df$padj, levels = sig_levels)
   df$label <- ifelse(is.na(df$cor), "", sprintf("%.2f%s", df$cor, stars))
 
+  sub_txt <- sprintf("Adjusted p: * <= %s, ** <= %s, *** <= %s",
+                     format(sig_levels[3L]), format(sig_levels[2L]), format(sig_levels[1L]))
+  if (engine == "base") {
+    lab <- NULL
+    if (isTRUE(show_values)) {
+      lab <- matrix(df$label[match(paste(rep(rownames(assoc$cor), times = ncol(assoc$cor)),
+                                         rep(colnames(assoc$cor), each = nrow(assoc$cor))),
+                                   paste(df$module, df$trait))],
+                    nrow = nrow(assoc$cor))
+    }
+    .base_heatmap(assoc$cor, .diverging_cols(), c(-1, 1), labels = lab, title = title,
+                  subtitle = sub_txt,
+                  legend_title = paste(tools::toTitleCase(assoc$method), "cor"))
+    return(invisible(assoc$table))
+  }
+
   trait <- module <- cor <- label <- NULL
   p <- ggplot2::ggplot(df, ggplot2::aes(x = trait, y = module, fill = cor)) +
     ggplot2::geom_tile(colour = "#FFFFFF", linewidth = 0.6) +
-    ggplot2::scale_fill_gradient2(
-      low = "#2563EB", mid = "#F8FAFC", high = "#DC2626",
-      midpoint = 0, limits = c(-1, 1), na.value = "#E2E8F0",
-      name = paste0(tools::toTitleCase(assoc$method), "\ncor")
-    ) +
+    .gg_fill_diverging(limits = c(-1, 1),
+                       name = paste0(tools::toTitleCase(assoc$method), "\ncor")) +
     ggplot2::labs(
       title = title,
-      subtitle = "BH FDR: * <= 0.05, ** <= 0.01, *** <= 0.001",
+      subtitle = sub_txt,
       x = NULL, y = NULL
     ) +
     ggplot2::theme_minimal(base_size = 11) +
     ggplot2::theme(
       panel.grid = ggplot2::element_blank(),
-      axis.text.x = ggplot2::element_text(angle = 30, hjust = 1)
+      axis.text.x = ggplot2::element_text(angle = 30, hjust = 1),
+      plot.title.position = "plot",
+      plot.subtitle = ggplot2::element_text(size = 9.5, colour = "#475569")
     )
 
   if (isTRUE(show_values)) {
@@ -96,7 +116,11 @@ plot_module_traits <- function(assoc,
 #' @param metric Metric to display: `"posterior_weight"` (default), `"delta"`,
 #'   or `"log_bf_vs_null"`.
 #' @param title Optional plot title.
-#' @return A `ggplot2` object.
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @return A `ggplot2` object, or, with base graphics, the plotted data
+#'   invisibly.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -113,14 +137,15 @@ plot_module_traits <- function(assoc,
 #' }
 plot_model_comparison <- function(comparison,
                                   metric = c("posterior_weight", "delta", "log_bf_vs_null"),
-                                  title = NULL) {
+                                  title = NULL,
+                                  engine = c("auto", "ggplot", "base")) {
   is_within <- inherits(comparison, "gensbm_model_comparison")
   is_cond <- inherits(comparison, "gensbm_condition_comparison")
   if (!is_within && !is_cond) {
     stop("comparison must be a gensbm_model_comparison or gensbm_condition_comparison object",
          call. = FALSE)
   }
-  .require_ggplot2("plot_model_comparison")
+  engine <- .plot_engine(engine, "plot_model_comparison")
   metric <- match.arg(metric)
 
   tab <- comparison$summary
@@ -140,33 +165,48 @@ plot_model_comparison <- function(comparison,
   ylab_txt <- switch(
     metric,
     posterior_weight = "Posterior model weight",
-    delta = if (identical(comparison$method, "posterior")) "Delta (-log evidence)" else "Delta description length",
-    log_bf_vs_null = "log Bayes factor vs. B=1 null"
+    delta = if (identical(comparison$method, "posterior")) "Difference in -log evidence from the best model" else "Difference in description length from the best model (nats)",
+    log_bf_vs_null = "log Bayes factor against a single block"
   )
   if (is.null(title)) {
     title <- if (is_cond) {
-      sprintf("Condition Model Comparison (best: %s)", comparison$best_model)
+      sprintf("Models of the conditions (best: %s)", comparison$best_model)
     } else {
-      sprintf("Co-expression Model Comparison (best: %s)", comparison$best_model)
+      sprintf("Block models (best: %s)", comparison$best_model)
     }
+  }
+  group_pal <- c("Best model" = "#2E7D6F", "Candidate" = "#94A3B8",
+                 "Rewired" = "#DC2626", "Conserved" = "#2563EB")
+  if (engine == "base") {
+    n <- nrow(tab)
+    y <- n:1
+    xr <- base::range(c(0, tab$val), finite = TRUE)
+    span <- if (diff(xr) > 0) diff(xr) else 1
+    xlim <- c(xr[1L] - if (xr[1L] < 0) 0.18 * span else 0, xr[2L] + 0.18 * span)
+    op <- .base_par(mar = c(4, .base_left_margin(tab$model), 3.6, 1), right = 7.5)
+    on.exit(graphics::par(op), add = TRUE)
+    .base_window(xlim, c(0.4, n + 0.6), xlab = ylab_txt, grid = "x", yaxt = FALSE)
+    graphics::rect(pmin(0, tab$val), y - 0.32, pmax(0, tab$val), y + 0.32,
+                   col = group_pal[tab$group], border = NA)
+    graphics::axis(2L, at = y, labels = tab$model, tick = FALSE, line = -0.4)
+    if (any(nzchar(tab$annot))) {
+      graphics::text(tab$val, y, tab$annot, pos = ifelse(tab$val >= 0, 4L, 2L), cex = 0.7, xpd = NA)
+    }
+    .base_titles(title)
+    lg <- .present_levels(tab$group, group_pal)
+    .base_legend(lg$labels, lg$cols, pch = 22L, pt.cex = 1.6)
+    return(invisible(tab))
   }
 
   model_label <- val <- group <- annot <- NULL
   p <- ggplot2::ggplot(tab, ggplot2::aes(x = model_label, y = val, fill = group)) +
     ggplot2::geom_col(width = 0.65) +
     ggplot2::coord_flip() +
-    ggplot2::scale_fill_manual(
-      values = c(
-        "Best model" = "#2E7D6F",
-        "Candidate" = "#94A3B8",
-        "Rewired" = "#DC2626",
-        "Conserved" = "#2563EB"
-      ),
-      name = NULL
-    ) +
+    ggplot2::scale_fill_manual(values = group_pal, drop = TRUE, name = NULL) +
     ggplot2::labs(title = title, x = NULL, y = ylab_txt) +
     ggplot2::theme_minimal(base_size = 11) +
-    ggplot2::theme(panel.grid.major.y = ggplot2::element_blank())
+    ggplot2::theme(panel.grid.major.y = ggplot2::element_blank(),
+                   plot.title.position = "plot")
 
   if (any(nzchar(tab$annot))) {
     hj <- ifelse(tab$val >= 0, -0.15, 1.15)
@@ -192,10 +232,14 @@ plot_model_comparison <- function(comparison,
 #' [cv_expression_network()].
 #'
 #' @param cv A `"gensbm_cv"` object returned by [cv_expression_network()].
-#' @param show_stability Logical; whether to show cross-fold NMI stability in a
+#' @param show_stability Whether to show cross-fold NMI stability in a
 #'   second facet (default `TRUE`).
 #' @param title Optional plot title.
-#' @return A `ggplot2` object.
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @return A `ggplot2` object, or, with base graphics, the plotted data
+#'   invisibly.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -211,11 +255,12 @@ plot_model_comparison <- function(comparison,
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
 #'   plot_cv(cv_res)
 #' }
-plot_cv <- function(cv, show_stability = TRUE, title = NULL) {
+plot_cv <- function(cv, show_stability = TRUE, title = NULL,
+                    engine = c("auto", "ggplot", "base")) {
   if (!inherits(cv, "gensbm_cv")) {
     stop("cv must be a gensbm_cv object from cv_expression_network()", call. = FALSE)
   }
-  .require_ggplot2("plot_cv")
+  engine <- .plot_engine(engine, "plot_cv")
 
   pname <- cv$param_name
   df <- cv$summary
@@ -227,7 +272,7 @@ plot_cv <- function(cv, show_stability = TRUE, title = NULL) {
     value = df$mean_r2,
     ymin = df$mean_r2 - ifelse(is.finite(df$sd_r2), df$sd_r2, 0),
     ymax = df$mean_r2 + ifelse(is.finite(df$sd_r2), df$sd_r2, 0),
-    metric = "Held-out Ridge R^2",
+    metric = "Held-out R^2",
     stringsAsFactors = FALSE
   ))
   if (isTRUE(show_stability)) {
@@ -236,7 +281,7 @@ plot_cv <- function(cv, show_stability = TRUE, title = NULL) {
       value = df$mean_nmi,
       ymin = NA_real_,
       ymax = NA_real_,
-      metric = "Cross-fold Partition NMI",
+      metric = "Agreement of the blocks between folds (NMI)",
       stringsAsFactors = FALSE
     )
   }
@@ -244,8 +289,31 @@ plot_cv <- function(cv, show_stability = TRUE, title = NULL) {
   plot_df$metric <- factor(plot_df$metric, levels = unique(plot_df$metric))
 
   if (is.null(title)) {
-    title <- sprintf("%d-fold CV (%s, best %s = %s)",
+    title <- sprintf("%d-fold cross-validation (%s, best %s = %s)",
                      cv$k, cv$method, pname, format(best_val, digits = 3))
+  }
+  if (engine == "base") {
+    lv <- levels(plot_df$metric)
+    op <- .base_panels_begin(length(lv), 1L, title)
+    on.exit(graphics::par(op), add = TRUE)
+    for (m in lv) {
+      d <- plot_df[plot_df$metric == m, , drop = FALSE]
+      .base_par(mar = c(3.8, 4, 2, 1))
+      yr <- c(d$value, d$ymin, d$ymax)
+      .base_window(grDevices::extendrange(d$param, f = 0.05),
+                   grDevices::extendrange(yr[is.finite(yr)], f = 0.1), xlab = pname)
+      graphics::abline(v = best_val, lty = 2L, col = "#DC2626")
+      ok <- !is.na(d$ymin)
+      if (any(ok)) {
+        graphics::segments(d$param[ok], d$ymin[ok], d$param[ok], d$ymax[ok],
+                           col = grDevices::adjustcolor("#2E7D6F", 0.45), lwd = 1.6)
+      }
+      graphics::lines(d$param, d$value, col = "#2E7D6F", lwd = 2)
+      graphics::points(d$param, d$value, pch = 16L, col = "#2E7D6F", cex = 1.3)
+      .base_panel_label(m)
+    }
+    .base_panels_title(title)
+    return(invisible(plot_df))
   }
 
   param <- value <- ymin <- ymax <- NULL
@@ -268,7 +336,8 @@ plot_cv <- function(cv, show_stability = TRUE, title = NULL) {
     p <- p + ggplot2::facet_wrap(~ metric, scales = "free_y", ncol = 1L)
   }
   p + ggplot2::labs(title = title, x = pname, y = NULL) +
-    ggplot2::theme_minimal(base_size = 11)
+    ggplot2::theme_minimal(base_size = 11) +
+    ggplot2::theme(plot.title.position = "plot")
 }
 
 .resolve_rewiring_edge_status <- function(edge_status) {
@@ -327,13 +396,13 @@ plot_cv <- function(cv, show_stability = TRUE, title = NULL) {
 #'
 #' @param network A `"gensbm_layered_network"` (or `"gensbm_layered_graph"` for
 #'   `type` in `c("hubs", "edges")`, or `"modules"` when `blocks` is supplied).
-#' @param type Diagnostic plot type: `"modules"` (default), `"hubs"`, `"edges"`,
+#' @param type Plot type: `"modules"` (default), `"hubs"`, `"edges"`,
 #'   or `"hierarchy"`.
 #' @param layers Optional length-2 character or integer layer selector passed to
 #'   [differential_hubs()] and [differential_edges()].
 #' @param top_n Number of top differential hubs (or modules) to label
 #'   (default `15L`).
-#' @param padj_threshold BH FDR cutoff passed to [differential_edges()]
+#' @param padj_threshold Cutoff on the adjusted p-value passed to [differential_edges()]
 #'   (default `0.05`).
 #' @param n_perm,seed Permutation settings passed to [differential_edges()].
 #' @param title Optional plot title.
@@ -341,15 +410,19 @@ plot_cv <- function(cv, show_stability = TRUE, title = NULL) {
 #'   statuses to display when `type` is `"hierarchy"` or `"edges"` (any subset of
 #'   `c("conserved", "gained", "lost", "rewired", "sign_flipped")`). `NULL`
 #'   (default) displays all present statuses.
-#' @param separate Logical; if `TRUE` and `type` is `"hierarchy"` or `"edges"`,
+#' @param separate If `TRUE` and `type` is `"hierarchy"` or `"edges"`,
 #'   plot each edge rewiring status separately in its own panel (on a shared
 #'   radial hierarchy layout for `"hierarchy"`, or faceted panels for `"edges"`).
 #'   If `FALSE` (default), selected statuses are overlaid in a single plot.
 #' @param ncol Optional positive integer number of columns when
 #'   `separate = TRUE`.
-#' @param ... Additional arguments forwarded to [plot_expression_hierarchy()]
+#' @param ... Further arguments passed to [plot_expression_hierarchy()]
 #'   when `type = "hierarchy"`.
-#' @return A `ggplot2` object for `"modules"`, `"hubs"`, and `"edges"`, the
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @return A `ggplot2` object for `"modules"`, `"hubs"`, and `"edges"` (or,
+#'   with base graphics, the plotted data invisibly), the
 #'   radial hierarchy layout invisibly for `type = "hierarchy"` with
 #'   `separate = FALSE`, or a named list of hierarchy layouts invisibly for
 #'   `type = "hierarchy"` with `separate = TRUE`.
@@ -391,6 +464,7 @@ plot_rewiring <- function(network,
                           edge_status = NULL,
                           separate = FALSE,
                           ncol = NULL,
+                          engine = c("auto", "ggplot", "base"),
                           ...) {
   type <- match.arg(type)
   top_n <- max(0L, as.integer(top_n))
@@ -448,9 +522,9 @@ plot_rewiring <- function(network,
       e_col <- sub_ov$edge_col
       ttl <- if (is.null(title)) {
         if (is.null(edge_status)) {
-          "Condition Rewiring Hierarchy"
+          "Edges that differ between conditions"
         } else {
-          sprintf("Condition Rewiring Hierarchy (%s)", paste(edge_status, collapse = ", "))
+          sprintf("Edges between conditions (%s)", paste(edge_status, collapse = ", "))
         }
       } else {
         title
@@ -535,7 +609,7 @@ plot_rewiring <- function(network,
     return(invisible(draw_separate()))
   }
 
-  .require_ggplot2("plot_rewiring")
+  engine <- .plot_engine(engine, "plot_rewiring")
 
   if (type == "modules") {
     mr <- module_rewiring(network)
@@ -544,7 +618,17 @@ plot_rewiring <- function(network,
     }
     mr$label <- sprintf("M%d (n=%d)", mr$block, mr$size)
     max_delta_density <- mean_jaccard <- size <- label <- NULL
-    ttl <- if (is.null(title)) "Module Co-expression Conservation vs. Density Shift" else title
+    ttl <- if (is.null(title)) "Edge overlap of each module between conditions" else title
+    if (engine == "base") {
+      .base_scatter(mr$max_delta_density, mr$mean_jaccard, col = "#0F172A",
+                    bg = grDevices::adjustcolor("#2E7D6F", 0.85), pch = 21L,
+                    cex = .size_cex(mr$size), labels = mr$label,
+                    xlab = "Largest change in internal density between conditions",
+                    ylab = "Mean Jaccard overlap of internal edges", title = ttl,
+                    ylim = c(max(0, min(mr$mean_jaccard, na.rm = TRUE) - 0.08), 1.08),
+                    size = mr$size, size_title = "Module size")
+      return(invisible(mr))
+    }
     p <- ggplot2::ggplot(
       mr,
       ggplot2::aes(x = max_delta_density, y = mean_jaccard, size = size, label = label)
@@ -555,10 +639,11 @@ plot_rewiring <- function(network,
       ggplot2::ylim(max(0, min(mr$mean_jaccard) - 0.08), 1.08) +
       ggplot2::labs(
         title = ttl,
-        x = "Max cross-condition density shift",
-        y = "Mean internal edge Jaccard"
+        x = "Largest change in internal density between conditions",
+        y = "Mean Jaccard overlap of internal edges"
       ) +
-      ggplot2::theme_minimal(base_size = 11)
+      ggplot2::theme_minimal(base_size = 11) +
+      ggplot2::theme(plot.title.position = "plot")
     return(p)
   }
 
@@ -573,21 +658,28 @@ plot_rewiring <- function(network,
       idx_top <- seq_len(min(top_n, nrow(dh)))
       dh$label[idx_top] <- dh$gene[idx_top]
     }
-    ttl <- if (is.null(title)) sprintf("Differential Hub Connectivity (%s vs %s)", la, lb) else title
+    ttl <- if (is.null(title)) sprintf("Connectivity within modules: %s against %s", la, lb) else title
+    if (engine == "base") {
+      lim <- max(abs(dh$delta_k_in), 1e-12, na.rm = TRUE)
+      cols <- grDevices::colorRampPalette(c(.div_low, "#CBD5E1", .div_high))(101L)
+      .base_scatter(dh$k_in_a, dh$k_in_b, col = .value_cols(dh$delta_k_in, cols, c(-lim, lim)),
+                    cex = 1.15, labels = dh$label, diagonal = TRUE,
+                    xlab = paste0("k_in (", la, ")"), ylab = paste0("k_in (", lb, ")"), title = ttl,
+                    colourbar = list(cols = cols, zlim = c(-lim, lim), title = "Change in k_in"))
+      return(invisible(dh))
+    }
     k_in_a <- k_in_b <- delta_k_in <- label <- NULL
     p <- ggplot2::ggplot(dh, ggplot2::aes(x = k_in_a, y = k_in_b, colour = delta_k_in)) +
       ggplot2::geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "#64748B") +
       ggplot2::geom_point(size = 2.4, alpha = 0.85) +
-      ggplot2::scale_colour_gradient2(
-        low = "#2563EB", mid = "#CBD5E1", high = "#DC2626", midpoint = 0,
-        name = expression(Delta * k["in"])
-      ) +
+      .gg_colour_diverging(name = "Change in k_in") +
       ggplot2::labs(
         title = ttl,
         x = paste0("k_in (", la, ")"),
         y = paste0("k_in (", lb, ")")
       ) +
-      ggplot2::theme_minimal(base_size = 11)
+      ggplot2::theme_minimal(base_size = 11) +
+      ggplot2::theme(plot.title.position = "plot")
     if (any(nzchar(dh$label))) {
       p <- p + ggplot2::geom_text(
         data = dh[nzchar(dh$label), , drop = FALSE],
@@ -605,7 +697,7 @@ plot_rewiring <- function(network,
   lb <- if (nrow(de) > 0L) de$layer_b[1L] else "Layer B"
   # "new" / "dropped" edges are measured in one condition only: no (z_a, z_b) point
   if (!is.null(de$measured)) de <- de[de$measured == "both", , drop = FALSE]
-  ttl <- if (is.null(title)) sprintf("Differential Co-expression Edges (%s vs %s)", la, lb) else title
+  ttl <- if (is.null(title)) sprintf("Partial correlations of edges: %s against %s", la, lb) else title
 
   status_pal <- c(
     conserved = "#475569",
@@ -619,6 +711,32 @@ plot_rewiring <- function(network,
     status_pal <- status_pal[edge_status]
   }
   de$status <- factor(de$status, levels = names(status_pal))
+  xl <- paste0("Partial correlation, Fisher z (", la, ")")
+  yl <- paste0("Partial correlation, Fisher z (", lb, ")")
+  if (engine == "base") {
+    lims <- grDevices::extendrange(c(de$z_a, de$z_b)[is.finite(c(de$z_a, de$z_b))], f = 0.06)
+    shown <- if (is.null(edge_status)) intersect(names(status_pal), as.character(de$status)) else names(status_pal)
+    if (!separate) {
+      .base_scatter(de$z_a, de$z_b, col = grDevices::adjustcolor(status_pal[as.character(de$status)], 0.8),
+                    diagonal = TRUE, xlab = xl, ylab = yl, title = ttl, xlim = lims, ylim = lims,
+                    legends = list(list(title = "Edge status", labels = shown,
+                                        cols = unname(status_pal[shown]))))
+      return(invisible(de))
+    }
+    gr <- .base_grid(length(shown), ncol)
+    op <- .base_panels_begin(gr[1L], gr[2L], ttl)
+    on.exit(graphics::par(op), add = TRUE)
+    for (st in shown) {
+      d <- de[as.character(de$status) == st, , drop = FALSE]
+      .base_par(mar = c(3.8, 4, 2, 1))
+      .base_scatter(d$z_a, d$z_b, col = grDevices::adjustcolor(status_pal[[st]], 0.8),
+                    diagonal = TRUE, xlab = xl, ylab = yl, xlim = lims, ylim = lims,
+                    new_par = FALSE)
+      .base_panel_label(sprintf("%s (n = %d)", st, nrow(d)))
+    }
+    .base_panels_title(ttl)
+    return(invisible(de))
+  }
 
   z_a <- z_b <- status <- NULL
   p <- ggplot2::ggplot(de, ggplot2::aes(x = z_a, y = z_b, colour = status)) +
@@ -627,10 +745,11 @@ plot_rewiring <- function(network,
     ggplot2::scale_colour_manual(values = status_pal, drop = FALSE, name = "Edge status") +
     ggplot2::labs(
       title = ttl,
-      x = paste0("Fisher-z partial correlation (", la, ")"),
-      y = paste0("Fisher-z partial correlation (", lb, ")")
+      x = xl,
+      y = yl
     ) +
-    ggplot2::theme_minimal(base_size = 11)
+    ggplot2::theme_minimal(base_size = 11) +
+    ggplot2::theme(plot.title.position = "plot")
   if (separate) {
     p <- p + ggplot2::facet_wrap(~ status, ncol = ncol, drop = is.null(edge_status))
   }
@@ -640,7 +759,7 @@ plot_rewiring <- function(network,
 #' @rdname plot_expression_hierarchy
 #' @method plot gensbm_network
 #' @param x Object to plot.
-#' @param type Visualization view: `"hierarchy"`, `"blocks"`, `"network"`, or
+#' @param type Plot type: `"hierarchy"`, `"blocks"`, `"network"`, or
 #'   `"assortativity"`.
 #' @export
 plot.gensbm_network <- function(x, type = c("hierarchy", "blocks", "network", "assortativity"), ...) {
@@ -657,7 +776,7 @@ plot.gensbm_network <- function(x, type = c("hierarchy", "blocks", "network", "a
 #' @rdname plot_rewiring
 #' @method plot gensbm_layered_network
 #' @param x A `"gensbm_layered_network"` object.
-#' @param type Visualization view: `"rewiring"`, `"hierarchy"`, `"blocks"`, or
+#' @param type Plot type: `"rewiring"`, `"hierarchy"`, `"blocks"`, or
 #'   `"assortativity"`.
 #' @export
 plot.gensbm_layered_network <- function(x, type = c("rewiring", "hierarchy", "blocks", "assortativity"), ...) {
@@ -682,7 +801,7 @@ plot.gensbm_posterior <- function(x, ...) {
 #' @rdname plot_cv
 #' @method plot gensbm_cv
 #' @param x A `"gensbm_cv"` object.
-#' @param ... Additional arguments passed to [plot_cv()].
+#' @param ... Further arguments passed to [plot_cv()].
 #' @export
 plot.gensbm_cv <- function(x, ...) {
   plot_cv(x, ...)
@@ -691,7 +810,7 @@ plot.gensbm_cv <- function(x, ...) {
 #' @rdname plot_module_traits
 #' @method plot gensbm_eigengene_traits
 #' @param x A `"gensbm_eigengene_traits"` object.
-#' @param ... Additional arguments passed to [plot_module_traits()].
+#' @param ... Further arguments passed to [plot_module_traits()].
 #' @export
 plot.gensbm_eigengene_traits <- function(x, ...) {
   plot_module_traits(x, ...)
@@ -700,7 +819,7 @@ plot.gensbm_eigengene_traits <- function(x, ...) {
 #' @rdname plot_model_comparison
 #' @method plot gensbm_model_comparison
 #' @param x A `"gensbm_model_comparison"` object.
-#' @param ... Additional arguments passed to [plot_model_comparison()].
+#' @param ... Further arguments passed to [plot_model_comparison()].
 #' @export
 plot.gensbm_model_comparison <- function(x, ...) {
   plot_model_comparison(x, ...)

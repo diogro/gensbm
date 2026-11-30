@@ -9,7 +9,8 @@ plot_enrichment(
   enrichment,
   top_n = 12L,
   max_padj = 0.25,
-  title = "Module Gene-Set Enrichment"
+  title = "Gene-set enrichment of modules",
+  engine = c("auto", "ggplot", "base")
 )
 
 \method{plot}{gensbm_enrichment}(x, ...)
@@ -25,12 +26,17 @@ by \code{pvalue} when zero pairs meet \code{max_padj}).}
 
 \item{title}{Plot title.}
 
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
+
 \item{x}{A \code{"gensbm_enrichment"} object.}
 
-\item{...}{Additional arguments forwarded to \code{\link[=plot_enrichment]{plot_enrichment()}}.}
+\item{...}{Further arguments passed to \code{\link[=plot_enrichment]{plot_enrichment()}}.}
 }
 \value{
-A \code{ggplot2} object.
+A \code{ggplot2} object, or, with base graphics, the plotted data
+invisibly.
 }
 \description{
 Plot gene-set enrichment results across modules

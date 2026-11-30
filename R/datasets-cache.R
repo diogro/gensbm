@@ -363,12 +363,12 @@ expression_dataset_catalog <- function(preset = NULL,
 #'
 #' @param id Study identifier (e.g. `"SALIVARY_GLAND"`, `"BRCA"`, `"SRP035988"`,
 #'   or `"E-GEUV-1"`).
-#' @param source Repository backend: `"auto"` (looks up `id` in
+#' @param source Source: `"auto"` (looks up `id` in
 #'   [expression_dataset_catalog()], defaulting to `"EA"` for `E-*` IDs and
 #'   `"recount3"` otherwise), `"recount3"`, or `"EA"`.
 #' @param cache_dir Cache root directory (defaults to
 #'   `tools::R_user_dir("gensbm", "cache")`).
-#' @param force Logical; if `TRUE`, re-downloads even if cached in `raw/`.
+#' @param force If `TRUE`, re-downloads even if cached in `raw/`.
 #' @param catalog_path Optional custom catalog CSV path used when `source = "auto"`.
 #' @return A list containing `id`, `source`, `file_source`, `counts`, `metadata`,
 #'   and `rse`.
@@ -982,21 +982,21 @@ download_expression_dataset <- function(id,
 #' @param name Optional descriptive study title.
 #' @param columns_to_ignore Character vector of metadata columns excluded from
 #'   nuisance adjustment.
-#' @param control_only Logical; whether to filter to control/normal-tissue
+#' @param control_only Whether to filter to control/normal-tissue
 #'   samples using known clinical metadata columns (default `TRUE`).
-#' @param remove_outliers Logical; whether to remove sample outliers detected on
+#' @param remove_outliers Whether to remove sample outliers detected on
 #'   first-pass residuals before final VST + QR projection (default `TRUE`).
 #' @param outlier_method Outlier detector: `"rpca"` (uses `rrcov::PcaGrid()` on
 #'   thin-SVD scores when installed) or `"mad"` ([detect_sample_outliers()]).
 #' @param outlier_crit Quantile threshold passed to `rrcov::PcaGrid()` when
 #'   `outlier_method = "rpca"` (default `0.99`).
-#' @param min_max_cpm Minimum max-sample CPM required to retain a gene (default
-#'   `1`).
+#' @param min_max_cpm A gene is kept when its largest CPM over samples is at
+#'   least this (default `1`).
 #' @param min_mean_cpm Minimum mean CPM across samples required to retain a gene
 #'   (default `5`).
-#' @param drop_mt Logical; whether to exclude human mitochondrial genes (default
+#' @param drop_mt Whether to exclude human mitochondrial genes (default
 #'   `TRUE`).
-#' @param annotate_genes Logical; whether to map Ensembl IDs to HGNC symbols via
+#' @param annotate_genes Whether to map Ensembl IDs to HGNC symbols via
 #'   `org.Hs.eg.db` when available (default `TRUE`). Or a function taking the
 #'   gene IDs and returning `list(ensembl_id, ensembl_id_raw, symbol)`, for
 #'   other organisms.
@@ -1013,7 +1013,7 @@ download_expression_dataset <- function(id,
 #' @param drop_genes Optional gene IDs to remove, or a function taking the gene
 #'   IDs and returning one logical per gene (`TRUE` = drop); e.g. mitochondrial
 #'   genes of another organism.
-#' @return An S3 object of class `"gensbm_dataset"` containing `projected`
+#' @return An object of class `"gensbm_dataset"` containing `projected`
 #'   (`N x df_resid`), `vst`, `residuals`, `counts`, `design`, `metadata`,
 #'   `genes`, `df_resid`, `n_genes`, `n_samples`, `n_outliers_removed`, `pca`,
 #'   and `qc`. `qc` records the methods actually used (`normalization`, `cpm`,
@@ -1339,10 +1339,10 @@ print.gensbm_dataset <- function(x, ...) {
 #' @param cache_dir Cache root directory (defaults to
 #'   `tools::R_user_dir("gensbm", "cache")`).
 #' @param catalog_path Optional custom catalog CSV path.
-#' @param keep_raw Logical; keep raw downloaded counts in `<cache_dir>/raw/`
+#' @param keep_raw Keep raw downloaded counts in `<cache_dir>/raw/`
 #'   (default `TRUE`).
-#' @param force Logical; re-download raw data even if present (default `FALSE`).
-#' @param reprocess Logical; re-run preprocessing/residualization from raw cache
+#' @param force Re-download raw data even if present (default `FALSE`).
+#' @param reprocess Re-run preprocessing/residualization from raw cache
 #'   even if processed `.rds` already exists (default `FALSE`).
 #' @param control_only,remove_outliers,outlier_method,... Forwarded to
 #'   [residualize_expression_dataset()].

@@ -23,7 +23,7 @@ gene-level differential expression statistics.}
 or a \code{"gensbm_functional_modules"} fit (\code{\link[=fit_functional_modules]{fit_functional_modules()}}),
 whose reported modules (\code{level = 1L} for programs) are then summarized.}
 
-\item{level}{SBM hierarchy level (\code{0L} = finest).}
+\item{level}{Hierarchy level (\code{0L} = finest).}
 
 \item{gene_col, lfc_col, stat_col, padj_col}{Optional column names; when \code{NULL},
 auto-detects rownames plus standard \code{DESeq2}, \code{edgeR}, \code{limma}, or \code{gensbm}

@@ -197,6 +197,30 @@ one_sided <- cm[abs(cm$found_normal - cm$found_tumor) >= 0.5, ]
   condition's own fit.
   `r if (nrow(one_sided) > 0L) paste0("Module", if (nrow(one_sided) > 1L) "s " else " ", paste(one_sided$module, collapse = ", "), if (nrow(one_sided) > 1L) " are" else " is", " found in one condition's own fit and not in the other's.") else "No module is found in one condition's own fit and missing from the other's."`
 
+The residual correlations of each condition, with genes in the same order,
+show the modules and where they differ:
+
+```{r brca-heatmap, fig.width = 8.5, fig.height = 4.8}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(lfm_brca, type = "correlation")
+}
+```
+
+```{r brca-coherence-plot, fig.height = 4}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(lfm_brca, type = "coherence")
+}
+```
+
+The correlations between module eigengenes show how the modules relate to
+each other in each condition:
+
+```{r brca-eigengene-plot, fig.height = 4}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(lfm_brca, type = "eigengenes")
+}
+```
+
 Is one condition more modular than the other? Take the genes as a weighted
 graph whose edge weights are the squared correlations within a condition.
 Each module contributes $q_r = e_{rr}/2E - (e_r/2E)^2$ to the modularity of

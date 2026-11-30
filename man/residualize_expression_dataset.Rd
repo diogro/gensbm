@@ -42,10 +42,10 @@ residualize_expression_dataset(
 \item{columns_to_ignore}{Character vector of metadata columns excluded from
 nuisance adjustment.}
 
-\item{control_only}{Logical; whether to filter to control/normal-tissue
+\item{control_only}{Whether to filter to control/normal-tissue
 samples using known clinical metadata columns (default \code{TRUE}).}
 
-\item{remove_outliers}{Logical; whether to remove sample outliers detected on
+\item{remove_outliers}{Whether to remove sample outliers detected on
 first-pass residuals before final VST + QR projection (default \code{TRUE}).}
 
 \item{outlier_method}{Outlier detector: \code{"rpca"} (uses \code{rrcov::PcaGrid()} on
@@ -54,16 +54,16 @@ thin-SVD scores when installed) or \code{"mad"} (\code{\link[=detect_sample_outl
 \item{outlier_crit}{Quantile threshold passed to \code{rrcov::PcaGrid()} when
 \code{outlier_method = "rpca"} (default \code{0.99}).}
 
-\item{min_max_cpm}{Minimum max-sample CPM required to retain a gene (default
-\code{1}).}
+\item{min_max_cpm}{A gene is kept when its largest CPM over samples is at
+least this (default \code{1}).}
 
 \item{min_mean_cpm}{Minimum mean CPM across samples required to retain a gene
 (default \code{5}).}
 
-\item{drop_mt}{Logical; whether to exclude human mitochondrial genes (default
+\item{drop_mt}{Whether to exclude human mitochondrial genes (default
 \code{TRUE}).}
 
-\item{annotate_genes}{Logical; whether to map Ensembl IDs to HGNC symbols via
+\item{annotate_genes}{Whether to map Ensembl IDs to HGNC symbols via
 \code{org.Hs.eg.db} when available (default \code{TRUE}). Or a function taking the
 gene IDs and returning \code{list(ensembl_id, ensembl_id_raw, symbol)}, for
 other organisms.}
@@ -87,7 +87,7 @@ IDs and returning one logical per gene (\code{TRUE} = drop); e.g. mitochondrial
 genes of another organism.}
 }
 \value{
-An S3 object of class \code{"gensbm_dataset"} containing \code{projected}
+An object of class \code{"gensbm_dataset"} containing \code{projected}
 (\verb{N x df_resid}), \code{vst}, \code{residuals}, \code{counts}, \code{design}, \code{metadata},
 \code{genes}, \code{df_resid}, \code{n_genes}, \code{n_samples}, \code{n_outliers_removed}, \code{pca},
 and \code{qc}. \code{qc} records the methods actually used (\code{normalization}, \code{cpm},

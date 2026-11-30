@@ -47,9 +47,9 @@ When \code{NULL} (default), inferred from the selected weight attribute
 
 \item{params}{Edge covariate parameter mode (default \code{"microcanonical"}).}
 
-\item{weighted}{Logical; whether to include edge weights (default \code{TRUE}).}
+\item{weighted}{Whether to include edge weights (default \code{TRUE}).}
 
-\item{degree_corrected}{Logical; whether to use degree-corrected SBMs
+\item{degree_corrected}{Whether to use degree-corrected SBMs
 (default \code{TRUE}).}
 
 \item{degree_prior}{Degree sequence prior (\code{"distributed"} or \code{"uniform"}).}
@@ -77,13 +77,13 @@ parallel (see \code{\link[=fit_expression_network]{fit_expression_network()}}).}
 
 \item{B_min, B_max}{Minimum and maximum number of blocks for non-null models.}
 
-\item{refine}{Logical; whether to run local merge-split refinement.}
+\item{refine}{Whether to run local merge-split refinement.}
 
-\item{nthreads}{Optional number of OpenMP/C++ threads (\code{NULL} leaves the
+\item{nthreads}{Number of \code{rgraphtool} threads (\code{NULL} leaves the
 current \code{rgraphtool} setting unchanged).}
 }
 \value{
-An S3 object of class \code{"gensbm_model_comparison"} containing \code{summary},
+An object of class \code{"gensbm_model_comparison"} containing \code{summary},
 \code{best_model}, \code{best_state}, \code{states}, \code{log_bayes_factors}, \code{is_modular},
 \code{log_bf_vs_null}, \code{weighted}, \code{types}, \code{degree_corrected}, \code{degree_prior},
 \code{method}, and \code{evidence_method}.

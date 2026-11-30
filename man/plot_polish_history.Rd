@@ -4,16 +4,25 @@
 \alias{plot_polish_history}
 \title{Plot the description length during polishing}
 \usage{
-plot_polish_history(network, title = NULL)
+plot_polish_history(
+  network,
+  title = NULL,
+  engine = c("auto", "ggplot", "base")
+)
 }
 \arguments{
 \item{network}{A \code{"gensbm_network"} or \code{"gensbm_layered_network"} polished
 with \code{history = TRUE}.}
 
 \item{title}{Optional plot title.}
+
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
 }
 \value{
-A \code{ggplot2} object.
+A \code{ggplot2} object, or, with base graphics, the plotted data
+invisibly.
 }
 \description{
 Plots the description length at each sweep from \code{\link[=polish_network]{polish_network()}} run with

@@ -12,9 +12,9 @@ block_differential_expression(
   contrast = NULL,
   level = 0L,
   assay = NULL,
-  min_size = 2L,
+  min_module_size = 2L,
   n_rot = 999L,
-  seed = 42L,
+  seed = 17L,
   padj_method = "BH"
 )
 }
@@ -39,23 +39,24 @@ matrix containing the target condition/predictor and covariates.}
 term), column name in the design matrix, length-3 vector
 \code{c(variable, numerator, denominator)}, column index, or numeric vector.}
 
-\item{level}{SBM hierarchy level (\code{0L} = finest) for module attribution.}
+\item{level}{Hierarchy level (\code{0L} = finest) for module attribution.}
 
-\item{assay}{Optional assay selector for \code{SummarizedExperiment} inputs.}
+\item{assay}{Optional assay name or index for \code{SummarizedExperiment} inputs.}
 
-\item{min_size}{Minimum block size tested (default \code{2L}).}
+\item{min_module_size}{Minimum block size tested (default \code{2L}).}
 
-\item{n_rot}{Number of null-subspace orthogonal rotations for multivariate
-block p-values (default \code{999L}).}
+\item{n_rot}{Number of random rotations used for the p-values of the
+multivariate test (default \code{999L}).}
 
-\item{seed}{Random seed controlling rotation vectors while preserving
-\code{.Random.seed} (default \code{42L}).}
+\item{seed}{Integer seed for the rotations (default \code{17L}), so that the
+same call gives the same p-values. The random state of the session is
+left as it was. \code{NULL} uses the current random state.}
 
-\item{padj_method}{Multiple-testing method passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}
+\item{padj_method}{Multiple-testing adjustment passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}
 (default \code{"BH"}).}
 }
 \value{
-An S3 object of class \code{"gensbm_block_de"} containing \code{modules}
+An object of class \code{"gensbm_block_de"} containing \code{modules}
 (block-level test table), \code{genes} (gene-level effects with hierarchical
 \code{hier_padj}), \code{contrast}, \code{df_resid}, \code{n_rot}, \code{network}, and \code{level}.
 }

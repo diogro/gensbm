@@ -16,7 +16,7 @@ cilp_products(
   strata = NULL,
   transform = c("rank_int", "zscore", "nonparanormal"),
   sign_align = FALSE,
-  min_block_size = 2L,
+  min_module_size = 2L,
   assay = NULL
 )
 }
@@ -33,39 +33,40 @@ accepted: its reported modules are the blocks (\code{level = 1L} for
 programs), matched to \code{expr} by gene name. Genes in no reported module
 are each left alone, so they are not tested as blocks.}
 
-\item{scope}{Output granularity: \code{"blocks"} (default), \code{"block_pairs"},
+\item{scope}{Which products: \code{"blocks"} (default), \code{"block_pairs"},
 \code{"edges"}, or \code{"within_blocks"}.}
 
 \item{pair_source}{For \code{"blocks"} and \code{"block_pairs"}, average over \code{"edges"}
 from \code{network} (falling back to all pairs when a block pair has no edges)
 or \code{"all"} gene pairs via the fast \eqn{O(NM)} block sum identity.}
 
-\item{level}{SBM hierarchy level (\code{0L} = finest).}
+\item{level}{Hierarchy level (\code{0L} = finest).}
 
 \item{col_data}{Optional sample metadata \code{data.frame} used when \code{nuisance} is
 a formula or \code{strata} is a column name.}
 
-\item{nuisance}{Optional nuisance design formula or matrix regressed out of
-marginal gene expression prior to standardization/rank-INT.}
+\item{nuisance}{Optional nuisance formula or design matrix, regressed out
+of each gene before the genes are standardized.}
 
-\item{strata}{Optional stratification factor or column name in \code{col_data}.
-When provided, standardization / rank-INT is applied \strong{within each
-stratum}, eliminating spurious CILP hits caused by shifts in marginal
-mean or variance between conditions.}
+\item{strata}{Optional grouping of the samples: a factor, or the name of a
+column of \code{col_data}. When given, each gene is standardized within each
+group, so that a difference in mean or variance between conditions is
+not read as a change in correlation. A group of fewer than 3 samples is
+an error.}
 
 \item{transform}{Marginal transformation: \code{"rank_int"} (Blom inverse-normal,
 default), \code{"zscore"}, or \code{"nonparanormal"}.}
 
-\item{sign_align}{Logical; if \code{TRUE}, flips gene signs toward each block's
+\item{sign_align}{If \code{TRUE}, flips gene signs toward each block's
 first singular vector (or edge sign when \code{pair_source = "edges"}) before
 averaging block products (default \code{FALSE}).}
 
-\item{min_block_size}{Minimum number of genes per block (default \code{2L}).}
+\item{min_module_size}{Minimum number of genes per block (default \code{2L}).}
 
-\item{assay}{Optional assay selector for \code{SummarizedExperiment} inputs.}
+\item{assay}{Optional assay name or index for \code{SummarizedExperiment} inputs.}
 }
 \value{
-An S3 object of class \code{"gensbm_cilp_products"} containing \code{products}
+An object of class \code{"gensbm_cilp_products"} containing \code{products}
 (\verb{P x M} matrix), \code{meta} (\code{data.frame} describing each row), \code{Z}
 (\verb{N x M} standardized matrix), \code{scope}, \code{pair_source}, \code{transform},
 \code{blocks}, and \code{strata_used}.

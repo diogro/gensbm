@@ -43,7 +43,7 @@ pseudobulk profile (default \code{0}).}
 \code{"none"} (default) or \code{"log1p_cpm"}.}
 }
 \value{
-An S3 object of class \code{"gensbm_pseudobulk"} containing \code{expr},
+An object of class \code{"gensbm_pseudobulk"} containing \code{expr},
 \code{col_data}, \code{by_cell_type} (when \code{cell_type} is supplied), \code{n_cells}, and
 \code{normalize}.
 }

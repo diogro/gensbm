@@ -47,10 +47,10 @@ both general layered SBMs and assortative layered planted-partition models),
 \item{models}{Optional character vector overriding \code{blocks} (subset of valid
 models in \code{\link[rgraphtool:compare_layered_models]{rgraphtool::compare_layered_models()}}).}
 
-\item{nested}{Logical; whether layered SBMs should be hierarchical
+\item{nested}{Whether layered SBMs should be hierarchical
 (\code{TRUE}, default) or flat (\code{FALSE}).}
 
-\item{weighted}{Logical; whether to include \code{"z_pcor"} edge weights
+\item{weighted}{Whether to include \code{"z_pcor"} edge weights
 (default \code{TRUE}).}
 
 \item{types, params}{Edge covariate specification passed to \code{rgraphtool}.}
@@ -71,11 +71,11 @@ local optimum that flips the call.}
 \item{cores}{Number of worker processes running the \code{nruns} starts in
 parallel (see \code{\link[=fit_expression_network]{fit_expression_network()}}).}
 
-\item{...}{Additional arguments forwarded to \code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}}
+\item{...}{Further arguments passed to \code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}}
 when \code{network} is raw expression data.}
 }
 \value{
-An S3 object of class \code{"gensbm_condition_comparison"}, including
+An object of class \code{"gensbm_condition_comparison"}, including
 \code{shared_genes}, the genes the models were fitted on.
 }
 \description{

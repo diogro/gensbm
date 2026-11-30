@@ -80,10 +80,10 @@
 #' @param level Hierarchy level (`0L` = finest) at which to compute per-gene
 #'   marginal probabilities and consensus modules.
 #' @param certainty_threshold Minimum posterior probability `max_prob` for a
-#'   gene to be labeled `"core"` rather than `"bridge"` (default `0.8`).
-#' @param multiflip Logical; whether to use merge-split / multiflip MCMC moves
+#'   gene to be labelled `"core"` rather than `"bridge"` (default `0.8`).
+#' @param multiflip Whether to use merge-split / multiflip MCMC moves
 #'   when calling [rgraphtool::sample_posterior()] (default `TRUE`).
-#' @param nthreads Optional number of OpenMP/C++ threads.
+#' @param nthreads Number of `rgraphtool` threads (`NULL` leaves the current setting unchanged).
 #' @param chains Number of MCMC chains (default `4L`). Chain 1 starts from the
 #'   fitted partition, the others from independent fresh fits of the same
 #'   model, and all samples are pooled before modes are identified. A single
@@ -121,7 +121,7 @@
 #'   gene overlap, so block `k` refers to the same module as in the fitted
 #'   network, its eigengene `ME<k>` and [hub_genes()]; posterior blocks with
 #'   no counterpart get new labels above the network's.
-#' @return An S3 object of class `"gensbm_posterior"` containing `consensus`,
+#' @return An object of class `"gensbm_posterior"` containing `consensus`,
 #'   `marginals`, `gene_certainty`, `modes`, `primary_mode`, `mode_summary`,
 #'   `mode_table`, `mode_agreement`, `module_robustness`, `chain_modes`,
 #'   `chains`, `chains_mix`, `n_modes`, `mode_weights`, `is_multimodal`,

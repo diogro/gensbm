@@ -29,12 +29,12 @@ or \code{"EA"}). Defaults to \code{"curated"}.}
 
 \item{catalog_path}{Optional custom catalog CSV path.}
 
-\item{keep_raw}{Logical; keep raw downloaded counts in \verb{<cache_dir>/raw/}
+\item{keep_raw}{Keep raw downloaded counts in \verb{<cache_dir>/raw/}
 (default \code{TRUE}).}
 
-\item{force}{Logical; re-download raw data even if present (default \code{FALSE}).}
+\item{force}{Re-download raw data even if present (default \code{FALSE}).}
 
-\item{reprocess}{Logical; re-run preprocessing/residualization from raw cache
+\item{reprocess}{Re-run preprocessing/residualization from raw cache
 even if processed \code{.rds} already exists (default \code{FALSE}).}
 
 \item{control_only, remove_outliers, outlier_method, ...}{Forwarded to

@@ -20,7 +20,8 @@ fit_functional_modules(
   min_module_size = 5L,
   min_robustness = 0.8,
   null_check = NULL,
-  keep_posterior = TRUE
+  keep_posterior = TRUE,
+  keep_residuals = TRUE
 )
 }
 \arguments{
@@ -67,6 +68,10 @@ does so when there are more than 10 genes per residual df, where noise
 forms pairs of genes; \code{TRUE} or \code{FALSE} forces it.}
 
 \item{keep_posterior}{Keep the \code{block_factor_posterior} in the result.}
+
+\item{keep_residuals}{If \code{TRUE} (default), keep the residuals (\code{residuals},
+genes x samples), which \code{plot(type = "correlation")} needs. Set \code{FALSE}
+to save memory.}
 }
 \value{
 An object of class \code{gensbm_functional_modules}:
@@ -95,6 +100,8 @@ share of genes in robust groups (\code{NA} with fewer than five groups).}
 \item{\code{modules}}{Named integer vector of level-1 labels for every gene
 (singletons included), usable as \code{blocks} elsewhere.}
 \item{\code{eigengenes}}{\code{\link[=module_eigengenes]{module_eigengenes()}} of the reported modules.}
+\item{\code{residuals}}{The scaled residuals the model was fitted to (genes x
+samples), with \code{keep_residuals = TRUE}.}
 \item{\code{shared}}{Share of genes that share a driver, averaged over the
 kept sweeps; \code{noise_shared} is the same on matched noise.}
 \item{\code{reference_chain}, \code{chain_agreement}}{The chain whose consensus

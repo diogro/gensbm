@@ -5,24 +5,34 @@
 \alias{plot.gensbm_cv}
 \title{Plot cross-validation results}
 \usage{
-plot_cv(cv, show_stability = TRUE, title = NULL)
+plot_cv(
+  cv,
+  show_stability = TRUE,
+  title = NULL,
+  engine = c("auto", "ggplot", "base")
+)
 
 \method{plot}{gensbm_cv}(x, ...)
 }
 \arguments{
 \item{cv}{A \code{"gensbm_cv"} object returned by \code{\link[=cv_expression_network]{cv_expression_network()}}.}
 
-\item{show_stability}{Logical; whether to show cross-fold NMI stability in a
+\item{show_stability}{Whether to show cross-fold NMI stability in a
 second facet (default \code{TRUE}).}
 
 \item{title}{Optional plot title.}
 
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
+
 \item{x}{A \code{"gensbm_cv"} object.}
 
-\item{...}{Additional arguments passed to \code{\link[=plot_cv]{plot_cv()}}.}
+\item{...}{Further arguments passed to \code{\link[=plot_cv]{plot_cv()}}.}
 }
 \value{
-A \code{ggplot2} object.
+A \code{ggplot2} object, or, with base graphics, the plotted data
+invisibly.
 }
 \description{
 Plots held-out \eqn{R^2} and the agreement of the blocks between folds (NMI)

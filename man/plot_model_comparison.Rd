@@ -9,7 +9,8 @@
 plot_model_comparison(
   comparison,
   metric = c("posterior_weight", "delta", "log_bf_vs_null"),
-  title = NULL
+  title = NULL,
+  engine = c("auto", "ggplot", "base")
 )
 
 \method{plot}{gensbm_model_comparison}(x, ...)
@@ -25,12 +26,17 @@ or \code{"log_bf_vs_null"}.}
 
 \item{title}{Optional plot title.}
 
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
+
 \item{x}{A \code{"gensbm_condition_comparison"} object.}
 
-\item{...}{Additional arguments passed to \code{\link[=plot_model_comparison]{plot_model_comparison()}}.}
+\item{...}{Further arguments passed to \code{\link[=plot_model_comparison]{plot_model_comparison()}}.}
 }
 \value{
-A \code{ggplot2} object.
+A \code{ggplot2} object, or, with base graphics, the plotted data
+invisibly.
 }
 \description{
 Plots posterior model weights, differences in description length or

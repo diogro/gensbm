@@ -16,6 +16,7 @@ plot_block_assortativity(
   show_global = TRUE,
   sig_levels = c(0.001, 0.01, 0.05),
   title = NULL,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 
@@ -25,7 +26,7 @@ plot_block_assortativity(
 \item{x}{A \code{"gensbm_block_assortativity"} object or any input accepted by
 \code{\link[=block_assortativity]{block_assortativity()}}.}
 
-\item{type}{Visualization type: \code{"profile"} (default), \code{"mixing"}, or
+\item{type}{Plot type: \code{"profile"} (default), \code{"mixing"}, or
 \code{"scatter"}.}
 
 \item{metric}{Column to plot in \code{type = "profile"}: \code{"assortativity"}
@@ -38,10 +39,10 @@ plot_block_assortativity(
 \item{order_by}{Block ordering: \code{"assortativity"} (default), \code{"block"},
 \code{"size"}, or \code{"affinity"}.}
 
-\item{show_values}{Logical; whether to annotate numeric values on lollipops
+\item{show_values}{Whether to annotate numeric values on lollipops
 or heatmap tiles (default \code{TRUE}).}
 
-\item{show_global}{Logical; whether to draw a vertical dotted reference line
+\item{show_global}{Whether to draw a vertical dotted reference line
 for global Newman \eqn{r} (or global internal stub fraction) in
 \code{type = "profile"} (default \code{TRUE}).}
 
@@ -50,11 +51,16 @@ stars \code{"***"}, \code{"**"}, \code{"*"} (default \code{c(0.001, 0.01, 0.05)}
 
 \item{title}{Optional plot title.}
 
-\item{...}{Additional arguments forwarded to \code{\link[=block_assortativity]{block_assortativity()}} when
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
+
+\item{...}{Further arguments passed to \code{\link[=block_assortativity]{block_assortativity()}} when
 \code{x} is not already a \code{"gensbm_block_assortativity"} object.}
 }
 \value{
-A \code{ggplot2} object.
+A \code{ggplot2} object, or, with base graphics, the plotted data
+invisibly.
 }
 \description{
 Plots the result of \code{\link[=block_assortativity]{block_assortativity()}}, or computes it first from a

@@ -31,7 +31,7 @@ polish_network(
 \arguments{
 \item{network}{A \code{"gensbm_network"} or \code{"gensbm_layered_network"} object.}
 
-\item{method}{Polishing strategy: \code{"equilibrate"} (default, Markov-chain
+\item{method}{Method: \code{"equilibrate"} (default, Markov-chain
 equilibration via \code{\link[rgraphtool:mcmc_equilibrate]{rgraphtool::mcmc_equilibrate()}}), \code{"anneal"} (simulated
 annealing cooling over \code{beta_range} via \code{\link[rgraphtool:mcmc_anneal]{rgraphtool::mcmc_anneal()}}),
 \code{"mcmc"} (fixed-temperature multiflip sweeps via \code{\link[rgraphtool:mcmc_sweep]{rgraphtool::mcmc_sweep()}}),
@@ -55,16 +55,16 @@ coupled \code{reconstruct_dynamics()} iterations when \code{joint = TRUE}, defau
 
 \item{max_niter}{Hard cap on sweeps inside equilibration (default \code{500L}).}
 
-\item{multiflip}{Logical; whether to use merge-split multiflip MCMC proposals
+\item{multiflip}{Whether to use merge-split multiflip MCMC proposals
 (default \code{TRUE}).}
 
-\item{quench}{Logical; whether to finish each pass with a zero-temperature
+\item{quench}{Whether to finish each pass with a zero-temperature
 greedy quench (\code{beta = Inf}, default \code{TRUE}).}
 
 \item{quench_niter}{Number of greedy quench sweeps when \code{quench = TRUE}
 (default \code{15L}).}
 
-\item{keep_best}{Logical; keep the lower description-length partition between
+\item{keep_best}{Keep the lower description-length partition between
 pre-polish and post-polish states (default \code{TRUE}).}
 
 \item{nruns}{Number of multi-start runs when \code{method = "restarts"} (default
@@ -73,12 +73,12 @@ pre-polish and post-polish states (default \code{TRUE}).}
 \item{cores}{Number of worker processes running the \code{restarts} in
 parallel (see \code{\link[=fit_expression_network]{fit_expression_network()}}).}
 
-\item{joint}{Logical; for \code{"mdl_cov"} / \code{"shrink_cov"} dynamics states,
+\item{joint}{For \code{"mdl_cov"} / \code{"shrink_cov"} dynamics states,
 whether to re-run coupled network+block reconstruction via
 \code{\link[rgraphtool:reconstruct_dynamics]{rgraphtool::reconstruct_dynamics()}} (\code{TRUE}) or polish blocks on the
 extracted weighted graph (\code{FALSE}, default).}
 
-\item{history}{Logical; whether to record per-sweep entropy/temperature traces
+\item{history}{Whether to record per-sweep entropy/temperature traces
 for \code{\link[=plot_polish_history]{plot_polish_history()}} (default \code{FALSE}).}
 
 \item{mcmc_args}{Named list of extra arguments forwarded to
@@ -90,9 +90,9 @@ refresh \code{network$eigengenes} after polishing single-condition networks.}
 \item{min_module_size}{Minimum module size passed to \code{\link[=module_eigengenes]{module_eigengenes()}}
 when refreshing eigengenes (default \code{2L}).}
 
-\item{nthreads}{Optional number of OpenMP/C++ threads.}
+\item{nthreads}{Number of \code{rgraphtool} threads (\code{NULL} leaves the current setting unchanged).}
 
-\item{verbose}{Logical; print C++ equilibration/annealing progress.}
+\item{verbose}{Print progress.}
 }
 \value{
 The updated \code{"gensbm_network"} or \code{"gensbm_layered_network"} object

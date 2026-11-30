@@ -39,6 +39,8 @@ the network to the same data.
 | `mergeCloseModules()` | programs: the `level2` column |
 | `moduleEigengenes()` | `fm$eigengenes`, `module_eigengenes()` |
 | Module membership (kME) | the `kme` column; `loading` is the model's own estimate |
+| Heatmap of the modules | `plot(fm, type = "correlation")` |
+| Plots of modules | `plot(fm)`, `plot(fm, type = "eigengenes")` |
 | Module-trait correlations | `correlate_eigengenes()` |
 | Enrichment of modules | `enrich_modules()` |
 | `adjacency()`, `TOMsimilarity()` | `fit_expression_network()`, a different kind of network |
@@ -97,6 +99,15 @@ The fit has `r n_mod` modules. `r n_grey` of the `r nrow(fm$genes)` genes are
 in no module of at least five genes (`module = NA`), which is what WGCNA puts
 in the grey module. The function runs several independent chains, and a
 module is **robust** when all of them find it.
+
+The correlations between genes, ordered by module, show what the model
+found:
+
+```{r functional-heatmap, fig.height = 6}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(fm, type = "correlation")
+}
+```
 
 `fm$genes` has one row per gene. `kme` is the gene's correlation with its
 module eigengene, which WGCNA calls module membership or kME. `loading` is
@@ -236,11 +247,11 @@ The [Get started](gensbm.html) article follows the network analysis further.
 
 ## 7. Tables and export
 
-The gene table of the functional modules is a data frame, ready to write to
-a file. `export_cytoscape()` writes the network:
+The gene and module tables of the functional modules are data frames, ready
+to write to a file. `export_cytoscape()` writes the network:
 
 ```{r export}
-head(fm$levels$level1)
+head(as_data_frame(fm, "modules"))
 
 tmp_prefix <- tempfile("gensbm_wgcna_")
 export_cytoscape(net, tmp_prefix, format = "graphml")

@@ -54,13 +54,13 @@ variance (averaged over the layers measuring each gene).}
 \item{transform}{Row scaling/transformation applied per layer: \code{"zscore"}
 (default), \code{"nonparanormal"}, or \code{"none"}.}
 
-\item{fallback}{Logical; whether \code{"auto"} falls back on 0-edge collapse
-(default \code{TRUE}).}
+\item{fallback}{Whether \code{"auto"} tries the next estimator when a network
+has no edges (default \code{TRUE}).}
 
 \item{xdelta, xl1, refresh_every, merge_split, niter}{\code{PseudoNormal} options when
 using \code{"mdl_cov"} or \code{"shrink_cov"}.}
 
-\item{nthreads}{Optional number of OpenMP/C++ threads.}
+\item{nthreads}{Number of \code{rgraphtool} threads (\code{NULL} leaves the current setting unchanged).}
 
 \item{shrinkage}{Partial-correlation shrinkage across layers: \code{"common"}
 (default) uses one intensity estimated from the pooled layers, so
@@ -74,7 +74,7 @@ the genes measured in every condition; \code{"union"} keeps every gene
 measured in any condition (see Details).}
 }
 \value{
-An S3 object of class \code{"gensbm_layered_graph"}.
+An object of class \code{"gensbm_layered_graph"}.
 }
 \description{
 Matches the genes of two or more conditions or cohorts, projects out

@@ -24,24 +24,24 @@ explore_network(
 \item{gene}{Seed gene symbol (or vertex index). When \code{NULL}, defaults to the
 highest-\code{k_in} hub gene in \code{network}.}
 
-\item{max_dist}{Maximum BFS hop distance highlighted (default \code{2L}).}
+\item{max_dist}{Largest number of steps from the gene that is highlighted (default \code{2L}).}
 
 \item{mode}{Output mode passed to \code{\link[rgraphtool:interactive_bfs]{rgraphtool::interactive_bfs()}}: \code{"html"}
-(default, self-contained interactive HTML5 Canvas), \code{"snapshot"}, or
+(default, a self-contained interactive HTML file), \code{"snapshot"}, or
 \code{"locator"}.}
 
 \item{output}{Output file path for \code{"html"} or \code{"snapshot"} modes.}
 
 \item{width, height}{Canvas/image dimensions in pixels.}
 
-\item{open}{Logical; whether to open HTML output in a browser when
+\item{open}{Whether to open HTML output in a browser when
 interactive (default \code{FALSE}).}
 
 \item{mu}{Module-attraction strength passed to \code{\link[rgraphtool:sfdp_layout]{rgraphtool::sfdp_layout()}}.}
 
 \item{main}{Optional explorer title.}
 
-\item{...}{Additional arguments forwarded to \code{\link[rgraphtool:interactive_bfs]{rgraphtool::interactive_bfs()}}.}
+\item{...}{Further arguments passed to \code{\link[rgraphtool:interactive_bfs]{rgraphtool::interactive_bfs()}}.}
 }
 \value{
 The \code{"rgraphtool_interactive_bfs"} object invisibly, augmented with

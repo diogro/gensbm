@@ -26,7 +26,7 @@ layers to compare (defaults to the first two layers).}
 
 \item{level}{Hierarchy level (\code{0L} = finest).}
 
-\item{padj_threshold}{BH FDR cutoff for calling an edge changed (default
+\item{padj_threshold}{Cutoff on the adjusted p-value for calling an edge changed (default
 \code{0.05}).}
 
 \item{n_perm}{Number of condition-label permutations used to calibrate the
@@ -36,7 +36,7 @@ only for speed and backward comparison.}
 
 \item{seed}{Optional integer seed for the permutations.}
 
-\item{pairs}{Which pairs to test: \code{"pooled"} (default) or \code{"union"} (see
+\item{pairs}{Which pairs to test: \code{"union"} (default) or \code{"pooled"} (see
 Details).}
 }
 \value{

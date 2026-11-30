@@ -342,17 +342,17 @@
 #' @param layer Optional layer name or integer index when `network` is a
 #'   `"gensbm_layered_network"` or `"gensbm_layered_graph"`. When `NULL`
 #'   (default), aggregates across all layers.
-#' @param weighted Logical; if `TRUE`, weights edges by `abs(weight)` (or
+#' @param weighted If `TRUE`, weights edges by `abs(weight)` (or
 #'   `abs(z_pcor)` for layered graphs when `"weight"` is absent).
 #' @param weights Optional edge weight vector of length equal to the number of
 #'   edges, or a single character string naming an edge attribute/column.
 #'   Overrides `weighted = FALSE` when non-`NULL`.
-#' @param min_size Minimum block size to retain in the `modules` summary table
+#' @param min_module_size Minimum block size to retain in the `modules` summary table
 #'   (default `1L`). `global` summaries and `B x B` matrices always reflect the
 #'   full partition.
-#' @param padj_method Multiple-testing correction passed to [stats::p.adjust()]
+#' @param padj_method Multiple-testing adjustment passed to [stats::p.adjust()]
 #'   for per-block configuration-model p-values (default `"BH"`).
-#' @return An S3 object of class `"gensbm_block_assortativity"` containing:
+#' @return An object of class `"gensbm_block_assortativity"` containing:
 #' \describe{
 #'   \item{modules}{Data frame with per-block metrics: `block`, `module`, `size`,
 #'     `edges_in`, `edges_out`, `weight_in`, `weight_out`, `stub_share`,
@@ -391,9 +391,9 @@ block_assortativity <- function(network,
                                 layer = NULL,
                                 weighted = FALSE,
                                 weights = NULL,
-                                min_size = 1L,
+                                min_module_size = 1L,
                                 padj_method = "BH") {
-  min_size <- max(1L, as.integer(min_size))
+  min_module_size <- max(1L, as.integer(min_module_size))
   inp <- .extract_assortativity_input(
     network = network,
     blocks = blocks,
@@ -605,8 +605,8 @@ block_assortativity <- function(network,
     role = role,
     stringsAsFactors = FALSE
   )
-  if (min_size > 1L) {
-    modules_df <- modules_df[modules_df$size >= min_size, , drop = FALSE]
+  if (min_module_size > 1L) {
+    modules_df <- modules_df[modules_df$size >= min_module_size, , drop = FALSE]
   }
   rownames(modules_df) <- NULL
 
@@ -684,7 +684,7 @@ print.gensbm_block_assortativity <- function(x, n = 15L, ...) {
     )
     print(out, row.names = FALSE)
   } else {
-    cat("  (0 modules meet min_size)\n")
+    cat("  (0 modules meet min_module_size)\n")
   }
   invisible(x)
 }
@@ -698,7 +698,7 @@ print.gensbm_block_assortativity <- function(x, n = 15L, ...) {
 #'
 #' @param x A `"gensbm_block_assortativity"` object or any input accepted by
 #'   [block_assortativity()].
-#' @param type Visualization type: `"profile"` (default), `"mixing"`, or
+#' @param type Plot type: `"profile"` (default), `"mixing"`, or
 #'   `"scatter"`.
 #' @param metric Column to plot in `type = "profile"`: `"assortativity"`
 #'   (default), `"stub_fraction"`, `"edge_fraction"`, `"log2_affinity"`,
@@ -707,17 +707,21 @@ print.gensbm_block_assortativity <- function(x, n = 15L, ...) {
 #'   (row-normalized stub fraction, default), `"log2_affinity"`, or `"count"`.
 #' @param order_by Block ordering: `"assortativity"` (default), `"block"`,
 #'   `"size"`, or `"affinity"`.
-#' @param show_values Logical; whether to annotate numeric values on lollipops
+#' @param show_values Whether to annotate numeric values on lollipops
 #'   or heatmap tiles (default `TRUE`).
-#' @param show_global Logical; whether to draw a vertical dotted reference line
+#' @param show_global Whether to draw a vertical dotted reference line
 #'   for global Newman \eqn{r} (or global internal stub fraction) in
 #'   `type = "profile"` (default `TRUE`).
 #' @param sig_levels Length-3 numeric vector of `padj` cutoffs for significance
 #'   stars `"***"`, `"**"`, `"*"` (default `c(0.001, 0.01, 0.05)`).
 #' @param title Optional plot title.
-#' @param ... Additional arguments forwarded to [block_assortativity()] when
+#' @param ... Further arguments passed to [block_assortativity()] when
 #'   `x` is not already a `"gensbm_block_assortativity"` object.
-#' @return A `ggplot2` object.
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @return A `ggplot2` object, or, with base graphics, the plotted data
+#'   invisibly.
 #' @export
 #' @examples
 #' data(example_expression)
@@ -745,11 +749,12 @@ plot_block_assortativity <- function(x,
                                      show_global = TRUE,
                                      sig_levels = c(0.001, 0.01, 0.05),
                                      title = NULL,
+                                     engine = c("auto", "ggplot", "base"),
                                      ...) {
   if (!inherits(x, "gensbm_block_assortativity")) {
     x <- block_assortativity(x, ...)
   }
-  .require_ggplot2("plot_block_assortativity")
+  engine <- .plot_engine(engine, "plot_block_assortativity")
 
   type <- match.arg(type)
   metric <- match.arg(metric)
@@ -827,22 +832,22 @@ plot_block_assortativity <- function(x,
 
     xlab_txt <- switch(
       metric,
-      assortativity = "Per-block Newman assortativity (r)",
-      stub_fraction = "Internal stub fraction (1 - conductance)",
-      edge_fraction = "Internal edge/weight fraction",
-      log2_affinity = "log2 internal affinity ratio (obs / null)",
-      modularity_contrib = "Modularity contribution (q_r)",
-      z_score = "Configuration-model z-score"
+      assortativity = "Assortativity of the block (r)",
+      stub_fraction = "Share of the block's stubs that stay inside it",
+      edge_fraction = "Share of the block's edge weight that stays inside it",
+      log2_affinity = "log2 of observed over expected internal weight",
+      modularity_contrib = "Contribution to the modularity (q_r)",
+      z_score = "z-score against the configuration model"
     )
     if (is.null(title)) {
       title <- switch(
         metric,
-        assortativity = "Per-Block Assortativity Profile",
-        stub_fraction = "Internal Stub Fraction per Block",
-        edge_fraction = "Internal Edge Fraction per Block",
-        log2_affinity = "Internal Affinity Enrichment per Block",
-        modularity_contrib = "Per-Block Modularity Contribution",
-        z_score = "Assortativity Significance Profile (z-score)"
+        assortativity = "Assortativity of each block",
+        stub_fraction = "Internal stub share of each block",
+        edge_fraction = "Internal edge share of each block",
+        log2_affinity = "Internal affinity of each block",
+        modularity_contrib = "Contribution of each block to the modularity",
+        z_score = "Assortativity of each block against the null"
       )
     }
 
@@ -850,14 +855,7 @@ plot_block_assortativity <- function(x,
     dx <- if (is.finite(val_span) && val_span > 0) 0.045 * val_span else 0.04
     df$lbl_x <- df$disp_val + ifelse(df$disp_val >= df$seg_origin, dx, -dx)
     df$lbl_hj <- ifelse(df$disp_val >= df$seg_origin, 0, 1)
-
-    mod_label <- disp_val <- seg_origin <- role <- size <- val_label <- lbl_x <- NULL
-    p <- ggplot2::ggplot(df, ggplot2::aes(y = mod_label)) +
-      ggplot2::geom_vline(
-        xintercept = if (is_frac) 0.5 else 0,
-        linetype = "dashed", colour = "#475569", linewidth = 0.6
-      )
-
+    glob_ref <- NA_real_
     if (isTRUE(show_global)) {
       glob_ref <- if (metric == "assortativity") {
         g$assortativity
@@ -866,12 +864,31 @@ plot_block_assortativity <- function(x,
       } else {
         NA_real_
       }
-      if (!is.na(glob_ref) && is.finite(glob_ref)) {
-        p <- p + ggplot2::geom_vline(
-          xintercept = glob_ref,
-          linetype = "dotted", colour = "#0F766E", linewidth = 0.75
-        )
-      }
+    }
+    if (engine == "base") {
+      lg <- .present_levels(df$role, role_pal)
+      lg$title <- "Role"
+      .base_lollipop(df$disp_val, as.character(df$mod_label), col = role_pal[as.character(df$role)],
+                     origin = df$seg_origin[1L], cex = .size_cex(df$size),
+                     text = if (isTRUE(show_values)) df$val_label else NULL,
+                     vdot = glob_ref, xlab = xlab_txt, title = title, subtitle = sub_txt,
+                     legends = list(lg), size = df$size, size_title = "Block size",
+                     xlim = if (is_frac) c(0, 1.12) else NULL)
+      return(invisible(df))
+    }
+
+    mod_label <- disp_val <- seg_origin <- role <- size <- val_label <- lbl_x <- NULL
+    p <- ggplot2::ggplot(df, ggplot2::aes(y = mod_label)) +
+      ggplot2::geom_vline(
+        xintercept = if (is_frac) 0.5 else 0,
+        linetype = "dashed", colour = "#475569", linewidth = 0.6
+      )
+
+    if (!is.na(glob_ref) && is.finite(glob_ref)) {
+      p <- p + ggplot2::geom_vline(
+        xintercept = glob_ref,
+        linetype = "dotted", colour = "#0F766E", linewidth = 0.75
+      )
     }
 
     p <- p +
@@ -957,10 +974,28 @@ plot_block_assortativity <- function(x,
     if (is.null(title)) {
       title <- switch(
         mixing_metric,
-        prop = "Block-to-Block Stub Mixing Proportions",
-        log2_affinity = "Block-to-Block Affinity Matrix (log2 obs / null)",
-        count = if (isTRUE(g$directed)) "Block-to-Block Edge Count Matrix" else "Block-to-Block Stub Count Matrix"
+        prop = "Where each block's stubs go",
+        log2_affinity = "Affinity between blocks (log2 of observed over expected)",
+        count = if (isTRUE(g$directed)) "Edges between blocks" else "Stubs between blocks"
       )
+    }
+    fill_name <- switch(mixing_metric, log2_affinity = "log2\naffinity", prop = "Stub share",
+                        count = if (isTRUE(g$directed)) "Edges" else "Stubs")
+    if (engine == "base") {
+      vm <- matrix(tile_df$value, nr, nc, dimnames = dimnames(mat))
+      lab <- if (isTRUE(show_values) && nr <= 20L) matrix(tile_df$label, nr, nc) else NULL
+      fin_v <- tile_df$value[is.finite(tile_df$value)]
+      spec <- switch(
+        mixing_metric,
+        log2_affinity = list(cols = .diverging_cols(), zlim = c(-cap, cap)),
+        prop = list(cols = .sequential_cols(), zlim = c(0, 1)),
+        count = list(cols = .sequential_cols(high = "#0F766E"),
+                     zlim = c(0, max(fin_v, 1)))
+      )
+      .base_heatmap(vm, spec$cols, spec$zlim, labels = lab, title = title, subtitle = sub_txt,
+                    xlab = "Target block", ylab = "Source block",
+                    legend_title = sub("\n", " ", fill_name, fixed = TRUE), box_diag = TRUE)
+      return(invisible(tile_df))
     }
 
     from_block <- to_block <- value <- label <- NULL
@@ -976,11 +1011,7 @@ plot_block_assortativity <- function(x,
     }
 
     if (mixing_metric == "log2_affinity") {
-      p <- p + ggplot2::scale_fill_gradient2(
-        low = "#2563EB", mid = "#F8FAFC", high = "#DC2626",
-        midpoint = 0, limits = c(-cap, cap), na.value = "#E2E8F0",
-        name = "log2\naffinity"
-      )
+      p <- p + .gg_fill_diverging(limits = c(-cap, cap), name = "log2\naffinity")
     } else if (mixing_metric == "prop") {
       p <- p + ggplot2::scale_fill_gradient(
         low = "#F8FAFC", high = "#2E7D6F",
@@ -1022,7 +1053,7 @@ plot_block_assortativity <- function(x,
   df_sc <- df_sc[order(df_sc$stub_fraction, -df_sc$stub_share, decreasing = TRUE), , drop = FALSE]
   df_sc$role <- factor(df_sc$role, levels = names(role_pal))
   if (is.null(title)) {
-    title <- "Observed vs. Null-Expected Internal Connectivity"
+    title <- "Internal connectivity of each block, observed against expected"
   }
   max_x <- max(c(0.25, df_sc$stub_share), na.rm = TRUE)
   x_lim <- min(1, max_x * 1.25)
@@ -1050,6 +1081,27 @@ plot_block_assortativity <- function(x,
   df_sc$lbl_x <- lbl_x
   df_sc$lbl_y <- pmin(pmax(lbl_y, 0.02), 1.03)
   df_sc$lbl_hj <- lbl_hj
+  xl <- "Share of internal stubs expected under the configuration model"
+  yl <- "Observed share of internal stubs"
+  if (engine == "base") {
+    lg <- .present_levels(df_sc$role, role_pal)
+    lg$title <- "Role"
+    op <- .base_par(right = 7.5)
+    on.exit(graphics::par(op), add = TRUE)
+    .base_scatter(df_sc$stub_share, df_sc$stub_fraction, col = "#0F172A",
+                  bg = role_pal[as.character(df_sc$role)], pch = 21L, cex = .size_cex(df_sc$size),
+                  diagonal = TRUE, xlab = xl, ylab = yl, title = title, subtitle = sub_txt,
+                  xlim = c(0, x_lim), ylim = c(0, 1.06), legends = list(lg), size = df_sc$size,
+                  size_title = "Block size", new_par = FALSE)
+    graphics::text(x_lim * 0.06, 0.96, "More than expected", adj = c(0, 1), cex = 0.75,
+                   col = "#2E7D6F", font = 3L)
+    graphics::text(x_lim * 0.92, 0.04, "Less than expected", adj = c(1, 0), cex = 0.75,
+                   col = "#DC2626", font = 3L)
+    if (isTRUE(show_values)) {
+      graphics::text(df_sc$lbl_x, df_sc$lbl_y, df_sc$module, adj = c(0.5, 0.5), cex = 0.7)
+    }
+    return(invisible(df_sc))
+  }
 
   stub_share <- stub_fraction <- role <- size <- module <- lbl_x <- lbl_y <- NULL
   p <- ggplot2::ggplot(
@@ -1065,12 +1117,12 @@ plot_block_assortativity <- function(x,
     ggplot2::scale_size_continuous(range = c(3, 7), name = "Block size") +
     ggplot2::annotate(
       "text", x = x_lim * 0.06, y = 0.96,
-      label = "Assortative\n(obs > null)",
+      label = "More than expected",
       hjust = 0, vjust = 1, size = 3.1, colour = "#2E7D6F", fontface = "italic"
     ) +
     ggplot2::annotate(
       "text", x = x_lim * 0.92, y = 0.04,
-      label = "Disassortative\n(obs < null)",
+      label = "Less than expected",
       hjust = 1, vjust = 0, size = 3.1, colour = "#DC2626", fontface = "italic"
     ) +
     ggplot2::scale_y_continuous(limits = c(0, 1.06), breaks = seq(0, 1, by = 0.25)) +
@@ -1078,8 +1130,8 @@ plot_block_assortativity <- function(x,
     ggplot2::labs(
       title = title,
       subtitle = sub_txt,
-      x = "Expected internal stub share under configuration null",
-      y = "Observed internal stub fraction"
+      x = xl,
+      y = yl
     ) +
     ggplot2::theme_minimal(base_size = 11) +
     ggplot2::theme(

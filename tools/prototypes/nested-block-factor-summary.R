@@ -9,10 +9,10 @@ grp <- sub("_c[0-9]+\\.rds$", "", basename(fs))
 nmi <- function(x, y) { t <- table(x, y) / length(x); px <- rowSums(t); py <- colSums(t)
   hx <- -sum(px[px > 0] * log(px[px > 0])); hy <- -sum(py[py > 0] * log(py[py > 0]))
   if (hx == 0 || hy == 0) return(NA); nz <- t > 0; 2 * sum(t[nz] * log(t[nz] / outer(px, py)[nz])) / (hx + hy) }
-robust <- function(parts, min_size = 5L) {
+robust <- function(parts, min_module_size = 5L) {
   out <- list()
   for (r in seq_along(parts)) {
-    p <- parts[[r]]; sz <- table(p); mods <- names(sz)[sz >= min_size]
+    p <- parts[[r]]; sz <- table(p); mods <- names(sz)[sz >= min_module_size]
     for (m in mods) {
       mem <- which(p == m)
       j <- vapply(parts[-r], function(q) max(vapply(split(seq_along(q), q), function(o)

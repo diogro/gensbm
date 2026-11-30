@@ -8,9 +8,9 @@ plot_block_network(
   network,
   level = 0L,
   node_color = NULL,
-  min_size = 1L,
+  min_module_size = 1L,
   palette = "RdBu",
-  engine = c("ggplot", "base"),
+  engine = c("auto", "ggplot", "base"),
   show_labels = TRUE,
   main = NULL,
   output = NULL,
@@ -26,17 +26,19 @@ plot_block_network(
 \item{level}{Hierarchy level (\code{0L} = finest) at which to contract modules.}
 
 \item{node_color}{Optional numeric or discrete vector (length equal to the
-number of kept modules, or named e.g. \code{"ME1"}, \code{"M1"}, or \code{"1"}) coloring
+number of kept modules, or named e.g. \code{"ME1"}, \code{"M1"}, or \code{"1"}) colouring
 module nodes.}
 
-\item{min_size}{Minimum number of genes required to include a module
+\item{min_module_size}{Minimum number of genes required to include a module
 (default \code{1L}).}
 
 \item{palette}{Palette name for continuous \code{node_color} (default \code{"RdBu"}).}
 
-\item{engine}{Rendering backend: \code{"ggplot"} (default) or \code{"base"}.}
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
 
-\item{show_labels}{Logical; whether to label modules (\verb{M<block> (n=<size>)}).}
+\item{show_labels}{Whether to label modules (\verb{M<block> (n=<size>)}).}
 
 \item{main}{Optional plot title.}
 
@@ -45,7 +47,7 @@ module nodes.}
 \item{width, height, dpi}{Output device dimensions passed to
 \code{\link[rgraphtool:save_graph_plot]{rgraphtool::save_graph_plot()}}.}
 
-\item{...}{Additional arguments forwarded to \code{\link[rgraphtool:plot_graph]{rgraphtool::plot_graph()}} when
+\item{...}{Further arguments passed to \code{\link[rgraphtool:plot_graph]{rgraphtool::plot_graph()}} when
 \code{engine = "base"}.}
 }
 \value{

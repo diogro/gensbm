@@ -12,7 +12,7 @@ module_preservation(
   assay = NULL,
   net_test = NULL,
   level = 0L,
-  min_size = 3L,
+  min_module_size = 3L,
   ridge_lambda = 0.01,
   n_perm = 100L,
   seed = NULL,
@@ -34,22 +34,22 @@ assay selector applied to \code{expr_test}.}
 
 \item{level}{Hierarchy level (\code{0L} = finest) used for module comparison.}
 
-\item{min_size}{Minimum number of shared genes per module required to test
+\item{min_module_size}{Minimum number of shared genes per module required to test
 preservation (default \code{3L}).}
 
-\item{ridge_lambda}{Ridge penalty passed to cross-validated test-cohort
-predictive evaluation (default \code{1e-2}).}
+\item{ridge_lambda}{Ridge penalty for predicting held-out expression in
+the test data (default \code{1e-2}).}
 
 \item{n_perm}{Number of random gene sets per module used to calibrate the
 preservation statistics (default \code{100L}; \code{0L} skips calibration).}
 
 \item{seed}{Optional integer seed for the random gene sets.}
 
-\item{...}{Additional arguments forwarded to \code{\link[=fit_expression_network]{fit_expression_network()}} when
+\item{...}{Further arguments passed to \code{\link[=fit_expression_network]{fit_expression_network()}} when
 \code{net_test = NULL}.}
 }
 \value{
-An S3 object of class \code{"gensbm_preservation"} containing \code{modules}
+An object of class \code{"gensbm_preservation"} containing \code{modules}
 (per-module metrics, the uncalibrated \code{preservation_score}, null-calibrated
 \verb{z_*} statistics, \code{z_summary} and \code{tier}), \code{global}
 (list of \code{nmi}, \code{ari}, \code{vi}, \code{edge_jaccard}, \code{edge_weight_cor},

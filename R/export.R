@@ -1,15 +1,19 @@
 # Tidy data.frame conversions and Cytoscape TSV / GraphML exporters.
 
-#' Tables of genes, edges or modules from a fitted network
+#' Tables of genes, edges or modules from a fit
 #'
-#' Returns a data frame of genes, edges or modules from a `"gensbm_network"` or
-#' `"gensbm_layered_network"` object.
+#' Returns a data frame of genes, edges or modules from a network fit
+#' (`"gensbm_network"`, `"gensbm_layered_network"`) or a functional modules
+#' fit (`"gensbm_functional_modules"`). Functional modules have no edges; for
+#' them `level = 0L` gives the modules, with their coherence and modularity
+#' per condition in a layered fit, and `level = 1L` the programs.
 #'
-#' @param x A `"gensbm_network"` or `"gensbm_layered_network"` object.
-#' @param what Table granularity: `"genes"` (default), `"edges"`, or
+#' @param x A `"gensbm_network"`, `"gensbm_layered_network"` or
+#'   `"gensbm_functional_modules"` object.
+#' @param what Which table: `"genes"` (default), `"edges"`, or
 #'   `"modules"`.
 #' @param level Hierarchy level (`0L` = finest).
-#' @param ... Additional arguments passed to methods.
+#' @param ... Further arguments passed to methods.
 #' @return A `data.frame`.
 #' @export
 #' @examples

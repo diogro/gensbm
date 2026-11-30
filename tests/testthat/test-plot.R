@@ -321,3 +321,70 @@ test_that("plot_expression_hierarchy draws module arcs at a chosen level", {
   expect_null(plot_expression_hierarchy(net)$arcs)
   expect_error(plot_expression_hierarchy(net, arc_level = 50), "arc_level")
 })
+
+test_that("every statistical figure has a base and a ggplot version, with positive blue", {
+  # one shared diverging scale: negative red, positive blue
+  cols <- .diverging_cols(3L)
+  rgbm <- grDevices::col2rgb(cols)
+  expect_gt(rgbm["red", 1L], rgbm["blue", 1L])
+  expect_gt(rgbm["blue", 3L], rgbm["red", 3L])
+  expect_equal(.value_cols(c(-1, 1, NA), cols, c(-1, 1)), c(cols[1L], cols[3L], "#E2E8F0"))
+  expect_equal(.plot_engine("base", "f"), "base")
+  if (requireNamespace("ggplot2", quietly = TRUE)) expect_equal(.plot_engine("auto", "f"), "ggplot")
+
+  data(example_expression)
+  ex <- example_expression
+  set.seed(1)
+  net <- fit_expression_network(ex$expr, col_data = ex$col_data, design = ~ batch,
+                                method = "pcor_shrink", density = 0.03, nruns = 1L)
+  des <- ~ condition + batch
+  dde <- direct_vs_propagated_de(ex$expr, net, design = des, col_data = ex$col_data,
+                                 contrast = "conditiontreated")
+  cb <- fit_cilp(ex$expr, net, formula = des, col_data = ex$col_data,
+                 contrast = "conditiontreated", strata = "condition", scope = "blocks")
+  ba <- block_assortativity(net)
+  set.seed(2)
+  lg <- build_layered_expression_graph(ex$expr, condition = "condition", col_data = ex$col_data,
+                                       design = ~ batch, density = 0.04)
+  lnet <- fit_layered_expression_network(lg, nruns = 1L)
+  figs <- list(
+    list(correlate_eigengenes(net, traits = ex$col_data[, c("growth_rate", "stress_index")]), list()),
+    list(compare_expression_models(net, models = c("sbm_flat", "null"), nruns = 1L), list()),
+    list(ba, list(type = "profile")), list(ba, list(type = "mixing", mixing_metric = "log2_affinity")),
+    list(ba, list(type = "scatter")),
+    list(enrich_modules(net, ex$gene_sets), list()),
+    list(dde, list(type = "direct_vs_marginal")), list(dde, list(type = "volcano")),
+    list(dde, list(type = "blocks")),
+    list(block_differential_expression(ex$expr, net, design = des, col_data = ex$col_data,
+                                       contrast = "conditiontreated", n_rot = 49L),
+         list(type = "blocks")),
+    list(cb, list(type = "blocks")), list(cb, list(type = "trajectory")),
+    list(fit_cilp(ex$expr, net, formula = des, col_data = ex$col_data,
+                  contrast = "conditiontreated", strata = "condition", scope = "block_pairs"),
+         list(type = "matrix")),
+    list(fit_cilp(ex$expr, net, formula = des, col_data = ex$col_data,
+                  contrast = "conditiontreated", strata = "condition", scope = "edges"),
+         list(type = "edges")),
+    list(lnet, list(.fn = "plot_rewiring", type = "hubs", n_perm = 10L, seed = 1L)),
+    list(lnet, list(.fn = "plot_rewiring", type = "modules")),
+    list(lnet, list(.fn = "plot_rewiring", type = "edges", n_perm = 10L, seed = 1L, separate = TRUE)),
+    list(net, list(type = "blocks")), list(net, list(type = "network"))
+  )
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  has_gg <- requireNamespace("ggplot2", quietly = TRUE)
+  for (f in figs) {
+    args <- f[[2L]]
+    fn <- if (is.null(args$.fn)) "plot" else args$.fn
+    args$.fn <- NULL
+    before <- graphics::par(c("mar", "mfrow", "oma"))
+    expect_no_error(base <- do.call(fn, c(list(f[[1L]]), args, list(engine = "base"))))
+    expect_false(inherits(base, "ggplot"))
+    # the base engine leaves the graphics settings as it found them
+    expect_identical(graphics::par(c("mar", "mfrow", "oma")), before)
+    if (has_gg) {
+      expect_s3_class(do.call(fn, c(list(f[[1L]]), args, list(engine = "ggplot"))), "ggplot")
+      expect_s3_class(do.call(fn, c(list(f[[1L]]), args)), "ggplot")
+    }
+  }
+})

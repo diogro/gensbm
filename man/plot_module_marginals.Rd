@@ -28,7 +28,7 @@ plot_module_marginals(
 \arguments{
 \item{x}{A \code{"gensbm_posterior"} object.}
 
-\item{...}{Additional arguments forwarded to \code{\link[rgraphtool:plot_marginals]{rgraphtool::plot_marginals()}}.}
+\item{...}{Further arguments passed to \code{\link[rgraphtool:plot_marginals]{rgraphtool::plot_marginals()}}.}
 
 \item{posterior}{A \code{"gensbm_posterior"} object from \code{\link[=sample_module_posterior]{sample_module_posterior()}}.}
 
@@ -43,12 +43,12 @@ top hub genes.}
 
 \item{radius}{Pie-chart vertex radius passed to \code{\link[rgraphtool:plot_marginals]{rgraphtool::plot_marginals()}}.}
 
-\item{palette}{Optional module color vector passed to
+\item{palette}{Optional module colour vector passed to
 \code{\link[rgraphtool:plot_marginals]{rgraphtool::plot_marginals()}}.}
 
 \item{mu}{Module-attraction strength passed to \code{\link[rgraphtool:sfdp_layout]{rgraphtool::sfdp_layout()}}.}
 
-\item{label_bridges}{Logical; whether to label bridge genes (or all genes
+\item{label_bridges}{Whether to label bridge genes (or all genes
 when \verb{<= 30} genes are shown).}
 
 \item{label_cex}{Text size multiplier for gene labels.}

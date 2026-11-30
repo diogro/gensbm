@@ -44,6 +44,7 @@ reference:
   - fit_functional_modules
   - fit_layered_functional_modules
   - differential_modularity
+  - plot_functional_modules
 - title: Differential co-expression
   contents:
   - build_layered_expression_graph

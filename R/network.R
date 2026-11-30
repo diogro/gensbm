@@ -5,8 +5,7 @@
 #' from 120.
 #'
 #' @param n_genes Number of genes (`N`).
-#' @param df_resid Effective sample size / residual degrees of freedom
-#'   (`M_eff`).
+#' @param df_resid Residual degrees of freedom.
 #' @return A list with `method`, `df_resid`, `n_genes`, and `rationale`.
 #' @export
 #' @examples
@@ -280,9 +279,9 @@ select_network_method <- function(n_genes, df_resid) {
 #'   out via [project_fixed_effects()] before inference.
 #' @param assay Optional assay name or index when `expr` is a
 #'   `SummarizedExperiment`.
-#' @param method Inference backend: `"auto"` (default, chooses via
-#'   [select_network_method()] with automatic collapse guardrail if `fallback`
-#'   is `TRUE`), `"mdl_cov"`, `"shrink_cov"`, or `"pcor_shrink"`. Both
+#' @param method Network estimator: `"auto"` (default, chosen by
+#'   [select_network_method()]; see `fallback`), `"mdl_cov"`, `"shrink_cov"`,
+#'   or `"pcor_shrink"`. Both
 #'   `"mdl_cov"` and `"shrink_cov"` reconstruct a PseudoNormal network from the
 #'   exact residual second moments. `"mdl_cov"` puts quantized MDL priors on
 #'   the edge weights and halves the pseudo-likelihood, the composite-
@@ -291,18 +290,18 @@ select_network_method <- function(n_genes, df_resid) {
 #'   weights at full pseudo-likelihood weight, which gives fewer edges at
 #'   higher precision. `"pcor_shrink"`
 #'   thresholds shrinkage partial correlations at `density`.
-#' @param blocks Community block structure: `"auto"` (default, compares general
+#' @param blocks Block model: `"auto"` (default, compares general
 #'   SBMs, assortative planted-partition modules, and the `B = 1` null model
 #'   when `method = "pcor_shrink"`, or uses the coupled nested SBM for
 #'   covariance-based `PseudoNormal`), `"general"` (full block-affinity SBM,
 #'   hierarchical when `nested = TRUE`), or `"modular"` (strictly assortative
 #'   planted-partition co-expression modules via [compare_expression_models()]).
-#' @param nested Logical; whether `"general"` SBMs should be hierarchical
+#' @param nested Whether `"general"` SBMs should be hierarchical
 #'   (`TRUE`, default) or flat (`FALSE`).
-#' @param fallback Logical; when `method = "auto"`, automatically fall back from
-#'   `"mdl_cov"` to `"shrink_cov"` to `"pcor_shrink"` if reconstruction
-#'   collapses to `0` edges (default `TRUE`).
-#' @param degree_corrected Logical; whether to use degree-corrected block models
+#' @param fallback When `method = "auto"`, whether to go on from `"mdl_cov"`
+#'   to `"shrink_cov"` to `"pcor_shrink"` if an estimator returns a network
+#'   with no edges (default `TRUE`).
+#' @param degree_corrected Whether to use degree-corrected block models
 #'   (default `TRUE`).
 #' @param degree_prior Degree sequence prior (`"distributed"` or `"uniform"`).
 #' @param weight_model How edge weights (`z = atanh(pcor)`) enter the block
@@ -357,11 +356,11 @@ select_network_method <- function(n_genes, df_resid) {
 #'   and `0.25` for `"shrink_cov"`).
 #' @param refresh_every Active-set candidate refresh cadence in Phase 1
 #'   (default `3L`).
-#' @param merge_split Whether to enable `DynBlockPrior::merge_split_sweep()`
-#'   during dynamics reconstruction (default `TRUE`).
+#' @param merge_split Whether to use merge-split moves while reconstructing
+#'   the network (default `TRUE`).
 #' @param niter Number of greedy reconstruction iterations (default `25L`).
 #' @param nsamples Number of Phase 2 posterior samples (default `0L`).
-#' @param nthreads Optional number of OpenMP/C++ threads (`NULL` leaves the
+#' @param nthreads Number of `rgraphtool` threads (`NULL` leaves the
 #'   current `rgraphtool` setting unchanged).
 #' @param min_module_size Minimum module size passed to [module_eigengenes()]
 #'   (default `2L`).
@@ -383,7 +382,7 @@ select_network_method <- function(n_genes, df_resid) {
 #'   `"none"` (default), `"equilibrate"`, `"anneal"`, `"mcmc"`, or `"restarts"`.
 #' @param polish_args Optional named list of arguments forwarded to
 #'   [polish_network()].
-#' @return An S3 object of class `"gensbm_network"` containing `method`,
+#' @return An object of class `"gensbm_network"` containing `method`,
 #'   `block_structure`, `model`, `df_resid`, `n_genes`, `genes`, `edges`,
 #'   `blocks`, `blocks_l1`, `graph`, `state`, `entropy`, `is_modular`,
 #'   `model_comparison`, `fallback_from`, `weight_attr`, `weight_type`,
@@ -680,7 +679,7 @@ fit_expression_network <- function(expr, col_data = NULL, design = NULL,
   }
 
   me <- module_eigengenes(if (eigengenes == "residuals") res$E else mat,
-                          block_vec, min_size = min_module_size)
+                          block_vec, min_module_size = min_module_size)
 
   out <- structure(
     list(

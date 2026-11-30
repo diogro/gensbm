@@ -103,7 +103,7 @@ test_that("fit_layered_expression_network and rewiring diagnostics work end-to-e
   expect_output(print(lnet), "<gensbm_layered_network")
 
   # Works with module_eigengenes() directly on gensbm_layered_network
-  me_a <- module_eigengenes(e_a, lnet, level = 0L, min_size = 1L)
+  me_a <- module_eigengenes(e_a, lnet, level = 0L, min_module_size = 1L)
   expect_equal(nrow(me_a$eigengenes), M)
 
   # Localized rewiring tables

@@ -25,7 +25,7 @@ Bioconductor object.}
 \code{3.5}).}
 }
 \value{
-An S3 object of class \code{"gensbm_outliers"} containing \code{table},
+An object of class \code{"gensbm_outliers"} containing \code{table},
 \code{outliers} (character vector of flagged sample IDs), \code{scores} (PC coordinates),
 and \code{z_threshold}.
 }

@@ -199,28 +199,29 @@
 #'   accepted: its reported modules are the blocks (`level = 1L` for
 #'   programs), matched to `expr` by gene name. Genes in no reported module
 #'   are each left alone, so they are not tested as blocks.
-#' @param scope Output granularity: `"blocks"` (default), `"block_pairs"`,
+#' @param scope Which products: `"blocks"` (default), `"block_pairs"`,
 #'   `"edges"`, or `"within_blocks"`.
 #' @param pair_source For `"blocks"` and `"block_pairs"`, average over `"edges"`
 #'   from `network` (falling back to all pairs when a block pair has no edges)
 #'   or `"all"` gene pairs via the fast \eqn{O(NM)} block sum identity.
-#' @param level SBM hierarchy level (`0L` = finest).
+#' @param level Hierarchy level (`0L` = finest).
 #' @param col_data Optional sample metadata `data.frame` used when `nuisance` is
 #'   a formula or `strata` is a column name.
-#' @param nuisance Optional nuisance design formula or matrix regressed out of
-#'   marginal gene expression prior to standardization/rank-INT.
-#' @param strata Optional stratification factor or column name in `col_data`.
-#'   When provided, standardization / rank-INT is applied **within each
-#'   stratum**, eliminating spurious CILP hits caused by shifts in marginal
-#'   mean or variance between conditions.
+#' @param nuisance Optional nuisance formula or design matrix, regressed out
+#'   of each gene before the genes are standardized.
+#' @param strata Optional grouping of the samples: a factor, or the name of a
+#'   column of `col_data`. When given, each gene is standardized within each
+#'   group, so that a difference in mean or variance between conditions is
+#'   not read as a change in correlation. A group of fewer than 3 samples is
+#'   an error.
 #' @param transform Marginal transformation: `"rank_int"` (Blom inverse-normal,
 #'   default), `"zscore"`, or `"nonparanormal"`.
-#' @param sign_align Logical; if `TRUE`, flips gene signs toward each block's
+#' @param sign_align If `TRUE`, flips gene signs toward each block's
 #'   first singular vector (or edge sign when `pair_source = "edges"`) before
 #'   averaging block products (default `FALSE`).
-#' @param min_block_size Minimum number of genes per block (default `2L`).
-#' @param assay Optional assay selector for `SummarizedExperiment` inputs.
-#' @return An S3 object of class `"gensbm_cilp_products"` containing `products`
+#' @param min_module_size Minimum number of genes per block (default `2L`).
+#' @param assay Optional assay name or index for `SummarizedExperiment` inputs.
+#' @return An object of class `"gensbm_cilp_products"` containing `products`
 #'   (`P x M` matrix), `meta` (`data.frame` describing each row), `Z`
 #'   (`N x M` standardized matrix), `scope`, `pair_source`, `transform`,
 #'   `blocks`, and `strata_used`.
@@ -258,13 +259,13 @@ cilp_products <- function(expr,
                           strata = NULL,
                           transform = c("rank_int", "zscore", "nonparanormal"),
                           sign_align = FALSE,
-                          min_block_size = 2L,
+                          min_module_size = 2L,
                           assay = NULL) {
   .cilp_products_impl(
     expr = expr, network = network, blocks = blocks, scope = scope,
     pair_source = pair_source, level = level, col_data = col_data,
     nuisance = nuisance, strata = strata, transform = transform,
-    sign_align = sign_align, min_block_size = min_block_size, assay = assay,
+    sign_align = sign_align, min_module_size = min_module_size, assay = assay,
     materialize = TRUE
   )
 }
@@ -283,13 +284,13 @@ cilp_products <- function(expr,
                                 strata = NULL,
                                 transform = c("rank_int", "zscore", "nonparanormal"),
                                 sign_align = FALSE,
-                                min_block_size = 2L,
+                                min_module_size = 2L,
                                 assay = NULL,
                                 materialize = TRUE) {
   scope <- match.arg(scope)
   pair_source <- match.arg(pair_source)
   transform <- match.arg(transform)
-  min_block_size <- max(2L, as.integer(min_block_size))
+  min_module_size <- max(2L, as.integer(min_module_size))
 
   if (!is.null(network)) {
     al <- .align_expr_network(expr, network, col_data = col_data, assay = assay)
@@ -384,14 +385,14 @@ cilp_products <- function(expr,
   } else if (scope == "within_blocks") {
     blk_pairs <- lapply(seq_len(B), function(r) {
       idx_r <- which(idx_b == r)
-      if (length(idx_r) < max(2L, min_block_size)) return(NULL)
+      if (length(idx_r) < max(2L, min_module_size)) return(NULL)
       cmb <- utils::combn(idx_r, 2L)
       cbind(cmb[1L, ], cmb[2L, ], r)
     })
     pm <- do.call(rbind, blk_pairs)
     P <- if (is.null(pm)) 0L else nrow(pm)
     if (P == 0L) {
-      stop("No within-block pairs meet min_block_size", call. = FALSE)
+      stop("No within-block pairs meet min_module_size", call. = FALSE)
     }
     pair_u <- as.integer(pm[, 1L])
     pair_v <- as.integer(pm[, 2L])
@@ -416,9 +417,9 @@ cilp_products <- function(expr,
     if (!is.null(prod_mat)) rownames(prod_mat) <- meta_df$id
   } else if (scope == "blocks") {
     sz <- as.integer(tabulate(idx_b, nbins = B))
-    kept <- which(sz >= min_block_size)
+    kept <- which(sz >= min_module_size)
     if (length(kept) == 0L) {
-      stop("No blocks meet min_block_size", call. = FALSE)
+      stop("No blocks meet min_module_size", call. = FALSE)
     }
     prod_mat <- matrix(0, nrow = length(kept), ncol = M,
                        dimnames = list(mod_names[kept], colnames(Z)))
@@ -467,10 +468,10 @@ cilp_products <- function(expr,
   } else {
     # scope == "block_pairs"
     sz <- as.integer(tabulate(idx_b, nbins = B))
-    kept <- which(sz >= min_block_size)
+    kept <- which(sz >= min_module_size)
     Bk <- length(kept)
     if (Bk == 0L) {
-      stop("No blocks meet min_block_size", call. = FALSE)
+      stop("No blocks meet min_module_size", call. = FALSE)
     }
 
     rows <- list()
@@ -584,11 +585,11 @@ print.gensbm_cilp_products <- function(x, ...) {
 #' @param contrast Contrast tested from `formula`: `NULL` (default: first
 #'   non-intercept column), column name, length-3 `c(var, num, den)`, index, or
 #'   numeric vector.
-#' @param adjust_marginal Logical; when `strata = NULL`, regresses `formula` out
-#'   of marginal gene expression before computing CILP products so marginal mean
-#'   shifts do not induce spurious co-expression shifts (default `TRUE`).
-#' @param robust Logical; use White `HC3` heteroscedasticity-robust standard
-#'   errors (default `TRUE`) vs. classical OLS standard errors (`FALSE`).
+#' @param adjust_marginal When `strata = NULL`, whether to regress `formula`
+#'   out of each gene before computing the products, so that a change in mean
+#'   is not read as a change in correlation (default `TRUE`).
+#' @param robust Whether to use heteroscedasticity-robust (`HC3`) standard
+#'   errors (default `TRUE`) or the classical ones (`FALSE`).
 #' @param cluster Optional grouping of samples that are not independent, such
 #'   as donors with several samples (paired or repeated designs): a column name
 #'   in `col_data` or a vector of length `ncol(expr)`. When given, standard
@@ -601,9 +602,9 @@ print.gensbm_cilp_products <- function(x, ...) {
 #'   high-leverage clusters the Satterthwaite degrees of freedom are small and
 #'   the test is somewhat conservative (2.4% with 20 donors x 2 samples).
 #'   Needs at least 3 clusters.
-#' @param padj_method Multiple-testing method passed to [stats::p.adjust()]
+#' @param padj_method Multiple-testing adjustment passed to [stats::p.adjust()]
 #'   (default `"BH"`).
-#' @return An S3 object of class `"gensbm_cilp"` containing `results` (sorted by
+#' @return An object of class `"gensbm_cilp"` containing `results` (sorted by
 #'   `pvalue`), `scope`, `contrast`, `df_resid`, `robust`, `transform`, `strata`,
 #'   `products` (retained for block-level trajectory plots), `predictor_values`,
 #'   `estimate_matrix` and `padj_matrix` (when `scope = "block_pairs"`),
@@ -648,7 +649,7 @@ fit_cilp <- function(expr,
                      sign_align = FALSE,
                      robust = TRUE,
                      cluster = NULL,
-                     min_block_size = 2L,
+                     min_module_size = 2L,
                      padj_method = "BH",
                      assay = NULL) {
   scope <- match.arg(scope)
@@ -712,7 +713,7 @@ fit_cilp <- function(expr,
     strata = strata_vec,
     transform = transform,
     sign_align = sign_align,
-    min_block_size = min_block_size,
+    min_module_size = min_module_size,
     assay = assay,
     materialize = !(scope %in% c("edges", "within_blocks"))
   )
@@ -755,7 +756,7 @@ fit_cilp <- function(expr,
       expr = mat, network = network, blocks = blocks, scope = "blocks",
       pair_source = pair_source, level = level, col_data = cd,
       nuisance = nuis_for_std, strata = strata_vec, transform = transform,
-      sign_align = sign_align, min_block_size = min_block_size, assay = assay
+      sign_align = sign_align, min_module_size = min_module_size, assay = assay
     )
     fit_blk <- .ols_hc3_contrast(cp_blk$products, lm_info, robust = robust)
     padj_blk <- stats::p.adjust(fit_blk$pvalue, method = padj_method)
@@ -899,9 +900,9 @@ print.gensbm_cilp <- function(x, n = 12L, ...) {
 #'   block and edge CILP from raw expression.
 #' @param col_data Sample metadata `data.frame`.
 #' @param contrast Contrast passed to [fit_cilp()].
-#' @param padj_threshold BH FDR cutoff (default `0.05`).
-#' @param ... Additional arguments forwarded to [fit_cilp()].
-#' @return An S3 object of class `"gensbm_decoherence"` containing `modules`
+#' @param padj_threshold Cutoff on the adjusted p-value (default `0.05`).
+#' @param ... Further arguments passed to [fit_cilp()].
+#' @return An object of class `"gensbm_decoherence"` containing `modules`
 #'   (per-block decoherence + assortativity summary), `cilp_blocks`, `cilp_edges`,
 #'   and `global`.
 #' @export
@@ -1143,13 +1144,16 @@ print.gensbm_decoherence <- function(x, ...) {
 #' @param block Optional module/block filter (for `"trajectory"` or `"edges"`).
 #' @param top_n Number of top shifted edges to label in `type = "edges"`
 #'   (default `12L`).
-#' @param padj_threshold BH FDR cutoff (default `0.05`).
+#' @param padj_threshold Cutoff on the adjusted p-value (default `0.05`).
 #' @param title Optional plot title.
-#' @param ... Additional arguments forwarded to [plot_expression_hierarchy()]
+#' @param ... Further arguments passed to [plot_expression_hierarchy()]
 #'   when `type = "hierarchy"` (e.g. `label_top`, `arc_level`, or
 #'   `show_tree = TRUE`, which defaults to `FALSE` here).
-#' @return A `ggplot2` object, or the hierarchy layout invisibly for
-#'   `type = "hierarchy"`.
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @return A `ggplot2` object, or, with base graphics, the plotted data
+#'   invisibly. For `type = "hierarchy"`, the hierarchy layout invisibly.
 #' @export
 #' @examples
 #' data(tcga_brca_example)
@@ -1177,6 +1181,7 @@ plot_cilp <- function(x,
                       top_n = 12L,
                       padj_threshold = 0.05,
                       title = NULL,
+                      engine = c("auto", "ggplot", "base"),
                       ...) {
   if (!inherits(x, "gensbm_cilp") && !inherits(x, "gensbm_decoherence")) {
     stop("x must be a gensbm_cilp or gensbm_decoherence object", call. = FALSE)
@@ -1224,7 +1229,7 @@ plot_cilp <- function(x,
     col_map <- c(decoherent = "#DC2626", hypercoherent = "#2E7D6F",
                  stable = grDevices::adjustcolor("#CBD5E1", 0.6))
     e_col <- unname(col_map[st_vec])
-    ttl <- if (is.null(title)) sprintf("CILP Regulatory Decoherence Hierarchy (%s)", ed_obj$contrast) else title
+    ttl <- if (is.null(title)) sprintf("Edges whose correlation shifts (%s)", ed_obj$contrast) else title
     # the tree is drawn over the edges and hides the CILP colours, so it is off
     # by default; when requested it is light grey (Tango Aluminium)
     dots <- list(...)
@@ -1241,7 +1246,7 @@ plot_cilp <- function(x,
     return(invisible(lay))
   }
 
-  .require_ggplot2("plot_cilp")
+  engine <- .plot_engine(engine, "plot_cilp")
 
   dir_pal <- c(
     decoherent = "#DC2626",
@@ -1290,11 +1295,24 @@ plot_cilp <- function(x,
     df$val_lbl <- sprintf("%+.3f%s", df$estimate, stars)
     df$status <- factor(df$status, levels = names(dir_pal))
 
-    ttl <- if (is.null(title)) "Block-Level CILP Co-Expression Shift Profile" else title
+    ttl <- if (is.null(title)) "Shift in the coherence of each block" else title
     sub_txt <- sprintf(
-      "Contrast: %s | Negative = decoherent, Positive = hyper-coherent (95%% HC3 CI)",
+      "Contrast: %s | negative = decoherent, positive = hypercoherent (95%% interval)",
       contrast_txt
     )
+    xl <- "Change in the mean product within the block (CILP estimate)"
+    if (engine == "base") {
+      n <- nrow(df)
+      lg <- .present_levels(df$status, dir_pal)
+      lg$title <- "Status"
+      # ggplot draws the first factor level at the bottom; keep that order
+      o <- n:1
+      .base_lollipop(df$estimate[o], as.character(df$mod_label)[o],
+                     col = dir_pal[as.character(df$status)][o], cex = 1.6,
+                     text = df$val_lbl[o], lo = df$ci_lo[o], hi = df$ci_hi[o], xlab = xl,
+                     title = ttl, subtitle = sub_txt, legends = list(lg), pad = c(0.22, 0.24))
+      return(invisible(df))
+    }
 
     mod_label <- estimate <- ci_lo <- ci_hi <- status <- lbl_x <- val_lbl <- NULL
     return(
@@ -1318,7 +1336,7 @@ plot_cilp <- function(x,
         ggplot2::labs(
           title = ttl,
           subtitle = sub_txt,
-          x = "CILP slope estimate (individual-level product shift)",
+          x = xl,
           y = NULL
         ) +
         ggplot2::theme_minimal(base_size = 11) +
@@ -1351,11 +1369,18 @@ plot_cilp <- function(x,
     stars <- .sig_stars(tile_df$padj)
     tile_df$label <- sprintf("%+.2f%s", tile_df$estimate, stars)
     cap <- max(c(0.05, abs(tile_df$estimate)), na.rm = TRUE)
-    ttl <- if (is.null(title)) "Block-Pair CILP Shifted Co-Expression Matrix" else title
+    ttl <- if (is.null(title)) "Shift in correlation within and between blocks" else title
     sub_txt <- sprintf(
-      "%s | Red = gain (+), Blue = decoherence (-)",
+      "%s | blue = higher mean product, red = lower",
       cilp_obj$contrast
     )
+    if (engine == "base") {
+      lab <- if (nr <= 18L) matrix(tile_df$label, nr, nc) else NULL
+      .base_heatmap(est_m, .diverging_cols(), c(-cap, cap), labels = lab, title = ttl,
+                    subtitle = sub_txt, xlab = "Module", ylab = "Module",
+                    legend_title = "CILP estimate", box_diag = TRUE)
+      return(invisible(tile_df))
+    }
 
     mod_a <- mod_b <- estimate <- label <- NULL
     p <- ggplot2::ggplot(tile_df, ggplot2::aes(x = mod_b, y = mod_a, fill = estimate)) +
@@ -1364,11 +1389,7 @@ plot_cilp <- function(x,
     if (nrow(diag_df) > 0L) {
       p <- p + ggplot2::geom_tile(data = diag_df, fill = NA, colour = "#0F172A", linewidth = 0.85)
     }
-    p <- p +
-      ggplot2::scale_fill_gradient2(
-        low = "#2563EB", mid = "#F8FAFC", high = "#DC2626",
-        midpoint = 0, limits = c(-cap, cap), name = "CILP\nslope"
-      )
+    p <- p + .gg_fill_diverging(limits = c(-cap, cap), name = "CILP\nestimate")
     if (nr <= 18L) {
       p <- p + ggplot2::geom_text(ggplot2::aes(label = label), size = 2.9, colour = "#0F172A")
     }
@@ -1407,11 +1428,22 @@ plot_cilp <- function(x,
       df$label[pick] <- df$id[pick]
     }
     df$direction <- factor(df$direction, levels = names(dir_pal))
-    ttl <- if (is.null(title)) "Edge-Level CILP Shifts vs. Baseline Co-Expression" else title
+    ttl <- if (is.null(title)) "Shift of each pair against its mean product" else title
     sub_txt <- sprintf(
-      "Contrast: %s | Decoherent edges: %d | Hyper-coherent edges: %d",
+      "Contrast: %s | decoherent pairs: %d | hypercoherent pairs: %d",
       ed_obj$contrast, sum(df$direction == "decoherent"), sum(df$direction == "hypercoherent")
     )
+    xl <- "Mean product over all samples"
+    yl <- "CILP estimate (change in the product)"
+    if (engine == "base") {
+      lg <- .present_levels(df$direction, dir_pal)
+      lg$title <- "Shift"
+      .base_scatter(df$mean_product, df$estimate,
+                    col = grDevices::adjustcolor(dir_pal[as.character(df$direction)], 0.8),
+                    labels = df$label, xlab = xl, ylab = yl, title = ttl, subtitle = sub_txt,
+                    hline = 0, vline = 0, legends = list(lg))
+      return(invisible(df))
+    }
 
     mean_product <- estimate <- direction <- label <- NULL
     p <- ggplot2::ggplot(df, ggplot2::aes(x = mean_product, y = estimate, colour = direction)) +
@@ -1422,8 +1454,8 @@ plot_cilp <- function(x,
       ggplot2::labs(
         title = ttl,
         subtitle = sub_txt,
-        x = "Mean individual-level product (baseline co-expression)",
-        y = "CILP slope estimate"
+        x = xl,
+        y = yl
       ) +
       ggplot2::theme_minimal(base_size = 11) +
       ggplot2::theme(
@@ -1480,7 +1512,50 @@ plot_cilp <- function(x,
   })
   traj_df <- do.call(rbind, df_list)
   traj_df$facet_lbl <- factor(traj_df$facet_lbl, levels = unique(traj_df$facet_lbl))
-  ttl <- if (is.null(title)) "Individual-Level Module Coherence (CILP)" else title
+  ttl <- if (is.null(title)) "Coherence of each module in each sample" else title
+  sub_traj <- sprintf("Predictor: %s | y = mean product within the module in one sample",
+                      cilp_obj$predictor_label)
+  if (engine == "base") {
+    lv <- levels(traj_df$facet_lbl)
+    gr <- .base_grid(length(lv))
+    op <- .base_panels_begin(gr[1L], gr[2L], ttl, sub_traj)
+    on.exit(graphics::par(op), add = TRUE)
+    box_cols <- c("#2E7D6F", "#DC2626", "#2563EB", "#D97706")
+    for (fl in lv) {
+      d <- traj_df[traj_df$facet_lbl == fl, , drop = FALSE]
+      .base_par(mar = c(3.8, 4, 2, 1))
+      yr <- grDevices::extendrange(d$coherence[is.finite(d$coherence)], f = 0.08)
+      if (is_cat) {
+        f <- if (is.factor(pred)) factor(d$predictor, levels = levels(pred)) else factor(d$predictor)
+        k <- nlevels(f)
+        .base_window(c(0.4, k + 0.6), yr, xlab = cilp_obj$predictor_label,
+                     ylab = "Mean product", grid = "y", xaxt = FALSE)
+        graphics::axis(1L, at = seq_len(k), labels = levels(f), tick = FALSE)
+        graphics::abline(h = 0, lty = 3L, col = "#64748B")
+        graphics::boxplot(d$coherence ~ f, add = TRUE, axes = FALSE, outline = FALSE,
+                          boxwex = 0.55, col = grDevices::adjustcolor(rep(box_cols, length.out = k), 0.45),
+                          border = "#334155", lwd = 0.9)
+        graphics::points(jitter(as.integer(f), amount = 0.16), d$coherence, pch = 16L, cex = 0.6,
+                         col = grDevices::adjustcolor("#0F172A", 0.55))
+      } else {
+        xv <- as.numeric(d$predictor)
+        .base_window(grDevices::extendrange(xv, f = 0.05), yr, xlab = cilp_obj$predictor_label,
+                     ylab = "Mean product")
+        graphics::abline(h = 0, lty = 3L, col = "#64748B")
+        graphics::points(xv, d$coherence, pch = 16L, cex = 0.7,
+                         col = grDevices::adjustcolor("#334155", 0.5))
+        fit <- stats::lm(d$coherence ~ xv)
+        xs <- seq(min(xv, na.rm = TRUE), max(xv, na.rm = TRUE), length.out = 60L)
+        pr <- stats::predict(fit, data.frame(xv = xs), interval = "confidence")
+        graphics::polygon(c(xs, rev(xs)), c(pr[, "lwr"], rev(pr[, "upr"])),
+                          col = grDevices::adjustcolor("#DC2626", 0.2), border = NA)
+        graphics::lines(xs, pr[, "fit"], col = "#DC2626", lwd = 2)
+      }
+      .base_panel_label(fl)
+    }
+    .base_panels_title(ttl, sub_traj)
+    return(invisible(traj_df))
+  }
 
   predictor <- coherence <- NULL
   if (is_cat) {
@@ -1510,10 +1585,9 @@ plot_cilp <- function(x,
     ggplot2::facet_wrap(~ facet_lbl, scales = "free_y") +
     ggplot2::labs(
       title = ttl,
-      subtitle = sprintf("Predictor: %s | y = mean sample-level product within module",
-                         cilp_obj$predictor_label),
+      subtitle = sub_traj,
       x = cilp_obj$predictor_label,
-      y = "Individual-level module product"
+      y = "Mean product"
     ) +
     ggplot2::theme_minimal(base_size = 10.5) +
     ggplot2::theme(

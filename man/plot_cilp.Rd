@@ -13,6 +13,7 @@ plot_cilp(
   top_n = 12L,
   padj_threshold = 0.05,
   title = NULL,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 
@@ -31,17 +32,21 @@ plot_cilp(
 \item{top_n}{Number of top shifted edges to label in \code{type = "edges"}
 (default \code{12L}).}
 
-\item{padj_threshold}{BH FDR cutoff (default \code{0.05}).}
+\item{padj_threshold}{Cutoff on the adjusted p-value (default \code{0.05}).}
 
 \item{title}{Optional plot title.}
 
-\item{...}{Additional arguments forwarded to \code{\link[=plot_expression_hierarchy]{plot_expression_hierarchy()}}
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
+
+\item{...}{Further arguments passed to \code{\link[=plot_expression_hierarchy]{plot_expression_hierarchy()}}
 when \code{type = "hierarchy"} (e.g. \code{label_top}, \code{arc_level}, or
 \code{show_tree = TRUE}, which defaults to \code{FALSE} here).}
 }
 \value{
-A \code{ggplot2} object, or the hierarchy layout invisibly for
-\code{type = "hierarchy"}.
+A \code{ggplot2} object, or, with base graphics, the plotted data
+invisibly. For \code{type = "hierarchy"}, the hierarchy layout invisibly.
 }
 \description{
 Plots the results of \code{\link[=fit_cilp]{fit_cilp()}} or \code{\link[=block_decoherence]{block_decoherence()}}. There are five

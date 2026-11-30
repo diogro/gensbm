@@ -15,7 +15,7 @@ test_that("module_eigengenes tracks block factors for states and vectors", {
   colnames(expr) <- paste0("S", seq_len(M))
 
   blocks <- c(rep(1L, 10L), rep(2L, 10L), rep(3L, 10L))
-  me <- module_eigengenes(expr, blocks, min_size = 5L)
+  me <- module_eigengenes(expr, blocks, min_module_size = 5L)
   expect_equal(dim(me$eigengenes), c(M, 3L))
   expect_gt(abs(cor(me$eigengenes[, "ME1"], f1)), 0.95)
   expect_gt(abs(cor(me$eigengenes[, "ME2"], f2)), 0.95)
@@ -29,7 +29,7 @@ test_that("module_eigengenes tracks block factors for states and vectors", {
                                             mode = "equilibrium")
   st <- rgraphtool::pseudo_normal_block_state(S, positive = TRUE, nested = TRUE)
   rec <- rgraphtool::reconstruct_dynamics(st, niter = 8L, sbm = TRUE)
-  me_rec <- module_eigengenes(S, rec, min_size = 1L)
+  me_rec <- module_eigengenes(S, rec, min_module_size = 1L)
   expect_equal(nrow(me_rec$eigengenes), 60L)
   expect_gte(ncol(me_rec$eigengenes), 1L)
 })

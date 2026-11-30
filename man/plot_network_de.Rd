@@ -13,6 +13,7 @@ plot_network_de(
   top_n = 12L,
   padj_threshold = 0.05,
   title = NULL,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 
@@ -26,22 +27,26 @@ plot_network_de(
 \item{x}{A \code{"gensbm_direct_de"}, \code{"gensbm_de"}, or \code{"gensbm_block_de"}
 object.}
 
-\item{type}{Visualization type: \code{"direct_vs_marginal"}, \code{"volcano"},
-\code{"blocks"}, or \code{"hierarchy"} (default chosen sensibly from \code{class(x)}).}
+\item{type}{Plot type: \code{"direct_vs_marginal"}, \code{"volcano"},
+\code{"blocks"}, or \code{"hierarchy"} (by default chosen from the class of \code{x}).}
 
 \item{top_n}{Number of top genes to label in scatter/volcano plots (default
 \code{12L}).}
 
-\item{padj_threshold}{BH FDR cutoff line (default \code{0.05}).}
+\item{padj_threshold}{Cutoff on the adjusted p-value line (default \code{0.05}).}
 
 \item{title}{Optional plot title.}
 
-\item{...}{Additional arguments forwarded to \code{\link[=plot_expression_hierarchy]{plot_expression_hierarchy()}}
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
+
+\item{...}{Further arguments passed to \code{\link[=plot_expression_hierarchy]{plot_expression_hierarchy()}}
 when \code{type = "hierarchy"}.}
 }
 \value{
-A \code{ggplot2} object, or the radial hierarchy layout invisibly for
-\code{type = "hierarchy"}.
+A \code{ggplot2} object, or, with base graphics, the plotted data
+invisibly. For \code{type = "hierarchy"}, the hierarchy layout invisibly.
 }
 \description{
 Plots \code{"gensbm_direct_de"}, \code{"gensbm_de"} or \code{"gensbm_block_de"} objects.

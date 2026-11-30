@@ -16,14 +16,14 @@ download_expression_dataset(
 \item{id}{Study identifier (e.g. \code{"SALIVARY_GLAND"}, \code{"BRCA"}, \code{"SRP035988"},
 or \code{"E-GEUV-1"}).}
 
-\item{source}{Repository backend: \code{"auto"} (looks up \code{id} in
+\item{source}{Source: \code{"auto"} (looks up \code{id} in
 \code{\link[=expression_dataset_catalog]{expression_dataset_catalog()}}, defaulting to \code{"EA"} for \verb{E-*} IDs and
 \code{"recount3"} otherwise), \code{"recount3"}, or \code{"EA"}.}
 
 \item{cache_dir}{Cache root directory (defaults to
 \code{tools::R_user_dir("gensbm", "cache")}).}
 
-\item{force}{Logical; if \code{TRUE}, re-downloads even if cached in \verb{raw/}.}
+\item{force}{If \code{TRUE}, re-downloads even if cached in \verb{raw/}.}
 
 \item{catalog_path}{Optional custom catalog CSV path used when \code{source = "auto"}.}
 }

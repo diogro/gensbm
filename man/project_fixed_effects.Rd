@@ -36,7 +36,7 @@ rotated coordinates \code{Z} would make results depend on the arbitrary choice
 of basis \code{Q}.}
 }
 \value{
-An S3 object of class \code{"gensbm_projection"} containing
+An object of class \code{"gensbm_projection"} containing
 \code{residuals}, \code{raw_residuals}, \code{beta}, \code{resid_var}, \code{r2_fixed}, \code{df_resid},
 \code{rank}, \code{Q}, \code{design_matrix}, and \code{transform}.
 }

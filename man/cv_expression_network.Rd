@@ -31,15 +31,15 @@ cv_expression_network(
 \item{design}{Optional nuisance formula or \verb{M x p} design matrix projected
 out inside each training fold without test leakage.}
 
-\item{assay}{Optional assay name or index for \code{SummarizedExperiment}.}
+\item{assay}{Optional assay name or index for \code{SummarizedExperiment} inputs.}
 
-\item{method}{Inference backend (\code{"auto"}, \code{"mdl_cov"}, \code{"shrink_cov"}, or
+\item{method}{Network estimator (\code{"auto"}, \code{"mdl_cov"}, \code{"shrink_cov"}, or
 \code{"pcor_shrink"}).}
 
-\item{blocks}{Community block structure (\code{"auto"}, \code{"general"}, or
+\item{blocks}{Block model (\code{"auto"}, \code{"general"}, or
 \code{"modular"}).}
 
-\item{nested}{Logical; whether \code{"general"} SBMs are hierarchical.}
+\item{nested}{Whether \code{"general"} SBMs are hierarchical.}
 
 \item{k}{Number of cross-validation folds (default \code{5L}). When \code{design} is a
 formula, folds are stratified by its categorical variables so every level
@@ -61,12 +61,12 @@ marginal distribution.}
 
 \item{seed}{Optional integer seed for reproducible fold assignment.}
 
-\item{nthreads}{Optional number of OpenMP/C++ threads.}
+\item{nthreads}{Number of \code{rgraphtool} threads (\code{NULL} leaves the current setting unchanged).}
 
-\item{...}{Additional arguments forwarded to \code{\link[=fit_expression_network]{fit_expression_network()}}.}
+\item{...}{Further arguments passed to \code{\link[=fit_expression_network]{fit_expression_network()}}.}
 }
 \value{
-An S3 object of class \code{"gensbm_cv"} containing \code{summary},
+An object of class \code{"gensbm_cv"} containing \code{summary},
 \code{fold_results}, \code{best_params}, \code{gene_stability}, \code{folds}, \code{k}, \code{method},
 \code{blocks}, and \code{param_name}.
 }

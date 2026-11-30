@@ -90,7 +90,7 @@
 #'   or an `rgraphtool` flat, nested, or dynamics block state.
 #' @param level Hierarchy level (`0L` = finest) for hierarchical states or
 #'   `gensbm_network` objects.
-#' @param min_size Minimum number of genes required to compute a module eigengene.
+#' @param min_module_size Minimum number of genes required to compute a module eigengene.
 #' @param assay Optional assay name or index when `expr` is a
 #'   `SummarizedExperiment`.
 #' @return List with `eigengenes` (`M x B_kept` matrix), `pve` (variance
@@ -102,7 +102,7 @@
 #' blocks <- rep(1:3, each = 4)
 #' me <- module_eigengenes(expr, blocks)
 #' dim(me$eigengenes)
-module_eigengenes <- function(expr, blocks, level = 0L, min_size = 2L,
+module_eigengenes <- function(expr, blocks, level = 0L, min_module_size = 2L,
                               assay = NULL) {
   mat <- .extract_expr_input(expr, assay = assay)$expr
   b_vec <- .resolve_block_vector(blocks, level = level)
@@ -114,7 +114,7 @@ module_eigengenes <- function(expr, blocks, level = 0L, min_size = 2L,
   z_expr[!is.finite(z_expr)] <- 0
 
   tab <- table(b_vec)
-  kept_blocks <- as.integer(names(tab)[tab >= min_size])
+  kept_blocks <- as.integer(names(tab)[tab >= min_module_size])
   if (length(kept_blocks) == 0L) {
     return(list(
       eigengenes = matrix(numeric(0), nrow = ncol(mat), ncol = 0L,
@@ -318,7 +318,7 @@ hub_genes <- function(network, blocks = NULL, level = 0L, top_n = NULL) {
 #'   non-numeric columns with more than 2 unique levels are skipped with a
 #'   warning.
 #' @param method Correlation method: `"pearson"` (default) or `"spearman"`.
-#' @return An S3 object of class `"gensbm_eigengene_traits"` containing `cor`,
+#' @return An object of class `"gensbm_eigengene_traits"` containing `cor`,
 #'   `pvalue`, `padj` (BH-adjusted across all pairs), `n_obs`, `table` (tidy
 #'   data.frame), and `method`.
 #' @export

@@ -19,7 +19,7 @@ direct_vs_propagated_de(
   cross_fit = TRUE,
   folds = 2L,
   edge_factor = 2,
-  seed = 1L
+  seed = 17L
 )
 }
 \arguments{
@@ -43,23 +43,23 @@ matrix containing the target condition/predictor and covariates.}
 term), column name in the design matrix, length-3 vector
 \code{c(variable, numerator, denominator)}, column index, or numeric vector.}
 
-\item{level}{SBM hierarchy level (\code{0L} = finest) for module attribution.}
+\item{level}{Hierarchy level (\code{0L} = finest) for module attribution.}
 
-\item{assay}{Optional assay selector for \code{SummarizedExperiment} inputs.}
+\item{assay}{Optional assay name or index for \code{SummarizedExperiment} inputs.}
 
-\item{max_neighbors}{Maximum Markov blanket neighbors conditioned on per gene
+\item{max_neighbors}{Maximum number of network neighbours conditioned on per gene
 (defaults to \code{max(1L, floor(df_resid / 3L))}, prioritized by \verb{|weight|}).}
 
 \item{ridge}{Ignored (kept for backward compatibility). Collinear
 neighbours are now dropped and the direct effect refitted exactly, so its
 standard error accounts for the remaining neighbours.}
 
-\item{padj_threshold}{BH FDR significance threshold used to classify genes
+\item{padj_threshold}{Cutoff on the adjusted p-value used to classify genes
 into \code{"driver"}, \code{"propagated"}, \code{"masked"}, \code{"unchanged"}, or
 \code{"unconditioned"} (significant marginally, but no neighbours to condition
 on) (default \code{0.05}).}
 
-\item{padj_method}{Multiple-testing method passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}
+\item{padj_method}{Multiple-testing adjustment passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}
 (default \code{"BH"}).}
 
 \item{cross_fit}{If \code{TRUE} (default), the conditioning neighbours of each
@@ -79,11 +79,12 @@ network's edge count (default \code{2}, at least \code{1}). A network selected o
 part of the samples misses true links; extra edges recover some of them
 at a cost in residual degrees of freedom.}
 
-\item{seed}{Integer seed for the folds (default \code{1L}); \code{NULL} uses the
-current random state.}
+\item{seed}{Integer seed for the folds (default \code{17L}), so that the same
+call gives the same classes. The random state of the session is left as
+it was. \code{NULL} uses the current random state.}
 }
 \value{
-An S3 object of class \code{c("gensbm_direct_de", "gensbm_de")} containing
+An object of class \code{c("gensbm_direct_de", "gensbm_de")} containing
 \code{genes} (gene-level marginal, direct, and propagated statistics),
 \code{block_summary} (counts by block), \code{contrast}, \code{df_resid},
 \code{padj_threshold}, \code{network}, and \code{level}.

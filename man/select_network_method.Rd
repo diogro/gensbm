@@ -9,8 +9,7 @@ select_network_method(n_genes, df_resid)
 \arguments{
 \item{n_genes}{Number of genes (\code{N}).}
 
-\item{df_resid}{Effective sample size / residual degrees of freedom
-(\code{M_eff}).}
+\item{df_resid}{Residual degrees of freedom.}
 }
 \value{
 A list with \code{method}, \code{df_resid}, \code{n_genes}, and \code{rationale}.

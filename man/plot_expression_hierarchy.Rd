@@ -37,17 +37,17 @@ plot_expression_hierarchy(
 \arguments{
 \item{x}{Object to plot.}
 
-\item{type}{Visualization view: \code{"hierarchy"}, \code{"blocks"}, \code{"network"}, or
+\item{type}{Plot type: \code{"hierarchy"}, \code{"blocks"}, \code{"network"}, or
 \code{"assortativity"}.}
 
-\item{...}{Additional arguments forwarded to \code{\link[rgraphtool:plot_hierarchy]{rgraphtool::plot_hierarchy()}}
+\item{...}{Further arguments passed to \code{\link[rgraphtool:plot_hierarchy]{rgraphtool::plot_hierarchy()}}
 (e.g. \code{tree_lwd}, \code{size_scale}, \code{mar}).}
 
 \item{network}{A \code{"gensbm_network"} or \code{"gensbm_layered_network"} object.}
 
 \item{vertex_attr}{Optional vector of length \code{N} (numeric or discrete, or
-named by gene) coloring genes via \code{\link[rgraphtool:map_colors]{rgraphtool::map_colors()}}. When \code{NULL},
-genes are colored by module.}
+named by gene) colouring genes via \code{\link[rgraphtool:map_colors]{rgraphtool::map_colors()}}. When \code{NULL},
+genes are coloured by module.}
 
 \item{palette}{Palette name passed to \code{\link[rgraphtool:map_colors]{rgraphtool::map_colors()}} when
 \code{vertex_attr} is numeric (default \code{"Viridis"}).}
@@ -55,8 +55,8 @@ genes are colored by module.}
 \item{pos_col, neg_col}{Hues for positive and negative edges under the
 \code{"sign"} weight model (see Details).}
 
-\item{edge_col}{Optional explicit edge color vector or scalar overriding
-sign-based coloring.}
+\item{edge_col}{Optional explicit edge colour vector or scalar overriding
+sign-based colouring.}
 
 \item{edge_palette}{\code{NULL} (default) colours edges to match the network's
 \code{weight_model} (see Details). A \code{\link[grDevices:hcl.colors]{grDevices::hcl.colors()}} palette name
@@ -71,12 +71,12 @@ vector over the edges sets them.}
 
 \item{vertex_cex}{Vertex point size passed to \code{\link[rgraphtool:plot_hierarchy]{rgraphtool::plot_hierarchy()}}.}
 
-\item{show_tree}{Logical; whether to draw the overlaid SBM dendrogram tree.}
+\item{show_tree}{Whether to draw the overlaid SBM dendrogram tree.}
 
 \item{tree_col}{Colour of the hierarchy tree (default \code{"#729fcf"}, the
 light blue graph-tool uses).}
 
-\item{tree_leaves}{Logical; whether the tree also links each gene to its
+\item{tree_leaves}{Whether the tree also links each gene to its
 finest module. \code{FALSE} (default) starts the tree at the finest modules,
 as graph-tool's \code{draw_hierarchy()} does, so it does not cover the edges
 near the circle.}

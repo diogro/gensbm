@@ -33,10 +33,10 @@ compare_expression_weights(
 \item{candidates}{Optional candidate weight specs passed to
 \code{\link[rgraphtool:compare_weight_models]{rgraphtool::compare_weight_models()}}.}
 
-\item{nested}{Logical; whether to compare nested (\code{TRUE}, default) or flat
+\item{nested}{Whether to compare nested (\code{TRUE}, default) or flat
 weighted SBMs.}
 
-\item{degree_corrected}{Logical; whether to use degree-corrected SBMs.}
+\item{degree_corrected}{Whether to use degree-corrected SBMs.}
 
 \item{degree_prior}{Degree sequence prior (\code{"distributed"} or \code{"uniform"}).}
 
@@ -53,7 +53,7 @@ parallel (see \code{\link[=fit_expression_network]{fit_expression_network()}}).}
 
 \item{B_min, B_max}{Minimum and maximum number of blocks.}
 
-\item{refine}{Logical; whether to run local merge-split refinement.}
+\item{refine}{Whether to run local merge-split refinement.}
 }
 \value{
 An \code{"rgraphtool_weight_model_comparison"} object.

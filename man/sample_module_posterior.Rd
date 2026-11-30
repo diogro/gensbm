@@ -32,12 +32,12 @@ sample_module_posterior(
 marginal probabilities and consensus modules.}
 
 \item{certainty_threshold}{Minimum posterior probability \code{max_prob} for a
-gene to be labeled \code{"core"} rather than \code{"bridge"} (default \code{0.8}).}
+gene to be labelled \code{"core"} rather than \code{"bridge"} (default \code{0.8}).}
 
-\item{multiflip}{Logical; whether to use merge-split / multiflip MCMC moves
+\item{multiflip}{Whether to use merge-split / multiflip MCMC moves
 when calling \code{\link[rgraphtool:sample_posterior]{rgraphtool::sample_posterior()}} (default \code{TRUE}).}
 
-\item{nthreads}{Optional number of OpenMP/C++ threads.}
+\item{nthreads}{Number of \code{rgraphtool} threads (\code{NULL} leaves the current setting unchanged).}
 
 \item{chains}{Number of MCMC chains (default \code{4L}). Chain 1 starts from the
 fitted partition, the others from independent fresh fits of the same
@@ -50,7 +50,7 @@ moved between. Planted-partition, dynamics and layered fits use 1 chain.}
 \code{\link[rgraphtool:parallel_starts]{rgraphtool::parallel_starts()}}).}
 }
 \value{
-An S3 object of class \code{"gensbm_posterior"} containing \code{consensus},
+An object of class \code{"gensbm_posterior"} containing \code{consensus},
 \code{marginals}, \code{gene_certainty}, \code{modes}, \code{primary_mode}, \code{mode_summary},
 \code{mode_table}, \code{mode_agreement}, \code{module_robustness}, \code{chain_modes},
 \code{chains}, \code{chains_mix}, \code{n_modes}, \code{mode_weights}, \code{is_multimodal},

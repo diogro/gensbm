@@ -372,18 +372,18 @@
 #' @param contrast Contrast specification: `NULL` (default: first non-intercept
 #'   term), column name in the design matrix, length-3 vector
 #'   `c(variable, numerator, denominator)`, column index, or numeric vector.
-#' @param level SBM hierarchy level (`0L` = finest) for module attribution.
-#' @param assay Optional assay selector for `SummarizedExperiment` inputs.
-#' @param max_neighbors Maximum Markov blanket neighbors conditioned on per gene
+#' @param level Hierarchy level (`0L` = finest) for module attribution.
+#' @param assay Optional assay name or index for `SummarizedExperiment` inputs.
+#' @param max_neighbors Maximum number of network neighbours conditioned on per gene
 #'   (defaults to `max(1L, floor(df_resid / 3L))`, prioritized by `|weight|`).
 #' @param ridge Ignored (kept for backward compatibility). Collinear
 #'   neighbours are now dropped and the direct effect refitted exactly, so its
 #'   standard error accounts for the remaining neighbours.
-#' @param padj_threshold BH FDR significance threshold used to classify genes
+#' @param padj_threshold Cutoff on the adjusted p-value used to classify genes
 #'   into `"driver"`, `"propagated"`, `"masked"`, `"unchanged"`, or
 #'   `"unconditioned"` (significant marginally, but no neighbours to condition
 #'   on) (default `0.05`).
-#' @param padj_method Multiple-testing method passed to [stats::p.adjust()]
+#' @param padj_method Multiple-testing adjustment passed to [stats::p.adjust()]
 #'   (default `"BH"`).
 #' @param cross_fit If `TRUE` (default), the conditioning neighbours of each
 #'   fold of samples are re-selected on the other samples: the strongest
@@ -399,8 +399,9 @@
 #'   network's edge count (default `2`, at least `1`). A network selected on
 #'   part of the samples misses true links; extra edges recover some of them
 #'   at a cost in residual degrees of freedom.
-#' @param seed Integer seed for the folds (default `1L`); `NULL` uses the
-#'   current random state.
+#' @param seed Integer seed for the folds (default `17L`), so that the same
+#'   call gives the same classes. The random state of the session is left as
+#'   it was. `NULL` uses the current random state.
 #' @details
 #' An edge chosen for its large partial correlation in the tested samples has
 #' an inflated regression coefficient. The direct effect subtracts that
@@ -416,7 +417,7 @@
 #' change reached p < 0.05 at 6-7%, against 9-12% with `edge_factor = 1`,
 #' for up to 8 points of power. Read `"driver"` as "not explained by the
 #' neighbours found".
-#' @return An S3 object of class `c("gensbm_direct_de", "gensbm_de")` containing
+#' @return An object of class `c("gensbm_direct_de", "gensbm_de")` containing
 #'   `genes` (gene-level marginal, direct, and propagated statistics),
 #'   `block_summary` (counts by block), `contrast`, `df_resid`,
 #'   `padj_threshold`, `network`, and `level`.
@@ -451,7 +452,7 @@ direct_vs_propagated_de <- function(expr,
                                     cross_fit = TRUE,
                                     folds = 2L,
                                     edge_factor = 2,
-                                    seed = 1L) {
+                                    seed = 17L) {
   if (inherits(network, "gensbm_functional_modules")) {
     stop("direct_vs_propagated_de() conditions on network neighbours, and ",
          "functional modules have no edges; pass a gensbm_network", call. = FALSE)
@@ -645,7 +646,7 @@ direct_vs_propagated_de <- function(expr,
 #' @inheritParams direct_vs_propagated_de
 #' @param method Inference mode: `"block_eb"` (default), `"gmrf_direct"`, or
 #'   `"marginal"`.
-#' @return An S3 object of class `"gensbm_de"` (or `c("gensbm_direct_de",
+#' @return An object of class `"gensbm_de"` (or `c("gensbm_direct_de",
 #'   "gensbm_de")` when `method = "gmrf_direct"`).
 #' @export
 #' @examples
@@ -873,12 +874,13 @@ differential_expression <- function(expr,
 #' within the significant blocks (Benjamini-Bogomolov).
 #'
 #' @inheritParams direct_vs_propagated_de
-#' @param min_size Minimum block size tested (default `2L`).
-#' @param n_rot Number of null-subspace orthogonal rotations for multivariate
-#'   block p-values (default `999L`).
-#' @param seed Random seed controlling rotation vectors while preserving
-#'   `.Random.seed` (default `42L`).
-#' @return An S3 object of class `"gensbm_block_de"` containing `modules`
+#' @param min_module_size Minimum block size tested (default `2L`).
+#' @param n_rot Number of random rotations used for the p-values of the
+#'   multivariate test (default `999L`).
+#' @param seed Integer seed for the rotations (default `17L`), so that the
+#'   same call gives the same p-values. The random state of the session is
+#'   left as it was. `NULL` uses the current random state.
+#' @return An object of class `"gensbm_block_de"` containing `modules`
 #'   (block-level test table), `genes` (gene-level effects with hierarchical
 #'   `hier_padj`), `contrast`, `df_resid`, `n_rot`, `network`, and `level`.
 #' @export
@@ -906,11 +908,11 @@ block_differential_expression <- function(expr,
                                           contrast = NULL,
                                           level = 0L,
                                           assay = NULL,
-                                          min_size = 2L,
+                                          min_module_size = 2L,
                                           n_rot = 999L,
-                                          seed = 42L,
+                                          seed = 17L,
                                           padj_method = "BH") {
-  min_size <- max(2L, as.integer(min_size))
+  min_module_size <- max(2L, as.integer(min_module_size))
   n_rot <- max(19L, as.integer(n_rot))
 
   al <- .align_expr_network(expr, network, col_data = col_data, assay = assay)
@@ -928,7 +930,7 @@ block_differential_expression <- function(expr,
   Q_H0 <- cbind(lm_info$w_c, lm_info$Q_resid)
   df_h0 <- ncol(Q_H0)
 
-  me_res <- module_eigengenes(mat, b_vec, min_size = min_size)
+  me_res <- module_eigengenes(mat, b_vec, min_module_size = min_module_size)
   me_mat <- me_res$eigengenes
 
   if (!is.null(seed)) {
@@ -949,9 +951,9 @@ block_differential_expression <- function(expr,
   Z_rot <- sweep(Z_rot, 2L, Z_norm, "/")
 
   tab <- table(b_vec)
-  kept <- as.integer(names(tab)[tab >= min_size])
+  kept <- as.integer(names(tab)[tab >= min_module_size])
   if (length(kept) == 0L) {
-    stop("No modules meet min_size", call. = FALSE)
+    stop("No modules meet min_module_size", call. = FALSE)
   }
 
   mod_rows <- vector("list", length(kept))
@@ -1072,7 +1074,7 @@ block_differential_expression <- function(expr,
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object,
 #'   or a `"gensbm_functional_modules"` fit ([fit_functional_modules()]),
 #'   whose reported modules (`level = 1L` for programs) are then summarized.
-#' @param level SBM hierarchy level (`0L` = finest).
+#' @param level Hierarchy level (`0L` = finest).
 #' @param gene_col,lfc_col,stat_col,padj_col Optional column names; when `NULL`,
 #'   auto-detects rownames plus standard `DESeq2`, `edgeR`, `limma`, or `gensbm`
 #'   column names.
@@ -1328,16 +1330,19 @@ print.gensbm_block_de <- function(x, ...) {
 #'
 #' @param x A `"gensbm_direct_de"`, `"gensbm_de"`, or `"gensbm_block_de"`
 #'   object.
-#' @param type Visualization type: `"direct_vs_marginal"`, `"volcano"`,
-#'   `"blocks"`, or `"hierarchy"` (default chosen sensibly from `class(x)`).
+#' @param type Plot type: `"direct_vs_marginal"`, `"volcano"`,
+#'   `"blocks"`, or `"hierarchy"` (by default chosen from the class of `x`).
 #' @param top_n Number of top genes to label in scatter/volcano plots (default
 #'   `12L`).
-#' @param padj_threshold BH FDR cutoff line (default `0.05`).
+#' @param padj_threshold Cutoff on the adjusted p-value line (default `0.05`).
 #' @param title Optional plot title.
-#' @param ... Additional arguments forwarded to [plot_expression_hierarchy()]
+#' @param ... Further arguments passed to [plot_expression_hierarchy()]
 #'   when `type = "hierarchy"`.
-#' @return A `ggplot2` object, or the radial hierarchy layout invisibly for
-#'   `type = "hierarchy"`.
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @return A `ggplot2` object, or, with base graphics, the plotted data
+#'   invisibly. For `type = "hierarchy"`, the hierarchy layout invisibly.
 #' @export
 #' @examples
 #' data(tcga_brca_example)
@@ -1362,6 +1367,7 @@ plot_network_de <- function(x,
                             top_n = 12L,
                             padj_threshold = 0.05,
                             title = NULL,
+                            engine = c("auto", "ggplot", "base"),
                             ...) {
   if (!inherits(x, "gensbm_de") && !inherits(x, "gensbm_block_de")) {
     stop("x must be a gensbm_de, gensbm_direct_de, or gensbm_block_de object",
@@ -1384,14 +1390,16 @@ plot_network_de <- function(x,
     attr_vec <- if (inherits(x, "gensbm_direct_de")) g$direct_effect else g$effect
     names(attr_vec) <- g$gene
     ttl <- if (is.null(title)) {
-      sprintf("Network DE Overlay (%s)", x$contrast)
+      sprintf("Effects on the network (%s)", x$contrast)
     } else {
       title
     }
     return(plot_expression_hierarchy(x$network, vertex_attr = attr_vec, main = ttl, ...))
   }
 
-  .require_ggplot2("plot_network_de")
+  engine <- .plot_engine(engine, "plot_network_de")
+  class_pal <- c(driver = "#DC2626", propagated = "#D97706", masked = "#7C3AED",
+                 unconditioned = "#0EA5E9", unchanged = "#CBD5E1")
 
   if (type == "direct_vs_marginal") {
     if (!inherits(x, "gensbm_direct_de")) {
@@ -1399,13 +1407,7 @@ plot_network_de <- function(x,
            call. = FALSE)
     }
     df <- x$genes
-    pal <- c(
-      driver = "#DC2626",
-      propagated = "#D97706",
-      masked = "#7C3AED",
-      unconditioned = "#0EA5E9",
-      unchanged = "#CBD5E1"
-    )
+    pal <- class_pal
     df$de_class <- factor(df$de_class, levels = names(pal))
     ord <- order(df$direct_padj, -abs(df$direct_effect))
     df$label <- ""
@@ -1415,14 +1417,25 @@ plot_network_de <- function(x,
       pick <- utils::head(sig_idx, min(top_n, length(sig_idx)))
       df$label[pick] <- df$gene[pick]
     }
-    ttl <- if (is.null(title)) "Direct GMRF Perturbations vs. Marginal DE" else title
+    ttl <- if (is.null(title)) "Direct effect of each gene against its marginal effect" else title
     sub_txt <- sprintf(
-      "Contrast: %s | Drivers: %d | Propagated: %d | Masked: %d",
+      "Contrast: %s | drivers: %d | propagated: %d | masked: %d",
       x$contrast,
       sum(df$de_class == "driver"),
       sum(df$de_class == "propagated"),
       sum(df$de_class == "masked")
     )
+    xl <- "Marginal effect"
+    yl <- "Direct effect, given the network neighbours"
+    if (engine == "base") {
+      lg <- .present_levels(df$de_class, pal)
+      lg$title <- "Class"
+      .base_scatter(df$marginal_effect, df$direct_effect,
+                    col = grDevices::adjustcolor(pal[as.character(df$de_class)], 0.88), cex = 1.1,
+                    labels = df$label, xlab = xl, ylab = yl, title = ttl, subtitle = sub_txt,
+                    diagonal = TRUE, hline = 0, vline = 0, legends = list(lg))
+      return(invisible(df))
+    }
 
     marginal_effect <- direct_effect <- de_class <- label <- NULL
     p <- ggplot2::ggplot(df, ggplot2::aes(x = marginal_effect, y = direct_effect, colour = de_class)) +
@@ -1430,12 +1443,12 @@ plot_network_de <- function(x,
       ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "#64748B") +
       ggplot2::geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "#475569") +
       ggplot2::geom_point(size = 2.3, alpha = 0.88) +
-      ggplot2::scale_colour_manual(values = pal, drop = TRUE, name = "DE role") +
+      ggplot2::scale_colour_manual(values = pal, drop = TRUE, name = "Class") +
       ggplot2::labs(
         title = ttl,
         subtitle = sub_txt,
-        x = "Marginal condition effect",
-        y = "Direct Markov-blanket effect"
+        x = xl,
+        y = yl
       ) +
       ggplot2::theme_minimal(base_size = 11) +
       ggplot2::theme(
@@ -1474,11 +1487,23 @@ plot_network_de <- function(x,
         unchanged = "#94A3B8"
       )
       m$pattern <- factor(m$pattern, levels = names(pat_pal))
-      ttl <- if (is.null(title)) "Module-Level Differential Expression Profile" else title
+      ttl <- if (is.null(title)) "Differential expression of each block" else title
       sub_txt <- sprintf(
-        "Contrast: %s | Coherent: %d | Discordant: %d (rotation T^2)",
+        "Contrast: %s | coherent: %d | discordant: %d",
         x$contrast, sum(m$pattern == "coherent"), sum(m$pattern == "discordant")
       )
+      xl <- "Eigengene effect (stars: adjusted p of the multivariate test; %: share of genes with adjusted p <= 0.05)"
+      if (engine == "base") {
+        lg <- .present_levels(m$pattern, pat_pal)
+        lg$title <- "Pattern"
+        .base_lollipop(m$disp, sprintf("%s (n=%d)", m$module, m$size),
+                       col = pat_pal[as.character(m$pattern)], cex = .size_cex(m$size),
+                       text = m$val_lbl,
+                       xlab = "Eigengene effect (stars: multivariate test; %: share of genes changed)",
+                       title = ttl, subtitle = sub_txt, legends = list(lg), size = m$size,
+                       size_title = "Block size", pad = c(0.36, 0.36))
+        return(invisible(m))
+      }
 
       mod_label <- disp <- pattern <- size <- lbl_x <- val_lbl <- NULL
       return(
@@ -1496,14 +1521,14 @@ plot_network_de <- function(x,
             ggplot2::aes(x = lbl_x, label = val_lbl),
             hjust = m$lbl_hj, size = 3.0, colour = "#0F172A", show.legend = FALSE
           ) +
-          ggplot2::scale_colour_manual(values = pat_pal, drop = TRUE, name = "Block pattern") +
-          ggplot2::scale_fill_manual(values = pat_pal, drop = TRUE, name = "Block pattern") +
+          ggplot2::scale_colour_manual(values = pat_pal, drop = TRUE, name = "Pattern") +
+          ggplot2::scale_fill_manual(values = pat_pal, drop = TRUE, name = "Pattern") +
           ggplot2::scale_size_continuous(range = c(3, 7), name = "Block size") +
           ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.36, 0.36))) +
           ggplot2::labs(
             title = ttl,
             subtitle = sub_txt,
-            x = "Eigengene effect (stars = multivariate block padj; % = FDR < 0.05)",
+            x = xl,
             y = NULL
           ) +
           ggplot2::theme_minimal(base_size = 11) +
@@ -1519,11 +1544,11 @@ plot_network_de <- function(x,
     if (inherits(x, "gensbm_direct_de")) {
       bs <- x$block_summary
       bs$disp <- bs$mean_direct_effect
-      xlab <- "Mean direct Markov-blanket effect"
+      xlab <- "Mean direct effect, given the network neighbours"
     } else if (!is.null(x$blocks)) {
       bs <- x$blocks
       bs$disp <- bs$block_prior_mean
-      xlab <- "Block hierarchical prior mean"
+      xlab <- "Mean effect of the block (prior mean)"
     } else {
       g <- x$genes
       sp <- split(g$effect, g$block)
@@ -1534,21 +1559,29 @@ plot_network_de <- function(x,
         disp = vapply(sp, mean, numeric(1)),
         stringsAsFactors = FALSE
       )
-      xlab <- "Mean module effect"
+      xlab <- "Mean effect of the block"
     }
     bs <- bs[order(bs$disp, decreasing = TRUE), , drop = FALSE]
     bs$mod_label <- factor(sprintf("%s (n=%d)", bs$module, bs$size),
                            levels = rev(sprintf("%s (n=%d)", bs$module, bs$size)))
-    ttl <- if (is.null(title)) "Per-Block Differential Expression Summary" else title
+    ttl <- if (is.null(title)) "Mean effect of each block" else title
+    if (engine == "base") {
+      .base_lollipop(bs$disp, sprintf("%s (n=%d)", bs$module, bs$size), col = "#2E7D6F",
+                     cex = .size_cex(bs$size), xlab = xlab, title = ttl,
+                     subtitle = paste("Contrast:", x$contrast), size = bs$size,
+                     size_title = "Block size")
+      return(invisible(bs))
+    }
     mod_label <- disp <- size <- NULL
     return(
-      ggplot2::ggplot(bs, ggplot2::aes(x = disp, y = mod_label, size = size)) +
+      ggplot2::ggplot(bs, ggplot2::aes(x = disp, y = mod_label)) +
         ggplot2::geom_vline(xintercept = 0, linetype = "dashed", colour = "#475569") +
         ggplot2::geom_segment(
           ggplot2::aes(x = 0, xend = disp, yend = mod_label),
           linewidth = 1.1, colour = "#2E7D6F", show.legend = FALSE
         ) +
-        ggplot2::geom_point(shape = 21, fill = "#2E7D6F", colour = "#0F172A", stroke = 0.6) +
+        ggplot2::geom_point(ggplot2::aes(size = size), shape = 21, fill = "#2E7D6F",
+                            colour = "#0F172A", stroke = 0.6) +
         ggplot2::scale_size_continuous(range = c(3, 7), name = "Block size") +
         ggplot2::labs(title = ttl, subtitle = paste("Contrast:", x$contrast), x = xlab, y = NULL) +
         ggplot2::theme_minimal(base_size = 11) +
@@ -1570,11 +1603,31 @@ plot_network_de <- function(x,
     pick <- utils::head(ord, min(top_n, nrow(df)))
     df$label[pick] <- df$gene[pick]
   }
-  ttl <- if (is.null(title)) "Network-Informed Differential Expression Volcano" else title
+  ttl <- if (is.null(title)) "Effect and significance of each gene" else title
   sub_txt <- sprintf(
-    "Contrast: %s | Significant (padj <= %.2g): %d / %d",
+    "Contrast: %s | adjusted p <= %.2g: %d of %d genes",
     x$contrast, padj_threshold, sum(df$padj <= padj_threshold, na.rm = TRUE), nrow(df)
   )
+  has_class <- "de_class" %in% names(df)
+  volc_pal <- class_pal
+  volc_pal[["unchanged"]] <- "#94A3B8"
+  if (engine == "base") {
+    grp <- as.character(df$col_grp)
+    if (has_class) {
+      pal <- volc_pal
+    } else {
+      lv <- unique(grp[order(suppressWarnings(as.numeric(sub("^M", "", grp))), grp)])
+      pal <- stats::setNames(grDevices::hcl.colors(max(length(lv), 2L), "Dark 3")[seq_along(lv)], lv)
+    }
+    lg <- .present_levels(grp, pal)
+    lg$title <- if (has_class) "Class" else "Module"
+    .base_scatter(df$effect, df$neg_log10_padj, col = grDevices::adjustcolor(pal[grp], 0.85),
+                  cex = 1.05, labels = df$label, xlab = "Effect",
+                  ylab = "-log10 of the adjusted p-value", title = ttl, subtitle = sub_txt,
+                  hline = -log10(padj_threshold), hline_col = "#DC2626", vline = 0,
+                  legends = list(lg))
+    return(invisible(df))
+  }
 
   effect <- neg_log10_padj <- col_grp <- label <- NULL
   p <- ggplot2::ggplot(df, ggplot2::aes(x = effect, y = neg_log10_padj, colour = col_grp)) +
@@ -1586,9 +1639,9 @@ plot_network_de <- function(x,
     ggplot2::labs(
       title = ttl,
       subtitle = sub_txt,
-      x = "Effect size",
-      y = expression(-log[10](padj)),
-      colour = if ("de_class" %in% names(df)) "DE role" else "Module"
+      x = "Effect",
+      y = "-log10 of the adjusted p-value",
+      colour = if (has_class) "Class" else "Module"
     ) +
     ggplot2::theme_minimal(base_size = 11) +
     ggplot2::theme(
@@ -1597,11 +1650,7 @@ plot_network_de <- function(x,
     )
 
   if ("de_class" %in% names(df)) {
-    p <- p + ggplot2::scale_colour_manual(
-      values = c(driver = "#DC2626", propagated = "#D97706", masked = "#7C3AED",
-                 unconditioned = "#0EA5E9", unchanged = "#94A3B8"),
-      drop = TRUE
-    )
+    p <- p + ggplot2::scale_colour_manual(values = volc_pal, drop = TRUE)
   }
   if (any(nzchar(df$label))) {
     p <- p + ggplot2::geom_text(

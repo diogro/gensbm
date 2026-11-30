@@ -111,12 +111,12 @@
 
 # Module eigengenes of every layer for a partition of lg$genes; each layer
 # uses the genes it measures.
-.layered_eigengenes <- function(lg, blocks, min_size = 2L) {
+.layered_eigengenes <- function(lg, blocks, min_module_size = 2L) {
   me_list <- vector("list", lg$n_layers)
   names(me_list) <- lg$layer_names
   for (l in seq_len(lg$n_layers)) {
     me_list[[l]] <- module_eigengenes(
-      .layer_eigengene_matrix(lg, l), blocks[.layer_gene_index(lg, l)], min_size = min_size
+      .layer_eigengene_matrix(lg, l), blocks[.layer_gene_index(lg, l)], min_module_size = min_module_size
     )
   }
   me_list
@@ -149,11 +149,11 @@
 #'   variance (averaged over the layers measuring each gene).
 #' @param transform Row scaling/transformation applied per layer: `"zscore"`
 #'   (default), `"nonparanormal"`, or `"none"`.
-#' @param fallback Logical; whether `"auto"` falls back on 0-edge collapse
-#'   (default `TRUE`).
+#' @param fallback Whether `"auto"` tries the next estimator when a network
+#'   has no edges (default `TRUE`).
 #' @param xdelta,xl1,refresh_every,merge_split,niter `PseudoNormal` options when
 #'   using `"mdl_cov"` or `"shrink_cov"`.
-#' @param nthreads Optional number of OpenMP/C++ threads.
+#' @param nthreads Number of `rgraphtool` threads (`NULL` leaves the current setting unchanged).
 #' @param shrinkage Partial-correlation shrinkage across layers: `"common"`
 #'   (default) uses one intensity estimated from the pooled layers, so
 #'   conditions of different size are shrunk equally and their partial
@@ -181,7 +181,7 @@
 #'   genes measured in only one condition are reported separately rather than
 #'   tested. Union-edge `weight` and `z` are `NA` in layers that do not measure
 #'   both genes.
-#' @return An S3 object of class `"gensbm_layered_graph"`.
+#' @return An object of class `"gensbm_layered_graph"`.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -702,9 +702,9 @@ print.gensbm_layered_graph <- function(x, ...) {
 #'   `"general"`, or `"modular"`.
 #' @param models Optional character vector overriding `blocks` (subset of valid
 #'   models in [rgraphtool::compare_layered_models()]).
-#' @param nested Logical; whether layered SBMs should be hierarchical
+#' @param nested Whether layered SBMs should be hierarchical
 #'   (`TRUE`, default) or flat (`FALSE`).
-#' @param weighted Logical; whether to include `"z_pcor"` edge weights
+#' @param weighted Whether to include `"z_pcor"` edge weights
 #'   (default `TRUE`).
 #' @param types,params Edge covariate specification passed to `rgraphtool`.
 #' @param degree_corrected,degree_prior Degree sequence options.
@@ -718,14 +718,14 @@ print.gensbm_layered_graph <- function(x, ...) {
 #'   number of independent minimizations per model; the conserved-vs-rewired
 #'   call compares the best of each, and a single run can land in a poor
 #'   local optimum that flips the call.
-#' @param ... Additional arguments forwarded to [build_layered_expression_graph()]
+#' @param ... Further arguments passed to [build_layered_expression_graph()]
 #'   when `network` is raw expression data.
 #' @details The models are compared on the genes measured in every condition.
 #'   For a graph built with `genes = "union"`, each condition's network is
 #'   re-estimated on those shared genes first (see
 #'   [build_layered_expression_graph()]); the fitted `states` then refer to
 #'   `shared_genes`, not to all genes of the layered graph.
-#' @return An S3 object of class `"gensbm_condition_comparison"`, including
+#' @return An object of class `"gensbm_condition_comparison"`, including
 #'   `shared_genes`, the genes the models were fitted on.
 #' @export
 #' @examples
@@ -914,19 +914,19 @@ print.gensbm_condition_comparison <- function(x, ...) {
 #' @param condition,col_data,design,assay,method,density,top_n,transform Passed
 #'   to [build_layered_expression_graph()] when `expr` is not already a
 #'   `"gensbm_layered_graph"`.
-#' @param blocks Community block structure: `"auto"` (default, compares general
+#' @param blocks Block model: `"auto"` (default, compares general
 #'   and modular layered models), `"general"` (layered weighted SBM), or
 #'   `"modular"` (layered weighted planted-partition).
-#' @param layers_mode Layer coupling mode: `"auto"` (default, tests conserved vs.
+#' @param layers_mode How the layers are coupled: `"auto"` (default, tests conserved vs.
 #'   rewired via [compare_condition_networks()]), `"conserved"`
 #'   (`independent = FALSE`), or `"independent"` (`independent = TRUE`).
-#' @param nested Logical; whether general layered SBMs are hierarchical
+#' @param nested Whether general layered SBMs are hierarchical
 #'   (`TRUE`, default) or flat (`FALSE`).
 #' @param comparison_method Criterion (`"map"` or `"posterior"`) when `blocks`
 #'   or `layers_mode` is `"auto"`.
 #' @param weighted,degree_corrected,degree_prior Model fitting options passed to
 #'   `rgraphtool`.
-#' @param nthreads Optional number of OpenMP/C++ threads.
+#' @param nthreads Number of `rgraphtool` threads (`NULL` leaves the current setting unchanged).
 #' @param min_module_size Minimum module size for per-layer
 #'   [module_eigengenes()] calculation (default `2L`).
 #' @param nruns Number of independent minimizations per fitted model (default
@@ -937,9 +937,9 @@ print.gensbm_condition_comparison <- function(x, ...) {
 #'   `"none"` (default), `"equilibrate"`, `"anneal"`, `"mcmc"`, or `"restarts"`.
 #' @param polish_args Optional named list of arguments forwarded to
 #'   [polish_network()].
-#' @param ... Additional arguments forwarded to [build_layered_expression_graph()]
+#' @param ... Further arguments passed to [build_layered_expression_graph()]
 #'   or [compare_condition_networks()].
-#' @return An S3 object of class `"gensbm_layered_network"`.
+#' @return An object of class `"gensbm_layered_network"`.
 #' @export
 #' @examples
 #' set.seed(42)
@@ -1043,7 +1043,7 @@ fit_layered_expression_network <- function(expr, condition = NULL, col_data = NU
     NULL
   }
 
-  me_list <- .layered_eigengenes(lg, block_vec, min_size = min_module_size)
+  me_list <- .layered_eigengenes(lg, block_vec, min_module_size = min_module_size)
 
   out <- structure(
     list(
@@ -1671,14 +1671,14 @@ differential_hubs <- function(network, layers = NULL, blocks = NULL,
 #' @param blocks Optional block vector or state when `network` is a
 #'   `"gensbm_layered_graph"`.
 #' @param level Hierarchy level (`0L` = finest).
-#' @param padj_threshold BH FDR cutoff for calling an edge changed (default
+#' @param padj_threshold Cutoff on the adjusted p-value for calling an edge changed (default
 #'   `0.05`).
 #' @param n_perm Number of condition-label permutations used to calibrate the
 #'   null (default `200L`). `0L` uses the analytic Fisher-\eqn{z} standard
 #'   error, which is badly miscalibrated for shrinkage estimates and is kept
 #'   only for speed and backward comparison.
 #' @param seed Optional integer seed for the permutations.
-#' @param pairs Which pairs to test: `"pooled"` (default) or `"union"` (see
+#' @param pairs Which pairs to test: `"union"` (default) or `"pooled"` (see
 #'   Details).
 #' @return A `data.frame` sorted by `padj` ascending and `abs(delta_z)`
 #'   descending, with `null_sd` (the permutation null SD of `delta_z`) and

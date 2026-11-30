@@ -44,7 +44,7 @@ test_that("fit_functional_modules recovers planted modules and programs", {
   expect_error(enrich_modules(fm, sets, level = 5L), "not in the fit")
   expect_error(enrich_modules(fm, sets, blocks = fm$modules), "cannot be combined")
   # the block vector feeds other functions
-  me <- module_eigengenes(sim$X, fm$modules, min_size = 5L)
+  me <- module_eigengenes(sim$X, fm$modules, min_module_size = 5L)
   expect_equal(ncol(me$eigengenes), 9L)
 })
 
@@ -116,7 +116,7 @@ test_that("block-level DE and CILP take functional modules as blocks", {
   expect_error(gensbm:::.functional_block_vector(fm, genes = c("nope", rownames(X))), "not in the functional")
 
   bde <- block_differential_expression(X, fm, design = ~ grp, col_data = cd, n_rot = 499L,
-                                       min_size = 5L)
+                                       min_module_size = 5L)
   expect_setequal(bde$modules$block, reported)
   up_mod <- unique(fm$genes$module[up]); up_mod <- up_mod[!is.na(up_mod)]
   expect_true(all(bde$modules$pattern[bde$modules$block %in% up_mod] == "coherent"))
@@ -267,4 +267,57 @@ test_that("fit_layered_functional_modules shares modules and describes them per 
                "gene names")
   expect_error(fit_layered_functional_modules(expr[, c(1:3, 51:100)], condition = cond[c(1:3, 51:100)],
                                               chains = 2, sweeps = 40), "fewer than 3")
+})
+
+test_that("functional modules have table and plot methods", {
+  set.seed(4)
+  sim <- sim_functional(N = 90L, M = 80L)
+  fm <- fit_functional_modules(sim$X, chains = 2, sweeps = 60, thin = 5)
+  expect_identical(as_data_frame(fm, "genes"), fm$genes)
+  expect_identical(as_data_frame(fm, "modules"), fm$levels$level1)
+  expect_identical(as_data_frame(fm, "modules", level = 1L), fm$levels$level2)
+  expect_error(as_data_frame(fm, "edges"), "no edges")
+  expect_error(as_data_frame(fm, "modules", level = 9L), "level must be")
+
+  cond <- rep(c("a", "b"), each = 40L)
+  lfm <- fit_layered_functional_modules(sim$X, condition = cond, chains = 2, sweeps = 60,
+                                        thin = 5, independent = FALSE)
+  mods <- as_data_frame(lfm, "modules")
+  expect_equal(mods$group, lfm$levels$level1$group)
+  expect_true(all(c("coherence_a", "coherence_b", "modularity_a", "modularity_b") %in% names(mods)))
+  expect_equal(mods$coherence_a,
+               lfm$condition_modules$coherence_a[match(mods$group, lfm$condition_modules$module)])
+
+  skip_if_not_installed("ggplot2")
+  for (type in c("correlation", "loadings", "eigengenes")) {
+    expect_s3_class(plot(fm, type = type), "ggplot")
+  }
+  # the heatmap holds one cell per pair of drawn genes, and thins large fits
+  n_mod <- sum(!is.na(fm$genes$module))
+  expect_equal(nrow(plot(fm, type = "correlation")$data), n_mod^2)
+  small <- plot(fm, type = "correlation", max_genes = 30L)$data
+  expect_lt(nrow(small), n_mod^2)
+  expect_true(all(abs(small$cor) <= 1 + 1e-12))
+  bare <- fit_functional_modules(sim$X, chains = 2, sweeps = 20, thin = 5, keep_residuals = FALSE)
+  expect_null(bare$residuals)
+  expect_error(plot(bare, type = "correlation"), "keep_residuals")
+  expect_s3_class(plot(lfm, type = "correlation"), "ggplot")
+  expect_error(plot(fm, type = "coherence"), "layered")
+  for (type in c("coherence", "loadings", "eigengenes")) {
+    expect_s3_class(plot(lfm, type = type), "ggplot")
+  }
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  for (type in c("correlation", "loadings", "eigengenes")) {
+    expect_false(inherits(plot(fm, type = type, engine = "base"), "ggplot"))
+  }
+  for (type in c("correlation", "loadings", "eigengenes", "coherence")) {
+    before <- graphics::par(c("mar", "mfrow", "oma"))
+    expect_false(inherits(plot(lfm, type = type, engine = "base"), "ggplot"))
+    expect_identical(graphics::par(c("mar", "mfrow", "oma")), before)
+  }
+  p <- plot_functional_modules(lfm, type = "coherence", layers = "b")
+  expect_equal(levels(p$data$condition), "b")
+  expect_error(plot(lfm, type = "loadings", layers = "a"), "two conditions")
+  expect_error(plot(lfm, layers = "zzz"), "conditions of the fit")
 })

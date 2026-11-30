@@ -287,8 +287,8 @@
 #'
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
 #' @param vertex_attr Optional vector of length `N` (numeric or discrete, or
-#'   named by gene) coloring genes via [rgraphtool::map_colors()]. When `NULL`,
-#'   genes are colored by module.
+#'   named by gene) colouring genes via [rgraphtool::map_colors()]. When `NULL`,
+#'   genes are coloured by module.
 #' @param palette Palette name passed to [rgraphtool::map_colors()] when
 #'   `vertex_attr` is numeric (default `"Viridis"`).
 #' @param pos_col,neg_col Hues for positive and negative edges under the
@@ -302,12 +302,12 @@
 #'   vector over the edges sets them.
 #' @param tree_col Colour of the hierarchy tree (default `"#729fcf"`, the
 #'   light blue graph-tool uses).
-#' @param edge_col Optional explicit edge color vector or scalar overriding
-#'   sign-based coloring.
+#' @param edge_col Optional explicit edge colour vector or scalar overriding
+#'   sign-based colouring.
 #' @param beta Edge bundling strength in `[0, 1]` (default `0.8`).
 #' @param vertex_cex Vertex point size passed to [rgraphtool::plot_hierarchy()].
-#' @param show_tree Logical; whether to draw the overlaid SBM dendrogram tree.
-#' @param tree_leaves Logical; whether the tree also links each gene to its
+#' @param show_tree Whether to draw the overlaid SBM dendrogram tree.
+#' @param tree_leaves Whether the tree also links each gene to its
 #'   finest module. `FALSE` (default) starts the tree at the finest modules,
 #'   as graph-tool's `draw_hierarchy()` does, so it does not cover the edges
 #'   near the circle.
@@ -328,7 +328,7 @@
 #' @param annotate Optional function of the hierarchy layout, called after
 #'   drawing and before the plot's margins are restored, to add legends or
 #'   labels in the plot's coordinates (the circle has radius 1).
-#' @param ... Additional arguments forwarded to [rgraphtool::plot_hierarchy()]
+#' @param ... Further arguments passed to [rgraphtool::plot_hierarchy()]
 #'   (e.g. `tree_lwd`, `size_scale`, `mar`).
 #' @return The hierarchy layout coordinates invisibly.
 #' @export
@@ -487,18 +487,20 @@ plot_expression_hierarchy <- function(network,
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
 #' @param level Hierarchy level (`0L` = finest) at which to contract modules.
 #' @param node_color Optional numeric or discrete vector (length equal to the
-#'   number of kept modules, or named e.g. `"ME1"`, `"M1"`, or `"1"`) coloring
+#'   number of kept modules, or named e.g. `"ME1"`, `"M1"`, or `"1"`) colouring
 #'   module nodes.
-#' @param min_size Minimum number of genes required to include a module
+#' @param min_module_size Minimum number of genes required to include a module
 #'   (default `1L`).
 #' @param palette Palette name for continuous `node_color` (default `"RdBu"`).
-#' @param engine Rendering backend: `"ggplot"` (default) or `"base"`.
-#' @param show_labels Logical; whether to label modules (`M<block> (n=<size>)`).
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @param show_labels Whether to label modules (`M<block> (n=<size>)`).
 #' @param main Optional plot title.
 #' @param output Optional file path exported via [rgraphtool::save_graph_plot()].
 #' @param width,height,dpi Output device dimensions passed to
 #'   [rgraphtool::save_graph_plot()].
-#' @param ... Additional arguments forwarded to [rgraphtool::plot_graph()] when
+#' @param ... Further arguments passed to [rgraphtool::plot_graph()] when
 #'   `engine = "base"`.
 #' @return A `ggplot2` object when `engine = "ggplot"`, or an invisible summary
 #'   list (`graph`, `pos`, `nodes`, `edges`) when `engine = "base"`.
@@ -518,9 +520,9 @@ plot_expression_hierarchy <- function(network,
 plot_block_network <- function(network,
                                level = 0L,
                                node_color = NULL,
-                               min_size = 1L,
+                               min_module_size = 1L,
                                palette = "RdBu",
-                               engine = c("ggplot", "base"),
+                               engine = c("auto", "ggplot", "base"),
                                show_labels = TRUE,
                                main = NULL,
                                output = NULL,
@@ -530,15 +532,15 @@ plot_block_network <- function(network,
                                ...) {
   .assert_gensbm_network_obj(network)
   engine <- match.arg(engine)
-  min_size <- max(1L, as.integer(min_size))
-  if (engine == "ggplot") .require_ggplot2("plot_block_network")
+  min_module_size <- max(1L, as.integer(min_module_size))
+  engine <- .plot_engine(engine, "plot_block_network")
 
   b_vec <- .resolve_block_vector(network, level = level)
   tab <- table(b_vec)
-  kept_blocks <- sort(as.integer(names(tab)[tab >= min_size]))
+  kept_blocks <- sort(as.integer(names(tab)[tab >= min_module_size]))
   B <- length(kept_blocks)
   if (B == 0L) {
-    stop("No modules satisfy min_size = ", min_size, call. = FALSE)
+    stop("No modules satisfy min_module_size = ", min_module_size, call. = FALSE)
   }
 
   sizes <- as.integer(tab[as.character(kept_blocks)])
@@ -643,12 +645,13 @@ plot_block_network <- function(network,
   }
 
   if (is.null(main)) {
-    main <- sprintf("Module Meso-Graph (%d modules, level %d)", B, as.integer(level))
+    main <- sprintf("Network of modules (%d modules, level %d)", B, as.integer(level))
   }
 
   if (engine == "base") {
     v_col <- if (is.numeric(col_vals)) {
-      as.character(rgraphtool::map_colors(as.numeric(col_vals), palette = palette))
+      .value_cols(as.numeric(col_vals), .diverging_cols(),
+                  c(-1, 1) * max(abs(as.numeric(col_vals)), 1e-12, na.rm = TRUE))
     } else {
       grDevices::hcl.colors(max(B, 2L), "Dynamic")[seq_len(B)]
     }
@@ -714,10 +717,7 @@ plot_block_network <- function(network,
   if (is.numeric(col_vals)) {
     lim <- max(abs(range(col_vals, finite = TRUE)))
     if (!is.finite(lim) || lim <= 0) lim <- 1
-    p <- p + ggplot2::scale_fill_gradient2(
-      low = "#2563EB", mid = "#F8FAFC", high = "#DC2626",
-      midpoint = 0, limits = c(-lim, lim), name = col_label
-    )
+    p <- p + .gg_fill_diverging(limits = c(-lim, lim), name = col_label)
   } else {
     pal_b <- grDevices::hcl.colors(max(B, 2L), "Dynamic")[seq_len(B)]
     p <- p + ggplot2::scale_fill_manual(values = stats::setNames(pal_b, levels(col_vals)),
@@ -755,21 +755,23 @@ plot_block_network <- function(network,
 #' @param module Optional integer vector of module IDs to focus on.
 #' @param top_genes Optional positive integer selecting the top `k_in` hubs,
 #'   or a character vector of gene symbols to plot.
-#' @param vertex_attr Optional vector of length `N` (or named by gene) coloring
+#' @param vertex_attr Optional vector of length `N` (or named by gene) colouring
 #'   vertices via [rgraphtool::map_colors()] / `ggplot2`.
 #' @param highlight_hubs Integer number of top `k_in` hubs in the plotted
 #'   subnetwork to highlight with halos and labels (default `5L`).
 #' @param palette Palette name for continuous `vertex_attr` (default `"Viridis"`).
 #' @param mu Module-attraction strength passed to [rgraphtool::sfdp_layout()]
 #'   (default `0.35`).
-#' @param engine Rendering backend: `"ggplot"` (default) or `"base"`.
-#' @param show_labels Logical; whether to label vertices (hubs only when
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @param show_labels Whether to label vertices (hubs only when
 #'   `n > 35`, all vertices when smaller).
 #' @param main Optional plot title.
 #' @param output Optional file path exported via [rgraphtool::save_graph_plot()].
 #' @param width,height,dpi Output device dimensions passed to
 #'   [rgraphtool::save_graph_plot()].
-#' @param ... Additional arguments forwarded to [rgraphtool::plot_graph()] when
+#' @param ... Further arguments passed to [rgraphtool::plot_graph()] when
 #'   `engine = "base"`.
 #' @return A `ggplot2` object when `engine = "ggplot"`, or an invisible list
 #'   (`graph`, `pos`, `genes`, `hubs`) when `engine = "base"`.
@@ -793,7 +795,7 @@ plot_gene_network <- function(network,
                               highlight_hubs = 5L,
                               palette = "Viridis",
                               mu = 0.35,
-                              engine = c("ggplot", "base"),
+                              engine = c("auto", "ggplot", "base"),
                               show_labels = TRUE,
                               main = NULL,
                               output = NULL,
@@ -804,7 +806,7 @@ plot_gene_network <- function(network,
   .assert_gensbm_network_obj(network)
   engine <- match.arg(engine)
   highlight_hubs <- max(0L, as.integer(highlight_hubs))
-  if (engine == "ggplot") .require_ggplot2("plot_gene_network")
+  engine <- .plot_engine(engine, "plot_gene_network")
 
   k_in_all <- .gene_k_in(network)
   idx <- .select_gene_indices(network, module = module, top_genes = top_genes,
@@ -938,17 +940,17 @@ plot_gene_network <- function(network,
 #'   are both `NULL` (default `60L`); larger networks prioritize bridge genes and
 #'   top hub genes.
 #' @param radius Pie-chart vertex radius passed to [rgraphtool::plot_marginals()].
-#' @param palette Optional module color vector passed to
+#' @param palette Optional module colour vector passed to
 #'   [rgraphtool::plot_marginals()].
 #' @param mu Module-attraction strength passed to [rgraphtool::sfdp_layout()].
-#' @param label_bridges Logical; whether to label bridge genes (or all genes
+#' @param label_bridges Whether to label bridge genes (or all genes
 #'   when `<= 30` genes are shown).
 #' @param label_cex Text size multiplier for gene labels.
 #' @param main Optional plot title.
 #' @param output Optional file path exported via [rgraphtool::save_graph_plot()].
 #' @param width,height,dpi Output device dimensions passed to
 #'   [rgraphtool::save_graph_plot()].
-#' @param ... Additional arguments forwarded to [rgraphtool::plot_marginals()].
+#' @param ... Further arguments passed to [rgraphtool::plot_marginals()].
 #' @return The list returned by [rgraphtool::plot_marginals()] invisibly.
 #' @export
 #' @examples
@@ -1060,17 +1062,17 @@ plot_module_marginals <- function(posterior,
 #' @param network A `"gensbm_network"` or `"gensbm_layered_network"` object.
 #' @param gene Seed gene symbol (or vertex index). When `NULL`, defaults to the
 #'   highest-`k_in` hub gene in `network`.
-#' @param max_dist Maximum BFS hop distance highlighted (default `2L`).
+#' @param max_dist Largest number of steps from the gene that is highlighted (default `2L`).
 #' @param mode Output mode passed to [rgraphtool::interactive_bfs()]: `"html"`
-#'   (default, self-contained interactive HTML5 Canvas), `"snapshot"`, or
+#'   (default, a self-contained interactive HTML file), `"snapshot"`, or
 #'   `"locator"`.
 #' @param output Output file path for `"html"` or `"snapshot"` modes.
 #' @param width,height Canvas/image dimensions in pixels.
-#' @param open Logical; whether to open HTML output in a browser when
+#' @param open Whether to open HTML output in a browser when
 #'   interactive (default `FALSE`).
 #' @param mu Module-attraction strength passed to [rgraphtool::sfdp_layout()].
 #' @param main Optional explorer title.
-#' @param ... Additional arguments forwarded to [rgraphtool::interactive_bfs()].
+#' @param ... Further arguments passed to [rgraphtool::interactive_bfs()].
 #' @return The `"rgraphtool_interactive_bfs"` object invisibly, augmented with
 #'   `source_genes` and `genes`.
 #' @export
@@ -1154,7 +1156,7 @@ explore_network <- function(network,
 #'   or a numeric/logical `genes x pathways` incidence matrix with row names.
 #' @param type Plot type passed to [rgraphtool::plot_bipartite()]: `"matrix"`
 #'   (default), `"meso"`, or `"network"`.
-#' @param fit_sbm Logical; if `TRUE`, fits a joint bipartite SBM via
+#' @param fit_sbm If `TRUE`, fits a joint bipartite SBM via
 #'   [rgraphtool::minimize_bipartite_blockmodel_dl()]; if `FALSE` (default),
 #'   orders genes by their inferred co-expression modules.
 #' @param min_overlap Minimum number of network genes required in a pathway to
@@ -1165,7 +1167,7 @@ explore_network <- function(network,
 #' @param output Optional file path exported via [rgraphtool::save_graph_plot()].
 #' @param width,height,dpi Output device dimensions passed to
 #'   [rgraphtool::save_graph_plot()].
-#' @param ... Additional arguments forwarded to [rgraphtool::plot_bipartite()].
+#' @param ... Further arguments passed to [rgraphtool::plot_bipartite()].
 #' @return A list with `state` (the bipartite state) and `incidence` (the
 #'   filtered gene x pathway matrix) invisibly.
 #' @export

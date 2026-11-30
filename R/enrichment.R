@@ -68,9 +68,9 @@
 #' @param min_overlap Minimum overlapping genes required to report a
 #'   `(module, term)` test row (default `1L`). Filtering happens after
 #'   multiple-testing adjustment, so it does not shrink the family.
-#' @param padj_method Multiple-testing adjustment method passed to
+#' @param padj_method Multiple-testing adjustment passed to
 #'   [stats::p.adjust()] (default `"BH"`).
-#' @return An S3 object of class `"gensbm_enrichment"` containing `table` (sorted
+#' @return An object of class `"gensbm_enrichment"` containing `table` (sorted
 #'   by `padj`, `pvalue`, and descending `fold_enrichment`), `universe_size`,
 #'   `n_modules`, `n_sets`, `n_tests`, and `padj_method`. `padj` adjusts over
 #'   every (module, gene set) pair that passes the set-size filters, including
@@ -264,7 +264,11 @@ print.gensbm_enrichment <- function(x, ...) {
 #' @param max_padj Optional BH-adjusted p-value filter (falls back to top `top_n`
 #'   by `pvalue` when zero pairs meet `max_padj`).
 #' @param title Plot title.
-#' @return A `ggplot2` object.
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @return A `ggplot2` object, or, with base graphics, the plotted data
+#'   invisibly.
 #' @export
 #' @examples
 #' data(example_expression)
@@ -282,12 +286,13 @@ print.gensbm_enrichment <- function(x, ...) {
 plot_enrichment <- function(enrichment,
                             top_n = 12L,
                             max_padj = 0.25,
-                            title = "Module Gene-Set Enrichment") {
+                            title = "Gene-set enrichment of modules",
+                            engine = c("auto", "ggplot", "base")) {
   if (!inherits(enrichment, "gensbm_enrichment")) {
     stop("enrichment must be a gensbm_enrichment object from enrich_modules()",
          call. = FALSE)
   }
-  .require_ggplot2("plot_enrichment")
+  engine <- .plot_engine(engine, "plot_enrichment")
 
   tbl <- enrichment$table
   if (nrow(tbl) == 0L) {
@@ -299,6 +304,26 @@ plot_enrichment <- function(enrichment,
   sub$pair_label <- paste0(sub$module, ": ", sub$term)
   sub$pair_label <- factor(sub$pair_label, levels = rev(unique(sub$pair_label)))
   sub$neg_log10_padj <- -log10(pmax(sub$padj, 1e-300))
+  if (engine == "base") {
+    n <- nrow(sub)
+    lab <- as.character(sub$pair_label)
+    cols <- .sequential_cols(low = "#93C5FD", high = "#1E3A8A")
+    zl <- base::range(c(0, sub$neg_log10_padj), finite = TRUE)
+    if (diff(zl) <= 0) zl <- zl + c(0, 1)
+    op <- .base_par(mar = c(4, min(.base_left_margin(lab), 22), 3.2, 1), right = 7.5)
+    on.exit(graphics::par(op), add = TRUE)
+    .base_window(grDevices::extendrange(c(0, sub$fold_enrichment), f = 0.06), c(0.4, n + 0.6),
+                 xlab = "Fold enrichment", grid = "x", yaxt = FALSE)
+    graphics::abline(h = seq_len(n), col = "#E5E7EB", lwd = 0.7)
+    graphics::axis(2L, at = n:1, labels = lab, tick = FALSE, line = -0.4)
+    graphics::points(sub$fold_enrichment, n:1, pch = 21L, col = "#0F172A", lwd = 0.6,
+                     bg = .value_cols(sub$neg_log10_padj, cols, zl),
+                     cex = .size_cex(sub$overlap, c(1.2, 2.8)))
+    .base_titles(title)
+    yl <- .base_size_legend(sub$overlap, "Overlap", range = c(1.2, 2.8))
+    .base_colourbar(cols, zl, "-log10 adj. p", y = yl, height = 0.3)
+    return(invisible(sub))
+  }
 
   fold_enrichment <- pair_label <- overlap <- neg_log10_padj <- NULL
   ggplot2::ggplot(
@@ -307,17 +332,18 @@ plot_enrichment <- function(enrichment,
                  size = overlap, colour = neg_log10_padj)
   ) +
     ggplot2::geom_point(alpha = 0.9) +
-    ggplot2::scale_colour_gradient(low = "#60A5FA", high = "#DC2626",
-                                   name = expression(-log[10](padj))) +
+    ggplot2::scale_colour_gradient(low = "#93C5FD", high = "#1E3A8A",
+                                   name = "-log10 adj. p") +
     ggplot2::scale_size_continuous(range = c(3, 8), name = "Overlap") +
     ggplot2::labs(title = title, x = "Fold enrichment", y = NULL) +
-    ggplot2::theme_minimal(base_size = 11)
+    ggplot2::theme_minimal(base_size = 11) +
+    ggplot2::theme(plot.title.position = "plot")
 }
 
 #' @rdname plot_enrichment
 #' @method plot gensbm_enrichment
 #' @param x A `"gensbm_enrichment"` object.
-#' @param ... Additional arguments forwarded to [plot_enrichment()].
+#' @param ... Further arguments passed to [plot_enrichment()].
 #' @export
 plot.gensbm_enrichment <- function(x, ...) {
   plot_enrichment(x, ...)

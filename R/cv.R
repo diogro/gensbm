@@ -273,12 +273,12 @@
 #' @param col_data Optional sample metadata `data.frame`.
 #' @param design Optional nuisance formula or `M x p` design matrix projected
 #'   out inside each training fold without test leakage.
-#' @param assay Optional assay name or index for `SummarizedExperiment`.
-#' @param method Inference backend (`"auto"`, `"mdl_cov"`, `"shrink_cov"`, or
+#' @param assay Optional assay name or index for `SummarizedExperiment` inputs.
+#' @param method Network estimator (`"auto"`, `"mdl_cov"`, `"shrink_cov"`, or
 #'   `"pcor_shrink"`).
-#' @param blocks Community block structure (`"auto"`, `"general"`, or
+#' @param blocks Block model (`"auto"`, `"general"`, or
 #'   `"modular"`).
-#' @param nested Logical; whether `"general"` SBMs are hierarchical.
+#' @param nested Whether `"general"` SBMs are hierarchical.
 #' @param k Number of cross-validation folds (default `5L`). When `design` is a
 #'   formula, folds are stratified by its categorical variables so every level
 #'   appears in every training fold when possible.
@@ -293,9 +293,9 @@
 #' @param ridge_lambda Ridge penalty factor for held-out node-wise prediction
 #'   (default `1e-2`).
 #' @param seed Optional integer seed for reproducible fold assignment.
-#' @param nthreads Optional number of OpenMP/C++ threads.
-#' @param ... Additional arguments forwarded to [fit_expression_network()].
-#' @return An S3 object of class `"gensbm_cv"` containing `summary`,
+#' @param nthreads Number of `rgraphtool` threads (`NULL` leaves the current setting unchanged).
+#' @param ... Further arguments passed to [fit_expression_network()].
+#' @return An object of class `"gensbm_cv"` containing `summary`,
 #'   `fold_results`, `best_params`, `gene_stability`, `folds`, `k`, `method`,
 #'   `blocks`, and `param_name`.
 #' @export

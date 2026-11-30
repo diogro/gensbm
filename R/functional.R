@@ -80,6 +80,9 @@
 #'   does so when there are more than 10 genes per residual df, where noise
 #'   forms pairs of genes; `TRUE` or `FALSE` forces it.
 #' @param keep_posterior Keep the `block_factor_posterior` in the result.
+#' @param keep_residuals If `TRUE` (default), keep the residuals (`residuals`,
+#'   genes x samples), which `plot(type = "correlation")` needs. Set `FALSE`
+#'   to save memory.
 #' @return An object of class `gensbm_functional_modules`:
 #' \describe{
 #'   \item{`genes`}{A data frame, one row per gene: `gene`, `module`
@@ -106,6 +109,8 @@
 #'   \item{`modules`}{Named integer vector of level-1 labels for every gene
 #'     (singletons included), usable as `blocks` elsewhere.}
 #'   \item{`eigengenes`}{[module_eigengenes()] of the reported modules.}
+#'   \item{`residuals`}{The scaled residuals the model was fitted to (genes x
+#'     samples), with `keep_residuals = TRUE`.}
 #'   \item{`shared`}{Share of genes that share a driver, averaged over the
 #'     kept sweeps; `noise_shared` is the same on matched noise.}
 #'   \item{`reference_chain`, `chain_agreement`}{The chain whose consensus
@@ -129,7 +134,8 @@ fit_functional_modules <- function(expr, col_data = NULL, design = NULL, assay =
                                    levels = 3L, positive = FALSE,
                                    chains = 8L, sweeps = 1000L, burnin = sweeps, thin = 10L,
                                    cores = NULL, min_module_size = 5L, min_robustness = 0.8,
-                                   null_check = NULL, keep_posterior = TRUE) {
+                                   null_check = NULL, keep_posterior = TRUE,
+                                   keep_residuals = TRUE) {
   transform <- match.arg(transform)
   chains <- as.integer(chains); levels <- as.integer(levels)
   if (chains < 2L) stop("chains must be at least 2: robustness is measured between chains", call. = FALSE)
@@ -156,11 +162,16 @@ fit_functional_modules <- function(expr, col_data = NULL, design = NULL, assay =
     res <- .residualize(mat, design = design, col_data = col_data, transform = transform)
   }
   .check_zero_variance_rows(res$E, genes)
-  .functional_modules_from_residuals(
+  fit <- .functional_modules_from_residuals(
     res, genes, levels = levels, positive = positive, chains = chains, sweeps = sweeps,
     burnin = burnin, thin = thin, cores = cores, min_module_size = min_module_size,
     min_robustness = min_robustness, null_check = null_check, keep_posterior = keep_posterior
   )
+  if (isTRUE(keep_residuals)) {
+    fit$residuals <- res$R
+    rownames(fit$residuals) <- genes
+  }
+  fit
 }
 
 # The fit itself, from the three residual forms of `.residualize()`: `Z`
@@ -241,7 +252,7 @@ fit_functional_modules <- function(expr, col_data = NULL, design = NULL, assay =
   names(level_tabs) <- paste0("level", seq_len(levels))
 
   me <- module_eigengenes(res$E, ifelse(is.na(gene_cols[[1L]]), 0L, gene_cols[[1L]]),
-                          min_size = min_module_size)
+                          min_module_size = min_module_size)
   keep_me <- colnames(me$eigengenes) != "ME0"
   me <- list(eigengenes = me$eigengenes[, keep_me, drop = FALSE], pve = me$pve[keep_me],
              block_sizes = me$block_sizes[keep_me])
@@ -910,4 +921,417 @@ print.gensbm_differential_modularity <- function(x, n = 15L, ...) {
     print(show[, setdiff(names(show), c("null_mean", "null_sd"))], row.names = FALSE)
   }
   invisible(x)
+}
+
+#' @rdname as_data_frame
+#' @method as_data_frame gensbm_functional_modules
+#' @export
+as_data_frame.gensbm_functional_modules <- function(x, what = c("genes", "edges", "modules"),
+                                                    level = 0L, ...) {
+  what <- match.arg(what)
+  if (what == "edges") {
+    stop("functional modules have no edges, because the model builds no network; ",
+         "use what = \"genes\" or \"modules\"", call. = FALSE)
+  }
+  if (what == "genes") {
+    df <- x$genes
+    rownames(df) <- NULL
+    return(df)
+  }
+  level <- as.integer(level)
+  if (length(level) != 1L || is.na(level) || level < 0L || level >= length(x$levels)) {
+    stop("level must be between 0 (modules) and ", length(x$levels) - 1L, call. = FALSE)
+  }
+  df <- x$levels[[level + 1L]]
+  if (level == 0L && !is.null(x$condition_modules)) {
+    cm <- x$condition_modules
+    extra <- setdiff(names(cm), c("module", "size", "robustness"))
+    df <- cbind(df, cm[match(df$group, cm$module), extra, drop = FALSE])
+  }
+  rownames(df) <- NULL
+  df
+}
+
+#' Plot functional modules
+#'
+#' Plots a [fit_functional_modules()] or [fit_layered_functional_modules()]
+#' fit. There are four views:
+#' - `"correlation"`: the correlations between genes, with genes ordered by
+#'   program and module. Modules show as blocks on the diagonal, and modules
+#'   of one program as weaker blocks beside them, red or blue. White lines
+#'   separate modules, black lines programs, and the coloured bars on the
+#'   left and top mark the modules. A layered fit gets one panel per
+#'   condition, with the same gene order.
+#' - `"loadings"`: for one fit, each gene's loading on the driver of its
+#'   module, by module. For a layered fit, each gene's loading in one condition
+#'   against its loading in another, coloured by module. Genes near the
+#'   diagonal follow their module equally in both conditions.
+#' - `"eigengenes"`: the correlations between module eigengenes, with modules
+#'   ordered by program. A layered fit gets one panel per condition.
+#' - `"coherence"`: for a layered fit, the coherence of each module in each
+#'   condition (the mean squared loading of its genes).
+#'
+#' Only reported modules are shown.
+#'
+#' @param x A `"gensbm_functional_modules"` or
+#'   `"gensbm_layered_functional_modules"` object.
+#' @param type Plot type: `"correlation"`, `"loadings"`, `"eigengenes"` or
+#'   `"coherence"`. `NULL` (default) gives `"loadings"` for one fit and
+#'   `"coherence"` for a layered fit.
+#' @param layers For a layered fit, the conditions to show, by name or
+#'   position. `"loadings"` needs two (default: the first two); the other
+#'   views show all conditions by default.
+#' @param title Optional plot title.
+#' @param max_genes For `"correlation"`, the largest number of genes drawn
+#'   (default `600L`). With more genes in reported modules, an evenly spaced
+#'   subset of each module is drawn, so the gene x gene matrix stays small.
+#' @param ... Further arguments passed to [plot_functional_modules()].
+#' @param engine Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+#'   installed and base graphics otherwise; `"ggplot"` and `"base"` force one.
+#'   Both draw the same figure.
+#' @return A `ggplot2` object, or, with base graphics, the plotted data
+#'   invisibly.
+#' @export
+#' @examples
+#' data(tcga_brca_example)
+#' brca <- tcga_brca_example
+#' set.seed(1)
+#' lfm <- fit_layered_functional_modules(
+#'   brca$expr[1:60, ], condition = "sample_type", col_data = brca$col_data,
+#'   chains = 2, sweeps = 60, independent = FALSE
+#' )
+#' head(as_data_frame(lfm, "modules"))
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   plot(lfm)
+#'   plot(lfm, type = "correlation")
+#' }
+plot_functional_modules <- function(x, type = NULL, layers = NULL, title = NULL,
+                                    max_genes = 600L,
+                                    engine = c("auto", "ggplot", "base")) {
+  if (!inherits(x, "gensbm_functional_modules")) {
+    stop("x must be a fit from fit_functional_modules() or fit_layered_functional_modules()",
+         call. = FALSE)
+  }
+  engine <- .plot_engine(engine, "plot_functional_modules")
+  layered <- inherits(x, "gensbm_layered_functional_modules")
+  if (is.null(type)) type <- if (layered) "coherence" else "loadings"
+  type <- match.arg(type, c("correlation", "loadings", "eigengenes", "coherence"))
+  if (type == "coherence" && !layered) {
+    stop("type = \"coherence\" needs a fit_layered_functional_modules() fit", call. = FALSE)
+  }
+  g <- x$genes[!is.na(x$genes$module), , drop = FALSE]
+  if (nrow(g) == 0L) stop("the fit has no reported modules to plot", call. = FALSE)
+
+  # modules ordered by program, then by id
+  mods <- sort(unique(g$module))
+  prog <- if ("level2" %in% names(g)) g$level2[match(mods, g$module)] else rep(NA_integer_, length(mods))
+  mod_levels <- paste0("M", mods[order(prog, mods, na.last = TRUE)])
+
+  pick_layers <- function() {
+    ln <- x$layer_names
+    if (is.null(layers)) return(ln)
+    sel <- if (is.numeric(layers)) ln[layers] else as.character(layers)
+    if (anyNA(sel) || !all(sel %in% ln)) {
+      stop("layers must be conditions of the fit: ", paste(ln, collapse = ", "), call. = FALSE)
+    }
+    sel
+  }
+  base_theme <- if (engine == "ggplot") {
+    ggplot2::theme_minimal(base_size = 11) +
+      ggplot2::theme(plot.title.position = "plot",
+                     plot.subtitle = ggplot2::element_text(size = 9.5))
+  }
+  mod_pal <- stats::setNames(grDevices::hcl.colors(max(length(mod_levels), 2L), "Dark 3")[seq_along(mod_levels)],
+                             mod_levels)
+
+  if (type == "correlation") {
+    res <- if (layered) x$layer_residuals[pick_layers()] else list(all = x$residuals)
+    if (length(res) == 0L || any(vapply(res, is.null, logical(1)))) {
+      stop("the fit holds no residuals; refit with keep_residuals = TRUE", call. = FALSE)
+    }
+    # genes by program, module, then loading, so the strongest genes of a
+    # module sit together
+    g$prog <- if ("level2" %in% names(g)) g$level2 else NA_integer_
+    load_cols <- grep("^loading", names(g), value = TRUE)
+    g$strength <- rowMeans(abs(as.matrix(g[, load_cols, drop = FALSE])), na.rm = TRUE)
+    g$mod <- factor(paste0("M", g$module), levels = mod_levels)
+    g <- g[order(g$mod, -g$strength), , drop = FALSE]
+    max_genes <- max(2L * length(mod_levels), as.integer(max_genes))
+    if (nrow(g) > max_genes) {
+      frac <- max_genes / nrow(g)
+      keep <- unlist(lapply(split(seq_len(nrow(g)), g$mod), function(ix) {
+        ix[unique(round(seq(1, length(ix), length.out = max(2L, floor(length(ix) * frac)))))]
+      }), use.names = FALSE)
+      g <- g[sort(keep), , drop = FALSE]
+    }
+    n <- nrow(g)
+    cors <- lapply(res, function(R) stats::cor(t(R[match(g$gene, rownames(R)), , drop = FALSE])))
+    runs <- rle(as.character(g$mod))
+    ends <- cumsum(runs$lengths)
+    starts <- ends - runs$lengths + 1L
+    mids <- (starts + ends) / 2
+    prog_runs <- rle(ifelse(is.na(g$prog), paste0("alone", as.character(g$mod)), as.character(g$prog)))
+    prog_cuts <- utils::head(cumsum(prog_runs$lengths), -1L) + 0.5
+    mod_cuts <- setdiff(utils::head(ends, -1L) + 0.5, prog_cuts)
+    # module bars just outside the panel: left of it and above it
+    gap <- 0.018 * n
+    bars <- data.frame(module = factor(runs$values, levels = mod_levels),
+                       lo = starts - 0.5, hi = ends + 0.5)
+    bars$ylo <- n + 1 - bars$hi
+    bars$yhi <- n + 1 - bars$lo
+    ttl <- if (is.null(title)) "Residual correlations, ordered by program and module" else title
+    sub_txt <- sprintf("%d genes in %d modules; white lines separate modules, black lines programs",
+                       n, length(runs$values))
+    if (engine == "base") {
+      cols <- .diverging_cols(201L, deep = TRUE)
+      np <- length(cors)
+      op <- .base_panels_begin(1L, np, ttl, sub_txt)
+      on.exit(graphics::par(op), add = TRUE)
+      # equal panels, with a narrow last column for the colour bar
+      graphics::layout(matrix(seq_len(np + 1L), nrow = 1L), widths = c(rep(1, np), 0.2))
+      for (k in seq_len(np)) {
+        graphics::par(mar = c(1, 3.4, if (layered) 4.6 else 3.4, 1), las = 1, xpd = FALSE)
+        graphics::plot.new()
+        graphics::plot.window(c(0.5, n + 0.5), c(0.5, n + 0.5), asp = 1, xaxs = "i", yaxs = "i")
+        img <- matrix(.value_cols(as.vector(cors[[k]]), cols, c(-1, 1)), n, n)
+        graphics::rasterImage(grDevices::as.raster(img), 0.5, 0.5, n + 0.5, n + 0.5,
+                              interpolate = FALSE)
+        edge <- c(0.5, n + 0.5)
+        cut_lines <- function(cuts, col, lwd) {
+          if (length(cuts) == 0L) return(invisible(NULL))
+          graphics::segments(cuts, edge[1L], cuts, edge[2L], col = col, lwd = lwd, lend = 1L)
+          graphics::segments(edge[1L], n + 1 - cuts, edge[2L], n + 1 - cuts, col = col, lwd = lwd,
+                             lend = 1L)
+        }
+        cut_lines(mod_cuts, "#FFFFFF", 0.7)
+        cut_lines(prog_cuts, "#0F172A", 1.2)
+        graphics::rect(0.5, 0.5, n + 0.5, n + 0.5, border = "#0F172A", lwd = 1)
+        graphics::par(xpd = NA)
+        graphics::segments(0.5 - gap, bars$ylo, 0.5 - gap, bars$yhi, col = mod_pal[runs$values],
+                           lwd = 4, lend = 1L)
+        graphics::segments(bars$lo, n + 0.5 + gap, bars$hi, n + 0.5 + gap, col = mod_pal[runs$values],
+                           lwd = 4, lend = 1L)
+        graphics::text(0.5 - 2.4 * gap, n + 1 - mids, runs$values, adj = c(1, 0.5), cex = 0.68)
+        graphics::text(mids, n + 0.5 + 2.4 * gap, runs$values, adj = c(0, 0.5), srt = 45, cex = 0.68)
+        if (layered) graphics::mtext(names(cors)[k], side = 3L, line = 2.6, font = 2L, cex = 0.9)
+      }
+      graphics::par(mar = c(1, 0, if (layered) 4.6 else 3.4, 0), xpd = NA)
+      graphics::plot.new()
+      graphics::plot.window(c(0, 1), c(0, 1))
+      graphics::text(0, 0.8, "Correlation", adj = c(0, 0), cex = 0.9)
+      graphics::rasterImage(grDevices::as.raster(matrix(rev(cols), ncol = 1L)), 0, 0.25, 0.3, 0.77)
+      graphics::rect(0, 0.25, 0.3, 0.77, border = "#94A3B8", lwd = 0.6)
+      at <- c(-1, -0.5, 0, 0.5, 1)
+      graphics::text(0.36, 0.25 + (at + 1) / 2 * 0.52, format(at), adj = c(0, 0.5), cex = 0.8,
+                     col = "#334155")
+      .base_panels_title(ttl, sub_txt)
+      return(invisible(cors))
+    }
+    df <- do.call(rbind, lapply(names(cors), function(nm) {
+      data.frame(condition = nm, i = rep(seq_len(n), times = n), j = n + 1L - rep(seq_len(n), each = n),
+                 cor = as.vector(cors[[nm]]), stringsAsFactors = FALSE)
+    }))
+    df$condition <- factor(df$condition, levels = names(cors))
+    i <- j <- cor <- lo <- hi <- ylo <- yhi <- module <- NULL
+    p <- ggplot2::ggplot(df) +
+      ggplot2::geom_raster(ggplot2::aes(x = i, y = j, fill = cor)) +
+      ggplot2::geom_vline(xintercept = mod_cuts, colour = "#FFFFFF", linewidth = 0.35) +
+      ggplot2::geom_hline(yintercept = n + 1 - mod_cuts, colour = "#FFFFFF", linewidth = 0.35) +
+      ggplot2::geom_vline(xintercept = prog_cuts, colour = "#0F172A", linewidth = 0.55) +
+      ggplot2::geom_hline(yintercept = n + 1 - prog_cuts, colour = "#0F172A", linewidth = 0.55) +
+      ggplot2::geom_segment(data = bars, linewidth = 2.2, lineend = "butt",
+                            ggplot2::aes(x = 0.5 - gap, xend = 0.5 - gap, y = ylo, yend = yhi,
+                                         colour = module)) +
+      ggplot2::geom_segment(data = bars, linewidth = 2.2, lineend = "butt",
+                            ggplot2::aes(x = lo, xend = hi, y = n + 0.5 + gap, yend = n + 0.5 + gap,
+                                         colour = module)) +
+      ggplot2::scale_fill_gradientn(
+        colours = .diverging_cols(201L, deep = TRUE), limits = c(-1, 1),
+        name = "Correlation",
+        guide = ggplot2::guide_colourbar(barheight = 9, barwidth = 0.7, ticks = FALSE)
+      ) +
+      ggplot2::scale_colour_manual(values = mod_pal, guide = "none") +
+      ggplot2::scale_x_continuous(breaks = mids, labels = runs$values, expand = c(0, 0),
+                                  position = "top") +
+      ggplot2::scale_y_continuous(breaks = n + 1 - mids, labels = runs$values, expand = c(0, 0)) +
+      ggplot2::coord_equal(xlim = c(0.5, n + 0.5), ylim = c(0.5, n + 0.5), clip = "off") +
+      ggplot2::labs(title = ttl, subtitle = sub_txt, x = NULL, y = NULL) +
+      base_theme +
+      ggplot2::theme(
+        panel.grid = ggplot2::element_blank(),
+        panel.border = ggplot2::element_rect(colour = "#0F172A", fill = NA, linewidth = 0.5),
+        axis.ticks = ggplot2::element_blank(),
+        axis.text.x.top = ggplot2::element_text(angle = 45, hjust = 0, vjust = 0, size = 8,
+                                                margin = ggplot2::margin(b = 9)),
+        axis.text.y = ggplot2::element_text(size = 8, margin = ggplot2::margin(r = 15)),
+        strip.text = ggplot2::element_text(face = "bold", size = 10.5),
+        strip.placement = "outside",
+        panel.spacing = ggplot2::unit(1.6, "lines")
+      )
+    if (layered) p <- p + ggplot2::facet_wrap(~condition)
+    return(p)
+  }
+
+  if (type == "loadings" && !layered) {
+    df <- data.frame(
+      module = factor(paste0("M", g$module), levels = mod_levels),
+      loading = g$loading,
+      robust = factor(ifelse(g$module_robust, "robust", "not robust"),
+                      levels = c("robust", "not robust"))
+    )
+    rob_pal <- c(robust = "#2e7d6f", `not robust` = "#94A3B8")
+    ttl <- if (is.null(title)) "Gene loadings by module" else title
+    if (engine == "base") {
+      k <- nlevels(df$module)
+      op <- .base_par(mar = c(4.4, 4, 3.2, 1), right = 7.5)
+      on.exit(graphics::par(op), add = TRUE)
+      .base_window(c(0.4, k + 0.6), grDevices::extendrange(c(0, df$loading), f = 0.06),
+                   ylab = "Loading on the module's driver", grid = "y", xaxt = FALSE)
+      graphics::axis(1L, at = seq_len(k), labels = levels(df$module), tick = FALSE, las = 2L,
+                     line = -0.4)
+      graphics::abline(h = 0, col = "#94A3B8")
+      graphics::points(jitter(as.integer(df$module), amount = 0.18), df$loading, pch = 16L,
+                       cex = 0.95, col = grDevices::adjustcolor(rob_pal[as.character(df$robust)], 0.8))
+      .base_titles(ttl)
+      lg <- .present_levels(df$robust, rob_pal)
+      .base_legend(lg$labels, lg$cols, "Module", pch = 16L)
+      return(invisible(df))
+    }
+    module <- loading <- robust <- NULL
+    p <- ggplot2::ggplot(df, ggplot2::aes(x = module, y = loading, colour = robust)) +
+      ggplot2::geom_hline(yintercept = 0, colour = "#94A3B8", linewidth = 0.4) +
+      ggplot2::geom_jitter(width = 0.18, height = 0, size = 1.5, alpha = 0.8) +
+      ggplot2::scale_colour_manual(values = rob_pal, drop = TRUE, name = "Module") +
+      ggplot2::labs(title = ttl,
+                    x = NULL, y = "Loading on the module's driver") +
+      base_theme
+    return(p)
+  }
+
+  if (type == "loadings") {
+    sel <- pick_layers()
+    if (is.null(layers)) sel <- sel[seq_len(min(2L, length(sel)))]
+    if (length(sel) != 2L) stop("type = \"loadings\" compares two conditions; give two in layers", call. = FALSE)
+    df <- data.frame(
+      a = g[[paste0("loading_", sel[1L])]],
+      b = g[[paste0("loading_", sel[2L])]],
+      module = factor(paste0("M", g$module), levels = mod_levels)
+    )
+    lim <- range(c(0, 1, df$a, df$b), na.rm = TRUE)
+    ttl <- if (is.null(title)) "Gene loadings in two conditions" else title
+    if (engine == "base") {
+      lv <- intersect(mod_levels, as.character(df$module))
+      .base_scatter(df$a, df$b, col = grDevices::adjustcolor(mod_pal[as.character(df$module)], 0.85),
+                    cex = 1, diagonal = TRUE, xlab = sel[1L], ylab = sel[2L], title = ttl,
+                    subtitle = "Loading on the module's driver", xlim = lim, ylim = lim, asp = 1,
+                    legends = list(list(title = "Module", labels = lv, cols = unname(mod_pal[lv]),
+                                        pch = 16L)))
+      return(invisible(df))
+    }
+    a <- b <- module <- NULL
+    p <- ggplot2::ggplot(df, ggplot2::aes(x = a, y = b, colour = module)) +
+      ggplot2::geom_abline(slope = 1, intercept = 0, linetype = 2, colour = "#94A3B8") +
+      ggplot2::geom_point(size = 1.6, alpha = 0.85) +
+      ggplot2::coord_equal(xlim = lim, ylim = lim) +
+      ggplot2::scale_colour_manual(values = mod_pal, drop = TRUE) +
+      ggplot2::labs(title = ttl, subtitle = "Loading on the module's driver",
+                    x = sel[1L], y = sel[2L], colour = "Module") +
+      base_theme
+    return(p)
+  }
+
+  if (type == "eigengenes") {
+    if (layered) {
+      mats <- x$module_cor[pick_layers()]
+    } else {
+      mats <- list(all = stats::cor(x$eigengenes$eigengenes))
+    }
+    ttl <- if (is.null(title)) "Correlations between module eigengenes" else title
+    mats <- lapply(mats, function(C) {
+      ids <- sub("^ME", "M", colnames(C))
+      if (!all(grepl("^M", ids))) ids <- paste0("M", ids)
+      dimnames(C) <- list(ids, ids)
+      keep <- intersect(mod_levels, ids)
+      C[keep, keep, drop = FALSE]
+    })
+    if (engine == "base") {
+      op <- .base_panels_begin(1L, length(mats), ttl, "Modules ordered by program")
+      on.exit(graphics::par(op), add = TRUE)
+      for (nm in names(mats)) {
+        .base_heatmap(mats[[nm]], .diverging_cols(), c(-1, 1), legend_title = "Correlation",
+                      title = if (layered) nm else NULL)
+      }
+      .base_panels_title(ttl, "Modules ordered by program")
+      return(invisible(mats))
+    }
+    df <- do.call(rbind, lapply(names(mats), function(nm) {
+      C <- mats[[nm]]
+      ids <- colnames(C)
+      data.frame(condition = nm, module_a = rep(ids, times = length(ids)),
+                 module_b = rep(ids, each = length(ids)), cor = as.vector(C),
+                 stringsAsFactors = FALSE)
+    }))
+    df <- df[df$module_a %in% mod_levels & df$module_b %in% mod_levels, , drop = FALSE]
+    df$module_a <- factor(df$module_a, levels = mod_levels)
+    df$module_b <- factor(df$module_b, levels = rev(mod_levels))
+    df$condition <- factor(df$condition, levels = names(mats))
+    module_a <- module_b <- cor <- NULL
+    p <- ggplot2::ggplot(df, ggplot2::aes(x = module_a, y = module_b, fill = cor)) +
+      ggplot2::geom_tile(colour = "#FFFFFF", linewidth = 0.5) +
+      .gg_fill_diverging(limits = c(-1, 1), name = "Correlation") +
+      ggplot2::coord_equal() +
+      ggplot2::labs(title = ttl,
+                    subtitle = "Modules ordered by program", x = NULL, y = NULL) +
+      base_theme +
+      ggplot2::theme(panel.grid = ggplot2::element_blank(),
+                     axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
+    if (layered) p <- p + ggplot2::facet_wrap(~condition)
+    return(p)
+  }
+
+  # coherence
+  sel <- pick_layers()
+  cm <- x$condition_modules
+  df <- do.call(rbind, lapply(sel, function(nm) {
+    data.frame(module = paste0("M", cm$module), condition = nm,
+               coherence = cm[[paste0("coherence_", nm)]], stringsAsFactors = FALSE)
+  }))
+  df$module <- factor(df$module, levels = rev(mod_levels))
+  df$condition <- factor(df$condition, levels = sel)
+  cond_pal <- stats::setNames(grDevices::hcl.colors(max(length(sel), 2L), "Dark 2")[seq_along(sel)], sel)
+  ttl <- if (is.null(title)) "Module coherence by condition" else title
+  if (engine == "base") {
+    lv <- intersect(rev(levels(df$module)), as.character(df$module))
+    y <- length(lv) + 1L - match(as.character(df$module), lv)
+    op <- .base_par(mar = c(4, .base_left_margin(lv), 3.6, 1), right = 7.5)
+    on.exit(graphics::par(op), add = TRUE)
+    .base_window(grDevices::extendrange(df$coherence[is.finite(df$coherence)], f = 0.08),
+                 c(0.4, length(lv) + 0.6), xlab = "Coherence", grid = "x", yaxt = FALSE)
+    graphics::axis(2L, at = rev(seq_along(lv)), labels = lv, tick = FALSE, line = -0.4)
+    rng <- tapply(df$coherence, y, function(v) base::range(v, na.rm = TRUE))
+    for (yy in names(rng)) {
+      graphics::segments(rng[[yy]][1L], as.numeric(yy), rng[[yy]][2L], as.numeric(yy),
+                         col = "#CBD5E1", lwd = 2.4)
+    }
+    graphics::points(df$coherence, y, pch = 16L, cex = 1.6, col = cond_pal[as.character(df$condition)])
+    .base_titles(ttl, "Mean squared loading of the module's genes")
+    .base_legend(sel, unname(cond_pal[sel]), "Condition", pch = 16L)
+    return(invisible(df))
+  }
+  module <- condition <- coherence <- NULL
+  ggplot2::ggplot(df, ggplot2::aes(x = coherence, y = module)) +
+    ggplot2::geom_line(ggplot2::aes(group = module), colour = "#CBD5E1", linewidth = 0.8) +
+    ggplot2::geom_point(ggplot2::aes(colour = condition), size = 2.6) +
+    ggplot2::scale_colour_manual(values = cond_pal, drop = TRUE, name = "Condition") +
+    ggplot2::labs(title = ttl,
+                  subtitle = "Mean squared loading of the module's genes",
+                  x = "Coherence", y = NULL) +
+    base_theme
+}
+
+#' @rdname plot_functional_modules
+#' @method plot gensbm_functional_modules
+#' @export
+plot.gensbm_functional_modules <- function(x, ...) {
+  plot_functional_modules(x, ...)
 }

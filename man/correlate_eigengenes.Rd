@@ -18,7 +18,7 @@ warning.}
 \item{method}{Correlation method: \code{"pearson"} (default) or \code{"spearman"}.}
 }
 \value{
-An S3 object of class \code{"gensbm_eigengene_traits"} containing \code{cor},
+An object of class \code{"gensbm_eigengene_traits"} containing \code{cor},
 \code{pvalue}, \code{padj} (BH-adjusted across all pairs), \code{n_obs}, \code{table} (tidy
 data.frame), and \code{method}.
 }

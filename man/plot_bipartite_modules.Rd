@@ -28,7 +28,7 @@ or a numeric/logical \verb{genes x pathways} incidence matrix with row names.}
 \item{type}{Plot type passed to \code{\link[rgraphtool:plot_bipartite]{rgraphtool::plot_bipartite()}}: \code{"matrix"}
 (default), \code{"meso"}, or \code{"network"}.}
 
-\item{fit_sbm}{Logical; if \code{TRUE}, fits a joint bipartite SBM via
+\item{fit_sbm}{If \code{TRUE}, fits a joint bipartite SBM via
 \code{\link[rgraphtool:minimize_bipartite_blockmodel_dl]{rgraphtool::minimize_bipartite_blockmodel_dl()}}; if \code{FALSE} (default),
 orders genes by their inferred co-expression modules.}
 
@@ -45,7 +45,7 @@ include it (default \code{1L}).}
 \item{width, height, dpi}{Output device dimensions passed to
 \code{\link[rgraphtool:save_graph_plot]{rgraphtool::save_graph_plot()}}.}
 
-\item{...}{Additional arguments forwarded to \code{\link[rgraphtool:plot_bipartite]{rgraphtool::plot_bipartite()}}.}
+\item{...}{Further arguments passed to \code{\link[rgraphtool:plot_bipartite]{rgraphtool::plot_bipartite()}}.}
 }
 \value{
 A list with \code{state} (the bipartite state) and \code{incidence} (the

@@ -28,12 +28,12 @@ block and edge CILP from raw expression.}
 
 \item{contrast}{Contrast passed to \code{\link[=fit_cilp]{fit_cilp()}}.}
 
-\item{padj_threshold}{BH FDR cutoff (default \code{0.05}).}
+\item{padj_threshold}{Cutoff on the adjusted p-value (default \code{0.05}).}
 
-\item{...}{Additional arguments forwarded to \code{\link[=fit_cilp]{fit_cilp()}}.}
+\item{...}{Further arguments passed to \code{\link[=fit_cilp]{fit_cilp()}}.}
 }
 \value{
-An S3 object of class \code{"gensbm_decoherence"} containing \code{modules}
+An object of class \code{"gensbm_decoherence"} containing \code{modules}
 (per-block decoherence + assortativity summary), \code{cilp_blocks}, \code{cilp_edges},
 and \code{global}.
 }

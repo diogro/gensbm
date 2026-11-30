@@ -20,7 +20,7 @@ fit_cilp(
   sign_align = FALSE,
   robust = TRUE,
   cluster = NULL,
-  min_block_size = 2L,
+  min_module_size = 2L,
   padj_method = "BH",
   assay = NULL
 )
@@ -48,33 +48,34 @@ accepted: its reported modules are the blocks (\code{level = 1L} for
 programs), matched to \code{expr} by gene name. Genes in no reported module
 are each left alone, so they are not tested as blocks.}
 
-\item{scope}{Output granularity: \code{"blocks"} (default), \code{"block_pairs"},
+\item{scope}{Which products: \code{"blocks"} (default), \code{"block_pairs"},
 \code{"edges"}, or \code{"within_blocks"}.}
 
 \item{pair_source}{For \code{"blocks"} and \code{"block_pairs"}, average over \code{"edges"}
 from \code{network} (falling back to all pairs when a block pair has no edges)
 or \code{"all"} gene pairs via the fast \eqn{O(NM)} block sum identity.}
 
-\item{level}{SBM hierarchy level (\code{0L} = finest).}
+\item{level}{Hierarchy level (\code{0L} = finest).}
 
-\item{strata}{Optional stratification factor or column name in \code{col_data}.
-When provided, standardization / rank-INT is applied \strong{within each
-stratum}, eliminating spurious CILP hits caused by shifts in marginal
-mean or variance between conditions.}
+\item{strata}{Optional grouping of the samples: a factor, or the name of a
+column of \code{col_data}. When given, each gene is standardized within each
+group, so that a difference in mean or variance between conditions is
+not read as a change in correlation. A group of fewer than 3 samples is
+an error.}
 
-\item{adjust_marginal}{Logical; when \code{strata = NULL}, regresses \code{formula} out
-of marginal gene expression before computing CILP products so marginal mean
-shifts do not induce spurious co-expression shifts (default \code{TRUE}).}
+\item{adjust_marginal}{When \code{strata = NULL}, whether to regress \code{formula}
+out of each gene before computing the products, so that a change in mean
+is not read as a change in correlation (default \code{TRUE}).}
 
 \item{transform}{Marginal transformation: \code{"rank_int"} (Blom inverse-normal,
 default), \code{"zscore"}, or \code{"nonparanormal"}.}
 
-\item{sign_align}{Logical; if \code{TRUE}, flips gene signs toward each block's
+\item{sign_align}{If \code{TRUE}, flips gene signs toward each block's
 first singular vector (or edge sign when \code{pair_source = "edges"}) before
 averaging block products (default \code{FALSE}).}
 
-\item{robust}{Logical; use White \code{HC3} heteroscedasticity-robust standard
-errors (default \code{TRUE}) vs. classical OLS standard errors (\code{FALSE}).}
+\item{robust}{Whether to use heteroscedasticity-robust (\code{HC3}) standard
+errors (default \code{TRUE}) or the classical ones (\code{FALSE}).}
 
 \item{cluster}{Optional grouping of samples that are not independent, such
 as donors with several samples (paired or repeated designs): a column name
@@ -89,15 +90,15 @@ high-leverage clusters the Satterthwaite degrees of freedom are small and
 the test is somewhat conservative (2.4\% with 20 donors x 2 samples).
 Needs at least 3 clusters.}
 
-\item{min_block_size}{Minimum number of genes per block (default \code{2L}).}
+\item{min_module_size}{Minimum number of genes per block (default \code{2L}).}
 
-\item{padj_method}{Multiple-testing method passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}
+\item{padj_method}{Multiple-testing adjustment passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}
 (default \code{"BH"}).}
 
-\item{assay}{Optional assay selector for \code{SummarizedExperiment} inputs.}
+\item{assay}{Optional assay name or index for \code{SummarizedExperiment} inputs.}
 }
 \value{
-An S3 object of class \code{"gensbm_cilp"} containing \code{results} (sorted by
+An object of class \code{"gensbm_cilp"} containing \code{results} (sorted by
 \code{pvalue}), \code{scope}, \code{contrast}, \code{df_resid}, \code{robust}, \code{transform}, \code{strata},
 \code{products} (retained for block-level trajectory plots), \code{predictor_values},
 \code{estimate_matrix} and \code{padj_matrix} (when \code{scope = "block_pairs"}),

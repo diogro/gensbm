@@ -49,9 +49,9 @@ out via \code{\link[=project_fixed_effects]{project_fixed_effects()}} before inf
 \item{assay}{Optional assay name or index when \code{expr} is a
 \code{SummarizedExperiment}.}
 
-\item{method}{Inference backend: \code{"auto"} (default, chooses via
-\code{\link[=select_network_method]{select_network_method()}} with automatic collapse guardrail if \code{fallback}
-is \code{TRUE}), \code{"mdl_cov"}, \code{"shrink_cov"}, or \code{"pcor_shrink"}. Both
+\item{method}{Network estimator: \code{"auto"} (default, chosen by
+\code{\link[=select_network_method]{select_network_method()}}; see \code{fallback}), \code{"mdl_cov"}, \code{"shrink_cov"},
+or \code{"pcor_shrink"}. Both
 \code{"mdl_cov"} and \code{"shrink_cov"} reconstruct a PseudoNormal network from the
 exact residual second moments. \code{"mdl_cov"} puts quantized MDL priors on
 the edge weights and halves the pseudo-likelihood, the composite-
@@ -61,21 +61,21 @@ weights at full pseudo-likelihood weight, which gives fewer edges at
 higher precision. \code{"pcor_shrink"}
 thresholds shrinkage partial correlations at \code{density}.}
 
-\item{blocks}{Community block structure: \code{"auto"} (default, compares general
+\item{blocks}{Block model: \code{"auto"} (default, compares general
 SBMs, assortative planted-partition modules, and the \code{B = 1} null model
 when \code{method = "pcor_shrink"}, or uses the coupled nested SBM for
 covariance-based \code{PseudoNormal}), \code{"general"} (full block-affinity SBM,
 hierarchical when \code{nested = TRUE}), or \code{"modular"} (strictly assortative
 planted-partition co-expression modules via \code{\link[=compare_expression_models]{compare_expression_models()}}).}
 
-\item{nested}{Logical; whether \code{"general"} SBMs should be hierarchical
+\item{nested}{Whether \code{"general"} SBMs should be hierarchical
 (\code{TRUE}, default) or flat (\code{FALSE}).}
 
-\item{fallback}{Logical; when \code{method = "auto"}, automatically fall back from
-\code{"mdl_cov"} to \code{"shrink_cov"} to \code{"pcor_shrink"} if reconstruction
-collapses to \code{0} edges (default \code{TRUE}).}
+\item{fallback}{When \code{method = "auto"}, whether to go on from \code{"mdl_cov"}
+to \code{"shrink_cov"} to \code{"pcor_shrink"} if an estimator returns a network
+with no edges (default \code{TRUE}).}
 
-\item{degree_corrected}{Logical; whether to use degree-corrected block models
+\item{degree_corrected}{Whether to use degree-corrected block models
 (default \code{TRUE}).}
 
 \item{degree_prior}{Degree sequence prior (\code{"distributed"} or \code{"uniform"}).}
@@ -131,14 +131,14 @@ and \code{0.25} for \code{"shrink_cov"}).}
 \item{refresh_every}{Active-set candidate refresh cadence in Phase 1
 (default \code{3L}).}
 
-\item{merge_split}{Whether to enable \code{DynBlockPrior::merge_split_sweep()}
-during dynamics reconstruction (default \code{TRUE}).}
+\item{merge_split}{Whether to use merge-split moves while reconstructing
+the network (default \code{TRUE}).}
 
 \item{niter}{Number of greedy reconstruction iterations (default \code{25L}).}
 
 \item{nsamples}{Number of Phase 2 posterior samples (default \code{0L}).}
 
-\item{nthreads}{Optional number of OpenMP/C++ threads (\code{NULL} leaves the
+\item{nthreads}{Number of \code{rgraphtool} threads (\code{NULL} leaves the
 current \code{rgraphtool} setting unchanged).}
 
 \item{min_module_size}{Minimum module size passed to \code{\link[=module_eigengenes]{module_eigengenes()}}
@@ -182,7 +182,7 @@ returned in \code{null_calibration}.}
 shrink matched noise as hard as the data.}
 }
 \value{
-An S3 object of class \code{"gensbm_network"} containing \code{method},
+An object of class \code{"gensbm_network"} containing \code{method},
 \code{block_structure}, \code{model}, \code{df_resid}, \code{n_genes}, \code{genes}, \code{edges},
 \code{blocks}, \code{blocks_l1}, \code{graph}, \code{state}, \code{entropy}, \code{is_modular},
 \code{model_comparison}, \code{fallback_from}, \code{weight_attr}, \code{weight_type},

@@ -22,7 +22,7 @@
 #'   have zero mean when the design contains an intercept, and re-centring the
 #'   rotated coordinates `Z` would make results depend on the arbitrary choice
 #'   of basis `Q`.
-#' @return An S3 object of class `"gensbm_projection"` containing
+#' @return An object of class `"gensbm_projection"` containing
 #'   `residuals`, `raw_residuals`, `beta`, `resid_var`, `r2_fixed`, `df_resid`,
 #'   `rank`, `Q`, `design_matrix`, and `transform`.
 #' @export

@@ -11,7 +11,7 @@ block_assortativity(
   layer = NULL,
   weighted = FALSE,
   weights = NULL,
-  min_size = 1L,
+  min_module_size = 1L,
   padj_method = "BH"
 )
 }
@@ -31,22 +31,22 @@ hierarchical state or \code{"gensbm_network"}.}
 \code{"gensbm_layered_network"} or \code{"gensbm_layered_graph"}. When \code{NULL}
 (default), aggregates across all layers.}
 
-\item{weighted}{Logical; if \code{TRUE}, weights edges by \code{abs(weight)} (or
+\item{weighted}{If \code{TRUE}, weights edges by \code{abs(weight)} (or
 \code{abs(z_pcor)} for layered graphs when \code{"weight"} is absent).}
 
 \item{weights}{Optional edge weight vector of length equal to the number of
 edges, or a single character string naming an edge attribute/column.
 Overrides \code{weighted = FALSE} when non-\code{NULL}.}
 
-\item{min_size}{Minimum block size to retain in the \code{modules} summary table
+\item{min_module_size}{Minimum block size to retain in the \code{modules} summary table
 (default \code{1L}). \code{global} summaries and \verb{B x B} matrices always reflect the
 full partition.}
 
-\item{padj_method}{Multiple-testing correction passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}
+\item{padj_method}{Multiple-testing adjustment passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}
 for per-block configuration-model p-values (default \code{"BH"}).}
 }
 \value{
-An S3 object of class \code{"gensbm_block_assortativity"} containing:
+An object of class \code{"gensbm_block_assortativity"} containing:
 \describe{
 \item{modules}{Data frame with per-block metrics: \code{block}, \code{module}, \code{size},
 \code{edges_in}, \code{edges_out}, \code{weight_in}, \code{weight_out}, \code{stub_share},

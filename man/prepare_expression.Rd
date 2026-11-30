@@ -44,7 +44,7 @@ rank deficiency and condition number (\code{kappa}).}
 collinearity with \code{check_design}.}
 }
 \value{
-An S3 object of class \code{"gensbm_prepared"} containing \code{expr}, \code{col_data},
+An object of class \code{"gensbm_prepared"} containing \code{expr}, \code{col_data},
 \code{kept_genes}, \code{n_input}, \code{n_kept}, \code{n_removed}, \code{normalize}, and
 \code{design_check}.
 }

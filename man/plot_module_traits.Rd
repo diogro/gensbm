@@ -9,7 +9,8 @@ plot_module_traits(
   assoc,
   sig_levels = c(0.001, 0.01, 0.05),
   show_values = TRUE,
-  title = "Module-Trait Associations"
+  title = "Module-trait correlations",
+  engine = c("auto", "ggplot", "base")
 )
 
 \method{plot}{gensbm_eigengene_traits}(x, ...)
@@ -21,17 +22,22 @@ plot_module_traits(
 \item{sig_levels}{Length-3 numeric vector of \code{padj} cutoffs corresponding to
 \code{"***"}, \code{"**"}, and \code{"*"} (default \code{c(0.001, 0.01, 0.05)}).}
 
-\item{show_values}{Logical; whether to print correlation values and stars
+\item{show_values}{Whether to print correlation values and stars
 inside each cell (default \code{TRUE}).}
 
 \item{title}{Optional plot title.}
 
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
+
 \item{x}{A \code{"gensbm_eigengene_traits"} object.}
 
-\item{...}{Additional arguments passed to \code{\link[=plot_module_traits]{plot_module_traits()}}.}
+\item{...}{Further arguments passed to \code{\link[=plot_module_traits]{plot_module_traits()}}.}
 }
 \value{
-A \code{ggplot2} object.
+A \code{ggplot2} object, or, with base graphics, the plotted data
+invisibly.
 }
 \description{
 Plots the correlations from \code{\link[=correlate_eigengenes]{correlate_eigengenes()}}, with stars for

@@ -12,7 +12,7 @@ plot_gene_network(
   highlight_hubs = 5L,
   palette = "Viridis",
   mu = 0.35,
-  engine = c("ggplot", "base"),
+  engine = c("auto", "ggplot", "base"),
   show_labels = TRUE,
   main = NULL,
   output = NULL,
@@ -30,7 +30,7 @@ plot_gene_network(
 \item{top_genes}{Optional positive integer selecting the top \code{k_in} hubs,
 or a character vector of gene symbols to plot.}
 
-\item{vertex_attr}{Optional vector of length \code{N} (or named by gene) coloring
+\item{vertex_attr}{Optional vector of length \code{N} (or named by gene) colouring
 vertices via \code{\link[rgraphtool:map_colors]{rgraphtool::map_colors()}} / \code{ggplot2}.}
 
 \item{highlight_hubs}{Integer number of top \code{k_in} hubs in the plotted
@@ -41,9 +41,11 @@ subnetwork to highlight with halos and labels (default \code{5L}).}
 \item{mu}{Module-attraction strength passed to \code{\link[rgraphtool:sfdp_layout]{rgraphtool::sfdp_layout()}}
 (default \code{0.35}).}
 
-\item{engine}{Rendering backend: \code{"ggplot"} (default) or \code{"base"}.}
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
 
-\item{show_labels}{Logical; whether to label vertices (hubs only when
+\item{show_labels}{Whether to label vertices (hubs only when
 \code{n > 35}, all vertices when smaller).}
 
 \item{main}{Optional plot title.}
@@ -53,7 +55,7 @@ subnetwork to highlight with halos and labels (default \code{5L}).}
 \item{width, height, dpi}{Output device dimensions passed to
 \code{\link[rgraphtool:save_graph_plot]{rgraphtool::save_graph_plot()}}.}
 
-\item{...}{Additional arguments forwarded to \code{\link[rgraphtool:plot_graph]{rgraphtool::plot_graph()}} when
+\item{...}{Further arguments passed to \code{\link[rgraphtool:plot_graph]{rgraphtool::plot_graph()}} when
 \code{engine = "base"}.}
 }
 \value{

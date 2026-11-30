@@ -64,7 +64,7 @@
 #'   rank deficiency and condition number (`kappa`).
 #' @param signal Optional biological signal formula or matrix checked for
 #'   collinearity with `check_design`.
-#' @return An S3 object of class `"gensbm_prepared"` containing `expr`, `col_data`,
+#' @return An object of class `"gensbm_prepared"` containing `expr`, `col_data`,
 #'   `kept_genes`, `n_input`, `n_kept`, `n_removed`, `normalize`, and
 #'   `design_check`.
 #' @export
@@ -244,7 +244,7 @@ print.gensbm_prepared <- function(x, ...) {
 #' @param n_pcs Maximum number of principal components inspected (default `5L`).
 #' @param z_threshold Robust MAD z-score cutoff for outlier flagging (default
 #'   `3.5`).
-#' @return An S3 object of class `"gensbm_outliers"` containing `table`,
+#' @return An object of class `"gensbm_outliers"` containing `table`,
 #'   `outliers` (character vector of flagged sample IDs), `scores` (PC coordinates),
 #'   and `z_threshold`.
 #' @export
@@ -356,7 +356,7 @@ print.gensbm_outliers <- function(x, ...) {
 #'   pseudobulk profile (default `0`).
 #' @param normalize Normalization applied to aggregated pseudobulk counts:
 #'   `"none"` (default) or `"log1p_cpm"`.
-#' @return An S3 object of class `"gensbm_pseudobulk"` containing `expr`,
+#' @return An object of class `"gensbm_pseudobulk"` containing `expr`,
 #'   `col_data`, `by_cell_type` (when `cell_type` is supplied), `n_cells`, and
 #'   `normalize`.
 #' @export

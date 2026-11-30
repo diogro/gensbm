@@ -135,8 +135,8 @@ test_that("block_assortativity works across gensbm, rgraphtool states, matrices,
   expect_equal(ba_net$global$n_edges, nrow(net$edges))
   expect_gt(ba_net$global$assortativity, 0.5)
 
-  # Weighted + min_size + custom factor/character blocks override
-  ba_w <- block_assortativity(net, weighted = TRUE, min_size = 5L)
+  # Weighted + min_module_size + custom factor/character blocks override
+  ba_w <- block_assortativity(net, weighted = TRUE, min_module_size = 5L)
   expect_true(ba_w$global$weighted)
   expect_true(all(ba_w$modules$size >= 5L))
 

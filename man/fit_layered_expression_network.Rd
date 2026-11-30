@@ -38,15 +38,15 @@ fit_layered_expression_network(
 to \code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}} when \code{expr} is not already a
 \code{"gensbm_layered_graph"}.}
 
-\item{blocks}{Community block structure: \code{"auto"} (default, compares general
+\item{blocks}{Block model: \code{"auto"} (default, compares general
 and modular layered models), \code{"general"} (layered weighted SBM), or
 \code{"modular"} (layered weighted planted-partition).}
 
-\item{layers_mode}{Layer coupling mode: \code{"auto"} (default, tests conserved vs.
+\item{layers_mode}{How the layers are coupled: \code{"auto"} (default, tests conserved vs.
 rewired via \code{\link[=compare_condition_networks]{compare_condition_networks()}}), \code{"conserved"}
 (\code{independent = FALSE}), or \code{"independent"} (\code{independent = TRUE}).}
 
-\item{nested}{Logical; whether general layered SBMs are hierarchical
+\item{nested}{Whether general layered SBMs are hierarchical
 (\code{TRUE}, default) or flat (\code{FALSE}).}
 
 \item{comparison_method}{Criterion (\code{"map"} or \code{"posterior"}) when \code{blocks}
@@ -55,7 +55,7 @@ or \code{layers_mode} is \code{"auto"}.}
 \item{weighted, degree_corrected, degree_prior}{Model fitting options passed to
 \code{rgraphtool}.}
 
-\item{nthreads}{Optional number of OpenMP/C++ threads.}
+\item{nthreads}{Number of \code{rgraphtool} threads (\code{NULL} leaves the current setting unchanged).}
 
 \item{min_module_size}{Minimum module size for per-layer
 \code{\link[=module_eigengenes]{module_eigengenes()}} calculation (default \code{2L}).}
@@ -72,11 +72,11 @@ parallel (see \code{\link[=fit_expression_network]{fit_expression_network()}}).}
 \item{polish_args}{Optional named list of arguments forwarded to
 \code{\link[=polish_network]{polish_network()}}.}
 
-\item{...}{Additional arguments forwarded to \code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}}
+\item{...}{Further arguments passed to \code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}}
 or \code{\link[=compare_condition_networks]{compare_condition_networks()}}.}
 }
 \value{
-An S3 object of class \code{"gensbm_layered_network"}.
+An object of class \code{"gensbm_layered_network"}.
 }
 \description{
 Takes or builds a \code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}} and fits a layered

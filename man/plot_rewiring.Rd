@@ -17,6 +17,7 @@ plot_rewiring(
   edge_status = NULL,
   separate = FALSE,
   ncol = NULL,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 
@@ -26,7 +27,7 @@ plot_rewiring(
 \item{network}{A \code{"gensbm_layered_network"} (or \code{"gensbm_layered_graph"} for
 \code{type} in \code{c("hubs", "edges")}, or \code{"modules"} when \code{blocks} is supplied).}
 
-\item{type}{Visualization view: \code{"rewiring"}, \code{"hierarchy"}, \code{"blocks"}, or
+\item{type}{Plot type: \code{"rewiring"}, \code{"hierarchy"}, \code{"blocks"}, or
 \code{"assortativity"}.}
 
 \item{layers}{Optional length-2 character or integer layer selector passed to
@@ -35,7 +36,7 @@ plot_rewiring(
 \item{top_n}{Number of top differential hubs (or modules) to label
 (default \code{15L}).}
 
-\item{padj_threshold}{BH FDR cutoff passed to \code{\link[=differential_edges]{differential_edges()}}
+\item{padj_threshold}{Cutoff on the adjusted p-value passed to \code{\link[=differential_edges]{differential_edges()}}
 (default \code{0.05}).}
 
 \item{n_perm, seed}{Permutation settings passed to \code{\link[=differential_edges]{differential_edges()}}.}
@@ -47,7 +48,7 @@ statuses to display when \code{type} is \code{"hierarchy"} or \code{"edges"} (an
 \code{c("conserved", "gained", "lost", "rewired", "sign_flipped")}). \code{NULL}
 (default) displays all present statuses.}
 
-\item{separate}{Logical; if \code{TRUE} and \code{type} is \code{"hierarchy"} or \code{"edges"},
+\item{separate}{If \code{TRUE} and \code{type} is \code{"hierarchy"} or \code{"edges"},
 plot each edge rewiring status separately in its own panel (on a shared
 radial hierarchy layout for \code{"hierarchy"}, or faceted panels for \code{"edges"}).
 If \code{FALSE} (default), selected statuses are overlaid in a single plot.}
@@ -55,13 +56,18 @@ If \code{FALSE} (default), selected statuses are overlaid in a single plot.}
 \item{ncol}{Optional positive integer number of columns when
 \code{separate = TRUE}.}
 
-\item{...}{Additional arguments forwarded to \code{\link[=plot_expression_hierarchy]{plot_expression_hierarchy()}}
+\item{engine}{Plotting engine. \code{"auto"} (default) uses \code{ggplot2} when it is
+installed and base graphics otherwise; \code{"ggplot"} and \code{"base"} force one.
+Both draw the same figure.}
+
+\item{...}{Further arguments passed to \code{\link[=plot_expression_hierarchy]{plot_expression_hierarchy()}}
 when \code{type = "hierarchy"}.}
 
 \item{x}{A \code{"gensbm_layered_network"} object.}
 }
 \value{
-A \code{ggplot2} object for \code{"modules"}, \code{"hubs"}, and \code{"edges"}, the
+A \code{ggplot2} object for \code{"modules"}, \code{"hubs"}, and \code{"edges"} (or,
+with base graphics, the plotted data invisibly), the
 radial hierarchy layout invisibly for \code{type = "hierarchy"} with
 \code{separate = FALSE}, or a named list of hierarchy layouts invisibly for
 \code{type = "hierarchy"} with \code{separate = TRUE}.

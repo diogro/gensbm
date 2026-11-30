@@ -4,7 +4,7 @@
 \alias{module_eigengenes}
 \title{Module eigengenes (first principal component, sign-aligned)}
 \usage{
-module_eigengenes(expr, blocks, level = 0L, min_size = 2L, assay = NULL)
+module_eigengenes(expr, blocks, level = 0L, min_module_size = 2L, assay = NULL)
 }
 \arguments{
 \item{expr}{Numeric \verb{N x M} expression matrix, a \code{SummarizedExperiment}, or
@@ -16,7 +16,7 @@ or an \code{rgraphtool} flat, nested, or dynamics block state.}
 \item{level}{Hierarchy level (\code{0L} = finest) for hierarchical states or
 \code{gensbm_network} objects.}
 
-\item{min_size}{Minimum number of genes required to compute a module eigengene.}
+\item{min_module_size}{Minimum number of genes required to compute a module eigengene.}
 
 \item{assay}{Optional assay name or index when \code{expr} is a
 \code{SummarizedExperiment}.}

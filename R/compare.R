@@ -179,8 +179,8 @@
 #'   When `NULL` (default), inferred from the selected weight attribute
 #'   (`"real-exponential"` for `"abs_z_pcor"`, otherwise `"real-normal"`).
 #' @param params Edge covariate parameter mode (default `"microcanonical"`).
-#' @param weighted Logical; whether to include edge weights (default `TRUE`).
-#' @param degree_corrected Logical; whether to use degree-corrected SBMs
+#' @param weighted Whether to include edge weights (default `TRUE`).
+#' @param degree_corrected Whether to use degree-corrected SBMs
 #'   (default `TRUE`).
 #' @param degree_prior Degree sequence prior (`"distributed"` or `"uniform"`).
 #' @param method Comparison criterion: `"map"` (description length) or
@@ -197,10 +197,10 @@
 #' @param mle Whether to initialize posterior sampling at MLE when
 #'   `method = "posterior"`.
 #' @param B_min,B_max Minimum and maximum number of blocks for non-null models.
-#' @param refine Logical; whether to run local merge-split refinement.
-#' @param nthreads Optional number of OpenMP/C++ threads (`NULL` leaves the
+#' @param refine Whether to run local merge-split refinement.
+#' @param nthreads Number of `rgraphtool` threads (`NULL` leaves the
 #'   current `rgraphtool` setting unchanged).
-#' @return An S3 object of class `"gensbm_model_comparison"` containing `summary`,
+#' @return An object of class `"gensbm_model_comparison"` containing `summary`,
 #'   `best_model`, `best_state`, `states`, `log_bayes_factors`, `is_modular`,
 #'   `log_bf_vs_null`, `weighted`, `types`, `degree_corrected`, `degree_prior`,
 #'   `method`, and `evidence_method`.
@@ -459,9 +459,9 @@ print.gensbm_model_comparison <- function(x, ...) {
 #'   (defaults to `"z_pcor"` or `"weight"`).
 #' @param candidates Optional candidate weight specs passed to
 #'   [rgraphtool::compare_weight_models()].
-#' @param nested Logical; whether to compare nested (`TRUE`, default) or flat
+#' @param nested Whether to compare nested (`TRUE`, default) or flat
 #'   weighted SBMs.
-#' @param degree_corrected Logical; whether to use degree-corrected SBMs.
+#' @param degree_corrected Whether to use degree-corrected SBMs.
 #' @param degree_prior Degree sequence prior (`"distributed"` or `"uniform"`).
 #' @param method Comparison criterion (`"map"` or `"posterior"`).
 #' @param evidence_method Evidence estimator when `method = "posterior"`.
@@ -470,7 +470,7 @@ print.gensbm_model_comparison <- function(x, ...) {
 #'   parallel (see [fit_expression_network()]).
 #' @param nsamples,thin,burnin,mle Posterior evidence sampling parameters.
 #' @param B_min,B_max Minimum and maximum number of blocks.
-#' @param refine Logical; whether to run local merge-split refinement.
+#' @param refine Whether to run local merge-split refinement.
 #' @return An `"rgraphtool_weight_model_comparison"` object.
 #' @export
 #' @examples

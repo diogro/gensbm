@@ -48,11 +48,11 @@ intersecting with \code{background} (defaults \code{3L} and \code{500L}).}
 \verb{(module, term)} test row (default \code{1L}). Filtering happens after
 multiple-testing adjustment, so it does not shrink the family.}
 
-\item{padj_method}{Multiple-testing adjustment method passed to
+\item{padj_method}{Multiple-testing adjustment passed to
 \code{\link[stats:p.adjust]{stats::p.adjust()}} (default \code{"BH"}).}
 }
 \value{
-An S3 object of class \code{"gensbm_enrichment"} containing \code{table} (sorted
+An object of class \code{"gensbm_enrichment"} containing \code{table} (sorted
 by \code{padj}, \code{pvalue}, and descending \code{fold_enrichment}), \code{universe_size},
 \code{n_modules}, \code{n_sets}, \code{n_tests}, and \code{padj_method}. \code{padj} adjusts over
 every (module, gene set) pair that passes the set-size filters, including

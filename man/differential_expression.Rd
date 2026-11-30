@@ -42,22 +42,22 @@ term), column name in the design matrix, length-3 vector
 \item{method}{Inference mode: \code{"block_eb"} (default), \code{"gmrf_direct"}, or
 \code{"marginal"}.}
 
-\item{level}{SBM hierarchy level (\code{0L} = finest) for module attribution.}
+\item{level}{Hierarchy level (\code{0L} = finest) for module attribution.}
 
-\item{assay}{Optional assay selector for \code{SummarizedExperiment} inputs.}
+\item{assay}{Optional assay name or index for \code{SummarizedExperiment} inputs.}
 
-\item{max_neighbors}{Maximum Markov blanket neighbors conditioned on per gene
+\item{max_neighbors}{Maximum number of network neighbours conditioned on per gene
 (defaults to \code{max(1L, floor(df_resid / 3L))}, prioritized by \verb{|weight|}).}
 
 \item{ridge}{Ignored (kept for backward compatibility). Collinear
 neighbours are now dropped and the direct effect refitted exactly, so its
 standard error accounts for the remaining neighbours.}
 
-\item{padj_method}{Multiple-testing method passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}
+\item{padj_method}{Multiple-testing adjustment passed to \code{\link[stats:p.adjust]{stats::p.adjust()}}
 (default \code{"BH"}).}
 }
 \value{
-An S3 object of class \code{"gensbm_de"} (or \code{c("gensbm_direct_de", "gensbm_de")} when \code{method = "gmrf_direct"}).
+An object of class \code{"gensbm_de"} (or \code{c("gensbm_direct_de", "gensbm_de")} when \code{method = "gmrf_direct"}).
 }
 \description{
 Tests each gene for differential expression under \code{design}, using \code{network}
