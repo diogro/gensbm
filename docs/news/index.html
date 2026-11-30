@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,6 +55,11 @@
       <small>Source: <a href="https://github.com/diogro/gensbm/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.12.1" id="gensbm-0121">gensbm 0.12.1<a class="anchor" aria-label="anchor" href="#gensbm-0121"></a></h2>
+<ul><li>The <code>ggplot2</code> hierarchy plots scale their lines, points and labels with the number of panels (rgraphtool &gt;= 0.6.8, now required). The panelled view of <code>plot_rewiring(type = "hierarchy", separate = TRUE)</code> was heavy and crowded. Hub labels that would overlap are dropped.</li>
+<li>A dataset-cache test simulated counts with no correlation, so the network fitted to them had no edges and warned. The counts now have co-expressed genes and the test checks that the network has edges.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.12.0" id="gensbm-0120">gensbm 0.12.0<a class="anchor" aria-label="anchor" href="#gensbm-0120"></a></h2>
 <div class="section level3">
