@@ -13,6 +13,38 @@
   }, numeric(1))
 }
 
+# Per-chain diagnostics of a block-factor posterior over the kept sweeps:
+# the mean log posterior (up to a constant shared by the chains), its rise
+# from the first to the second half, its standard deviation within each
+# half, the number of blocks, and the overlap of the chain's level-1
+# consensus with the pooled one. Chains that sample the same distribution
+# share `log_posterior` up to `sd` and have no `rise`.
+.chain_diagnostics <- function(post, burnin, cons, pooled) {
+  rows <- lapply(seq_along(post$chains), function(k) {
+    ch <- post$chains[[k]]
+    keep <- ch$trace[, "sweep"] > burnin
+    lp <- rowSums(ch$log_prob)[keep]
+    half <- seq_along(lp) <= length(lp) %/% 2L
+    data.frame(
+      chain = k, log_posterior = mean(lp),
+      rise = if (length(lp) >= 4L) mean(lp[!half]) - mean(lp[half]) else NA_real_,
+      sd = if (length(lp) >= 4L) sqrt((stats::var(lp[half]) + stats::var(lp[!half])) / 2) else NA_real_,
+      blocks = mean(ch$trace[keep, "B1"]),
+      agreement = rgraphtool::partition_overlap(cons[[k]][[1L]], pooled),
+      stringsAsFactors = FALSE)
+  })
+  out <- do.call(rbind, rows)
+  out$log_posterior <- out$log_posterior - max(out$log_posterior)
+  out
+}
+
+# Whether the chains were still climbing: the mean rise of the log posterior
+# between the halves of the kept sweeps exceeds its spread within a half.
+.chains_still_rising <- function(tab) {
+  ok <- is.finite(tab$rise) & is.finite(tab$sd)
+  any(ok) && mean(tab$rise[ok]) > mean(tab$sd[ok])
+}
+
 # Make a list of per-level label vectors nested: every level-h group takes
 # the majority level-(h+1) label of its genes.
 .nest_labels <- function(labs) {
@@ -51,11 +83,16 @@
 #' What the result says:
 #' - A gene that shares no driver with any other gene is left unassigned
 #'   (`module` is `NA`). On pure noise every gene is.
-#' - Posterior chains of this model rarely move between modes, so
-#'   robustness is measured between independent chains: a module is robust
-#'   when every other chain's consensus partition holds a group with
-#'   Jaccard overlap of at least `min_robustness` on average. Report robust
-#'   modules, not one partition.
+#' - Posterior chains of this model rarely move between modes, and they
+#'   settle at different values of the log posterior (`chain_diagnostics`).
+#'   The reported modules are therefore the consensus over the kept samples
+#'   of all chains together, which is more reproducible between runs than
+#'   the consensus of any one chain. It summarizes the chains; it is not an
+#'   average over the posterior, because the chains do not mix.
+#' - Robustness is measured against the chains: a module is robust when the
+#'   chains' own consensus partitions hold a group with Jaccard overlap of
+#'   at least `min_robustness` on average. Report robust modules, not one
+#'   partition.
 #' - Agreement between chains cannot tell discrete modules from a continuum
 #'   that every chain cuts the same way.
 #' - A level with fewer than five groups to score has no robustness
@@ -113,9 +150,17 @@
 #'     samples), with `keep_residuals = TRUE`.}
 #'   \item{`shared`}{Share of genes that share a driver, averaged over the
 #'     kept sweeps; `noise_shared` is the same on matched noise.}
-#'   \item{`reference_chain`, `chain_agreement`}{The chain whose consensus
-#'     is reported (the one agreeing most with the others) and the mean
-#'     pairwise overlap of level-1 consensus partitions.}
+#'   \item{`chain_diagnostics`}{One row per chain, over the kept sweeps:
+#'     `log_posterior` (mean, relative to the best chain), `rise` (its mean
+#'     in the second half minus the first), `sd` (its spread within a
+#'     half), `blocks` and `agreement` (overlap of the chain's own consensus
+#'     with the reported modules). Chains that sample the same distribution
+#'     differ in `log_posterior` by about `sd` and have no `rise`. Printing
+#'     the fit says so when the mean `rise` exceeds the mean `sd`: the
+#'     chains were still improving, and more sweeps would change the
+#'     modules.}
+#'   \item{`chain_agreement`}{Mean pairwise overlap of the chains' level-1
+#'     consensus partitions.}
 #' }
 #' @seealso [fit_expression_network()] for the regulatory network.
 #' @examples
@@ -197,20 +242,25 @@ fit_functional_modules <- function(expr, col_data = NULL, design = NULL, assay =
   }))
   shared <- mean(tr[, "genes_grouped"]) / N
 
-  # consensus labels per chain and level; the reference chain is the one
-  # agreeing most with the others at level 1
+  # Consensus labels per chain and level, and the consensus pooled over the
+  # kept samples of every chain, which is what is reported. Chains rarely
+  # visit each other's partitions, so the pooled consensus is more
+  # reproducible than that of any one chain; each chain's own consensus
+  # scores robustness.
   cons <- lapply(seq_len(chains), function(k) {
     lapply(seq_len(levels), function(h) {
       as.integer(rgraphtool::block_factor_labels(post, level = h, chain = k, sample = "consensus"))
     })
   })
+  pooled <- lapply(seq_len(levels), function(h) {
+    as.integer(rgraphtool::block_factor_labels(post, level = h, chain = "all", sample = "consensus"))
+  })
   ov <- matrix(1, chains, chains)
   for (i in seq_len(chains - 1L)) for (j in (i + 1L):chains) {
     ov[i, j] <- ov[j, i] <- rgraphtool::partition_overlap(cons[[i]][[1L]], cons[[j]][[1L]])
   }
-  agree <- (rowSums(ov) - 1) / (chains - 1L)
-  ref <- which.max(agree)
-  labs <- .nest_labels(cons[[ref]])
+  labs <- .nest_labels(pooled)
+  chain_tab <- .chain_diagnostics(post, burnin, cons, pooled[[1L]])
 
   level_tabs <- vector("list", levels)
   summ <- vector("list", levels)
@@ -230,9 +280,9 @@ fit_functional_modules <- function(expr, col_data = NULL, design = NULL, assay =
     # children
     keep <- if (h == 1L) size >= min_module_size else children >= 2L
     ids <- as.integer(names(groups))[keep]
-    # robustness against the other chains' consensus at this level
+    # robustness against every chain's consensus at this level
     rob <- if (length(ids)) {
-      .jaccard_robustness(groups[keep], lapply(cons[-ref], `[[`, h))
+      .jaccard_robustness(groups[keep], lapply(cons, `[[`, h))
     } else numeric(0)
     tab <- data.frame(group = ids, size = as.integer(size[keep]), children = as.integer(children[keep]),
                       robustness = as.numeric(rob), robust = as.numeric(rob) >= min_robustness,
@@ -291,7 +341,7 @@ fit_functional_modules <- function(expr, col_data = NULL, design = NULL, assay =
     modules = stats::setNames(labs[[1L]], genes), eigengenes = me,
     factor_loadings = fl,
     shared = shared, noise_shared = noise_shared,
-    reference_chain = ref, chain_agreement = mean(ov[upper.tri(ov)]),
+    chain_diagnostics = chain_tab, chain_agreement = mean(ov[upper.tri(ov)]),
     n_genes = N, df_resid = df, positive = isTRUE(positive), chains = chains,
     min_module_size = min_module_size, min_robustness = min_robustness,
     posterior = if (isTRUE(keep_posterior)) post else NULL),
@@ -317,6 +367,14 @@ print.gensbm_functional_modules <- function(x, ...) {
     } else {
       cat(sprintf("  level %d: %d %s holding %.0f%% of genes; %d robust across chains, holding %.0f%%\n",
                   s$level, s$groups, what, 100 * s$genes_in_groups, s$robust, 100 * s$genes_in_robust))
+    }
+  }
+  cd <- x$chain_diagnostics
+  if (!is.null(cd) && all(is.finite(cd$sd))) {
+    cat(sprintf("  chains: log posterior spread %.0f between chains, %.0f within; agreement with the reported modules %.2f\n",
+                stats::sd(cd$log_posterior), mean(cd$sd), mean(cd$agreement)))
+    if (.chains_still_rising(cd)) {
+      cat("  -> the chains were still improving over the kept sweeps: more sweeps would change the modules\n")
     }
   }
   if (x$summary$groups[1L] == 0L) {

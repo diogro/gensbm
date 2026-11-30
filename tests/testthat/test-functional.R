@@ -33,6 +33,22 @@ test_that("fit_functional_modules recovers planted modules and programs", {
   expect_equal(rownames(fm$eigengenes$eigengenes), colnames(sim$X))
   expect_true(all(abs(fm$genes$loading[!is.na(fm$genes$module)]) > 0.3))
   expect_output(print(fm), "robust across chains")
+  # the reported modules are the consensus pooled over the chains
+  pooled <- rgraphtool::block_factor_labels(fm$posterior, level = 1L, chain = "all", sample = "consensus")
+  expect_equal(rgraphtool::partition_overlap(fm$modules, pooled), 1)
+  # per-chain diagnostics over the kept sweeps
+  cd <- fm$chain_diagnostics
+  expect_equal(cd$chain, 1:4)
+  expect_named(cd, c("chain", "log_posterior", "rise", "sd", "blocks", "agreement"))
+  expect_equal(max(cd$log_posterior), 0)
+  expect_true(all(cd$sd > 0) && all(is.finite(cd$rise)))
+  expect_true(all(cd$agreement > 0.9))
+  expect_null(fm$reference_chain)
+  expect_output(print(fm), "log posterior spread")
+  # a chain that was still climbing is said so
+  rising <- fm
+  rising$chain_diagnostics$rise <- 10 * rising$chain_diagnostics$sd
+  expect_output(print(rising), "still improving")
   # enrichment takes the fit directly, keeping module ids
   sets <- list(prog1 = rownames(sim$X)[sim$programs == 1], mod2 = rownames(sim$X)[sim$blocks == 2])
   en <- enrich_modules(fm, sets)
@@ -70,7 +86,12 @@ test_that("positive loadings split anti-correlated genes, joined by a program", 
   pos <- fit_functional_modules(X, positive = TRUE, chains = 3, sweeps = 60, thin = 5, null_check = FALSE)
   expect_equal(length(unique(free$genes$module)), 1L)
   expect_true(all(free$genes$loading[side == 1] * free$genes$loading[side == 2][1] < 0))
-  expect_equal(as.integer(table(pos$genes$module, side) > 0), c(1L, 0L, 0L, 1L))
+  # Every module lies on one side. The two sides are exact mirror images, so
+  # each module's driver is almost its program's driver, and the posterior
+  # also holds states that split a side into two such modules.
+  tab <- table(pos$genes$module, side) > 0
+  expect_true(all(rowSums(tab) == 1L))
+  expect_true(all(colSums(tab) >= 1L))
   expect_equal(length(unique(pos$genes$level2)), 1L)
   expect_true(is.na(free$noise_shared))
 })

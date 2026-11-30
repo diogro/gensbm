@@ -86,8 +86,10 @@ co-vary", is different from "one big module", which would mean one general
 driver.
 
 The sampler runs several independent chains. Chains of this model rarely
-move between posterior modes, so the function compares the chains with each
-other and reports which modules all of them find.
+move between posterior modes, and they settle at different values of the log
+posterior. The function therefore reports the consensus over the samples of
+all chains together, and scores every module by how well the individual
+chains agree with it.
 
 ## 3. A simulated example with known truth
 
@@ -124,13 +126,18 @@ The printout gives one line per level:
 
 - **Level 1, modules:** how many modules of at least `min_module_size` genes
   (default 5) were found, and how many are **robust**: on average over the
-  other chains, the best-matching group of each chain's consensus partition
+  chains, the best-matching group of each chain's own consensus partition
   overlaps the module by a Jaccard index of at least 0.8.
 - **Level 2, programs:** groups of at least two reported modules, scored the
   same way.
 - **Level 3:** the next level up. With fewer than five groups a level's
   share of robust genes is not reported, because one group changing would
   move it by tens of points.
+- **Chains:** how far apart the chains' log posteriors are, next to how
+  much one chain's log posterior moves, and how well each chain's own
+  consensus agrees with the reported modules. `fm$chain_diagnostics` has
+  the numbers per chain. If the chains were still improving when sampling
+  stopped, the printout says so: run more sweeps.
 
 Compare the found modules and programs with the simulated ones:
 
@@ -463,7 +470,7 @@ works through this on the same data.
 ## 9. Limits and cost
 
 - **Time.** A sweep costs about genes x modules x residual df. On 1000 genes
-  with several hundred residual df, 8 chains of 1000 sweeps take 5-7 minutes
+  with 100 to 200 residual df, 8 chains of 1000 sweeps take about 10 minutes
   with the chains in parallel. Data with little shared structure are
   slower, because nearly every gene is its own group: 1000 noise genes took
   about an hour. Large unfiltered gene sets are not yet practical; filter
@@ -473,12 +480,21 @@ works through this on the same data.
   gene before projection.
 - **Robustness is between chains.** Use at least 4 chains, and 8 or more for
   stable shares of robust genes.
-- **Runs differ.** On six TCGA cohorts of 1000 genes, two runs of
-  `fit_layered_functional_modules()` with 4 chains of 500 sweeps and
-  different seeds agreed with an adjusted Rand index of 0.55 to 0.9 over
-  all reported modules, and fits to two halves of the donors with 0.2 to
-  0.6. Report the robust modules, and check that the modules you interpret
-  come back with another seed.
+- **Runs differ, robust modules much less.** On three TCGA cohorts of 1000
+  genes (paired tumour and normal), two runs of
+  `fit_layered_functional_modules()` at the defaults with different seeds
+  agreed with an adjusted Rand index of 0.75 to 0.89 over all reported
+  modules, and 0.98 to 1.00 over the robust ones. About 40% of genes were
+  in robust modules. Report the robust modules.
+- **Chains do not mix.** Each chain settles near its own partition, and the
+  chains' log posteriors differ by more than one chain's moves. The reported
+  modules are a consensus over the chains, not an average over the
+  posterior. At the default 1000 sweeps the chains were still improving in
+  all three cohorts; with 3000 sweeps, agreement between runs was 0.87 to
+  0.88 and one cohort's chains levelled off.
+- **Different donors.** With an earlier version, fits to two halves of the
+  donors agreed with an adjusted Rand index of 0.2 to 0.6. That has not
+  been measured again.
 - **Programs need degrees of freedom.** On a 1000-gene liver cohort with 193
   residual df, modules were robust but programs mostly were not.
 

@@ -104,9 +104,17 @@ share of genes in robust groups (\code{NA} with fewer than five groups).}
 samples), with \code{keep_residuals = TRUE}.}
 \item{\code{shared}}{Share of genes that share a driver, averaged over the
 kept sweeps; \code{noise_shared} is the same on matched noise.}
-\item{\code{reference_chain}, \code{chain_agreement}}{The chain whose consensus
-is reported (the one agreeing most with the others) and the mean
-pairwise overlap of level-1 consensus partitions.}
+\item{\code{chain_diagnostics}}{One row per chain, over the kept sweeps:
+\code{log_posterior} (mean, relative to the best chain), \code{rise} (its mean
+in the second half minus the first), \code{sd} (its spread within a
+half), \code{blocks} and \code{agreement} (overlap of the chain's own consensus
+with the reported modules). Chains that sample the same distribution
+differ in \code{log_posterior} by about \code{sd} and have no \code{rise}. Printing
+the fit says so when the mean \code{rise} exceeds the mean \code{sd}: the
+chains were still improving, and more sweeps would change the
+modules.}
+\item{\code{chain_agreement}}{Mean pairwise overlap of the chains' level-1
+consensus partitions.}
 }
 }
 \description{
@@ -134,11 +142,16 @@ What the result says:
 \itemize{
 \item A gene that shares no driver with any other gene is left unassigned
 (\code{module} is \code{NA}). On pure noise every gene is.
-\item Posterior chains of this model rarely move between modes, so
-robustness is measured between independent chains: a module is robust
-when every other chain's consensus partition holds a group with
-Jaccard overlap of at least \code{min_robustness} on average. Report robust
-modules, not one partition.
+\item Posterior chains of this model rarely move between modes, and they
+settle at different values of the log posterior (\code{chain_diagnostics}).
+The reported modules are therefore the consensus over the kept samples
+of all chains together, which is more reproducible between runs than
+the consensus of any one chain. It summarizes the chains; it is not an
+average over the posterior, because the chains do not mix.
+\item Robustness is measured against the chains: a module is robust when the
+chains' own consensus partitions hold a group with Jaccard overlap of
+at least \code{min_robustness} on average. Report robust modules, not one
+partition.
 \item Agreement between chains cannot tell discrete modules from a continuum
 that every chain cuts the same way.
 \item A level with fewer than five groups to score has no robustness
