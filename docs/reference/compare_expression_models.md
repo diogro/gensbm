@@ -1,10 +1,10 @@
-# Compare stochastic block model classes and the B = 1 null model
+# Compare block models, including a single block with no modules
 
-Compares hierarchical (`"sbm_nested"`), flat (`"sbm_flat"`),
-planted-partition (`"pp"`, `"pp_uniform"`), and homogeneous single-block
-(`"null"`, \$B = 1\$) models on an inferred co-expression network via
-minimum description length (`method = "map"`) or Bayesian marginal
-likelihood (`method = "posterior"`).
+Compares a nested SBM (`"sbm_nested"`), a flat SBM (`"sbm_flat"`), two
+planted-partition models (`"pp"`, `"pp_uniform"`) and a single block
+with no modules (`"null"`, \$B = 1\$) on a co-expression network, by
+description length (`method = "map"`) or by marginal likelihood
+(`method = "posterior"`).
 
 ## Usage
 

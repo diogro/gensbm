@@ -1,17 +1,17 @@
-# Network- and block-informed gene-level differential expression
+# Gene-level differential expression using the network and its blocks
 
-Tests gene-level differential expression under `design` while exploiting
-`network` and its SBM blocks via:
+Tests each gene for differential expression under `design`, using
+`network` and its blocks in one of three ways:
 
-- `"block_eb"` (default): hierarchical empirical Bayes shrinkage across
-  SBM blocks combined with Smyth-style empirical Bayes variance
-  moderation;
+- `"block_eb"` (default): shrinks each gene's effect towards the mean of
+  its block (empirical Bayes), with moderated variances (Smyth);
 
-- `"gmrf_direct"`: delegates to
+- `"gmrf_direct"`: calls
   [`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md)
-  to separate direct drivers from propagated shifts;
+  to separate direct from propagated changes;
 
-- `"marginal"`: standard exact vectorized OLS annotated by SBM block.
+- `"marginal"`: the usual gene-by-gene linear model, annotated with each
+  gene's block.
 
 ## Usage
 

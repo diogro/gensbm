@@ -1,9 +1,9 @@
-# Screen low-expression genes, normalize counts, and validate design rank
+# Filter genes, normalize, and check the design
 
-Performs low-expression filtering, variance screening, optional
-normalization (`"none"`, `"log1p_cpm"`, `"log2p1"`, or `"vst"` via
-`DESeq2`), and optional nuisance-vs-signal design collinearity checks
-before calling
+Drops low-expression and low-variance genes, optionally normalizes
+(`"none"`, `"log1p_cpm"`, `"log2p1"`, or `"vst"` via `DESeq2`), and
+optionally checks that the nuisance and signal terms of the design are
+not collinear. Run it before
 [`project_fixed_effects()`](https://diogro.github.io/gensbm/reference/project_fixed_effects.md)
 or
 [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md).

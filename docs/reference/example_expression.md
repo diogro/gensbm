@@ -1,11 +1,10 @@
-# Synthetic multi-condition RNA-seq benchmark dataset with batch effects
+# Simulated expression data with two conditions and three batches
 
-A biologically structured synthetic co-expression dataset containing 120
-named genes measured across 240 samples (`S001`–`S240`, 120 `control`
-and 120 `treated`) spanning three technical batches (`Batch1`, `Batch2`,
-`Batch3`), together with five physiological/clinical traits, eight
-pathway gene sets, planted co-expression module assignments, and six
-pleiotropic bridge TFs.
+A simulated dataset of 120 named genes in 240 samples (`S001`–`S240`,
+120 `control` and 120 `treated`) from three batches (`Batch1`, `Batch2`,
+`Batch3`). It comes with five sample traits, eight gene sets, the
+planted module of each gene, and six transcription factors that bridge
+modules.
 
 ## Usage
 

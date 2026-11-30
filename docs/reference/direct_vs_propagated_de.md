@@ -1,9 +1,11 @@
-# Decompose marginal differential expression into direct vs. network-propagated shifts
+# Separate direct changes from changes that arrive through the network
 
-Conditions each gene's differential expression test on its GMRF Markov
-blanket neighbors in `network` to separate **direct/canonical
-perturbations** (upstream drivers) from **secondary network-propagated
-shifts** and **network-masked signals**.
+Tests each gene's differential expression again after conditioning on
+its neighbours in `network`. A gene that still differs is changed
+directly (a driver). A gene that no longer differs follows its
+neighbours (propagated). A gene that differs only after conditioning had
+a direct change hidden by an opposite change arriving through its
+neighbours (masked).
 
 ## Usage
 

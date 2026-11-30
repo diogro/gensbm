@@ -1,10 +1,9 @@
-# Launch an interactive HTML5 BFS co-expression neighborhood explorer
+# Explore a gene's neighbourhood interactively
 
-Wraps
-[`rgraphtool::interactive_bfs()`](https://diogro.github.io/rgraphtool/reference/interactive_bfs.html)
-on a `"gensbm_network"` or `"gensbm_layered_network"` using a
-module-grouped SFDP layout, letting users hover or click any gene to
-inspect its multi-hop co-expression neighborhood.
+Opens an interactive HTML view of a `"gensbm_network"` or
+`"gensbm_layered_network"`, laid out by module
+([`rgraphtool::interactive_bfs()`](https://diogro.github.io/rgraphtool/reference/interactive_bfs.html)).
+Hover over or click a gene to see its neighbours up to a few steps away.
 
 ## Usage
 

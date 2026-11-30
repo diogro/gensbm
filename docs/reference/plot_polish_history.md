@@ -1,10 +1,9 @@
-# Plot SBM polishing trajectory (description length and inverse temperature)
+# Plot the description length during polishing
 
-Visualizes the per-sweep description length (and inverse temperature
-`beta` schedule when available, e.g. under `method = "anneal"`) recorded
-by
+Plots the description length at each sweep from
 [`polish_network()`](https://diogro.github.io/gensbm/reference/polish_network.md)
-when run with `history = TRUE`.
+run with `history = TRUE`, and the inverse temperature `beta` when it
+was recorded (for example with `method = "anneal"`).
 
 ## Usage
 

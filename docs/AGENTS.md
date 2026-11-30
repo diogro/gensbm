@@ -48,11 +48,12 @@ vignettes and the roxygen docs, not here.
   [`prepare_expression()`](https://diogro.github.io/gensbm/reference/prepare_expression.md),
   [`detect_sample_outliers()`](https://diogro.github.io/gensbm/reference/detect_sample_outliers.md),
   [`aggregate_pseudobulk()`](https://diogro.github.io/gensbm/reference/aggregate_pseudobulk.md).
-- `network.R`, `compare.R`:
+- `network.R`, `compare.R`, `weight-models.R`:
   [`select_network_method()`](https://diogro.github.io/gensbm/reference/select_network_method.md),
   [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md),
   [`compare_expression_models()`](https://diogro.github.io/gensbm/reference/compare_expression_models.md),
-  [`compare_expression_weights()`](https://diogro.github.io/gensbm/reference/compare_expression_weights.md).
+  [`compare_expression_weights()`](https://diogro.github.io/gensbm/reference/compare_expression_weights.md),
+  and the edge-weight models of the SBM.
 - `layered.R`:
   - building:
     [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md),

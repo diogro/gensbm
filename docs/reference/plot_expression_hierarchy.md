@@ -1,12 +1,13 @@
-# Plot a radial edge-bundled co-expression SBM hierarchy
+# Plot the network on its block hierarchy
 
-Wraps
-[`rgraphtool::plot_hierarchy()`](https://diogro.github.io/rgraphtool/reference/plot_hierarchy.html)
-for fitted `"gensbm_network"` or `"gensbm_layered_network"` objects
-(across nested SBMs, flat/PP models, `mdl_cov`/`shrink_cov` block
-hierarchies, and multilayer SBMs). Edges are coloured to match the
-weight model (see Details), vertices by module or custom gene attribute,
-and top hub genes can be labeled around the perimeter.
+Draws the genes on a circle, grouped by block, with edges bundled along
+the hierarchy
+([`rgraphtool::plot_hierarchy()`](https://diogro.github.io/rgraphtool/reference/plot_hierarchy.html)).
+It works for `"gensbm_network"` and `"gensbm_layered_network"` objects
+of every model (nested SBMs, flat and planted-partition models,
+`mdl_cov`/`shrink_cov` hierarchies, and layered SBMs). Edges are
+coloured to match the weight model (see Details), vertices by module or
+by a gene attribute, and the top hub genes can be labelled.
 
 ## Usage
 

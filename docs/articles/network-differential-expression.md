@@ -208,7 +208,7 @@ plus high-variance genes. To build the full cohort from `recount3`:
 
 ``` r
 
-raw_brca <- download_expression_dataset("BRCA", target = "all")
+raw_brca <- download_expression_dataset("BRCA")
 ```
 
 Here we use the bundled data. The network is fitted after projecting out

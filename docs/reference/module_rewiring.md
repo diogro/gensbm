@@ -1,8 +1,9 @@
-# Summarize per-module co-expression rewiring across conditions
+# Rewiring of each module between conditions
 
-Computes per-module cross-condition internal edge Jaccard overlap,
-shared partial-correlation consistency, and per-layer internal density,
-mean weight, and intramodular edge fraction.
+For each module, computes the overlap of its internal edges between
+conditions (Jaccard index), the agreement of the partial correlations of
+the shared edges, and, per layer, the internal density, the mean weight
+and the share of edges that stay inside the module.
 
 ## Usage
 

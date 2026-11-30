@@ -1,13 +1,13 @@
-# Filter, normalize, remove outliers, and QR-residualize an RNA-seq cohort
+# Filter, normalize and residualize an RNA-seq study
 
-Runs the end-to-end preprocessing pipeline used by `expVar2` / `gensbm`:
-optional control-tissue restriction, technical replicate summing,
-low-CPM and mitochondrial gene filtering, curated nuisance-covariate
-selection, `DESeq2` variance-stabilizing transformation (with
-`log1p_cpm` fallback when `DESeq2` is unavailable), robust-PCA or MAD
-sample outlier removal, exact QR fixed-effect orthogonal projection via
+Runs the processing steps of the dataset cache in order: keep control
+samples (optional), sum technical replicates, drop low-count and
+mitochondrial genes, choose nuisance covariates, normalize with the
+`DESeq2` variance-stabilizing transform (`log1p_cpm` when `DESeq2` is
+not installed), remove outlier samples (robust PCA or MAD), project out
+the covariates with
 [`project_fixed_effects()`](https://diogro.github.io/gensbm/reference/project_fixed_effects.md),
-and optional Ensembl-to-symbol gene annotation.
+and map Ensembl ids to gene symbols (optional).
 
 ## Usage
 
@@ -78,13 +78,15 @@ residualize_expression_dataset(
 
 - outlier_method:
 
-  Outlier detector: `"rpca"` (uses `rrcov::PcaGrid()` on thin-SVD scores
-  when installed) or `"mad"`
+  Outlier detector: `"rpca"` (uses
+  [`rrcov::PcaGrid()`](https://rdrr.io/pkg/rrcov/man/PcaGrid.html) on
+  thin-SVD scores when installed) or `"mad"`
   ([`detect_sample_outliers()`](https://diogro.github.io/gensbm/reference/detect_sample_outliers.md)).
 
 - outlier_crit:
 
-  Quantile threshold passed to `rrcov::PcaGrid()` when
+  Quantile threshold passed to
+  [`rrcov::PcaGrid()`](https://rdrr.io/pkg/rrcov/man/PcaGrid.html) when
   `outlier_method = "rpca"` (default `0.99`).
 
 - min_max_cpm:

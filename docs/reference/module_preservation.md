@@ -1,11 +1,12 @@
-# Evaluate module preservation and predictive replication in an external cohort
+# Test whether modules are preserved in a second dataset
 
-Tests whether modules discovered in a reference network (`net_ref`)
-replicate in an independent expression cohort (`expr_test`) by combining
-partition similarity (NMI, ARI, VI), hypergeometric gene-overlap
-testing, internal edge Jaccard, edge-weight correlation, test-cohort
-eigengene variance explained, and out-of-sample held-out node-wise ridge
-\\R^2\\ preservation.
+Tests whether the modules of a reference network (`net_ref`) are found
+again in an independent dataset (`expr_test`). It combines the agreement
+of the partitions (NMI, ARI, VI), a hypergeometric test of gene overlap,
+the overlap of internal edges (Jaccard), the correlation of edge
+weights, the variance that eigengenes explain in the test data, and how
+well the reference network predicts held-out expression there (ridge
+\\R^2\\).
 
 ## Usage
 

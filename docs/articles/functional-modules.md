@@ -13,7 +13,7 @@ A gene network can answer two different questions:
   answers it.
 
 Co-expression modules in the usual sense, the kind WGCNA looks for, are
-functional modules. This vignette explains why partial correlations
+functional modules. This article explains why partial correlations
 largely miss them, how
 [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
 finds them without a network or a threshold, and how to read its
@@ -105,8 +105,8 @@ dimnames(expr) <- list(sprintf("gene%03d", seq_along(true_module)), sprintf("s%0
 ```
 
 The defaults are 8 chains of 1000 sweeps. Here 4 chains of 300 sweeps
-are enough and keep the vignette fast. `cores` runs the chains in
-parallel.
+are enough and keep the article fast to build. `cores` runs the chains
+in parallel.
 
 ``` r
 
@@ -619,6 +619,13 @@ article works through this on the same data.
   rank-transforms each gene before projection.
 - **Robustness is between chains.** Use at least 4 chains, and 8 or more
   for stable shares of robust genes.
+- **Runs differ.** On six TCGA cohorts of 1000 genes, two runs of
+  [`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md)
+  with 4 chains of 500 sweeps and different seeds agreed with an
+  adjusted Rand index of 0.55 to 0.9 over all reported modules, and fits
+  to two halves of the donors with 0.2 to 0.6. Report the robust
+  modules, and check that the modules you interpret come back with
+  another seed.
 - **Programs need degrees of freedom.** On a 1000-gene liver cohort with
   193 residual df, modules were robust but programs mostly were not.
 

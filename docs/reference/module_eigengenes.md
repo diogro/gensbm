@@ -1,6 +1,6 @@
-# Compute sign-aligned module eigengenes (PC1) for SBM blocks
+# Module eigengenes (first principal component, sign-aligned)
 
-Compute sign-aligned module eigengenes (PC1) for SBM blocks
+Module eigengenes (first principal component, sign-aligned)
 
 ## Usage
 

@@ -1,28 +1,26 @@
-# Visualize block-structured CILP shifted co-expression and regulatory decoherence
+# Plot CILP results
 
-Visualizes results from
+Plots the results of
 [`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md) or
-[`block_decoherence()`](https://diogro.github.io/gensbm/reference/block_decoherence.md)
-across five views:
+[`block_decoherence()`](https://diogro.github.io/gensbm/reference/block_decoherence.md).
+There are five views:
 
-- `"blocks"`: per-block CILP coherence shift profile with 95% `HC3`
-  confidence intervals and BH FDR significance stars.
+- `"blocks"`: the shift in each block's coherence, with 95% `HC3`
+  confidence intervals and stars for BH-adjusted significance.
 
-- `"matrix"`: \\B \times B\\ diverging heatmap of intra- and
-  inter-module CILP shifts (`scope = "block_pairs"`).
+- `"matrix"`: a \\B \times B\\ heatmap of the shifts within and between
+  blocks (`scope = "block_pairs"`).
 
-- `"edges"`: baseline co-expression (`mean_product`) vs.
-  condition/predictor shift (`estimate`) scatter for edge-level CILP
-  (`scope = "edges"` or `"within_blocks"`).
+- `"edges"`: for single pairs (`scope = "edges"` or `"within_blocks"`),
+  the mean product (`mean_product`) against its shift (`estimate`).
 
-- `"trajectory"`: individual-level module coherence scores plotted
-  against the categorical or continuous sample predictor (showing
-  single-sample variance and trajectory slopes explicitly).
+- `"trajectory"`: each sample's block coherence against the predictor,
+  categorical or continuous.
 
-- `"hierarchy"`: radial edge-bundled SBM hierarchy colored by edge CILP
-  decoherence vs. hyper-coherence status. The SBM tree is hidden by
-  default so the edges stay visible; pass `show_tree = TRUE` to draw it
-  (in light grey unless `tree_col` is given).
+- `"hierarchy"`: the SBM hierarchy with edges coloured as decoherent or
+  hypercoherent. The SBM tree is hidden by default so the edges stay
+  visible; pass `show_tree = TRUE` to draw it (in light grey unless
+  `tree_col` is given).
 
 ## Usage
 

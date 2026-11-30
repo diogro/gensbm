@@ -1,8 +1,8 @@
-# Test for differential partial correlations per edge between two conditions
+# Edges that differ between two conditions
 
-Tests every edge present in at least one of the two compared layers for
-a change in Fisher-\\z\\ partial correlation, adjusts p-values via
-Benjamini-Hochberg FDR, and classifies edges as `"gained"`, `"lost"`,
+Tests every edge present in at least one of the two layers for a change
+in partial correlation (on Fisher's \\z\\ scale), adjusts the p-values
+(Benjamini-Hochberg), and labels each edge `"gained"`, `"lost"`,
 `"sign_flipped"`, `"rewired"`, or `"conserved"` (plus `"new"` and
 `"dropped"` for edges of genes measured in only one layer).
 

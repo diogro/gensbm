@@ -1,13 +1,12 @@
-# Plot the coarse-grained B x B module meso-graph
+# Plot the network of modules
 
-Contracts all genes into their SBM modules and renders module sizes,
-internal vs. inter-module connectivity, and optional continuous module
-attributes (e.g., module–trait correlations) using
+Contracts the genes of each module into one vertex and shows module
+sizes, connections within and between modules, and optionally a module
+attribute such as a trait correlation. Uses
 [`rgraphtool::sfdp_layout()`](https://diogro.github.io/rgraphtool/reference/sfdp_layout.html)
-and `ggplot2` (or base
+with `ggplot2` (or base
 [`rgraphtool::plot_graph()`](https://diogro.github.io/rgraphtool/reference/plot_graph.html)).
-Designed to remain readable even when networks contain thousands of
-genes.
+It stays readable for networks of thousands of genes.
 
 ## Usage
 

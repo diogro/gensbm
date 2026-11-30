@@ -1,9 +1,9 @@
-# Aggregate single-cell counts into donor x cell-type pseudobulk profiles
+# Sum single-cell counts by donor and cell type
 
-Aggregates cell-level count matrices (including sparse `Matrix` objects,
-`SummarizedExperiment` / `SingleCellExperiment`, or `DGEList`) into
-pseudobulk counts per donor (and optionally per cell type), filtering
-low-cell groups and returning aligned `by_cell_type` matrices ready for
+Sums cell-level counts (matrices, sparse `Matrix` objects,
+`SummarizedExperiment` / `SingleCellExperiment`, or `DGEList`) per
+donor, and optionally per cell type, dropping groups with too few cells.
+The `by_cell_type` matrices it returns go straight into
 [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
 or
 [`fit_layered_expression_network()`](https://diogro.github.io/gensbm/reference/fit_layered_expression_network.md).

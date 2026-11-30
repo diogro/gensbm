@@ -1,9 +1,9 @@
-# Build an aligned multilayer co-expression graph across conditions or cohorts
+# Build a layered co-expression graph, one layer per condition
 
-Harmonizes genes across two or more conditions/cohorts, projects out
-optional nuisance covariates per layer, estimates each condition's
-network (`"pcor_shrink"`, `"shrink_cov"`, `"mdl_cov"`, or `"auto"`), and
-constructs an aligned undirected multilayer `rgraphtool` graph with
+Matches the genes of two or more conditions or cohorts, projects out
+nuisance covariates within each, estimates each condition's network
+(`"pcor_shrink"`, `"shrink_cov"`, `"mdl_cov"`, or `"auto"`), and puts
+the networks in one undirected `rgraphtool` graph as layers, with
 `"layer"` and `"z_pcor"` edge attributes.
 
 ## Usage

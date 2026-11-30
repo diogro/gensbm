@@ -1,12 +1,11 @@
-# Covariance-aware multivariate and eigengene differential expression per SBM block
+# Differential expression of whole blocks
 
-Tests every SBM module at hierarchy `level` for differential expression
-across conditions or continuous predictors using (1) a sign-aligned
-module eigengene linear model (sensitive to coherent directional shifts)
-and (2) an exact rotation-invariant multivariate Hotelling \\T^2\\ test
-using shrinkage covariance under the reduced null subspace (sensitive to
-discordant or variance/rewiring shifts as well as coherent shifts), plus
-Benjamini-Bogomolov hierarchical gene-level FDR.
+Tests each block at hierarchy `level` for differential expression in two
+ways. (1) A linear model on the block's sign-aligned eigengene detects
+genes that shift in one direction. (2) A multivariate Hotelling \\T^2\\
+test with a shrinkage covariance, calibrated by rotations, also detects
+genes that shift in different directions. Gene-level p-values are then
+adjusted within the significant blocks (Benjamini-Bogomolov).
 
 ## Usage
 

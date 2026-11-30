@@ -1,11 +1,11 @@
-# Plot per-block assortativity profiles, mixing matrices, or observed-vs-null scatter
+# Plot the assortativity of each block
 
-Visualizes module-level assortativity from
-[`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md)
-(or computes it automatically from any supported network or state)
-across three views: `"profile"` (sorted lollipop chart), `"mixing"`
-(block-by-block mixing heatmap), or `"scatter"` (observed vs.
-null-expected internal stub fraction).
+Plots the result of
+[`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md),
+or computes it first from a network or state. There are three views:
+`"profile"` (one point per block, sorted), `"mixing"` (a block-by-block
+heatmap) and `"scatter"` (each block's observed share of internal stubs
+against the share expected under the null).
 
 ## Usage
 

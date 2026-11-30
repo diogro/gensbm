@@ -1,11 +1,12 @@
-# Fit a regime-aware gene co-expression network and SBM hierarchy
+# Fit a gene co-expression network and its blocks
 
-High-level entry point wrapping covariate orthogonalization, two-stage
-automatic model selection (Stage 1 graph estimator with 0-edge collapse
-guardrail when `method = "auto"` and `fallback = TRUE`; Stage 2
-community structure selection across general SBMs, assortative
-planted-partition modules, and the `B = 1` null model), and module
-eigengene extraction.
+The main entry point. It projects out the nuisance `design`, estimates
+the network, chooses the block structure, and computes module
+eigengenes. With `method = "auto"` the estimator is chosen from the
+sample size, and with `fallback = TRUE` another estimator is tried if
+the first returns no edges. The block structure is chosen among general
+SBMs, planted-partition modules, and a single block with no modules
+(`B = 1`).
 
 ## Usage
 

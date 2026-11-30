@@ -2,10 +2,10 @@
 
 `gensbm` reconstructs gene co-expression networks, with the estimator
 chosen from the sample size, finds modules with Bayesian stochastic
-block models (SBMs), tests for differential co-expression across
-conditions, and describes the modules (hub genes, eigengenes,
-enrichment). It is built on
-[`rgraphtool`](https://github.com/diogro/rgraphtool).
+block models (SBMs), tests for differential co-expression and
+network-informed differential expression across conditions, and
+describes the modules (hub genes, eigengenes, enrichment). It is built
+on [`rgraphtool`](https://github.com/diogro/rgraphtool).
 
 It answers two questions about co-expression:
 
@@ -43,6 +43,9 @@ Optional packages:
   normalization and QC.
 - `recount3`, `ExpressionAtlas`, `AnnotationDbi` and `org.Hs.eg.db`, for
   the public dataset cache.
+- `AnnotationDbi`, `GO.db` and an organism annotation package such as
+  `org.Hs.eg.db`, for Gene Ontology sets with
+  [`go_gene_sets()`](https://diogro.github.io/gensbm/reference/go_gene_sets.md).
 
 ## Quick start
 
@@ -63,7 +66,7 @@ qc <- detect_sample_outliers(prep$expr)
 net <- fit_expression_network(
   prep$expr,
   col_data = example_expression$col_data,
-  design = ~ batch + condition,
+  design = ~ batch,
   method = "pcor_shrink",
   density = 0.025,
   blocks = "auto"

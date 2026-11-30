@@ -1,10 +1,10 @@
-# Fit a joint layered co-expression network across conditions or cohorts
+# Fit one block model to the networks of several conditions
 
-Builds or takes a
+Takes or builds a
 [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md)
-and fits a joint multilayer stochastic block model (`"general"`,
-`"modular"`, or `"auto"`), optionally comparing conserved vs. rewired
-dynamics via
+and fits a layered stochastic block model to it (`"general"`,
+`"modular"`, or `"auto"`). It can also compare shared against separate
+conditions with
 [`compare_condition_networks()`](https://diogro.github.io/gensbm/reference/compare_condition_networks.md).
 
 ## Usage

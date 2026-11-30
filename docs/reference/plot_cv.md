@@ -1,7 +1,7 @@
-# Plot cross-validation predictive accuracy and partition stability
+# Plot cross-validation results
 
-Visualizes held-out node-wise ridge \\R^2\\ and cross-fold partition NMI
-across candidate regularization/density values from
+Plots held-out \\R^2\\ and the agreement of the blocks between folds
+(NMI) against the candidate values of density or regularization from
 [`cv_expression_network()`](https://diogro.github.io/gensbm/reference/cv_expression_network.md).
 
 ## Usage

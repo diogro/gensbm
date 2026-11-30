@@ -1,9 +1,9 @@
-# Detect sample outliers via robust PCA distances and sample connectivity
+# Detect outlier samples
 
-Evaluates robust Mahalanobis-style PCA scores (using coordinate-wise
-median and MAD across the top `n_pcs` sample PCs) alongside mean
-inter-sample Pearson correlation connectivity (`z_k`), flagging samples
-whose deviation exceeds `z_threshold`.
+Scores each sample by its robust distance on the top `n_pcs` principal
+components (each centred by its median and scaled by its MAD) and by its
+mean correlation with the other samples (`z_k`), and flags samples
+beyond `z_threshold`.
 
 ## Usage
 

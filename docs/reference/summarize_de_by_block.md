@@ -1,9 +1,9 @@
-# Summarize external DESeq2, edgeR, limma, or gensbm DE results by SBM block
+# Summarize a differential expression table by block
 
-Maps an external differential-expression table onto the modules of a
-`gensbm_network` or `gensbm_layered_network` and computes per-block DE
-counts, directional concordance, and exact hypergeometric
-block-enrichment p-values for DE genes.
+Takes a gene-level table from `DESeq2`, `edgeR`, `limma` or `gensbm`.
+For each block of a network, or module of a functional-modules fit, it
+counts the DE genes, measures how far they agree in direction, and tests
+the block for an excess of DE genes (hypergeometric test).
 
 ## Usage
 

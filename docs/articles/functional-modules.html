@@ -99,7 +99,7 @@ cell-type composition? This is a question about correlations, and
 <code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> answers it.</li>
 </ul>
 <p>Co-expression modules in the usual sense, the kind WGCNA looks for,
-are functional modules. This vignette explains why partial correlations
+are functional modules. This article explains why partial correlations
 largely miss them, how <code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> finds them
 without a network or a threshold, and how to read its results.</p>
 <div class="section level2">
@@ -181,8 +181,8 @@ so it is anti-correlated with its two sibling modules.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">loading</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">true_module</span><span class="op">)</span> <span class="op">*</span> <span class="va">M</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">true_module</span><span class="op">)</span>, <span class="va">M</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/dimnames.html" class="external-link">dimnames</a></span><span class="op">(</span><span class="va">expr</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"gene%03d"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">true_module</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"s%03d"</span>, <span class="fl">1</span><span class="op">:</span><span class="va">M</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>The defaults are 8 chains of 1000 sweeps. Here 4 chains of 300 sweeps
-are enough and keep the vignette fast. <code>cores</code> runs the
-chains in parallel.</p>
+are enough and keep the article fast to build. <code>cores</code> runs
+the chains in parallel.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">fm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_functional_modules.html">fit_functional_modules</a></span><span class="op">(</span><span class="va">expr</span>, chains <span class="op">=</span> <span class="fl">4</span>, sweeps <span class="op">=</span> <span class="fl">300</span><span class="op">)</span></span>
@@ -660,6 +660,13 @@ before projection.</li>
 <li>
 <strong>Robustness is between chains.</strong> Use at least 4
 chains, and 8 or more for stable shares of robust genes.</li>
+<li>
+<strong>Runs differ.</strong> On six TCGA cohorts of 1000 genes, two
+runs of <code><a href="../reference/fit_layered_functional_modules.html">fit_layered_functional_modules()</a></code> with 4 chains of
+500 sweeps and different seeds agreed with an adjusted Rand index of
+0.55 to 0.9 over all reported modules, and fits to two halves of the
+donors with 0.2 to 0.6. Report the robust modules, and check that the
+modules you interpret come back with another seed.</li>
 <li>
 <strong>Programs need degrees of freedom.</strong> On a 1000-gene
 liver cohort with 193 residual df, modules were robust but programs

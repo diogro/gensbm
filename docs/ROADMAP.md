@@ -1116,14 +1116,34 @@ more genes pair up by chance (6% against 2% at 300 genes and 30 samples
 per condition; no group reached five genes). - Activity of a noise
 module stays around 0.3-0.4. What it did give, on TCGA with
 `spike = 0.5`: four genes changing membership between tumour and normal
-tissue (GRB7, BCL2, COL11A1, DHRS2). Fix to try before using it: a count
-prior on each module’s active set per condition, like the one of root
-indicators (1 / (n + 1) for the number active, uniform over which).
-All-or-none patterns are then cheap and a half-and-half module pays
-about n log 2, which stops the merge, and the data set the share of
-zeros. The condition that a gene is not zero everywhere has to go, since
-its constant would depend on the module; genes zero everywhere would be
-reported as outside the module.
+tissue (GRB7, BCL2, COL11A1, DHRS2).
+
+Count prior on each module’s active set per condition
+(`sample_block_factor(spike = "count")`, rgraphtool 0.6.6): the number
+of active genes is uniform on 0..n and the set uniform given the number,
+so all-or-none patterns are cheap and a half-and-half module of 30 genes
+pays about 22 nats. Tried in
+[`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md)
+and left out of gensbm, because on real data it is a choice with no
+measurable effect: - It stops the merge above in simulation (5 of 5
+datasets recovered against 4 of 5 without a spike) and gives absent
+modules an activity of 0.14-0.32. - Six TCGA cohorts (BRCA, COAD, KIRC,
+LIHC, LUAD, STAD; paired tumour and normal, 1000 genes, 4 chains of 500
+sweeps), ten random splits of the donors each: split-half ARI 0.39 with
+and without it (difference 0.00, s.e. 0.02; better in 30 of 60 splits).
+Better in STAD (+0.09), worse in LUAD (-0.05). About ten fewer modules
+per fit, 1-7% more genes assigned, same speed. - The modules it switches
+off in tumour (one each in BRCA and KIRC) show without the spike as
+modules with coherence below 0.1 in tumour. - Too conservative for a few
+genes leaving a module (activity 0.4-0.7), and more chance pairs on pure
+noise (3.4% against 0.7% at 300 genes and 60 samples per condition; no
+reported module). Reconsider if the merge is found on real data, or if a
+version is good enough to be the only setting.
+
+Convergence of the functional modules at 1000 genes: in the same TCGA
+runs two seeds agree at ARI 0.55-0.9 and two halves of the donors at
+0.2-0.6, with 4 chains of 500 sweeps. Not yet tested with longer runs or
+more chains.
 
 Conditions, test of modularity:
 [`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)

@@ -1,14 +1,14 @@
-# Polish SBM block partitions with MCMC equilibration, simulated annealing, or restarts
+# Refine a fitted partition with MCMC, annealing or restarts
 
-Refines the fitted stochastic block model partition on complex or rugged
-co-expression landscapes where fast greedy heuristics can settle in
-local optima. Wraps
+Continues the search for a better partition from a fitted network. The
+default fit is a fast greedy search, which can stop at a local optimum.
+Uses
 [`rgraphtool::mcmc_equilibrate()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html),
 [`rgraphtool::mcmc_anneal()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html),
-[`rgraphtool::mcmc_sweep()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html),
-and multi-start restarts (plus optional zero-temperature merge-split
-quenching `beta = Inf`), keeping the minimum description-length
-partition when `keep_best = TRUE`.
+[`rgraphtool::mcmc_sweep()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html)
+or several restarts, optionally followed by greedy merge-split moves at
+zero temperature (`beta = Inf`), and keeps the partition with the
+shortest description length when `keep_best = TRUE`.
 
 ## Usage
 

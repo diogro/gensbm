@@ -1,7 +1,7 @@
-# Plot Bayesian/MDL model comparison across SBM classes or condition layers
+# Plot a comparison of block models
 
-Visualizes posterior model weights, description-length / evidence
-deltas, or log Bayes factors from
+Plots posterior model weights, differences in description length or
+evidence, or log Bayes factors, from
 [`compare_expression_models()`](https://diogro.github.io/gensbm/reference/compare_expression_models.md)
 or
 [`compare_condition_networks()`](https://diogro.github.io/gensbm/reference/compare_condition_networks.md).

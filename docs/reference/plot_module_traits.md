@@ -1,8 +1,8 @@
-# Plot a module-eigengene vs. trait correlation heatmap
+# Heatmap of correlations between module eigengenes and traits
 
-Visualizes signed correlations returned by
-[`correlate_eigengenes()`](https://diogro.github.io/gensbm/reference/correlate_eigengenes.md)
-with Benjamini-Hochberg FDR significance stars.
+Plots the correlations from
+[`correlate_eigengenes()`](https://diogro.github.io/gensbm/reference/correlate_eigengenes.md),
+with stars for BH-adjusted significance.
 
 ## Usage
 

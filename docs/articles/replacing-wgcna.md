@@ -13,7 +13,7 @@ questions:
   accounted for, and groups the genes by their links. WGCNA has no
   counterpart for this.
 
-This vignette runs a WGCNA-style analysis on breast cancer data, then
+This article runs a WGCNA-style analysis on breast cancer data, then
 fits the network to the same data.
 
 | WGCNA step | `gensbm` |

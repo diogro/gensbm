@@ -1,6 +1,6 @@
-# Convert a fitted gensbm network into a tidy data.frame
+# Tables of genes, edges or modules from a fitted network
 
-Extracts tidy gene-level, edge-level, or module-level tables from a
+Returns a data frame of genes, edges or modules from a
 `"gensbm_network"` or `"gensbm_layered_network"` object.
 
 ## Usage

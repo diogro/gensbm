@@ -1,10 +1,10 @@
-# Plot a group-attracted co-expression gene network or module subnetwork
+# Plot the gene network, or one module of it
 
-Computes a module-attracted layout with
-[`rgraphtool::sfdp_layout()`](https://diogro.github.io/rgraphtool/reference/sfdp_layout.html)
-and renders nodes scaled by intramodular connectivity (`k_in`), colored
-by module or gene-level attribute, and optionally highlighting top hub
-genes.
+Lays the genes out with
+[`rgraphtool::sfdp_layout()`](https://diogro.github.io/rgraphtool/reference/sfdp_layout.html),
+pulling the genes of a module together. Vertex size is connectivity
+within the module (`k_in`), colour is the module or a gene attribute,
+and the top hub genes can be highlighted.
 
 ## Usage
 

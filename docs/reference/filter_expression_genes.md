@@ -1,6 +1,6 @@
-# Design-aware gene filtering via residual variance and nested-model ANOVA
+# Filter genes by residual variance and by a test of the signal terms
 
-Design-aware gene filtering via residual variance and nested-model ANOVA
+Filter genes by residual variance and by a test of the signal terms
 
 ## Usage
 

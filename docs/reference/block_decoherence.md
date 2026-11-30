@@ -1,10 +1,10 @@
-# Attribute regulatory decoherence across SBM modules and edge structure
+# Classify each block as decoherent, hypercoherent, mixed or stable
 
-Integrates block-level and edge-level CILP tests (Lea et al. 2019,
+Combines the block-level and edge-level CILP tests (Lea et al. 2019,
 *eLife* 8:e40538) with
-[`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md)
-to classify each SBM module as `"decoherent"` (systematic weakening of
-coordination), `"hypercoherent"` (gain of coordination), `"mixed"`, or
+[`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md),
+and labels each block `"decoherent"` (its genes become less
+coordinated), `"hypercoherent"` (more coordinated), `"mixed"` or
 `"stable"`.
 
 ## Usage

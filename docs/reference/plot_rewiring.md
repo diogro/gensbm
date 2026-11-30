@@ -1,12 +1,10 @@
-# Visualize condition-specific co-expression rewiring diagnostics
+# Plot differences between conditions
 
-Produces per-module rewiring summaries (`"modules"`), differential hub
-scatter plots (`"hubs"`), Fisher-\\z\\ differential edge plots
-(`"edges"`), or radial edge-bundled hierarchies colored by rewiring
-status (`"hierarchy"`). For `type = "hierarchy"` and `type = "edges"`,
-`edge_status` restricts the displayed edge classes and `separate = TRUE`
-splits each status into its own panel instead of overlaying them in a
-single plot.
+Plots the rewiring of each module (`"modules"`), differential hubs
+(`"hubs"`), differential edges (`"edges"`), or the hierarchy with edges
+coloured by status (`"hierarchy"`). For `type = "hierarchy"` and
+`type = "edges"`, `edge_status` restricts the edge classes shown, and
+`separate = TRUE` gives each status its own panel.
 
 ## Usage
 

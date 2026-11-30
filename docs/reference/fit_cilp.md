@@ -1,11 +1,11 @@
-# Fit block-structured CILP regression for shifted co-expression
+# Test for shifted co-expression with CILP
 
-Tests whether sample-level co-expression products vary systematically
-with a categorical perturbation, continuous environmental/clinical
-gradient, or genetic predictor using the *Correlation by Individual
-Level Product* (CILP; Lea et al. 2019, *eLife* 8:e40538) model with
-heteroscedasticity-robust (`HC3`) standard errors and SBM hierarchical
-FDR control.
+Tests whether the correlation between genes changes with a condition, a
+continuous variable or a genotype. It regresses the per-sample products
+of *Correlation by Individual Level Product* (CILP; Lea et al. 2019,
+*eLife* 8:e40538) on the predictor, with heteroscedasticity-robust
+(`HC3`) standard errors. Tests of single pairs are corrected in two
+stages: blocks first, then pairs within the significant blocks.
 
 ## Usage
 

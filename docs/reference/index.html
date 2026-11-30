@@ -69,35 +69,35 @@
           <code><a href="prepare_expression.html">prepare_expression()</a></code>
 
         </dt>
-        <dd>Screen low-expression genes, normalize counts, and validate design rank</dd>
+        <dd>Filter genes, normalize, and check the design</dd>
 
         <dt>
 
           <code><a href="detect_sample_outliers.html">detect_sample_outliers()</a></code>
 
         </dt>
-        <dd>Detect sample outliers via robust PCA distances and sample connectivity</dd>
+        <dd>Detect outlier samples</dd>
 
         <dt>
 
           <code><a href="project_fixed_effects.html">project_fixed_effects()</a></code>
 
         </dt>
-        <dd>Exact QR fixed-effects projection for Gaussian network reconstruction</dd>
+        <dd>Project a design out of expression data</dd>
 
         <dt>
 
           <code><a href="filter_expression_genes.html">filter_expression_genes()</a></code>
 
         </dt>
-        <dd>Design-aware gene filtering via residual variance and nested-model ANOVA</dd>
+        <dd>Filter genes by residual variance and by a test of the signal terms</dd>
 
         <dt>
 
           <code><a href="aggregate_pseudobulk.html">aggregate_pseudobulk()</a></code>
 
         </dt>
-        <dd>Aggregate single-cell counts into donor x cell-type pseudobulk profiles</dd>
+        <dd>Sum single-cell counts by donor and cell type</dd>
       </dl></div><div class="section level2">
       <h2 id="network-inference">Network inference<a class="anchor" aria-label="anchor" href="#network-inference"></a></h2>
 
@@ -113,9 +113,46 @@
           <code><a href="fit_expression_network.html">fit_expression_network()</a></code>
 
         </dt>
-        <dd>Fit a regime-aware gene co-expression network and SBM hierarchy</dd>
+        <dd>Fit a gene co-expression network and its blocks</dd>
 
         <dt>
+
+          <code><a href="select_network_method.html">select_network_method()</a></code>
+
+        </dt>
+        <dd>Choose the network estimator from the sample size</dd>
+
+        <dt>
+
+          <code><a href="polish_network.html">polish_network()</a></code>
+
+        </dt>
+        <dd>Refine a fitted partition with MCMC, annealing or restarts</dd>
+
+        <dt>
+
+          <code><a href="compare_expression_models.html">compare_expression_models()</a></code>
+
+        </dt>
+        <dd>Compare block models, including a single block with no modules</dd>
+
+        <dt>
+
+          <code><a href="compare_expression_weights.html">compare_expression_weights()</a></code>
+
+        </dt>
+        <dd>Compare edge-weight models on a co-expression graph</dd>
+      </dl></div><div class="section level2">
+      <h2 id="functional-modules">Functional modules<a class="anchor" aria-label="anchor" href="#functional-modules"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
 
           <code><a href="fit_functional_modules.html">fit_functional_modules()</a></code>
 
@@ -135,34 +172,6 @@
 
         </dt>
         <dd>Test whether modularity differs between two conditions</dd>
-
-        <dt>
-
-          <code><a href="select_network_method.html">select_network_method()</a></code>
-
-        </dt>
-        <dd>Select the recommended co-expression network inference regime</dd>
-
-        <dt>
-
-          <code><a href="polish_network.html">polish_network()</a></code>
-
-        </dt>
-        <dd>Polish SBM block partitions with MCMC equilibration, simulated annealing, or restarts</dd>
-
-        <dt>
-
-          <code><a href="compare_expression_models.html">compare_expression_models()</a></code>
-
-        </dt>
-        <dd>Compare stochastic block model classes and the B = 1 null model</dd>
-
-        <dt>
-
-          <code><a href="compare_expression_weights.html">compare_expression_weights()</a></code>
-
-        </dt>
-        <dd>Compare edge-weight likelihood models on a co-expression graph</dd>
       </dl></div><div class="section level2">
       <h2 id="differential-co-expression">Differential co-expression<a class="anchor" aria-label="anchor" href="#differential-co-expression"></a></h2>
 
@@ -178,42 +187,42 @@
           <code><a href="build_layered_expression_graph.html">build_layered_expression_graph()</a></code>
 
         </dt>
-        <dd>Build an aligned multilayer co-expression graph across conditions or cohorts</dd>
+        <dd>Build a layered co-expression graph, one layer per condition</dd>
 
         <dt>
 
           <code><a href="compare_condition_networks.html">compare_condition_networks()</a></code>
 
         </dt>
-        <dd>Compare conserved vs. rewired layered co-expression models</dd>
+        <dd>Compare layered models with shared or separate conditions</dd>
 
         <dt>
 
           <code><a href="fit_layered_expression_network.html">fit_layered_expression_network()</a></code>
 
         </dt>
-        <dd>Fit a joint layered co-expression network across conditions or cohorts</dd>
+        <dd>Fit one block model to the networks of several conditions</dd>
 
         <dt>
 
           <code><a href="module_rewiring.html">module_rewiring()</a></code>
 
         </dt>
-        <dd>Summarize per-module co-expression rewiring across conditions</dd>
+        <dd>Rewiring of each module between conditions</dd>
 
         <dt>
 
           <code><a href="differential_hubs.html">differential_hubs()</a></code>
 
         </dt>
-        <dd>Identify differential hub genes between two conditions</dd>
+        <dd>Genes whose connectivity differs between two conditions</dd>
 
         <dt>
 
           <code><a href="differential_edges.html">differential_edges()</a></code>
 
         </dt>
-        <dd>Test for differential partial correlations per edge between two conditions</dd>
+        <dd>Edges that differ between two conditions</dd>
       </dl></div><div class="section level2">
       <h2 id="network-informed-differential-expression">Network-informed differential expression<a class="anchor" aria-label="anchor" href="#network-informed-differential-expression"></a></h2>
 
@@ -229,35 +238,35 @@
           <code><a href="differential_expression.html">differential_expression()</a></code>
 
         </dt>
-        <dd>Network- and block-informed gene-level differential expression</dd>
+        <dd>Gene-level differential expression using the network and its blocks</dd>
 
         <dt>
 
           <code><a href="direct_vs_propagated_de.html">direct_vs_propagated_de()</a></code>
 
         </dt>
-        <dd>Decompose marginal differential expression into direct vs. network-propagated shifts</dd>
+        <dd>Separate direct changes from changes that arrive through the network</dd>
 
         <dt>
 
           <code><a href="block_differential_expression.html">block_differential_expression()</a></code>
 
         </dt>
-        <dd>Covariance-aware multivariate and eigengene differential expression per SBM block</dd>
+        <dd>Differential expression of whole blocks</dd>
 
         <dt>
 
           <code><a href="summarize_de_by_block.html">summarize_de_by_block()</a></code>
 
         </dt>
-        <dd>Summarize external DESeq2, edgeR, limma, or gensbm DE results by SBM block</dd>
+        <dd>Summarize a differential expression table by block</dd>
 
         <dt>
 
           <code><a href="plot_network_de.html">plot_network_de()</a></code> <code><a href="plot_network_de.html">plot(<i>&lt;gensbm_de&gt;</i>)</a></code> <code><a href="plot_network_de.html">plot(<i>&lt;gensbm_direct_de&gt;</i>)</a></code> <code><a href="plot_network_de.html">plot(<i>&lt;gensbm_block_de&gt;</i>)</a></code>
 
         </dt>
-        <dd>Visualize network- and block-informed differential expression</dd>
+        <dd>Plot network-informed differential expression</dd>
       </dl></div><div class="section level2">
       <h2 id="cilp-shifted-co-expression">CILP shifted co-expression<a class="anchor" aria-label="anchor" href="#cilp-shifted-co-expression"></a></h2>
 
@@ -273,28 +282,28 @@
           <code><a href="cilp_products.html">cilp_products()</a></code>
 
         </dt>
-        <dd>Compute individual-level co-expression products (CILP) structured by SBM blocks</dd>
+        <dd>Per-sample co-expression products (CILP)</dd>
 
         <dt>
 
           <code><a href="fit_cilp.html">fit_cilp()</a></code>
 
         </dt>
-        <dd>Fit block-structured CILP regression for shifted co-expression</dd>
+        <dd>Test for shifted co-expression with CILP</dd>
 
         <dt>
 
           <code><a href="block_decoherence.html">block_decoherence()</a></code>
 
         </dt>
-        <dd>Attribute regulatory decoherence across SBM modules and edge structure</dd>
+        <dd>Classify each block as decoherent, hypercoherent, mixed or stable</dd>
 
         <dt>
 
           <code><a href="plot_cilp.html">plot_cilp()</a></code> <code><a href="plot_cilp.html">plot(<i>&lt;gensbm_cilp&gt;</i>)</a></code> <code><a href="plot_cilp.html">plot(<i>&lt;gensbm_decoherence&gt;</i>)</a></code>
 
         </dt>
-        <dd>Visualize block-structured CILP shifted co-expression and regulatory decoherence</dd>
+        <dd>Plot CILP results</dd>
       </dl></div><div class="section level2">
       <h2 id="cross-validation-uncertainty">Cross-validation &amp; uncertainty<a class="anchor" aria-label="anchor" href="#cross-validation-uncertainty"></a></h2>
 
@@ -310,14 +319,14 @@
           <code><a href="cv_expression_network.html">cv_expression_network()</a></code>
 
         </dt>
-        <dd>Cross-validate co-expression network prediction and module stability</dd>
+        <dd>Cross-validate a co-expression network</dd>
 
         <dt>
 
           <code><a href="sample_module_posterior.html">sample_module_posterior()</a></code>
 
         </dt>
-        <dd>Sample posterior module partitions and quantify gene membership certainty</dd>
+        <dd>Sample partitions from the posterior and measure each gene's certainty</dd>
       </dl></div><div class="section level2">
       <h2 id="modules-diagnostics">Modules &amp; diagnostics<a class="anchor" aria-label="anchor" href="#modules-diagnostics"></a></h2>
 
@@ -333,14 +342,14 @@
           <code><a href="module_eigengenes.html">module_eigengenes()</a></code>
 
         </dt>
-        <dd>Compute sign-aligned module eigengenes (PC1) for SBM blocks</dd>
+        <dd>Module eigengenes (first principal component, sign-aligned)</dd>
 
         <dt>
 
           <code><a href="hub_genes.html">hub_genes()</a></code>
 
         </dt>
-        <dd>Rank hub genes per SBM module by intramodular connectivity</dd>
+        <dd>Hub genes of each module, by connectivity within the module</dd>
 
         <dt>
 
@@ -354,7 +363,7 @@
           <code><a href="enrich_modules.html">enrich_modules()</a></code>
 
         </dt>
-        <dd>Exact hypergeometric gene-set enrichment per SBM module</dd>
+        <dd>Gene-set enrichment of modules</dd>
 
         <dt>
 
@@ -368,21 +377,21 @@
           <code><a href="module_preservation.html">module_preservation()</a></code>
 
         </dt>
-        <dd>Evaluate module preservation and predictive replication in an external cohort</dd>
+        <dd>Test whether modules are preserved in a second dataset</dd>
 
         <dt>
 
           <code><a href="block_assortativity.html">block_assortativity()</a></code>
 
         </dt>
-        <dd>Compute per-block assortativity and mixing diagnostics for a graph partition</dd>
+        <dd>Assortativity of each block of a partition</dd>
 
         <dt>
 
           <code><a href="as_data_frame.html">as_data_frame()</a></code>
 
         </dt>
-        <dd>Convert a fitted gensbm network into a tidy data.frame</dd>
+        <dd>Tables of genes, edges or modules from a fitted network</dd>
 
         <dt>
 
@@ -405,77 +414,77 @@
           <code><a href="plot_expression_hierarchy.html">plot(<i>&lt;gensbm_network&gt;</i>)</a></code> <code><a href="plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code>
 
         </dt>
-        <dd>Plot a radial edge-bundled co-expression SBM hierarchy</dd>
+        <dd>Plot the network on its block hierarchy</dd>
 
         <dt>
 
           <code><a href="plot_block_network.html">plot_block_network()</a></code>
 
         </dt>
-        <dd>Plot the coarse-grained B x B module meso-graph</dd>
+        <dd>Plot the network of modules</dd>
 
         <dt>
 
           <code><a href="plot_gene_network.html">plot_gene_network()</a></code>
 
         </dt>
-        <dd>Plot a group-attracted co-expression gene network or module subnetwork</dd>
+        <dd>Plot the gene network, or one module of it</dd>
 
         <dt>
 
           <code><a href="plot_block_assortativity.html">plot_block_assortativity()</a></code> <code><a href="plot_block_assortativity.html">plot(<i>&lt;gensbm_block_assortativity&gt;</i>)</a></code>
 
         </dt>
-        <dd>Plot per-block assortativity profiles, mixing matrices, or observed-vs-null scatter</dd>
+        <dd>Plot the assortativity of each block</dd>
 
         <dt>
 
           <code><a href="plot_module_marginals.html">plot(<i>&lt;gensbm_posterior&gt;</i>)</a></code> <code><a href="plot_module_marginals.html">plot_module_marginals()</a></code>
 
         </dt>
-        <dd>Plot posterior module membership uncertainty as pie-chart vertices</dd>
+        <dd>Plot the uncertainty of each gene's module</dd>
 
         <dt>
 
           <code><a href="explore_network.html">explore_network()</a></code>
 
         </dt>
-        <dd>Launch an interactive HTML5 BFS co-expression neighborhood explorer</dd>
+        <dd>Explore a gene's neighbourhood interactively</dd>
 
         <dt>
 
           <code><a href="plot_bipartite_modules.html">plot_bipartite_modules()</a></code>
 
         </dt>
-        <dd>Plot gene-by-pathway / regulator bipartite module structure</dd>
+        <dd>Plot genes against gene sets as a bipartite graph</dd>
 
         <dt>
 
           <code><a href="plot_module_traits.html">plot_module_traits()</a></code> <code><a href="plot_module_traits.html">plot(<i>&lt;gensbm_eigengene_traits&gt;</i>)</a></code>
 
         </dt>
-        <dd>Plot a module-eigengene vs. trait correlation heatmap</dd>
+        <dd>Heatmap of correlations between module eigengenes and traits</dd>
 
         <dt>
 
           <code><a href="plot_model_comparison.html">plot_model_comparison()</a></code> <code><a href="plot_model_comparison.html">plot(<i>&lt;gensbm_model_comparison&gt;</i>)</a></code> <code><a href="plot_model_comparison.html">plot(<i>&lt;gensbm_condition_comparison&gt;</i>)</a></code>
 
         </dt>
-        <dd>Plot Bayesian/MDL model comparison across SBM classes or condition layers</dd>
+        <dd>Plot a comparison of block models</dd>
 
         <dt>
 
           <code><a href="plot_cv.html">plot_cv()</a></code> <code><a href="plot_cv.html">plot(<i>&lt;gensbm_cv&gt;</i>)</a></code>
 
         </dt>
-        <dd>Plot cross-validation predictive accuracy and partition stability</dd>
+        <dd>Plot cross-validation results</dd>
 
         <dt>
 
           <code><a href="plot_rewiring.html">plot_rewiring()</a></code> <code><a href="plot_rewiring.html">plot(<i>&lt;gensbm_layered_network&gt;</i>)</a></code>
 
         </dt>
-        <dd>Visualize condition-specific co-expression rewiring diagnostics</dd>
+        <dd>Plot differences between conditions</dd>
 
         <dt>
 
@@ -489,7 +498,7 @@
           <code><a href="plot_polish_history.html">plot_polish_history()</a></code>
 
         </dt>
-        <dd>Plot SBM polishing trajectory (description length and inverse temperature)</dd>
+        <dd>Plot the description length during polishing</dd>
       </dl></div><div class="section level2">
       <h2 id="public-dataset-cache">Public dataset cache<a class="anchor" aria-label="anchor" href="#public-dataset-cache"></a></h2>
 
@@ -505,42 +514,42 @@
           <code><a href="expression_dataset_catalog.html">expression_dataset_catalog()</a></code>
 
         </dt>
-        <dd>List curated public RNA-seq studies supported by gensbm</dd>
+        <dd>Catalog of public RNA-seq studies</dd>
 
         <dt>
 
           <code><a href="download_expression_dataset.html">download_expression_dataset()</a></code>
 
         </dt>
-        <dd>Download and raw-cache a public RNA-seq study from recount3 or Expression Atlas</dd>
+        <dd>Download a public RNA-seq study from recount3 or Expression Atlas</dd>
 
         <dt>
 
           <code><a href="residualize_expression_dataset.html">residualize_expression_dataset()</a></code>
 
         </dt>
-        <dd>Filter, normalize, remove outliers, and QR-residualize an RNA-seq cohort</dd>
+        <dd>Filter, normalize and residualize an RNA-seq study</dd>
 
         <dt>
 
           <code><a href="build_expression_cache.html">build_expression_cache()</a></code>
 
         </dt>
-        <dd>Download, residualize, remove outliers, and cache public expression cohorts</dd>
+        <dd>Download, process and cache public expression studies</dd>
 
         <dt>
 
           <code><a href="list_cached_expression.html">list_cached_expression()</a></code>
 
         </dt>
-        <dd>List cached processed expression datasets</dd>
+        <dd>List the processed datasets in the cache</dd>
 
         <dt>
 
           <code><a href="load_cached_expression.html">load_cached_expression()</a></code>
 
         </dt>
-        <dd>Load a cached preprocessed expression dataset</dd>
+        <dd>Load a processed dataset from the cache</dd>
       </dl></div><div class="section level2">
       <h2 id="datasets">Datasets<a class="anchor" aria-label="anchor" href="#datasets"></a></h2>
 
@@ -556,14 +565,14 @@
           <code><a href="example_expression.html">example_expression</a></code>
 
         </dt>
-        <dd>Synthetic multi-condition RNA-seq benchmark dataset with batch effects</dd>
+        <dd>Simulated expression data with two conditions and three batches</dd>
 
         <dt>
 
           <code><a href="tcga_brca_example.html">tcga_brca_example</a></code>
 
         </dt>
-        <dd>Curated paired TCGA-BRCA Tumor vs. Normal RNA-seq benchmark dataset</dd>
+        <dd>TCGA breast cancer example: paired tumour and normal samples</dd>
       </dl></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

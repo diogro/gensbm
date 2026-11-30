@@ -1,11 +1,9 @@
-# Exact hypergeometric gene-set enrichment per SBM module
+# Gene-set enrichment of modules
 
-Tests every inferred co-expression module for over-representation
-against a collection of pathways, GO terms, or regulons using an exact
-hypergeometric test
-([`stats::phyper()`](https://rdrr.io/r/stats/Hypergeometric.html))
-strictly conditioned on the filtered network gene universe (avoiding
-genome-wide background inflation).
+Tests every module for over-representation of each gene set (pathways,
+GO terms, regulons) with a hypergeometric test
+([`stats::phyper()`](https://rdrr.io/r/stats/Hypergeometric.html)). The
+background is the set of genes in the network, not the genome.
 
 ## Usage
 

@@ -1,11 +1,11 @@
-# Download, residualize, remove outliers, and cache public expression cohorts
+# Download, process and cache public expression studies
 
-Batch pipeline that downloads selected cohorts from
+Downloads the chosen studies of
 [`expression_dataset_catalog()`](https://diogro.github.io/gensbm/reference/expression_dataset_catalog.md)
-via `recount3` or `ExpressionAtlas` (or reuses cached raw `.rds` files),
-runs
-[`residualize_expression_dataset()`](https://diogro.github.io/gensbm/reference/residualize_expression_dataset.md),
-saves compressed `"gensbm_dataset"` objects atomically under
+from `recount3` or `ExpressionAtlas` (or reuses cached raw `.rds`
+files), runs
+[`residualize_expression_dataset()`](https://diogro.github.io/gensbm/reference/residualize_expression_dataset.md)
+on each, saves the `"gensbm_dataset"` objects under
 `<cache_dir>/processed/<id>.rds`, and writes `<cache_dir>/manifest.csv`.
 
 ## Usage

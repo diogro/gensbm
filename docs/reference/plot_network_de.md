@@ -1,20 +1,18 @@
-# Visualize network- and block-informed differential expression
+# Plot network-informed differential expression
 
-Renders four complementary diagnostic views for `"gensbm_direct_de"`,
-`"gensbm_de"`, or `"gensbm_block_de"` objects:
+Plots `"gensbm_direct_de"`, `"gensbm_de"` or `"gensbm_block_de"`
+objects. There are four views:
 
-- `"direct_vs_marginal"`: scatter comparing marginal OLS effects against
-  Markov-blanket direct effects (separating upstream drivers from
-  propagated responders).
+- `"direct_vs_marginal"`: each gene's marginal effect against its direct
+  effect given its neighbours.
 
-- `"volcano"`: signed differential expression volcano plot colored by
-  network driver class or SBM module.
+- `"volcano"`: a volcano plot coloured by class (driver, propagated,
+  ...) or by block.
 
-- `"blocks"`: module-level directional vs. multivariate DE lollipop
-  profile.
+- `"blocks"`: the eigengene and multivariate tests of each block.
 
-- `"hierarchy"`: radial edge-bundled SBM hierarchy colored by direct or
-  moderated DE effects via
+- `"hierarchy"`: the SBM hierarchy coloured by direct or moderated
+  effects, via
   [`plot_expression_hierarchy()`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md).
 
 ## Usage

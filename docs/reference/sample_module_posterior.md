@@ -1,11 +1,11 @@
-# Sample posterior module partitions and quantify gene membership certainty
+# Sample partitions from the posterior and measure each gene's certainty
 
-Draws or reuses MCMC posterior block partitions for a fitted
-`"gensbm_network"` or `"gensbm_layered_network"`, aligns and clusters
-competing posterior modes via
+Samples block partitions by MCMC for a fitted `"gensbm_network"` or
+`"gensbm_layered_network"` (or reuses stored samples), groups them into
+posterior modes with
 [`rgraphtool::mode_cluster_state()`](https://diogro.github.io/rgraphtool/reference/partition_mode_state.html),
-and computes per-gene posterior module probabilities, Shannon entropy,
-and core vs. bridge classification.
+and computes each gene's module probabilities, their entropy, and
+whether the gene is in the core of a module or between modules.
 
 ## Usage
 

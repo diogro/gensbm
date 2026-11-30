@@ -1,6 +1,6 @@
-# List cached processed expression datasets
+# List the processed datasets in the cache
 
-List cached processed expression datasets
+List the processed datasets in the cache
 
 ## Usage
 

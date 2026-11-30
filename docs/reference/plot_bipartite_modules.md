@@ -1,8 +1,8 @@
-# Plot gene-by-pathway / regulator bipartite module structure
+# Plot genes against gene sets as a bipartite graph
 
-Builds a bipartite gene x gene-set incidence graph from a fitted
+Builds the bipartite graph of genes and gene sets from a fitted
 `"gensbm_network"` or `"gensbm_layered_network"` and a named collection
-of pathways or regulons, and renders it with
+of gene sets, and draws it with
 [`rgraphtool::plot_bipartite()`](https://diogro.github.io/rgraphtool/reference/plot_bipartite.html).
 
 ## Usage

@@ -82,7 +82,8 @@ applies these steps in order:
     mostly missing or redundant with another are dropped.
 5.  **Normalize** with the `DESeq2` variance-stabilizing transform, or
     `log1p_cpm` when `DESeq2` is not installed.
-6.  **Remove outlier samples**, found by robust PCA (`rrcov::PcaGrid()`,
+6.  **Remove outlier samples**, found by robust PCA
+    ([`rrcov::PcaGrid()`](https://rdrr.io/pkg/rrcov/man/PcaGrid.html),
     `outlier_method = "rpca"`) or by median absolute deviation on
     principal components (`"mad"`), then normalize again without them.
 7.  **Project out the covariates** with

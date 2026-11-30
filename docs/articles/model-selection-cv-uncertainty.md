@@ -1,6 +1,6 @@
 # Model selection, cross-validation and uncertainty
 
-A network fit raises three questions that this vignette answers in turn:
+A network fit raises three questions that this article answers in turn:
 
 1.  Does the network have modules at all, and which block model
     describes it best?

@@ -1,10 +1,8 @@
-# Compare edge-weight likelihood models on a co-expression graph
+# Compare edge-weight models on a co-expression graph
 
-Wraps
-[`rgraphtool::compare_weight_models()`](https://diogro.github.io/rgraphtool/reference/compare_weight_models.html)
-on a `gensbm_network` or weighted `rgraphtool_graph` to test which
-continuous or transformed edge-weight distribution best explains
-observed co-expression edge weights.
+Tests which distribution describes the edge weights of a
+`gensbm_network` or a weighted `rgraphtool_graph` best, with
+[`rgraphtool::compare_weight_models()`](https://diogro.github.io/rgraphtool/reference/compare_weight_models.html).
 
 ## Usage
 

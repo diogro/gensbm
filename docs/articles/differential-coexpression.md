@@ -384,7 +384,7 @@ The difference in modularity is +0.19. Two p-values are given for it.
 
 - The first (p = 0.002) keeps the reported modules fixed. Those modules
   were found on the same samples, which makes this test somewhat too
-  liberal: about 6 to 8% of its p-values are below 0.05 when nothing
+  liberal: up to 8.5% of its p-values are below 0.05 when nothing
   differs.
 - The second, from `split = TRUE` (p = 7.4e-05), keeps the tested
   samples out of the choice of modules. It fits the modules again on

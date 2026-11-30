@@ -1,8 +1,8 @@
-# Download and raw-cache a public RNA-seq study from recount3 or Expression Atlas
+# Download a public RNA-seq study from recount3 or Expression Atlas
 
-Downloads raw read counts and sample metadata for any GTEx v8, TCGA, or
-SRA project in `recount3`, or any RNA-seq study in `ExpressionAtlas`,
-and caches the raw object under `<cache_dir>/raw/<id>.rds`.
+Downloads the raw counts and sample metadata of any GTEx v8, TCGA or SRA
+project in `recount3`, or any RNA-seq study in `ExpressionAtlas`, and
+stores them under `<cache_dir>/raw/<id>.rds`.
 
 ## Usage
 

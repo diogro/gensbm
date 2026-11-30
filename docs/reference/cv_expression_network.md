@@ -1,12 +1,14 @@
-# Cross-validate co-expression network prediction and module stability
+# Cross-validate a co-expression network
 
-Performs leakage-free K-fold sample cross-validation of
-[`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md),
-evaluating held-out node-wise ridge \\R^2\\, held-out Gaussian
-pseudo-log-likelihood, cross-fold partition stability (NMI, ARI,
-variation of information), and per-gene co-clustering stability.
-Supports tuning `density` (for `"pcor_shrink"`) or `xl1` (for
-`"shrink_cov"` / `"mdl_cov"`).
+K-fold cross-validation of
+[`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
+over samples. Each fold is projected and scaled with its training
+samples only. Held-out samples are scored by how well each gene is
+predicted from its network neighbours (ridge \\R^2\\) and by the
+Gaussian pseudo-log-likelihood. The blocks are compared between folds
+(NMI, ARI, variation of information), and each gene gets a co-clustering
+stability. Use it to choose `density` (for `"pcor_shrink"`) or `xl1`
+(for `"shrink_cov"` / `"mdl_cov"`).
 
 ## Usage
 

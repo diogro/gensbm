@@ -1,10 +1,8 @@
-# Select the recommended co-expression network inference regime
+# Choose the network estimator from the sample size
 
-Chooses the empirical inference method based on residual degrees of
-freedom (`df_resid`): `"pcor_shrink"` for very small cohorts
-(`df_resid < 80`), `"shrink_cov"` for transitional sample sizes
-(`80 <= df_resid < 120`), and `"mdl_cov"` for moderate-to-large cohorts
-(`df_resid >= 120`).
+Chooses the estimator from the residual degrees of freedom (`df_resid`):
+`"pcor_shrink"` below 80, `"shrink_cov"` from 80 to 119, and `"mdl_cov"`
+from 120.
 
 ## Usage
 

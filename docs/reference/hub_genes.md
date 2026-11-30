@@ -1,6 +1,6 @@
-# Rank hub genes per SBM module by intramodular connectivity
+# Hub genes of each module, by connectivity within the module
 
-Rank hub genes per SBM module by intramodular connectivity
+Hub genes of each module, by connectivity within the module
 
 ## Usage
 

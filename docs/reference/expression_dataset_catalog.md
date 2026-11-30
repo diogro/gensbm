@@ -1,8 +1,8 @@
-# List curated public RNA-seq studies supported by gensbm
+# Catalog of public RNA-seq studies
 
-Reads the curated catalog of GTEx v8, TCGA, SRA (`recount3`), and
-Expression Atlas studies bundled with `gensbm` (or a custom catalog CSV)
-and optionally filters by preset or repository source.
+Reads the catalog of GTEx v8, TCGA, SRA (`recount3`) and Expression
+Atlas studies that comes with `gensbm`, or a catalog CSV of your own,
+and optionally filters it by preset or source.
 
 ## Usage
 

@@ -1,9 +1,9 @@
-# Compute per-block assortativity and mixing diagnostics for a graph partition
+# Assortativity of each block of a partition
 
-Quantifies how assortative vs. disassortative each individual
-module/block is relative to the rest of the network and to a
-degree-preserving configuration null model. Every global assortativity
-and modularity summary satisfies an exact decomposition across blocks:
+Measures how much of each block's edge weight stays inside the block,
+and tests it against a null model that keeps every vertex's degree (the
+configuration model). The per-block values add up exactly to the global
+summaries:
 
 - Global Newman (2003) categorical assortativity \\r\_{\text{global}}\\
   equals the \\a_r (1 - a_r)\\-weighted average of the per-block

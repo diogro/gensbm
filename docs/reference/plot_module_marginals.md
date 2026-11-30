@@ -1,11 +1,10 @@
-# Plot posterior module membership uncertainty as pie-chart vertices
+# Plot the uncertainty of each gene's module
 
-Wraps
-[`rgraphtool::plot_marginals()`](https://diogro.github.io/rgraphtool/reference/plot_marginals.html)
-on a `"gensbm_posterior"` object returned by
-[`sample_module_posterior()`](https://diogro.github.io/gensbm/reference/sample_module_posterior.md),
-drawing each gene as a pie chart of its posterior block probabilities so
-core vs. bridge genes are immediately visible.
+Draws each gene of a `"gensbm_posterior"` object
+([`sample_module_posterior()`](https://diogro.github.io/gensbm/reference/sample_module_posterior.md))
+as a pie chart of its posterior block probabilities, with
+[`rgraphtool::plot_marginals()`](https://diogro.github.io/rgraphtool/reference/plot_marginals.html),
+so genes that sit between modules stand out.
 
 ## Usage
 

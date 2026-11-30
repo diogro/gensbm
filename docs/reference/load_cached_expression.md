@@ -1,6 +1,6 @@
-# Load a cached preprocessed expression dataset
+# Load a processed dataset from the cache
 
-Load a cached preprocessed expression dataset
+Load a processed dataset from the cache
 
 ## Usage
 

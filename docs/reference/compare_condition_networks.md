@@ -1,9 +1,9 @@
-# Compare conserved vs. rewired layered co-expression models
+# Compare layered models with shared or separate conditions
 
-Tests whether co-expression across conditions/cohorts is best explained
-by a conserved block affinity structure (`edge_covariates`,
-`pp_edge_covariates`) or by condition-specific rewiring
-(`independent_layers`, `pp_independent_layers`), using
+Asks whether the conditions are described best by one block structure
+shared by all of them (`edge_covariates`, `pp_edge_covariates`) or by a
+separate one for each (`independent_layers`, `pp_independent_layers`),
+using
 [`rgraphtool::compare_layered_models()`](https://diogro.github.io/rgraphtool/reference/compare_layered_models.html).
 
 ## Usage

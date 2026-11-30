@@ -1,9 +1,9 @@
-# Identify differential hub genes between two conditions
+# Genes whose connectivity differs between two conditions
 
-Computes intramodular and total connectivity
+Computes each gene's connectivity within its module and in total
 ([`hub_genes()`](https://diogro.github.io/gensbm/reference/hub_genes.md))
-separately in two layers and ranks genes by the shift in intramodular
-hub strength `delta_k_in = k_in_b - k_in_a`.
+in two layers, and ranks genes by the change within the module,
+`delta_k_in = k_in_b - k_in_a`.
 
 ## Usage
 

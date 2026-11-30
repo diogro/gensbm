@@ -1,18 +1,20 @@
-# Compute individual-level co-expression products (CILP) structured by SBM blocks
+# Per-sample co-expression products (CILP)
 
-Implements the *Correlation by Individual Level Product* (CILP; Lea et
-al., 2019, *eLife* 8:e40538) transformation across four SBM-informed
-scopes:
+Computes the products of *Correlation by Individual Level Product*
+(CILP; Lea et al., 2019, *eLife* 8:e40538). For two standardized genes,
+the product of their values in one sample is that sample's contribution
+to their correlation. `scope` chooses which products are returned:
 
-- `"blocks"`: per-sample intra-module coherence \\\bar{p}\_{rr,k}\\
+- `"blocks"`: per sample, the mean product within each block
+  \\\bar{p}\_{rr,k}\\
 
-- `"block_pairs"`: per-sample intra- and inter-module coupling
-  \\\bar{p}\_{rs,k}\\
+- `"block_pairs"`: per sample, the mean product within and between
+  blocks \\\bar{p}\_{rs,k}\\
 
-- `"edges"`: individual-level products \\z\_{ik} z\_{jk}\\ for every
-  edge in `network`
+- `"edges"`: the products \\z\_{ik} z\_{jk}\\ for every edge in
+  `network`
 
-- `"within_blocks"`: all unordered gene pairs residing in the same SBM
+- `"within_blocks"`: the products of every pair of genes in the same
   block
 
 ## Usage
