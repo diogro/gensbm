@@ -164,10 +164,20 @@ An object of class `gensbm_functional_modules`:
   Share of genes that share a driver, averaged over the kept sweeps;
   `noise_shared` is the same on matched noise.
 
-- `reference_chain`, `chain_agreement`:
+- `chain_diagnostics`:
 
-  The chain whose consensus is reported (the one agreeing most with the
-  others) and the mean pairwise overlap of level-1 consensus partitions.
+  One row per chain, over the kept sweeps: `log_posterior` (mean,
+  relative to the best chain), `rise` (its mean in the second half minus
+  the first), `sd` (its spread within a half), `blocks` and `agreement`
+  (overlap of the chain's own consensus with the reported modules).
+  Chains that sample the same distribution differ in `log_posterior` by
+  about `sd` and have no `rise`. Printing the fit says so when the mean
+  `rise` exceeds the mean `sd`: the chains were still improving, and
+  more sweeps would change the modules.
+
+- `chain_agreement`:
+
+  Mean pairwise overlap of the chains' level-1 consensus partitions.
 
 ## Details
 
@@ -191,11 +201,17 @@ What the result says:
 - A gene that shares no driver with any other gene is left unassigned
   (`module` is `NA`). On pure noise every gene is.
 
-- Posterior chains of this model rarely move between modes, so
-  robustness is measured between independent chains: a module is robust
-  when every other chain's consensus partition holds a group with
-  Jaccard overlap of at least `min_robustness` on average. Report robust
-  modules, not one partition.
+- Posterior chains of this model rarely move between modes, and they
+  settle at different values of the log posterior (`chain_diagnostics`).
+  The reported modules are therefore the consensus over the kept samples
+  of all chains together, which is more reproducible between runs than
+  the consensus of any one chain. It summarizes the chains; it is not an
+  average over the posterior, because the chains do not mix.
+
+- Robustness is measured against the chains: a module is robust when the
+  chains' own consensus partitions hold a group with Jaccard overlap of
+  at least `min_robustness` on average. Report robust modules, not one
+  partition.
 
 - Agreement between chains cannot tell discrete modules from a continuum
   that every chain cuts the same way.
@@ -224,6 +240,7 @@ fm
 #>   level 1: 3 modules holding 100% of genes; 3 robust across chains (too few for a stable share)
 #>   level 2: no programs
 #>   level 3: no groups
+#>   chains: log posterior spread 1 between chains, 7 within; agreement with the reported modules 1.00
 #>   -> report the robust modules; chain agreement does not prove modules are discrete
 table(fm$genes$module, b)
 #>    b

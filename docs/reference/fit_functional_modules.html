@@ -17,7 +17,7 @@ built and nothing is thresholded."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -217,10 +217,20 @@ samples), with <code>keep_residuals = TRUE</code>.</p></dd>
 <dd><p>Share of genes that share a driver, averaged over the
 kept sweeps; <code>noise_shared</code> is the same on matched noise.</p></dd>
 
-<dt><code>reference_chain</code>, <code>chain_agreement</code></dt>
-<dd><p>The chain whose consensus
-is reported (the one agreeing most with the others) and the mean
-pairwise overlap of level-1 consensus partitions.</p></dd>
+<dt><code>chain_diagnostics</code></dt>
+<dd><p>One row per chain, over the kept sweeps:
+<code>log_posterior</code> (mean, relative to the best chain), <code>rise</code> (its mean
+in the second half minus the first), <code>sd</code> (its spread within a
+half), <code>blocks</code> and <code>agreement</code> (overlap of the chain's own consensus
+with the reported modules). Chains that sample the same distribution
+differ in <code>log_posterior</code> by about <code>sd</code> and have no <code>rise</code>. Printing
+the fit says so when the mean <code>rise</code> exceeds the mean <code>sd</code>: the
+chains were still improving, and more sweeps would change the
+modules.</p></dd>
+
+<dt><code>chain_agreement</code></dt>
+<dd><p>Mean pairwise overlap of the chains' level-1
+consensus partitions.</p></dd>
 
 
 </dl></div>
@@ -241,11 +251,16 @@ defines a co-expression module, so modules of this kind are largely
 invisible to it.</p>
 <p>What the result says:</p><ul><li><p>A gene that shares no driver with any other gene is left unassigned
 (<code>module</code> is <code>NA</code>). On pure noise every gene is.</p></li>
-<li><p>Posterior chains of this model rarely move between modes, so
-robustness is measured between independent chains: a module is robust
-when every other chain's consensus partition holds a group with
-Jaccard overlap of at least <code>min_robustness</code> on average. Report robust
-modules, not one partition.</p></li>
+<li><p>Posterior chains of this model rarely move between modes, and they
+settle at different values of the log posterior (<code>chain_diagnostics</code>).
+The reported modules are therefore the consensus over the kept samples
+of all chains together, which is more reproducible between runs than
+the consensus of any one chain. It summarizes the chains; it is not an
+average over the posterior, because the chains do not mix.</p></li>
+<li><p>Robustness is measured against the chains: a module is robust when the
+chains' own consensus partitions hold a group with Jaccard overlap of
+at least <code>min_robustness</code> on average. Report robust modules, not one
+partition.</p></li>
 <li><p>Agreement between chains cannot tell discrete modules from a continuum
 that every chain cuts the same way.</p></li>
 <li><p>A level with fewer than five groups to score has no robustness
@@ -271,6 +286,7 @@ summary: one group changing would move it by tens of points.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   level 1: 3 modules holding 100% of genes; 3 robust across chains (too few for a stable share)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   level 2: no programs</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   level 3: no groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   chains: log posterior spread 1 between chains, 7 within; agreement with the reported modules 1.00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   -&gt; report the robust modules; chain agreement does not prove modules are discrete</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">fm</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">module</span>, <span class="va">b</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    b</span>

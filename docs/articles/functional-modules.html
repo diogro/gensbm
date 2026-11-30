@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -157,8 +157,10 @@ share a module, and anti-correlated modules share a program.</p>
 That answer, “these genes do not co-vary”, is different from “one big
 module”, which would mean one general driver.</p>
 <p>The sampler runs several independent chains. Chains of this model
-rarely move between posterior modes, so the function compares the chains
-with each other and reports which modules all of them find.</p>
+rarely move between posterior modes, and they settle at different values
+of the log posterior. The function therefore reports the consensus over
+the samples of all chains together, and scores every module by how well
+the individual chains agree with it.</p>
 </div>
 <div class="section level2">
 <h2 id="a-simulated-example-with-known-truth">3. A simulated example with known truth<a class="anchor" aria-label="anchor" href="#a-simulated-example-with-known-truth"></a>
@@ -192,14 +194,15 @@ the chains in parallel.</p>
 <span><span class="co">#&gt;   level 1: 9 modules holding 100% of genes; 9 robust across chains, holding 100%</span></span>
 <span><span class="co">#&gt;   level 2: 3 programs holding 100% of genes; 3 robust across chains (too few for a stable share)</span></span>
 <span><span class="co">#&gt;   level 3: no groups</span></span>
+<span><span class="co">#&gt;   chains: log posterior spread 1 between chains, 11 within; agreement with the reported modules 1.00</span></span>
 <span><span class="co">#&gt;   -&gt; report the robust modules; chain agreement does not prove modules are discrete</span></span></code></pre></div>
 <p>The printout gives one line per level:</p>
 <ul>
 <li>
 <strong>Level 1, modules:</strong> how many modules of at least
 <code>min_module_size</code> genes (default 5) were found, and how many
-are <strong>robust</strong>: on average over the other chains, the
-best-matching group of each chain’s consensus partition overlaps the
+are <strong>robust</strong>: on average over the chains, the
+best-matching group of each chain’s own consensus partition overlaps the
 module by a Jaccard index of at least 0.8.</li>
 <li>
 <strong>Level 2, programs:</strong> groups of at least two reported
@@ -208,6 +211,13 @@ modules, scored the same way.</li>
 <strong>Level 3:</strong> the next level up. With fewer than five
 groups a level’s share of robust genes is not reported, because one
 group changing would move it by tens of points.</li>
+<li>
+<strong>Chains:</strong> how far apart the chains’ log posteriors
+are, next to how much one chain’s log posterior moves, and how well each
+chain’s own consensus agrees with the reported modules.
+<code>fm$chain_diagnostics</code> has the numbers per chain. If the
+chains were still improving when sampling stopped, the printout says so:
+run more sweeps.</li>
 </ul>
 <p>Compare the found modules and programs with the simulated ones:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -257,12 +267,12 @@ so the network has no direct links to find.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fm</span><span class="op">$</span><span class="va">genes</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      gene module module_robust level2 level3   loading       kme</span></span>
-<span><span class="co">#&gt; 1 gene001      1          TRUE      1     NA 0.6193333 0.6490411</span></span>
-<span><span class="co">#&gt; 2 gene002      1          TRUE      1     NA 0.6236667 0.6606624</span></span>
-<span><span class="co">#&gt; 3 gene003      1          TRUE      1     NA 0.4436667 0.4771071</span></span>
-<span><span class="co">#&gt; 4 gene004      1          TRUE      1     NA 0.8493333 0.8598432</span></span>
-<span><span class="co">#&gt; 5 gene005      1          TRUE      1     NA 0.8260000 0.8435616</span></span>
-<span><span class="co">#&gt; 6 gene006      1          TRUE      1     NA 0.7383333 0.7634422</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 gene001      1          TRUE      1     NA 0.6080000 0.6490411</span></span>
+<span><span class="co">#&gt; 2 gene002      1          TRUE      1     NA 0.6290000 0.6606624</span></span>
+<span><span class="co">#&gt; 3 gene003      1          TRUE      1     NA 0.4606667 0.4771071</span></span>
+<span><span class="co">#&gt; 4 gene004      1          TRUE      1     NA 0.8460000 0.8598432</span></span>
+<span><span class="co">#&gt; 5 gene005      1          TRUE      1     NA 0.8286667 0.8435616</span></span>
+<span><span class="co">#&gt; 6 gene006      1          TRUE      1     NA 0.7340000 0.7634422</span></span></code></pre></div>
 <ul>
 <li>
 <code>module</code> is the gene’s module, or <code>NA</code> when
@@ -351,10 +361,11 @@ of the genes.</p>
 <span><span class="va">fm_noise</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_functional_modules.html">fit_functional_modules</a></span><span class="op">(</span><span class="va">noise</span>, chains <span class="op">=</span> <span class="fl">4</span>, sweeps <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
 <span><span class="va">fm_noise</span></span>
 <span><span class="co">#&gt; Functional modules (nested block-factor model): 200 genes, 14 residual df, 4 chains</span></span>
-<span><span class="co">#&gt;   genes sharing a driver: 22.2% (matched noise: 17.0%)</span></span>
+<span><span class="co">#&gt;   genes sharing a driver: 32.4% (matched noise: 49.8%)</span></span>
 <span><span class="co">#&gt;   level 1: no modules</span></span>
 <span><span class="co">#&gt;   level 2: no programs</span></span>
 <span><span class="co">#&gt;   level 3: no groups</span></span>
+<span><span class="co">#&gt;   chains: log posterior spread 62 between chains, 100 within; agreement with the reported modules 0.98</span></span>
 <span><span class="co">#&gt;   -&gt; no shared structure: genes do not co-vary beyond noise</span></span></code></pre></div>
 <p>This matrix has 200 genes on 14 residual degrees of freedom. With
 that many genes per residual df, some noise genes correlate strongly by
@@ -417,9 +428,10 @@ them.</p>
 <span><span class="va">fm_brca</span></span>
 <span><span class="co">#&gt; Functional modules (nested block-factor model): 150 genes, 198 residual df, 4 chains</span></span>
 <span><span class="co">#&gt;   genes sharing a driver: 100.0%</span></span>
-<span><span class="co">#&gt;   level 1: 12 modules holding 89% of genes; 11 robust across chains, holding 85%</span></span>
-<span><span class="co">#&gt;   level 2: 5 programs holding 89% of genes; 2 robust across chains, holding 27%</span></span>
-<span><span class="co">#&gt;   level 3: 2 groups holding 89% of genes; 0 robust across chains (too few for a stable share)</span></span>
+<span><span class="co">#&gt;   level 1: 12 modules holding 63% of genes; 10 robust across chains, holding 55%</span></span>
+<span><span class="co">#&gt;   level 2: 4 programs holding 55% of genes; 1 robust across chains (too few for a stable share)</span></span>
+<span><span class="co">#&gt;   level 3: 1 groups holding 48% of genes; 0 robust across chains (too few for a stable share)</span></span>
+<span><span class="co">#&gt;   chains: log posterior spread 32 between chains, 9 within; agreement with the reported modules 0.93</span></span>
 <span><span class="co">#&gt;   -&gt; report the robust modules; chain agreement does not prove modules are discrete</span></span></code></pre></div>
 <p><code><a href="../reference/enrich_modules.html">enrich_modules()</a></code> takes the fit directly. It tests only
 genes in a reported module, against every fitted gene as the background,
@@ -430,17 +442,16 @@ and keeps the module ids:</p>
 <span><span class="va">sig</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"module"</span>, <span class="st">"term"</span>, <span class="st">"overlap"</span>, <span class="st">"module_size"</span>, <span class="st">"padj"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;    module                     term overlap module_size         padj</span></span>
 <span><span class="co">#&gt; 1      M1 Cell_Cycle_Proliferation      25          25 3.680108e-27</span></span>
-<span><span class="co">#&gt; 2      M5    Adipose_Normal_Stroma      18          22 5.913765e-16</span></span>
-<span><span class="co">#&gt; 3      M2     Luminal_ER_Signaling      16          20 3.664241e-13</span></span>
-<span><span class="co">#&gt; 4      M9           ECM_Remodeling       9           9 2.915863e-08</span></span>
-<span><span class="co">#&gt; 5     M11        Immune_Interferon       9           9 2.915863e-08</span></span>
-<span><span class="co">#&gt; 6     M12        Immune_Interferon       7           7 3.162901e-06</span></span>
-<span><span class="co">#&gt; 7     M13      Basal_Myoepithelial       9          13 1.110084e-05</span></span>
-<span><span class="co">#&gt; 8      M8           ECM_Remodeling       6           6 2.439952e-05</span></span>
-<span><span class="co">#&gt; 9     M15      Basal_Myoepithelial       5           6 1.149489e-03</span></span>
-<span><span class="co">#&gt; 10     M7           ECM_Remodeling       4           5 7.140188e-03</span></span>
-<span><span class="co">#&gt; 11    M10        Immune_Interferon       4           5 7.140188e-03</span></span></code></pre></div>
-<p>11 of the 12 modules are enriched in a hallmark set.</p>
+<span><span class="co">#&gt; 2     M10    Adipose_Normal_Stroma       7           7 6.325802e-06</span></span>
+<span><span class="co">#&gt; 3     M21        Immune_Interferon       7           7 6.325802e-06</span></span>
+<span><span class="co">#&gt; 4     M17           ECM_Remodeling       6           6 3.748645e-05</span></span>
+<span><span class="co">#&gt; 5     M18        Immune_Interferon       6           6 3.748645e-05</span></span>
+<span><span class="co">#&gt; 6      M2     Luminal_ER_Signaling       8          11 3.748645e-05</span></span>
+<span><span class="co">#&gt; 7     M14           ECM_Remodeling       5           5 2.695566e-04</span></span>
+<span><span class="co">#&gt; 8      M3     Luminal_ER_Signaling       4           5 8.726896e-03</span></span>
+<span><span class="co">#&gt; 9     M28      Basal_Myoepithelial       4           5 8.726896e-03</span></span>
+<span><span class="co">#&gt; 10     M8    Adipose_Normal_Stroma       4           6 2.149354e-02</span></span></code></pre></div>
+<p>10 of the 12 modules are enriched in a hallmark set.</p>
 <div class="section level3">
 <h3 id="gene-ontology-terms">Gene Ontology terms<a class="anchor" aria-label="anchor" href="#gene-ontology-terms"></a>
 </h3>
@@ -461,34 +472,27 @@ for human. For another species, pass its package, such as
 <span><span class="va">top_go</span> <span class="op">&lt;-</span> <span class="va">sig_go</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">duplicated</a></span><span class="op">(</span><span class="va">sig_go</span><span class="op">$</span><span class="va">module</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"module"</span>, <span class="st">"term"</span>, <span class="st">"overlap"</span>, <span class="st">"module_size"</span>, <span class="st">"padj"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">top_go</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
 <span><span class="va">top_go</span></span>
-<span><span class="co">#&gt;    module                                         term overlap module_size</span></span>
-<span><span class="co">#&gt; 1      M1        GO:1903047 mitotic cell cycle process      24          25</span></span>
-<span><span class="co">#&gt; 2     M12     GO:0034340 response to type I interferon       6           7</span></span>
-<span><span class="co">#&gt; 3      M5           GO:0006629 lipid metabolic process      14          22</span></span>
-<span><span class="co">#&gt; 4     M11             GO:0046649 lymphocyte activation       8           9</span></span>
-<span><span class="co">#&gt; 5      M7      GO:0030199 collagen fibril organization       4           5</span></span>
-<span><span class="co">#&gt; 6     M13             GO:0008544 epidermis development       6          13</span></span>
-<span><span class="co">#&gt; 7     M15         GO:0048863 stem cell differentiation       4           6</span></span>
-<span><span class="co">#&gt; 8      M8 GO:0030198 extracellular matrix organization       5           6</span></span>
-<span><span class="co">#&gt; 9      M9        GO:0043542 endothelial cell migration       4           9</span></span>
-<span><span class="co">#&gt; 10     M2           GO:0010586 miRNA metabolic process       5          20</span></span>
-<span><span class="co">#&gt;            padj</span></span>
-<span><span class="co">#&gt; 1  1.846588e-19</span></span>
-<span><span class="co">#&gt; 2  2.338952e-07</span></span>
-<span><span class="co">#&gt; 3  6.048083e-07</span></span>
-<span><span class="co">#&gt; 4  6.959011e-05</span></span>
-<span><span class="co">#&gt; 5  9.365704e-04</span></span>
-<span><span class="co">#&gt; 6  9.541922e-04</span></span>
-<span><span class="co">#&gt; 7  2.350089e-03</span></span>
-<span><span class="co">#&gt; 8  3.446632e-03</span></span>
-<span><span class="co">#&gt; 9  6.256575e-03</span></span>
-<span><span class="co">#&gt; 10 8.789383e-03</span></span></code></pre></div>
+<span><span class="co">#&gt;   module                                                  term overlap</span></span>
+<span><span class="co">#&gt; 1     M1                 GO:1903047 mitotic cell cycle process      24</span></span>
+<span><span class="co">#&gt; 2    M21              GO:0034340 response to type I interferon       6</span></span>
+<span><span class="co">#&gt; 3    M18                      GO:0046649 lymphocyte activation       6</span></span>
+<span><span class="co">#&gt; 4     M3 GO:1902895 positive regulation of miRNA transcription       3</span></span>
+<span><span class="co">#&gt; 5    M14          GO:0030198 extracellular matrix organization       4</span></span>
+<span><span class="co">#&gt; 6    M10                    GO:0006629 lipid metabolic process       5</span></span>
+<span><span class="co">#&gt; 7    M28                  GO:0048863 stem cell differentiation       3</span></span>
+<span><span class="co">#&gt;   module_size         padj</span></span>
+<span><span class="co">#&gt; 1          25 1.846588e-19</span></span>
+<span><span class="co">#&gt; 2           7 2.338952e-07</span></span>
+<span><span class="co">#&gt; 3           6 6.627199e-04</span></span>
+<span><span class="co">#&gt; 4           5 1.510732e-02</span></span>
+<span><span class="co">#&gt; 5           5 3.006887e-02</span></span>
+<span><span class="co">#&gt; 6           7 4.101427e-02</span></span>
+<span><span class="co">#&gt; 7           5 4.101427e-02</span></span></code></pre></div>
 <p>The function reports which kind of gene identifier it found. Only the
 fitted genes enter the sets, so a set’s size is its number of fitted
 genes, and we keep sets of 5 to 50 of them: with 150 genes, a term
-holding most of them says little. 10 of the 12 modules are enriched in
-at least one term; the table shows the most significant term of
-each.</p>
+holding most of them says little. 7 of the 12 modules are enriched in at
+least one term; the table shows the most significant term of each.</p>
 </div>
 <div class="section level3">
 <h3 id="programs">Programs<a class="anchor" aria-label="anchor" href="#programs"></a>
@@ -502,15 +506,15 @@ most enriched set):</p>
 <span><span class="va">hallmark</span> <span class="op">&lt;-</span> <span class="va">best</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">fm_brca</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">module</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">hallmark</span>, program <span class="op">=</span> <span class="va">fm_brca</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">level2</span>, useNA <span class="op">=</span> <span class="st">"ifany"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                           program</span></span>
-<span><span class="co">#&gt; hallmark                    1  2  3  4  5 &lt;NA&gt;</span></span>
-<span><span class="co">#&gt;   Adipose_Normal_Stroma    22  0  0  0  0    0</span></span>
-<span><span class="co">#&gt;   Basal_Myoepithelial       0  0  0  0 19    0</span></span>
-<span><span class="co">#&gt;   Cell_Cycle_Proliferation 25  0  0  0  0    0</span></span>
-<span><span class="co">#&gt;   ECM_Remodeling            0  0 20  0  0    0</span></span>
-<span><span class="co">#&gt;   Immune_Interferon         0  0  0 21  0    0</span></span>
-<span><span class="co">#&gt;   Luminal_ER_Signaling      0 20  0  0  0    0</span></span>
-<span><span class="co">#&gt;   unannotated               0  7  0  0  0    0</span></span>
-<span><span class="co">#&gt;   &lt;NA&gt;                      0  0  0  0  0   16</span></span></code></pre></div>
+<span><span class="co">#&gt; hallmark                    1  2  3  4 &lt;NA&gt;</span></span>
+<span><span class="co">#&gt;   Adipose_Normal_Stroma    13  0  0  0    0</span></span>
+<span><span class="co">#&gt;   Basal_Myoepithelial       0  0  0  0    5</span></span>
+<span><span class="co">#&gt;   Cell_Cycle_Proliferation 25  0  0  0    0</span></span>
+<span><span class="co">#&gt;   ECM_Remodeling            0  0 11  0    0</span></span>
+<span><span class="co">#&gt;   Immune_Interferon         0  0  0 13    0</span></span>
+<span><span class="co">#&gt;   Luminal_ER_Signaling      0 16  0  0    0</span></span>
+<span><span class="co">#&gt;   unannotated               5  0  0  0    6</span></span>
+<span><span class="co">#&gt;   &lt;NA&gt;                      0  0  0  0   56</span></span></code></pre></div>
 <p>Modules of one program can be anti-correlated: the program holds them
 because their drivers co-vary, in either direction. The correlation of
 the module eigengenes gives the sign for each pair of modules in a
@@ -530,30 +534,29 @@ program:</p>
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">pairs</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
 <span><span class="va">pairs</span></span>
-<span><span class="co">#&gt;   program                    module_a                 module_b eigengene_cor</span></span>
-<span><span class="co">#&gt; 1       1 M1 Cell_Cycle_Proliferation M5 Adipose_Normal_Stroma         -0.39</span></span>
-<span><span class="co">#&gt; 2       2     M2 Luminal_ER_Signaling          M16 unannotated          0.51</span></span>
-<span><span class="co">#&gt; 3       3           M7 ECM_Remodeling        M8 ECM_Remodeling          0.68</span></span>
-<span><span class="co">#&gt; 4       3           M7 ECM_Remodeling        M9 ECM_Remodeling          0.87</span></span>
-<span><span class="co">#&gt; 5       3           M8 ECM_Remodeling        M9 ECM_Remodeling          0.73</span></span>
-<span><span class="co">#&gt; 6       4       M10 Immune_Interferon    M11 Immune_Interferon          0.81</span></span>
-<span><span class="co">#&gt; 7       4       M10 Immune_Interferon    M12 Immune_Interferon          0.51</span></span>
-<span><span class="co">#&gt; 8       4       M11 Immune_Interferon    M12 Immune_Interferon          0.44</span></span>
-<span><span class="co">#&gt; 9       5     M13 Basal_Myoepithelial  M15 Basal_Myoepithelial          0.79</span></span></code></pre></div>
-<p>In program 1, M1 Cell_Cycle_Proliferation and M5
-Adipose_Normal_Stroma are anti-correlated (eigengene correlation -0.39):
+<span><span class="co">#&gt;   program                    module_a                  module_b eigengene_cor</span></span>
+<span><span class="co">#&gt; 1       1 M1 Cell_Cycle_Proliferation  M8 Adipose_Normal_Stroma         -0.38</span></span>
+<span><span class="co">#&gt; 2       1 M1 Cell_Cycle_Proliferation            M9 unannotated         -0.37</span></span>
+<span><span class="co">#&gt; 3       1 M1 Cell_Cycle_Proliferation M10 Adipose_Normal_Stroma         -0.41</span></span>
+<span><span class="co">#&gt; 4       1    M8 Adipose_Normal_Stroma            M9 unannotated          0.94</span></span>
+<span><span class="co">#&gt; 5       1    M8 Adipose_Normal_Stroma M10 Adipose_Normal_Stroma          0.90</span></span>
+<span><span class="co">#&gt; 6       1              M9 unannotated M10 Adipose_Normal_Stroma          0.95</span></span>
+<span><span class="co">#&gt; 7       2     M2 Luminal_ER_Signaling   M3 Luminal_ER_Signaling          0.82</span></span>
+<span><span class="co">#&gt; 8       3          M14 ECM_Remodeling        M17 ECM_Remodeling          0.69</span></span>
+<span><span class="co">#&gt; 9       4       M18 Immune_Interferon     M21 Immune_Interferon          0.41</span></span></code></pre></div>
+<p>In program 1, M1 Cell_Cycle_Proliferation and M10
+Adipose_Normal_Stroma are anti-correlated (eigengene correlation -0.41):
 one program, opposite responses.</p>
 <p><code>level = 1</code> tests the programs instead:</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">en_prog</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrich_modules.html">enrich_modules</a></span><span class="op">(</span><span class="va">fm_brca</span>, gene_sets <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">gene_sets</span>, level <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">en_prog</span><span class="op">$</span><span class="va">table</span><span class="op">[</span><span class="va">en_prog</span><span class="op">$</span><span class="va">table</span><span class="op">$</span><span class="va">padj</span> <span class="op">&lt;=</span> <span class="fl">0.05</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"module"</span>, <span class="st">"term"</span>, <span class="st">"overlap"</span>, <span class="st">"module_size"</span>, <span class="st">"padj"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   module                     term overlap module_size         padj</span></span>
-<span><span class="co">#&gt; 1     M4        Immune_Interferon      20          21 1.734862e-22</span></span>
-<span><span class="co">#&gt; 2     M3           ECM_Remodeling      19          20 1.074375e-20</span></span>
-<span><span class="co">#&gt; 3     M1 Cell_Cycle_Proliferation      25          47 7.581993e-15</span></span>
-<span><span class="co">#&gt; 4     M5      Basal_Myoepithelial      14          19 1.524942e-10</span></span>
-<span><span class="co">#&gt; 5     M2     Luminal_ER_Signaling      16          27 1.998473e-10</span></span>
-<span><span class="co">#&gt; 6     M1    Adipose_Normal_Stroma      18          47 3.404613e-08</span></span></code></pre></div>
+<span><span class="co">#&gt; 1     M1 Cell_Cycle_Proliferation      25          43 7.462758e-16</span></span>
+<span><span class="co">#&gt; 2     M4        Immune_Interferon      13          13 5.082413e-13</span></span>
+<span><span class="co">#&gt; 3     M3           ECM_Remodeling      11          11 9.026931e-11</span></span>
+<span><span class="co">#&gt; 4     M2     Luminal_ER_Signaling      12          16 6.388653e-09</span></span>
+<span><span class="co">#&gt; 5     M1    Adipose_Normal_Stroma      14          43 2.104502e-04</span></span></code></pre></div>
 <p><code>plot(type = "correlation")</code> draws the correlations of the
 residuals with genes ordered by program and then module, which shows the
 structure the model found. Blue is positive and red negative
@@ -590,30 +593,36 @@ other.</p>
 <span><span class="co">#&gt; Functional modules across 2 conditions (normal: 99 df, tumor: 99 df)</span></span>
 <span><span class="co">#&gt; Functional modules (nested block-factor model): 150 genes, 198 residual df, 4 chains</span></span>
 <span><span class="co">#&gt;   genes sharing a driver: 100.0%</span></span>
-<span><span class="co">#&gt;   level 1: 8 modules holding 93% of genes; 7 robust across chains, holding 79%</span></span>
-<span><span class="co">#&gt;   level 2: 3 programs holding 93% of genes; 3 robust across chains (too few for a stable share)</span></span>
-<span><span class="co">#&gt;   level 3: 1 groups holding 93% of genes; 1 robust across chains (too few for a stable share)</span></span>
+<span><span class="co">#&gt;   level 1: 10 modules holding 78% of genes; 8 robust across chains, holding 59%</span></span>
+<span><span class="co">#&gt;   level 2: 4 programs holding 65% of genes; 1 robust across chains (too few for a stable share)</span></span>
+<span><span class="co">#&gt;   level 3: 1 groups holding 65% of genes; 0 robust across chains (too few for a stable share)</span></span>
+<span><span class="co">#&gt;   chains: log posterior spread 127 between chains, 18 within; agreement with the reported modules 0.91</span></span>
+<span><span class="co">#&gt;   -&gt; the chains were still improving over the kept sweeps: more sweeps would change the modules</span></span>
 <span><span class="co">#&gt;   -&gt; report the robust modules; chain agreement does not prove modules are discrete</span></span>
-<span><span class="co">#&gt;   modularity of the shared modules: normal 0.166, tumor 0.381</span></span>
+<span><span class="co">#&gt;   modularity of the shared modules: normal 0.109, tumor 0.275</span></span>
 <span><span class="co">#&gt;   shared modules by condition (coherence: mean squared loading on the module's factor; modularity: contribution to Q):</span></span>
 <span><span class="co">#&gt;  module size robustness coherence_normal modularity_normal coherence_tumor</span></span>
 <span><span class="co">#&gt;       1   25       1.00             0.79             0.054            0.78</span></span>
-<span><span class="co">#&gt;       2   24       0.87             0.56             0.018            0.45</span></span>
-<span><span class="co">#&gt;       4   24       0.97             0.86             0.040            0.71</span></span>
-<span><span class="co">#&gt;       3   21       0.79             0.68             0.022            0.37</span></span>
-<span><span class="co">#&gt;       5   20       0.85             0.43             0.018            0.66</span></span>
-<span><span class="co">#&gt;       7    9       0.96             0.64             0.005            0.83</span></span>
-<span><span class="co">#&gt;       8    8       0.92             0.56             0.004            0.66</span></span>
-<span><span class="co">#&gt;      10    8       0.83             0.57             0.003            0.28</span></span>
+<span><span class="co">#&gt;      10   20       0.69             0.35             0.018            0.52</span></span>
+<span><span class="co">#&gt;       2   19       0.87             0.52             0.012            0.44</span></span>
+<span><span class="co">#&gt;       7   12       1.00             0.87             0.011            0.79</span></span>
+<span><span class="co">#&gt;      19    8       0.78             0.64             0.002            0.40</span></span>
+<span><span class="co">#&gt;       8    7       1.00             0.84             0.002            0.60</span></span>
+<span><span class="co">#&gt;      14    7       1.00             0.62             0.004            0.73</span></span>
+<span><span class="co">#&gt;      17    7       0.83             0.72             0.003            0.40</span></span>
+<span><span class="co">#&gt;      12    6       0.88             0.77             0.003            0.90</span></span>
+<span><span class="co">#&gt;      20    6       0.88             0.62             0.002            0.29</span></span>
 <span><span class="co">#&gt;  modularity_tumor</span></span>
 <span><span class="co">#&gt;             0.107</span></span>
-<span><span class="co">#&gt;             0.045</span></span>
-<span><span class="co">#&gt;             0.094</span></span>
-<span><span class="co">#&gt;             0.026</span></span>
 <span><span class="co">#&gt;             0.074</span></span>
-<span><span class="co">#&gt;             0.020</span></span>
-<span><span class="co">#&gt;             0.011</span></span>
-<span><span class="co">#&gt;             0.003</span></span></code></pre></div>
+<span><span class="co">#&gt;             0.032</span></span>
+<span><span class="co">#&gt;             0.029</span></span>
+<span><span class="co">#&gt;             0.005</span></span>
+<span><span class="co">#&gt;             0.005</span></span>
+<span><span class="co">#&gt;             0.010</span></span>
+<span><span class="co">#&gt;             0.003</span></span>
+<span><span class="co">#&gt;             0.010</span></span>
+<span><span class="co">#&gt;             0.001</span></span></code></pre></div>
 <p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> shows the coherence of each module in each
 condition, and <code>type = "loadings"</code> each gene’s loading in one
 condition against the other:</p>
@@ -663,8 +672,8 @@ co-expression</a> article works through this on the same data.</p>
 <ul>
 <li>
 <strong>Time.</strong> A sweep costs about genes x modules x
-residual df. On 1000 genes with several hundred residual df, 8 chains of
-1000 sweeps take 5-7 minutes with the chains in parallel. Data with
+residual df. On 1000 genes with 100 to 200 residual df, 8 chains of 1000
+sweeps take about 10 minutes with the chains in parallel. Data with
 little shared structure are slower, because nearly every gene is its own
 group: 1000 noise genes took about an hour. Large unfiltered gene sets
 are not yet practical; filter first, for example with
@@ -678,12 +687,23 @@ before projection.</li>
 <strong>Robustness is between chains.</strong> Use at least 4
 chains, and 8 or more for stable shares of robust genes.</li>
 <li>
-<strong>Runs differ.</strong> On six TCGA cohorts of 1000 genes, two
-runs of <code><a href="../reference/fit_layered_functional_modules.html">fit_layered_functional_modules()</a></code> with 4 chains of
-500 sweeps and different seeds agreed with an adjusted Rand index of
-0.55 to 0.9 over all reported modules, and fits to two halves of the
-donors with 0.2 to 0.6. Report the robust modules, and check that the
-modules you interpret come back with another seed.</li>
+<strong>Runs differ, robust modules much less.</strong> On three
+TCGA cohorts of 1000 genes (paired tumour and normal), two runs of
+<code><a href="../reference/fit_layered_functional_modules.html">fit_layered_functional_modules()</a></code> at the defaults with
+different seeds agreed with an adjusted Rand index of 0.75 to 0.89 over
+all reported modules, and 0.98 to 1.00 over the robust ones. About 40%
+of genes were in robust modules. Report the robust modules.</li>
+<li>
+<strong>Chains do not mix.</strong> Each chain settles near its own
+partition, and the chains’ log posteriors differ by more than one
+chain’s moves. The reported modules are a consensus over the chains, not
+an average over the posterior. At the default 1000 sweeps the chains
+were still improving in all three cohorts; with 3000 sweeps, agreement
+between runs was 0.87 to 0.88 and one cohort’s chains levelled off.</li>
+<li>
+<strong>Different donors.</strong> With an earlier version, fits to
+two halves of the donors agreed with an adjusted Rand index of 0.2 to
+0.6. That has not been measured again.</li>
 <li>
 <strong>Programs need degrees of freedom.</strong> On a 1000-gene
 liver cohort with 193 residual df, modules were robust but programs

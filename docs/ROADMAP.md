@@ -1140,10 +1140,31 @@ noise (3.4% against 0.7% at 300 genes and 60 samples per condition; no
 reported module). Reconsider if the merge is found on real data, or if a
 version is good enough to be the only setting.
 
-Convergence of the functional modules at 1000 genes: in the same TCGA
-runs two seeds agree at ARI 0.55-0.9 and two halves of the donors at
-0.2-0.6, with 4 chains of 500 sweeps. Not yet tested with longer runs or
-more chains.
+Convergence of the functional modules at 1000 genes (0.13.0). On BRCA,
+KIRC and LUAD (paired tumour and normal): - Longer runs of the old
+sampler did not help (agreement between chains flat from 500 to 8000
+sweeps). The chains sat at log posteriors hundreds of nats apart: merges
+were proposed only with modules outside any program, and splits left the
+program. - New moves in rgraphtool 0.7.0 (split and merge inside and
+across programs, reshuffle of two modules, correlated pairs) raise the
+log posterior by 1300-5300 nats and give finer modules. Chains still
+differ (SD between chains about 250-320 against 60-80 within, at 1000
+sweeps), and LUAD levels off at 3000 sweeps (53 against 42). - The fit
+reports the consensus pooled over chains: two seeds agree at ARI
+0.75-0.89 over all modules and 0.98-1.00 over robust ones. - Did not
+help: six levels (levels 5 and 6 stay empty), replicas on fewer
+coordinates (no exchange accepted, even one coordinate apart).
+
+Functional modules, open after 0.13.0: - Report posterior modes (cluster
+the pooled partitions with
+[`rgraphtool::mode_cluster_state()`](https://diogro.github.io/rgraphtool/reference/partition_mode_state.html)),
+with each module’s robustness across modes. Weights mean something only
+where chains mix. - Split-half agreement between donors has not been
+remeasured with the new sampler (it was 0.2-0.6). - Noise genes mixed
+with structured genes join modules with loadings near zero (a singleton
+costs more than a weak member); on data that are all noise they stay
+unassigned. - Whether the finer modules are better by an outside
+criterion (enrichment) is not checked.
 
 Conditions, test of modularity:
 [`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)

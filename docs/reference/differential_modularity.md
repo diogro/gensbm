@@ -139,10 +139,10 @@ lfm <- fit_layered_functional_modules(expr, condition = cond, chains = 3, sweeps
                                       independent = FALSE)
 differential_modularity(lfm, n_perm = 200, seed = 1)
 #> Differential modularity, b against a (200 permutations of the condition labels)
-#>   modularity: a 0.447, b 0.406; difference -0.041 (z = -1.27, p = 0.179)
+#>   modularity: a 0.527, b 0.419; difference -0.108 (z = -2.62, p = 0.00995)
 #>   modules: 1 of 3 differ at padj <= 0.05
 #>  module size modularity_a modularity_b    delta      z  pvalue   padj
-#>       3    8       0.0662       0.0106 -0.05560 -3.540 0.00498 0.0149
-#>       1   12       0.1850       0.1960  0.01160  0.715 0.43800 0.6570
-#>       2   12       0.1980       0.1990  0.00162  0.135 0.92000 0.9200
+#>       3   12        0.144       0.0237 -0.12100 -3.670 0.00498 0.0149
+#>       1   12        0.185       0.1960  0.01160  0.715 0.43800 0.6570
+#>       2   12        0.198       0.1990  0.00162  0.135 0.92000 0.9200
 ```

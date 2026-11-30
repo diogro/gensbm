@@ -47,7 +47,7 @@ condition (the mean squared loading of its genes).
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -185,13 +185,13 @@ invisibly.</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="as_data_frame.html">as_data_frame</a></span><span class="op">(</span><span class="va">lfm</span>, <span class="st">"modules"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   group size children robustness robust coherence_normal modularity_normal</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     1   25       25        1.0   TRUE        0.7872373        0.11541780</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     2   20       20        0.8   TRUE        0.6287867        0.08075037</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     3   15       15        1.0   TRUE        0.8879733        0.05643471</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     1   25       25          1   TRUE        0.7856480        0.11541780</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     5   15       15          1   TRUE        0.8859644        0.05643471</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     2   14       14          1   TRUE        0.7308000        0.04489834</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   coherence_tumor modularity_tumor</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0.7780000        0.1673842</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2       0.4722400        0.1074840</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3       0.7187644        0.1216357</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0.7776373       0.16738418</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       0.7201511       0.12163574</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       0.5975429       0.07331756</span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">lfm</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">lfm</span>, type <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span></span></span>

@@ -100,13 +100,13 @@ lfm <- fit_layered_functional_modules(
 )
 head(as_data_frame(lfm, "modules"))
 #>   group size children robustness robust coherence_normal modularity_normal
-#> 1     1   25       25        1.0   TRUE        0.7872373        0.11541780
-#> 2     2   20       20        0.8   TRUE        0.6287867        0.08075037
-#> 3     3   15       15        1.0   TRUE        0.8879733        0.05643471
+#> 1     1   25       25          1   TRUE        0.7856480        0.11541780
+#> 2     5   15       15          1   TRUE        0.8859644        0.05643471
+#> 3     2   14       14          1   TRUE        0.7308000        0.04489834
 #>   coherence_tumor modularity_tumor
-#> 1       0.7780000        0.1673842
-#> 2       0.4722400        0.1074840
-#> 3       0.7187644        0.1216357
+#> 1       0.7776373       0.16738418
+#> 2       0.7201511       0.12163574
+#> 3       0.5975429       0.07331756
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot(lfm)
   plot(lfm, type = "correlation")

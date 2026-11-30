@@ -286,33 +286,37 @@ num <- vapply(cm, is.double, logical(1))
 cm[num] <- lapply(cm[num], round, 2)
 cm[, c("module", "set", "size", "coherence_normal", "coherence_tumor",
        "found_normal", "found_tumor")]
-#>   module                      set size coherence_normal coherence_tumor
-#> 1      1 Cell_Cycle_Proliferation   25             0.78            0.78
-#> 2      2     Luminal_ER_Signaling   23             0.55            0.48
-#> 3      4    Adipose_Normal_Stroma   22             0.87            0.75
-#> 4      3      Basal_Myoepithelial   20             0.78            0.42
-#> 5      6           ECM_Remodeling   20             0.47            0.72
-#> 6      8        Immune_Interferon    9             0.67            0.85
-#> 7      9        Immune_Interferon    8             0.58            0.67
-#> 8     11                     <NA>    7             0.63            0.27
-#>   found_normal found_tumor
-#> 1         0.92        0.96
-#> 2         0.69        0.80
-#> 3         0.61        0.96
-#> 4         0.83        0.40
-#> 5         0.45        0.90
-#> 6         0.67        0.90
-#> 7         0.62        0.88
-#> 8         0.86        0.45
+#>    module                      set size coherence_normal coherence_tumor
+#> 1       1 Cell_Cycle_Proliferation   25             0.78            0.78
+#> 2      12           ECM_Remodeling   20             0.39            0.57
+#> 3       2     Luminal_ER_Signaling   12             0.56            0.50
+#> 4       9    Adipose_Normal_Stroma   12             0.89            0.80
+#> 5      21      Basal_Myoepithelial    8             0.65            0.40
+#> 6      10    Adipose_Normal_Stroma    7             0.86            0.62
+#> 7      16        Immune_Interferon    7             0.62            0.71
+#> 8      22                     <NA>    7             0.62            0.30
+#> 9      14        Immune_Interferon    6             0.80            0.91
+#> 10     19      Basal_Myoepithelial    6             0.76            0.43
+#>    found_normal found_tumor
+#> 1          0.92        0.96
+#> 2          0.13        0.30
+#> 3          0.31        0.86
+#> 4          0.43        0.52
+#> 5          0.64        0.56
+#> 6          0.09        0.30
+#> 7          0.71        1.00
+#> 8          0.86        0.62
+#> 9          0.71        0.50
+#> 10         0.07        0.50
 ```
 
 - `coherence` is the mean squared loading of a module’s genes on its
   hidden driver within a condition: the share of their variance that the
   driver explains there. The largest drop from normal to tumour is
-  module 3 (Basal Myoepithelial): 0.78 against 0.42.
+  module 19 (Basal Myoepithelial): 0.76 against 0.43.
 - `found` is the best overlap of the module with a module of that
-  condition’s own fit. No module is found in one condition’s own fit and
-  missing from the other’s.
+  condition’s own fit. Module 2 is found in one condition’s own fit and
+  not in the other’s.
 
 The residual correlations of each condition, with genes in the same
 order, show the modules and where they differ:
@@ -359,26 +363,28 @@ a constant factor, and the contributions sum to the modularity \\Q\\.
 
 lfm_brca$condition_summary
 #>   condition df modularity variance_explained variance_explained_in_modules
-#> 1    normal 94  0.1735929          0.6076259                     0.6801782
-#> 2     tumor 94  0.3623839          0.5645121                     0.6319165
+#> 1    normal 94  0.1111107          0.4919798                     0.6708815
+#> 2     tumor 94  0.2471006          0.4626201                     0.6308456
 q <- lfm_brca$condition_modules[, c("module", "modularity_normal", "modularity_tumor")]
 q$set <- set_of[paste0("M", q$module)]
 q[, 2:3] <- round(q[, 2:3], 3)
 q
-#>   module modularity_normal modularity_tumor                      set
-#> 1      1             0.057            0.102 Cell_Cycle_Proliferation
-#> 2      2             0.018            0.045     Luminal_ER_Signaling
-#> 3      4             0.040            0.088    Adipose_Normal_Stroma
-#> 4      3             0.024            0.024      Basal_Myoepithelial
-#> 5      6             0.021            0.072           ECM_Remodeling
-#> 6      8             0.007            0.020        Immune_Interferon
-#> 7      9             0.005            0.011        Immune_Interferon
-#> 8     11             0.003            0.002                     <NA>
+#>    module modularity_normal modularity_tumor                      set
+#> 1       1             0.057            0.102 Cell_Cycle_Proliferation
+#> 2      12             0.021            0.072           ECM_Remodeling
+#> 3       2             0.005            0.013     Luminal_ER_Signaling
+#> 4       9             0.013            0.029    Adipose_Normal_Stroma
+#> 5      21             0.003            0.005      Basal_Myoepithelial
+#> 6      10             0.003            0.005    Adipose_Normal_Stroma
+#> 7      16             0.004            0.009        Immune_Interferon
+#> 8      22             0.003            0.002                     <NA>
+#> 9      14             0.004            0.010        Immune_Interferon
+#> 10     19             0.002            0.002      Basal_Myoepithelial
 ```
 
-By modularity, tumor tissue is the more modular (normal 0.17, tumor
-0.36). The share of variance the modules’ drivers explain points the
-other way (normal 61%, tumor 56%). The two measure different things: a
+By modularity, tumor tissue is the more modular (normal 0.11, tumor
+0.25). The share of variance the modules’ drivers explain points the
+other way (normal 49%, tumor 46%). The two measure different things: a
 condition whose modules are each tight but also correlated with one
 another has a high variance explained and a low modularity.
 
@@ -390,43 +396,47 @@ tests these differences by permuting the condition labels:
 dm_brca <- differential_modularity(lfm_brca, n_perm = 500L, seed = 1L, split = TRUE)
 dm_brca
 #> Differential modularity, tumor against normal (500 permutations of the condition labels)
-#>   modularity: normal 0.174, tumor 0.362; difference +0.189 (z = 3.34, p = 0.002)
-#>   split-sample test of the difference: z = 3.96, p = 7.42e-05 (differences in the two halves: +0.172, +0.125)
-#>   modules: 6 of 8 differ at padj <= 0.05
-#>  module size modularity_normal modularity_tumor     delta       z  pvalue
-#>       6   20           0.02070           0.0716  5.09e-02  4.1700 0.00200
-#>       8    9           0.00654           0.0201  1.36e-02  4.1000 0.00200
-#>       4   22           0.04040           0.0879  4.76e-02  2.8100 0.00399
-#>       1   25           0.05700           0.1020  4.52e-02  2.6600 0.00399
-#>       2   23           0.01760           0.0446  2.70e-02  2.7600 0.00399
-#>       9    8           0.00463           0.0107  6.10e-03  2.3900 0.01800
-#>      11    7           0.00325           0.0017 -1.55e-03 -1.5000 0.13200
-#>       3   20           0.02410           0.0241  2.37e-05  0.0548 0.96000
+#>   modularity: normal 0.111, tumor 0.247; difference +0.136 (z = 3.46, p = 0.002)
+#>   split-sample test of the difference: z = 4.22, p = 2.43e-05 (differences in the two halves: +0.126, +0.113)
+#>   modules: 6 of 10 differ at padj <= 0.05
+#>  module size modularity_normal modularity_tumor     delta      z  pvalue
+#>      12   20           0.02070          0.07160  0.050900  4.250 0.00200
+#>       2   12           0.00478          0.01340  0.008670  3.010 0.00200
+#>      14    6           0.00356          0.00962  0.006060  3.560 0.00200
+#>       1   25           0.05700          0.10200  0.045200  2.670 0.00399
+#>       9   12           0.01260          0.02890  0.016300  2.920 0.00399
+#>      16    7           0.00387          0.00921  0.005340  2.560 0.00399
+#>      10    7           0.00269          0.00498  0.002290  1.700 0.07390
+#>      22    7           0.00325          0.00170 -0.001550 -1.490 0.13400
+#>      21    8           0.00301          0.00482  0.001800  1.370 0.16800
+#>      19    6           0.00199          0.00223  0.000241  0.415 0.63700
 #>     padj
-#>  0.00639
-#>  0.00639
-#>  0.00639
-#>  0.00639
-#>  0.00639
-#>  0.02400
-#>  0.15100
-#>  0.96000
+#>  0.00665
+#>  0.00665
+#>  0.00665
+#>  0.00665
+#>  0.00665
+#>  0.00665
+#>  0.10600
+#>  0.16700
+#>  0.18600
+#>  0.63700
 ```
 
-The difference in modularity is +0.19. Two p-values are given for it.
+The difference in modularity is +0.14. Two p-values are given for it.
 
 - The first (p = 0.002) keeps the reported modules fixed. Those modules
   were found on the same samples, which makes this test somewhat too
   liberal: up to 8.5% of its p-values are below 0.05 when nothing
   differs.
-- The second, from `split = TRUE` (p = 7.4e-05), keeps the tested
+- The second, from `split = TRUE` (p = 2.4e-05), keeps the tested
   samples out of the choice of modules. It fits the modules again on
   half of each condition’s samples, tests the difference on the other
   half, swaps the halves, and combines the two tests. With conditions of
   equal size, as here, about 5% of its p-values are below 0.05 when
-  nothing differs. The difference is +0.17 and +0.12 in the two halves.
+  nothing differs. The difference is +0.13 and +0.11 in the two halves.
 
-6 of the 8 modules differ in their contribution at `padj <= 0.05` (6
+6 of the 10 modules differ in their contribution at `padj <= 0.05` (6
 higher in tumor, 0 lower). The module table always comes from the
 fixed-module test, so p-values near 0.05 in it are weak evidence. A
 module’s contribution is a share of the total, so the contributions move
@@ -465,28 +475,32 @@ rew_brca$set <- set_of[paste0("M", rew_brca$block)]
 rew_brca[, c("block", "set", "size", "edges_normal", "edges_tumor",
              "mean_jaccard", "padj_rewired")]
 #>    block                      set size edges_normal edges_tumor mean_jaccard
-#> 1      3      Basal_Myoepithelial   20           20          24   0.10000000
-#> 2      8        Immune_Interferon    9           17           7   0.33333333
-#> 3      2     Luminal_ER_Signaling   23           24          22   0.06976744
-#> 4      6           ECM_Remodeling   20           38          12   0.28205128
-#> 5      1 Cell_Cycle_Proliferation   25           17          14   0.06896552
-#> 7      4    Adipose_Normal_Stroma   22            9          15   0.14285714
-#> 9      9        Immune_Interferon    8           15          12   0.58823529
-#> 10    11                     <NA>    7           10          11   0.31250000
+#> 1     14        Immune_Interferon    6           10           6   0.45454545
+#> 2      2     Luminal_ER_Signaling   12            9          10   0.00000000
+#> 4     21      Basal_Myoepithelial    8            9           5   0.16666667
+#> 5     12           ECM_Remodeling   20           38          12   0.28205128
+#> 6      1 Cell_Cycle_Proliferation   25           17          14   0.06896552
+#> 7     19      Basal_Myoepithelial    6            2           4   0.00000000
+#> 9      9    Adipose_Normal_Stroma   12            2           6   0.14285714
+#> 13    22                     <NA>    7           10          11   0.31250000
+#> 15    16        Immune_Interferon    7           14          11   0.66666667
+#> 16    10    Adipose_Normal_Stroma    7            2           2   0.33333333
 #>    padj_rewired
-#> 1  0.0003323989
-#> 2  0.0038413247
-#> 3  0.0203099501
-#> 4  0.0203099501
-#> 5  0.0203099501
-#> 7  0.1277999369
-#> 9  0.4009602795
-#> 10 0.4549095115
+#> 1   0.009554161
+#> 2   0.030027207
+#> 4   0.030027207
+#> 5   0.030027207
+#> 6   0.030464925
+#> 7   0.080881333
+#> 9   0.478997997
+#> 13  0.591392816
+#> 15  0.603873622
+#> 16  0.603873622
 ```
 
-5 of the 8 modules have fewer edges in common between tumour and normal
+5 of the 10 modules have fewer edges in common between tumour and normal
 tissue than under permuted labels (`padj_rewired <= 0.05`). Their gene
-sets: Basal Myoepithelial, Immune Interferon, Luminal ER Signaling, ECM
+sets: Immune Interferon, Luminal ER Signaling, Basal Myoepithelial, ECM
 Remodeling, Cell Cycle Proliferation. The genes of these modules still
 co-vary in both tissues, but which pairs stay linked given the rest
 differs.
@@ -511,9 +525,9 @@ dh_brca <- differential_hubs(lg_brca, blocks = modules, seed = 1L)
 head(dh_brca[order(dh_brca$padj_k_total),
              c("gene", "k_total_a", "k_total_b", "padj_k_total")], 5L)
 #>       gene k_total_a k_total_b padj_k_total
-#> 21 COL10A1 2.1154021 0.4282012  0.002073158
-#> 24    PRF1 1.5832514 0.1411754  0.002073158
-#> 6      FAP 0.9090840 0.0000000  0.011241573
+#> 19 COL10A1 2.1154021 0.4282012  0.002073158
+#> 40    PRF1 1.5832514 0.1411754  0.002073158
+#> 5      FAP 0.9090840 0.0000000  0.011241573
 #> 7    KRT17 0.3264523 1.0775641  0.012944813
 #> 11     LUM 1.0199968 0.1709487  0.012944813
 ```

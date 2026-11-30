@@ -91,9 +91,9 @@ fm_sim <- fit_layered_functional_modules(
 )
 fm_sim$condition_modules
 #>   module size robustness coherence_control modularity_control coherence_treated
-#> 1      1   15          1        0.70231822         0.21677569         0.1044996
-#> 2      2   15          1        0.67505244         0.21972829         0.6399840
-#> 3      3   15          1        0.08933867         0.01318468         0.7388018
+#> 1      1   15          1        0.70556267         0.21677569         0.1035627
+#> 2      2   15          1        0.67393600         0.21972829         0.6365884
+#> 3      3   15          1        0.08904178         0.01318468         0.7374044
 #>   modularity_treated
 #> 1         0.01598976
 #> 2         0.22430623
@@ -178,10 +178,10 @@ fit_dose <- fit_cilp(
 fit_dose
 #> <gensbm_cilp (scope = blocks, contrast = dose, SE = HC3): 3 tested features>
 #>   Shifts (padj <= 0.05): 1 decoherent (-), 1 hypercoherent (+), 1 stable
-#>  id size n_pairs mean_product estimate    se   stat    padj     direction
-#>  M1   15     105        0.359   -0.729 0.208 -3.506 0.00184    decoherent
-#>  M3   15     105        0.405    0.471 0.198  2.381 0.02800 hypercoherent
-#>  M2   15     105        0.601   -0.116 0.281 -0.412 0.68100        stable
+#>  id size n_pairs mean_product estimate    se   stat     padj     direction
+#>  M3   15     105        0.372    0.748 0.154  4.858 9.57e-06 hypercoherent
+#>  M1   15     105        0.393   -0.946 0.316 -2.990 4.96e-03    decoherent
+#>  M2   15     105        0.664    0.485 0.303  1.603 1.11e-01        stable
 
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot_cilp(fit_dose, type = "trajectory")
@@ -217,43 +217,51 @@ fm_brca
 #> Functional modules across 2 conditions (normal: 94 df, tumor: 94 df)
 #> Functional modules (nested block-factor model): 150 genes, 188 residual df, 4 chains
 #>   genes sharing a driver: 100.0%
-#>   level 1: 8 modules holding 89% of genes; 8 robust across chains, holding 89%
-#>   level 2: 2 programs holding 75% of genes; 1 robust across chains (too few for a stable share)
-#>   level 3: 1 groups holding 75% of genes; 0 robust across chains (too few for a stable share)
+#>   level 1: 10 modules holding 73% of genes; 9 robust across chains, holding 68%
+#>   level 2: 4 programs holding 73% of genes; 1 robust across chains (too few for a stable share)
+#>   level 3: 1 groups holding 73% of genes; 0 robust across chains (too few for a stable share)
+#>   chains: log posterior spread 74 between chains, 44 within; agreement with the reported modules 0.91
+#>   -> the chains were still improving over the kept sweeps: more sweeps would change the modules
 #>   -> report the robust modules; chain agreement does not prove modules are discrete
-#>   modularity of the shared modules: normal 0.174, tumor 0.362
+#>   modularity of the shared modules: normal 0.111, tumor 0.247
 #>   shared modules by condition (coherence: mean squared loading on the module's factor; modularity: contribution to Q):
 #>  module size robustness coherence_normal modularity_normal coherence_tumor
 #>       1   25       1.00             0.78             0.057            0.78
-#>       2   23       0.92             0.55             0.018            0.48
-#>       4   22       0.94             0.87             0.040            0.75
-#>       3   20       0.98             0.78             0.024            0.42
-#>       6   20       1.00             0.47             0.021            0.72
-#>       8    9       1.00             0.67             0.007            0.85
-#>       9    8       1.00             0.58             0.005            0.67
-#>      11    7       0.82             0.63             0.003            0.27
+#>      12   20       0.82             0.39             0.021            0.57
+#>       2   12       0.89             0.56             0.005            0.50
+#>       9   12       0.89             0.89             0.013            0.80
+#>      21    8       0.78             0.65             0.003            0.40
+#>      10    7       0.83             0.86             0.003            0.62
+#>      16    7       1.00             0.62             0.004            0.71
+#>      22    7       0.89             0.62             0.003            0.30
+#>      14    6       0.88             0.80             0.004            0.91
+#>      19    6       0.92             0.76             0.002            0.43
 #>  modularity_tumor
 #>             0.102
-#>             0.045
-#>             0.088
-#>             0.024
 #>             0.072
-#>             0.020
-#>             0.011
+#>             0.013
+#>             0.029
+#>             0.005
+#>             0.005
+#>             0.009
+#>             0.002
+#>             0.010
 #>             0.002
 
 enr <- enrich_modules(fm_brca, brca$gene_sets)$table
 enr <- enr[enr$padj <= 0.05, ]
 set_of <- vapply(split(as.character(enr$term), enr$module), function(v) v[1], "")
 set_of
-#>                         M1                         M2 
-#> "Cell_Cycle_Proliferation"     "Luminal_ER_Signaling" 
-#>                         M3                         M4 
-#>      "Basal_Myoepithelial"    "Adipose_Normal_Stroma" 
-#>                         M6                         M8 
+#>                         M1                        M10 
+#> "Cell_Cycle_Proliferation"    "Adipose_Normal_Stroma" 
+#>                        M12                        M14 
 #>           "ECM_Remodeling"        "Immune_Interferon" 
+#>                        M16                        M19 
+#>        "Immune_Interferon"      "Basal_Myoepithelial" 
+#>                         M2                        M21 
+#>     "Luminal_ER_Signaling"      "Basal_Myoepithelial" 
 #>                         M9 
-#>        "Immune_Interferon"
+#>    "Adipose_Normal_Stroma"
 ```
 
 ### Within modules
@@ -272,20 +280,22 @@ cilp_blk <- fit_cilp(
   scope = "blocks", pair_source = "all"
 )
 cilp_blk
-#> <gensbm_cilp (scope = blocks, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 8 tested features>
-#>   Shifts (padj <= 0.05): 1 decoherent (-), 0 hypercoherent (+), 7 stable
-#>   id size n_pairs mean_product estimate    se   stat   padj  direction
-#>  M11    7      21        0.476   -0.366 0.118 -3.104 0.0176 decoherent
-#>   M6   20     190        0.570    0.255 0.114  2.235 0.1060     stable
-#>   M3   20     190        0.504   -0.199 0.110 -1.813 0.1440     stable
-#>   M2   23     253        0.362   -0.150 0.083 -1.810 0.1440     stable
-#>   M8    9      36        0.745    0.195 0.147  1.322 0.3010     stable
-#>   M9    8      28        0.603    0.112 0.121  0.926 0.4620     stable
-#>   M4   22     231        0.807   -0.124 0.148 -0.837 0.4620     stable
-#>   M1   25     300        0.763    0.015 0.145  0.104 0.9180     stable
+#> <gensbm_cilp (scope = blocks, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 10 tested features>
+#>   Shifts (padj <= 0.05): 1 decoherent (-), 0 hypercoherent (+), 9 stable
+#>   id size n_pairs mean_product estimate    se   stat  padj  direction
+#>  M22    7      21        0.476   -0.366 0.118 -3.104 0.022 decoherent
+#>  M12   20     190        0.570    0.255 0.114  2.235 0.133     stable
+#>  M10    7      21        0.745   -0.237 0.144 -1.647 0.338     stable
+#>  M21    8      28        0.582   -0.177 0.122 -1.446 0.374     stable
+#>  M19    6      15        0.539   -0.146 0.121 -1.213 0.453     stable
+#>  M16    7      21        0.634    0.132 0.128  1.032 0.505     stable
+#>  M14    6      15        0.833    0.144 0.161  0.899 0.528     stable
+#>   M9   12      66        0.846   -0.074 0.157 -0.472 0.797     stable
+#>   M1   25     300        0.763    0.015 0.145  0.104 0.945     stable
+#>   M2   12      66        0.468   -0.007 0.098 -0.069 0.945     stable
 ```
 
-1 of the 8 modules changes in internal coordination at `padj <= 0.05`.
+1 of the 10 modules changes in internal coordination at `padj <= 0.05`.
 The genes of a module are about as tightly correlated in tumours as in
 normal tissue.
 
@@ -314,52 +324,52 @@ cilp_bp <- fit_cilp(
   scope = "block_pairs", pair_source = "all"
 )
 cilp_bp
-#> <gensbm_cilp (scope = block_pairs, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 36 tested features>
-#>   Shifts (padj <= 0.05): 9 decoherent (-), 3 hypercoherent (+), 24 stable
-#>         id n_pairs mean_product estimate    se   stat     padj     direction
-#>   M3 -- M4     440       -0.165    0.621 0.107  5.789 1.02e-06    decoherent
-#>   M1 -- M3     500        0.049   -0.500 0.111 -4.496 1.84e-04    decoherent
-#>   M4 -- M8     198        0.006    0.517 0.118  4.369 1.84e-04 hypercoherent
-#>   M2 -- M4     506       -0.204    0.414 0.095  4.367 1.84e-04    decoherent
-#>  M1 -- M11     175       -0.049   -0.469 0.110 -4.264 1.84e-04 hypercoherent
-#>  M4 -- M11     154       -0.149    0.492 0.116  4.241 1.84e-04    decoherent
-#>   M2 -- M3     460        0.165   -0.388 0.092 -4.233 1.84e-04    decoherent
-#>   M1 -- M2     575        0.026   -0.402 0.098 -4.119 2.54e-04    decoherent
-#>   M1 -- M6     500       -0.074   -0.329 0.089 -3.701 1.12e-03 hypercoherent
-#>   M2 -- M8     207        0.004   -0.286 0.091 -3.131 7.00e-03    decoherent
-#>        M11      21        0.476   -0.366 0.118 -3.104 7.00e-03    decoherent
-#>  M2 -- M11     161        0.302   -0.279 0.090 -3.085 7.00e-03    decoherent
+#> <gensbm_cilp (scope = block_pairs, contrast = sample_type_tumor_vs_normal, SE = HC3, strata=sample_type): 55 tested features>
+#>   Shifts (padj <= 0.05): 15 decoherent (-), 5 hypercoherent (+), 35 stable
+#>          id n_pairs mean_product estimate    se   stat     padj     direction
+#>  M10 -- M21      56       -0.186    0.759 0.106  7.129 1.08e-09    decoherent
+#>   M9 -- M21      96       -0.183    0.727 0.114  6.398 3.21e-08    decoherent
+#>  M10 -- M19      42       -0.135    0.588 0.110  5.337 4.84e-06    decoherent
+#>   M9 -- M19      72       -0.130    0.594 0.116  5.117 1.03e-05    decoherent
+#>   M1 -- M21     200        0.077   -0.575 0.117 -4.905 2.18e-05    decoherent
+#>   M1 -- M19     150       -0.038   -0.571 0.121 -4.724 3.58e-05 hypercoherent
+#>  M10 -- M14      42       -0.016    0.601 0.127  4.718 3.58e-05    decoherent
+#>  M10 -- M22      49       -0.144    0.503 0.112  4.490 8.40e-05    decoherent
+#>   M1 -- M22     175       -0.049   -0.469 0.110 -4.264 1.92e-04 hypercoherent
+#>   M9 -- M14      72       -0.006    0.526 0.129  4.085 3.55e-04    decoherent
+#>   M9 -- M22      84       -0.153    0.478 0.121  3.961 5.26e-04    decoherent
+#>    M1 -- M2     300       -0.014   -0.408 0.108 -3.793 9.12e-04 hypercoherent
 
 bp <- cilp_bp$results
 between <- bp[bp$module_a != bp$module_b & bp$padj <= 0.05, ]
 between$set_a <- set_of[between$module_a]
 between$set_b <- set_of[between$module_b]
 head(between[, c("set_a", "set_b", "mean_product", "estimate", "padj", "direction")], 10L)
-#>                       set_a                 set_b mean_product   estimate
-#> 1       Basal_Myoepithelial Adipose_Normal_Stroma -0.165017630  0.6210542
-#> 2  Cell_Cycle_Proliferation   Basal_Myoepithelial  0.049150977 -0.4995770
-#> 3     Adipose_Normal_Stroma     Immune_Interferon  0.006138164  0.5174737
-#> 4      Luminal_ER_Signaling Adipose_Normal_Stroma -0.204228426  0.4140619
-#> 5  Cell_Cycle_Proliferation                  <NA> -0.048818931 -0.4685303
-#> 6     Adipose_Normal_Stroma                  <NA> -0.148717052  0.4915900
-#> 7      Luminal_ER_Signaling   Basal_Myoepithelial  0.165187801 -0.3879974
-#> 8  Cell_Cycle_Proliferation  Luminal_ER_Signaling  0.026357973 -0.4021924
-#> 9  Cell_Cycle_Proliferation        ECM_Remodeling -0.074262856 -0.3292191
-#> 10     Luminal_ER_Signaling     Immune_Interferon  0.003591646 -0.2856615
+#>                       set_a               set_b mean_product   estimate
+#> 1     Adipose_Normal_Stroma Basal_Myoepithelial -0.185552100  0.7586015
+#> 2     Adipose_Normal_Stroma Basal_Myoepithelial -0.183462645  0.7265400
+#> 3     Adipose_Normal_Stroma Basal_Myoepithelial -0.134775007  0.5884130
+#> 4     Adipose_Normal_Stroma Basal_Myoepithelial -0.129573452  0.5938518
+#> 5  Cell_Cycle_Proliferation Basal_Myoepithelial  0.077254540 -0.5751756
+#> 6  Cell_Cycle_Proliferation Basal_Myoepithelial -0.038292467 -0.5712427
+#> 7     Adipose_Normal_Stroma   Immune_Interferon -0.016403106  0.6009235
+#> 8     Adipose_Normal_Stroma                <NA> -0.144498611  0.5025287
+#> 9  Cell_Cycle_Proliferation                <NA> -0.048818931 -0.4685303
+#> 10    Adipose_Normal_Stroma   Immune_Interferon -0.006162697  0.5264004
 #>            padj     direction
-#> 1  1.019295e-06    decoherent
-#> 2  1.835258e-04    decoherent
-#> 3  1.835258e-04 hypercoherent
-#> 4  1.835258e-04    decoherent
-#> 5  1.835258e-04 hypercoherent
-#> 6  1.835258e-04    decoherent
-#> 7  1.835258e-04    decoherent
-#> 8  2.536397e-04    decoherent
-#> 9  1.121597e-03 hypercoherent
-#> 10 6.997234e-03    decoherent
+#> 1  1.082292e-09    decoherent
+#> 2  3.206289e-08    decoherent
+#> 3  4.835985e-06    decoherent
+#> 4  1.025924e-05    decoherent
+#> 5  2.180269e-05    decoherent
+#> 6  3.582777e-05 hypercoherent
+#> 7  3.582777e-05    decoherent
+#> 8  8.399084e-05    decoherent
+#> 9  1.918524e-04 hypercoherent
+#> 10 3.552376e-04    decoherent
 ```
 
-11 of the 28 pairs of modules change at `padj <= 0.05`. So the
+19 of the 45 pairs of modules change at `padj <= 0.05`. So the
 difference between tumour and normal tissue in these data is less in how
 tightly each module holds together than in how the modules relate to
 each other. `mean_product` is the average correlation between the two
@@ -391,20 +401,22 @@ cilp_age <- fit_cilp(
   scope = "blocks", pair_source = "all"
 )
 cilp_age
-#> <gensbm_cilp (scope = blocks, contrast = age, SE = HC3, strata=sample_type): 8 tested features>
-#>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 8 stable
+#> <gensbm_cilp (scope = blocks, contrast = age, SE = HC3, strata=sample_type): 10 tested features>
+#>   Shifts (padj <= 0.05): 0 decoherent (-), 0 hypercoherent (+), 10 stable
 #>   id size n_pairs mean_product estimate    se   stat  padj direction
-#>   M3   20     190        0.504    0.005 0.003  1.442 0.606    stable
-#>   M8    9      36        0.745    0.007 0.005  1.440 0.606    stable
-#>   M2   23     253        0.362    0.003 0.003  1.034 0.730    stable
-#>   M6   20     190        0.570   -0.003 0.003 -0.908 0.730    stable
-#>   M4   22     231        0.807   -0.003 0.006 -0.472 0.853    stable
-#>   M9    8      28        0.603    0.002 0.004  0.455 0.853    stable
-#>  M11    7      21        0.476    0.001 0.004  0.324 0.853    stable
+#>   M2   12      66        0.468    0.006 0.003  1.957 0.518    stable
+#>  M14    6      15        0.833    0.007 0.006  1.292 0.730    stable
+#>  M21    8      28        0.582    0.004 0.004  1.057 0.730    stable
+#>  M19    6      15        0.539    0.004 0.004  0.974 0.730    stable
+#>  M12   20     190        0.570   -0.003 0.003 -0.908 0.730    stable
+#>   M9   12      66        0.846   -0.003 0.006 -0.472 0.911    stable
+#>  M22    7      21        0.476    0.001 0.004  0.324 0.911    stable
+#>  M10    7      21        0.745   -0.001 0.005 -0.230 0.911    stable
+#>  M16    7      21        0.634    0.001 0.005  0.228 0.911    stable
 #>   M1   25     300        0.763    0.000 0.004 -0.027 0.978    stable
 ```
 
-0 of the 8 modules change in coordination with the donor’s age.
+0 of the 10 modules change in coordination with the donor’s age.
 
 ### Single edges of the network
 

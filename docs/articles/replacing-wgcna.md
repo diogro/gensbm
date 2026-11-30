@@ -82,13 +82,15 @@ fm <- fit_functional_modules(
 fm
 #> Functional modules (nested block-factor model): 150 genes, 195 residual df, 4 chains
 #>   genes sharing a driver: 100.0%
-#>   level 1: 11 modules holding 92% of genes; 9 robust across chains, holding 81%
-#>   level 2: 3 programs holding 80% of genes; 2 robust across chains (too few for a stable share)
-#>   level 3: 1 groups holding 69% of genes; 0 robust across chains (too few for a stable share)
+#>   level 1: 9 modules holding 60% of genes; 8 robust across chains, holding 42%
+#>   level 2: 3 programs holding 39% of genes; 1 robust across chains (too few for a stable share)
+#>   level 3: 1 groups holding 39% of genes; 0 robust across chains (too few for a stable share)
+#>   chains: log posterior spread 78 between chains, 11 within; agreement with the reported modules 0.94
+#>   -> the chains were still improving over the kept sweeps: more sweeps would change the modules
 #>   -> report the robust modules; chain agreement does not prove modules are discrete
 ```
 
-The fit has 11 modules. 12 of the 150 genes are in no module of at least
+The fit has 9 modules. 60 of the 150 genes are in no module of at least
 five genes (`module = NA`), which is what WGCNA puts in the grey module.
 The function runs several independent chains, and a module is **robust**
 when all of them find it.
@@ -113,13 +115,13 @@ module’s hidden driver:
 ``` r
 
 head(fm$genes[order(-abs(fm$genes$kme)), ])
-#>       gene module module_robust level2 level3 loading       kme
-#> 59    AQP7      5          TRUE      1      1    0.98 0.9894324
-#> 52   CIDEC      5          TRUE      1      1    0.98 0.9889940
-#> 67  COL1A2      6          TRUE      1      1    0.98 0.9852429
-#> 134  TUSC5      5          TRUE      1      1    0.98 0.9849564
-#> 48   PLIN1      5          TRUE      1      1    0.98 0.9838070
-#> 12    TPX2      1          TRUE      1      1    0.98 0.9836222
+#>      gene module module_robust level2 level3 loading       kme
+#> 59   AQP7      9          TRUE     NA     NA   0.980 0.9918791
+#> 52  CIDEC      9          TRUE     NA     NA   0.980 0.9909588
+#> 134 TUSC5      9          TRUE     NA     NA   0.980 0.9871283
+#> 57   GPD1      9          TRUE     NA     NA   0.980 0.9856116
+#> 12   TPX2      1         FALSE      1      1   0.735 0.9840987
+#> 50   LIPE      9          TRUE     NA     NA   0.980 0.9826521
 ```
 
 ## 3. Name the modules
@@ -132,20 +134,17 @@ tests every module against every gene set:
 enr <- enrich_modules(fm, brca$gene_sets)
 sig <- enr$table[enr$table$padj <= 0.05, ]
 sig[, c("module", "term", "overlap", "module_size", "padj")]
-#>    module                     term overlap module_size         padj
-#> 1      M1 Cell_Cycle_Proliferation      25          28 1.105137e-23
-#> 2      M5    Adipose_Normal_Stroma      20          25 4.828121e-19
-#> 3      M2     Luminal_ER_Signaling      15          18 1.540370e-12
-#> 4      M7           ECM_Remodeling      10          11 2.227395e-08
-#> 5      M6           ECM_Remodeling       9           9 2.227395e-08
-#> 6      M8        Immune_Interferon       9           9 2.227395e-08
-#> 7      M9        Immune_Interferon       7           7 2.174495e-06
-#> 8     M12      Basal_Myoepithelial       7           7 2.174495e-06
-#> 9     M13      Basal_Myoepithelial       6           8 4.675822e-04
-#> 10    M11      Basal_Myoepithelial       6           9 1.156399e-03
+#>   module                     term overlap module_size         padj
+#> 1     M1 Cell_Cycle_Proliferation      25          27 9.687886e-25
+#> 2     M2     Luminal_ER_Signaling      13          16 5.529443e-10
+#> 3     M9    Adipose_Normal_Stroma       8           9 3.590156e-06
+#> 4    M17        Immune_Interferon       6           6 2.927943e-05
+#> 5    M19        Immune_Interferon       6           6 2.927943e-05
+#> 6    M13           ECM_Remodeling       6           7 1.565636e-04
+#> 7    M25      Basal_Myoepithelial       5           7 3.544031e-03
 ```
 
-10 of the 11 modules are enriched in a gene set. We name each module by
+7 of the 9 modules are enriched in a gene set. We name each module by
 its most enriched set.
 
 [`enrich_modules()`](https://diogro.github.io/gensbm/reference/enrich_modules.md)
@@ -190,25 +189,23 @@ assoc <- correlate_eigengenes(fm$eigengenes, traits = traits)
 tum <- assoc$table[assoc$table$trait == "tumour", ]
 tum$set <- best[sub("^ME", "M", tum$module)]
 tum[, c("module", "set", "cor", "padj")]
-#>    module                      set        cor         padj
-#> 1     ME7           ECM_Remodeling  0.8915338 1.105429e-68
-#> 2    ME12      Basal_Myoepithelial -0.8434537 2.721050e-54
-#> 3     ME1 Cell_Cycle_Proliferation  0.8078422 1.782030e-46
-#> 4     ME5    Adipose_Normal_Stroma -0.7713858 5.481564e-40
-#> 5    ME13      Basal_Myoepithelial -0.7452033 4.769383e-36
-#> 6    ME11      Basal_Myoepithelial -0.6573420 1.478299e-25
-#> 7     ME6           ECM_Remodeling  0.5612698 1.692321e-17
-#> 8    ME14                     <NA> -0.5252961 3.840446e-15
-#> 9     ME9        Immune_Interferon  0.4848241 8.477722e-13
-#> 10    ME2     Luminal_ER_Signaling  0.3477228 9.975253e-07
-#> 13    ME8        Immune_Interferon  0.1115140 1.961974e-01
+#>    module                      set         cor         padj
+#> 1    ME13           ECM_Remodeling  0.90100233 1.734839e-72
+#> 2    ME11                     <NA> -0.84952924 6.082849e-56
+#> 3     ME1 Cell_Cycle_Proliferation  0.80521269 4.863449e-46
+#> 4     ME9    Adipose_Normal_Stroma -0.74086966 2.036717e-35
+#> 5    ME25      Basal_Myoepithelial -0.69842913 4.980046e-30
+#> 6    ME26                     <NA> -0.52529611 4.189578e-15
+#> 7    ME19        Immune_Interferon  0.44321229 1.273841e-10
+#> 8     ME2     Luminal_ER_Signaling  0.34500536 1.270037e-06
+#> 16   ME17        Immune_Interferon  0.02342132 7.912973e-01
 ```
 
-10 of the 11 module eigengenes differ between tumour and normal samples.
+8 of the 9 module eigengenes differ between tumour and normal samples.
 Modules that are higher in tumours are enriched in ECM Remodeling, Cell
 Cycle Proliferation, Immune Interferon, Luminal ER Signaling. Modules
-that are lower are enriched in Basal Myoepithelial, Adipose Normal
-Stroma. No module correlates with age.
+that are lower are enriched in Adipose Normal Stroma, Basal
+Myoepithelial. No module correlates with age.
 
 ``` r
 
@@ -233,15 +230,15 @@ set_of <- best[paste0("M", fm$genes$module)]
 set_of[!is.na(fm$genes$module) & is.na(set_of)] <- "not enriched"
 table(set = set_of, program = fm$genes$level2, useNA = "ifany")
 #>                           program
-#> set                         1  3  4 <NA>
-#>   Adipose_Normal_Stroma    25  0  0    0
-#>   Basal_Myoepithelial       0  0 24    0
-#>   Cell_Cycle_Proliferation 28  0  0    0
-#>   ECM_Remodeling           20  0  0    0
-#>   Immune_Interferon         0 16  0    0
-#>   Luminal_ER_Signaling      0  0  0   18
-#>   not enriched              0  0  7    0
-#>   <NA>                      0  0  0   12
+#> set                         1  5  6 <NA>
+#>   Adipose_Normal_Stroma     0  0  0    9
+#>   Basal_Myoepithelial       0  0  7    0
+#>   Cell_Cycle_Proliferation 27  0  0    0
+#>   ECM_Remodeling            0  0  0    7
+#>   Immune_Interferon         0 12  0    0
+#>   Luminal_ER_Signaling      0  0  0   16
+#>   not enriched              5  0  7    0
+#>   <NA>                      0  0  0   60
 ```
 
 Genes in the `NA` column are in a module that stands alone. The
@@ -273,21 +270,19 @@ net
 table(functional = fm$genes$module, network = net$blocks, useNA = "ifany")
 #>           network
 #> functional  1  2
-#>       1     6 22
-#>       2    15  3
-#>       5     5 20
-#>       6     3  6
-#>       7     5  6
-#>       8     8  1
-#>       9     7  0
-#>       11    9  0
-#>       12    2  5
-#>       13    8  0
-#>       14    7  0
-#>       <NA>  0 12
+#>       1     6 21
+#>       2    15  1
+#>       9     1  8
+#>       11    2  3
+#>       13    3  4
+#>       17    6  0
+#>       19    6  0
+#>       25    7  0
+#>       26    7  0
+#>       <NA> 22 38
 ```
 
-The network has 2 blocks where the functional model has 11 modules. This
+The network has 2 blocks where the functional model has 9 modules. This
 is expected. Genes of a co-expression module follow one shared driver,
 such as the amount of stroma in a sample or how fast the cells divide.
 Given the other genes of the module, any one pair has little correlation
@@ -332,12 +327,12 @@ writes the network:
 
 head(as_data_frame(fm, "modules"))
 #>   group size children robustness robust
-#> 1     1   28       28  0.9880952   TRUE
-#> 2     5   25       25  0.9871795   TRUE
-#> 3     2   18       18  1.0000000   TRUE
-#> 4     7   11       11  0.9722222   TRUE
-#> 5     6    9        9  1.0000000   TRUE
-#> 6     8    9        9  1.0000000   TRUE
+#> 1     1   27       27  0.7962963  FALSE
+#> 2     2   16       16  0.9444444   TRUE
+#> 3     9    9        9  0.9750000   TRUE
+#> 4    13    7        7  1.0000000   TRUE
+#> 5    25    7        7  1.0000000   TRUE
+#> 6    26    7        7  1.0000000   TRUE
 
 tmp_prefix <- tempfile("gensbm_wgcna_")
 export_cytoscape(net, tmp_prefix, format = "graphml")

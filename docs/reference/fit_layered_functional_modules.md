@@ -260,27 +260,28 @@ lfm
 #> Functional modules across 2 conditions (a: 39 df, b: 39 df)
 #> Functional modules (nested block-factor model): 36 genes, 78 residual df, 3 chains
 #>   genes sharing a driver: 100.0%
-#>   level 1: 3 modules holding 89% of genes; 2 robust across chains (too few for a stable share)
+#>   level 1: 3 modules holding 100% of genes; 3 robust across chains (too few for a stable share)
 #>   level 2: no programs
 #>   level 3: no groups
+#>   chains: log posterior spread 2 between chains, 9 within; agreement with the reported modules 1.00
 #>   -> report the robust modules; chain agreement does not prove modules are discrete
-#>   modularity of the shared modules: a 0.447, b 0.406
+#>   modularity of the shared modules: a 0.527, b 0.419
 #>   shared modules by condition (coherence: mean squared loading on the module's factor; modularity: contribution to Q; found: best overlap with that condition's own fit):
 #>  module size robustness coherence_a modularity_a coherence_b modularity_b
-#>       1   12       1.00        0.54        0.185        0.65        0.196
-#>       2   12       1.00        0.59        0.198        0.57        0.199
-#>       3    8       0.58        0.35        0.066        0.11        0.011
+#>       1   12          1        0.55        0.185        0.66        0.196
+#>       2   12          1        0.58        0.198        0.56        0.199
+#>       3   12          1        0.45        0.144        0.12        0.024
 #>  found_a found_b
-#>     0.75    0.67
-#>     1.00    0.67
-#>     0.67    0.18
+#>        1    0.71
+#>        1    0.63
+#>        1    0.29
 lfm$condition_modules
 #>   module size robustness coherence_a modularity_a coherence_b modularity_b
-#> 1      1   12  1.0000000   0.5407407   0.18466845   0.6530667   0.19630215
-#> 2      2   12  1.0000000   0.5937333   0.19785644   0.5685481   0.19947463
-#> 3      3    8  0.5833333   0.3547444   0.06624091   0.1099889   0.01063979
-#>     found_a   found_b
-#> 1 0.7500000 0.6666667
-#> 2 1.0000000 0.6666667
-#> 3 0.6666667 0.1818182
+#> 1      1   12          1   0.5492444    0.1846684   0.6555111   0.19630215
+#> 2      2   12          1   0.5797630    0.1978564   0.5626815   0.19947463
+#> 3      3   12          1   0.4455407    0.1444988   0.1239556   0.02365592
+#>   found_a   found_b
+#> 1       1 0.7058824
+#> 2       1 0.6315789
+#> 3       1 0.2916667
 ```

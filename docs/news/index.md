@@ -1,5 +1,56 @@
 # Changelog
 
+## gensbm 0.13.0
+
+Functional modules change with this version: refit before comparing with
+earlier results.
+
+- **Better sampler (rgraphtool \>= 0.7.0, now required).** The sampler
+  behind
+  [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+  and
+  [`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md)
+  could hardly split or merge modules once programs had formed, so
+  chains kept the coarse modules they first reached. It now splits and
+  merges modules inside and across programs and moves groups of genes
+  between two modules. On three TCGA cohorts (BRCA, KIRC, LUAD; paired
+  tumour and normal, 1000 genes):
+  - the log posterior is 1300 to 5300 nats higher;
+  - modules are finer: 71 to 82 modules of five or more genes holding 80
+    to 84% of genes, where earlier versions reported 40 to 55 larger
+    modules holding about 93%;
+  - on simulated data with six planted modules the fit reports 6.0 to
+    6.1 modules on average, where the old sampler reported 6.4 to 6.8;
+  - a fit takes about 10 minutes at the defaults (8 chains, 1000
+    sweeps), up from 5 to 7.
+- **The reported modules are the consensus over all chains together**,
+  no longer the consensus of the one chain that agreed most with the
+  others. Chains still do not mix, and pooling them is what makes a fit
+  reproducible. Two fits with different seeds on the same cohorts agree
+  with an adjusted Rand index of 0.75 to 0.89 over all reported modules
+  (0.87 to 0.88 with 3000 sweeps) and 0.98 to 1.00 over the robust
+  modules. The consensus summarizes the chains; it is not an average
+  over the posterior.
+- Robustness is scored against every chain’s own consensus (before:
+  against the chains other than the reported one). `reference_chain` is
+  gone from the fit.
+- `chain_diagnostics` in the fit: per chain, the mean log posterior
+  relative to the best chain, its rise between the halves of the kept
+  sweeps, its spread, the number of blocks and the agreement of the
+  chain’s consensus with the reported modules. Printing a fit adds a
+  line on the chains and says when they were still improving. At the
+  default 1000 sweeps they were in all three cohorts; with 3000 sweeps
+  one cohort’s chains levelled off (spread between chains 53, within
+  42).
+- With `positive = TRUE` and two gene sets that are exact mirror images,
+  one side can now come back as two modules: each side’s driver is
+  almost its program’s driver, so splitting a side costs little. The old
+  sampler did not reach those states.
+- What was tried and did not help the chains mix: longer runs with the
+  old moves (agreement flat from 500 to 8000 sweeps), a deeper hierarchy
+  (levels above the fourth stay empty) and replicas on fewer coordinates
+  (no exchange accepted at 1000 genes).
+
 ## gensbm 0.12.1
 
 - The `ggplot2` hierarchy plots scale their lines, points and labels

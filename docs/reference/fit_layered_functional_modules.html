@@ -19,7 +19,7 @@ fit_layered_expression_network()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -305,29 +305,30 @@ assortative community structures. <em>Physical Review Research</em> 2, 043271.</
 <span class="r-out co"><span class="r-pr">#&gt;</span> Functional modules across 2 conditions (a: 39 df, b: 39 df)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Functional modules (nested block-factor model): 36 genes, 78 residual df, 3 chains</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   genes sharing a driver: 100.0%</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   level 1: 3 modules holding 89% of genes; 2 robust across chains (too few for a stable share)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   level 1: 3 modules holding 100% of genes; 3 robust across chains (too few for a stable share)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   level 2: no programs</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   level 3: no groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   chains: log posterior spread 2 between chains, 9 within; agreement with the reported modules 1.00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   -&gt; report the robust modules; chain agreement does not prove modules are discrete</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   modularity of the shared modules: a 0.447, b 0.406</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   modularity of the shared modules: a 0.527, b 0.419</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   shared modules by condition (coherence: mean squared loading on the module's factor; modularity: contribution to Q; found: best overlap with that condition's own fit):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  module size robustness coherence_a modularity_a coherence_b modularity_b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       1   12       1.00        0.54        0.185        0.65        0.196</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       2   12       1.00        0.59        0.198        0.57        0.199</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       3    8       0.58        0.35        0.066        0.11        0.011</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       1   12          1        0.55        0.185        0.66        0.196</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       2   12          1        0.58        0.198        0.56        0.199</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       3   12          1        0.45        0.144        0.12        0.024</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  found_a found_b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     0.75    0.67</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     1.00    0.67</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     0.67    0.18</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1    0.71</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1    0.63</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1    0.29</span>
 <span class="r-in"><span><span class="va">lfm</span><span class="op">$</span><span class="va">condition_modules</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   module size robustness coherence_a modularity_a coherence_b modularity_b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1   12  1.0000000   0.5407407   0.18466845   0.6530667   0.19630215</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2   12  1.0000000   0.5937333   0.19785644   0.5685481   0.19947463</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      3    8  0.5833333   0.3547444   0.06624091   0.1099889   0.01063979</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     found_a   found_b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.7500000 0.6666667</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 1.0000000 0.6666667</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.6666667 0.1818182</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1   12          1   0.5492444    0.1846684   0.6555111   0.19630215</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      2   12          1   0.5797630    0.1978564   0.5626815   0.19947463</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      3   12          1   0.4455407    0.1444988   0.1239556   0.02365592</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   found_a   found_b</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       1 0.7058824</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       1 0.6315789</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       1 0.2916667</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

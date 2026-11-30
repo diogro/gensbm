@@ -172,14 +172,14 @@ dde
 #> <gensbm_direct_de: 150 genes (3 blocks, contrast = sample_typetumor, df = 193)>
 #>   Classes (padj <= 0.05): 39 driver, 100 propagated, 4 masked, 7 unchanged, 0 unconditioned
 #>    gene module nbrs marg_eff dir_eff marg_padj dir_padj de_class
-#>     DCN     M2    9   -1.797  -1.992  1.66e-23 2.07e-18   driver
-#>    BUB1     M2    5    2.696   1.105  8.09e-47 8.36e-15   driver
+#>     DCN     M1    9   -1.797  -1.992  1.66e-23 2.07e-18   driver
+#>    BUB1     M1    5    2.696   1.105  8.09e-47 8.36e-15   driver
 #>    AQP7     M2    2   -4.020  -1.037  2.81e-40 1.65e-14   driver
-#>  COL1A1     M2    3    2.601   0.529  3.03e-26 5.82e-11   driver
-#>    CAV1     M2    5   -2.947  -0.754  6.86e-50 1.69e-08   driver
-#>  CXCL10     M2    9    2.496   1.011  1.50e-24 4.33e-08   driver
-#>    CD3E     M2    5    0.066  -0.190  6.87e-01 8.11e-08   masked
-#>   IFIT3     M2    8    0.568  -0.461  4.79e-04 8.11e-08   driver
-#>  COL1A2     M2    5    1.797  -0.377  2.26e-18 8.19e-08   driver
-#>  COL3A1     M2    5    1.811  -0.435  2.55e-17 1.18e-07   driver
+#>  COL1A1     M1    3    2.601   0.529  3.03e-26 5.82e-11   driver
+#>    CAV1     M1    5   -2.947  -0.754  6.86e-50 1.69e-08   driver
+#>  CXCL10     M1    9    2.496   1.011  1.50e-24 4.33e-08   driver
+#>    CD3E     M1    5    0.066  -0.190  6.87e-01 8.11e-08   masked
+#>   IFIT3     M1    8    0.568  -0.461  4.79e-04 8.11e-08   driver
+#>  COL1A2     M1    5    1.797  -0.377  2.26e-18 8.19e-08   driver
+#>  COL3A1     M1    5    1.811  -0.435  2.55e-17 1.18e-07   driver
 ```

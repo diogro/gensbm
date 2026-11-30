@@ -78,8 +78,10 @@ co-vary”, is different from “one big module”, which would mean one
 general driver.
 
 The sampler runs several independent chains. Chains of this model rarely
-move between posterior modes, so the function compares the chains with
-each other and reports which modules all of them find.
+move between posterior modes, and they settle at different values of the
+log posterior. The function therefore reports the consensus over the
+samples of all chains together, and scores every module by how well the
+individual chains agree with it.
 
 ## 3. A simulated example with known truth
 
@@ -118,6 +120,7 @@ fm
 #>   level 1: 9 modules holding 100% of genes; 9 robust across chains, holding 100%
 #>   level 2: 3 programs holding 100% of genes; 3 robust across chains (too few for a stable share)
 #>   level 3: no groups
+#>   chains: log posterior spread 1 between chains, 11 within; agreement with the reported modules 1.00
 #>   -> report the robust modules; chain agreement does not prove modules are discrete
 ```
 
@@ -125,14 +128,18 @@ The printout gives one line per level:
 
 - **Level 1, modules:** how many modules of at least `min_module_size`
   genes (default 5) were found, and how many are **robust**: on average
-  over the other chains, the best-matching group of each chain’s
-  consensus partition overlaps the module by a Jaccard index of at least
-  0.8.
+  over the chains, the best-matching group of each chain’s own consensus
+  partition overlaps the module by a Jaccard index of at least 0.8.
 - **Level 2, programs:** groups of at least two reported modules, scored
   the same way.
 - **Level 3:** the next level up. With fewer than five groups a level’s
   share of robust genes is not reported, because one group changing
   would move it by tens of points.
+- **Chains:** how far apart the chains’ log posteriors are, next to how
+  much one chain’s log posterior moves, and how well each chain’s own
+  consensus agrees with the reported modules. `fm$chain_diagnostics` has
+  the numbers per chain. If the chains were still improving when
+  sampling stopped, the printout says so: run more sweeps.
 
 Compare the found modules and programs with the simulated ones:
 
@@ -190,12 +197,12 @@ so the network has no direct links to find.
 
 head(fm$genes)
 #>      gene module module_robust level2 level3   loading       kme
-#> 1 gene001      1          TRUE      1     NA 0.6193333 0.6490411
-#> 2 gene002      1          TRUE      1     NA 0.6236667 0.6606624
-#> 3 gene003      1          TRUE      1     NA 0.4436667 0.4771071
-#> 4 gene004      1          TRUE      1     NA 0.8493333 0.8598432
-#> 5 gene005      1          TRUE      1     NA 0.8260000 0.8435616
-#> 6 gene006      1          TRUE      1     NA 0.7383333 0.7634422
+#> 1 gene001      1          TRUE      1     NA 0.6080000 0.6490411
+#> 2 gene002      1          TRUE      1     NA 0.6290000 0.6606624
+#> 3 gene003      1          TRUE      1     NA 0.4606667 0.4771071
+#> 4 gene004      1          TRUE      1     NA 0.8460000 0.8598432
+#> 5 gene005      1          TRUE      1     NA 0.8286667 0.8435616
+#> 6 gene006      1          TRUE      1     NA 0.7340000 0.7634422
 ```
 
 - `module` is the gene’s module, or `NA` when the gene shares no driver
@@ -288,10 +295,11 @@ noise <- matrix(rnorm(200 * 15), 200, 15, dimnames = list(sprintf("g%03d", 1:200
 fm_noise <- fit_functional_modules(noise, chains = 4, sweeps = 100)
 fm_noise
 #> Functional modules (nested block-factor model): 200 genes, 14 residual df, 4 chains
-#>   genes sharing a driver: 22.2% (matched noise: 17.0%)
+#>   genes sharing a driver: 32.4% (matched noise: 49.8%)
 #>   level 1: no modules
 #>   level 2: no programs
 #>   level 3: no groups
+#>   chains: log posterior spread 62 between chains, 100 within; agreement with the reported modules 0.98
 #>   -> no shared structure: genes do not co-vary beyond noise
 ```
 
@@ -359,9 +367,10 @@ fm_brca <- fit_functional_modules(brca$expr, col_data = brca$col_data,
 fm_brca
 #> Functional modules (nested block-factor model): 150 genes, 198 residual df, 4 chains
 #>   genes sharing a driver: 100.0%
-#>   level 1: 12 modules holding 89% of genes; 11 robust across chains, holding 85%
-#>   level 2: 5 programs holding 89% of genes; 2 robust across chains, holding 27%
-#>   level 3: 2 groups holding 89% of genes; 0 robust across chains (too few for a stable share)
+#>   level 1: 12 modules holding 63% of genes; 10 robust across chains, holding 55%
+#>   level 2: 4 programs holding 55% of genes; 1 robust across chains (too few for a stable share)
+#>   level 3: 1 groups holding 48% of genes; 0 robust across chains (too few for a stable share)
+#>   chains: log posterior spread 32 between chains, 9 within; agreement with the reported modules 0.93
 #>   -> report the robust modules; chain agreement does not prove modules are discrete
 ```
 
@@ -376,19 +385,18 @@ sig <- en$table[en$table$padj <= 0.05, ]
 sig[, c("module", "term", "overlap", "module_size", "padj")]
 #>    module                     term overlap module_size         padj
 #> 1      M1 Cell_Cycle_Proliferation      25          25 3.680108e-27
-#> 2      M5    Adipose_Normal_Stroma      18          22 5.913765e-16
-#> 3      M2     Luminal_ER_Signaling      16          20 3.664241e-13
-#> 4      M9           ECM_Remodeling       9           9 2.915863e-08
-#> 5     M11        Immune_Interferon       9           9 2.915863e-08
-#> 6     M12        Immune_Interferon       7           7 3.162901e-06
-#> 7     M13      Basal_Myoepithelial       9          13 1.110084e-05
-#> 8      M8           ECM_Remodeling       6           6 2.439952e-05
-#> 9     M15      Basal_Myoepithelial       5           6 1.149489e-03
-#> 10     M7           ECM_Remodeling       4           5 7.140188e-03
-#> 11    M10        Immune_Interferon       4           5 7.140188e-03
+#> 2     M10    Adipose_Normal_Stroma       7           7 6.325802e-06
+#> 3     M21        Immune_Interferon       7           7 6.325802e-06
+#> 4     M17           ECM_Remodeling       6           6 3.748645e-05
+#> 5     M18        Immune_Interferon       6           6 3.748645e-05
+#> 6      M2     Luminal_ER_Signaling       8          11 3.748645e-05
+#> 7     M14           ECM_Remodeling       5           5 2.695566e-04
+#> 8      M3     Luminal_ER_Signaling       4           5 8.726896e-03
+#> 9     M28      Basal_Myoepithelial       4           5 8.726896e-03
+#> 10     M8    Adipose_Normal_Stroma       4           6 2.149354e-02
 ```
 
-11 of the 12 modules are enriched in a hallmark set.
+10 of the 12 modules are enriched in a hallmark set.
 
 ### Gene Ontology terms
 
@@ -413,35 +421,29 @@ sig_go <- en_go$table[en_go$table$padj <= 0.05, ]
 top_go <- sig_go[!duplicated(sig_go$module), c("module", "term", "overlap", "module_size", "padj")]
 rownames(top_go) <- NULL
 top_go
-#>    module                                         term overlap module_size
-#> 1      M1        GO:1903047 mitotic cell cycle process      24          25
-#> 2     M12     GO:0034340 response to type I interferon       6           7
-#> 3      M5           GO:0006629 lipid metabolic process      14          22
-#> 4     M11             GO:0046649 lymphocyte activation       8           9
-#> 5      M7      GO:0030199 collagen fibril organization       4           5
-#> 6     M13             GO:0008544 epidermis development       6          13
-#> 7     M15         GO:0048863 stem cell differentiation       4           6
-#> 8      M8 GO:0030198 extracellular matrix organization       5           6
-#> 9      M9        GO:0043542 endothelial cell migration       4           9
-#> 10     M2           GO:0010586 miRNA metabolic process       5          20
-#>            padj
-#> 1  1.846588e-19
-#> 2  2.338952e-07
-#> 3  6.048083e-07
-#> 4  6.959011e-05
-#> 5  9.365704e-04
-#> 6  9.541922e-04
-#> 7  2.350089e-03
-#> 8  3.446632e-03
-#> 9  6.256575e-03
-#> 10 8.789383e-03
+#>   module                                                  term overlap
+#> 1     M1                 GO:1903047 mitotic cell cycle process      24
+#> 2    M21              GO:0034340 response to type I interferon       6
+#> 3    M18                      GO:0046649 lymphocyte activation       6
+#> 4     M3 GO:1902895 positive regulation of miRNA transcription       3
+#> 5    M14          GO:0030198 extracellular matrix organization       4
+#> 6    M10                    GO:0006629 lipid metabolic process       5
+#> 7    M28                  GO:0048863 stem cell differentiation       3
+#>   module_size         padj
+#> 1          25 1.846588e-19
+#> 2           7 2.338952e-07
+#> 3           6 6.627199e-04
+#> 4           5 1.510732e-02
+#> 5           5 3.006887e-02
+#> 6           7 4.101427e-02
+#> 7           5 4.101427e-02
 ```
 
 The function reports which kind of gene identifier it found. Only the
 fitted genes enter the sets, so a set’s size is its number of fitted
 genes, and we keep sets of 5 to 50 of them: with 150 genes, a term
-holding most of them says little. 10 of the 12 modules are enriched in
-at least one term; the table shows the most significant term of each.
+holding most of them says little. 7 of the 12 modules are enriched in at
+least one term; the table shows the most significant term of each.
 
 ### Programs
 
@@ -456,15 +458,15 @@ best[setdiff(as.character(fm_brca$levels$level1$group), names(best))] <- "unanno
 hallmark <- best[as.character(fm_brca$genes$module)]
 table(hallmark, program = fm_brca$genes$level2, useNA = "ifany")
 #>                           program
-#> hallmark                    1  2  3  4  5 <NA>
-#>   Adipose_Normal_Stroma    22  0  0  0  0    0
-#>   Basal_Myoepithelial       0  0  0  0 19    0
-#>   Cell_Cycle_Proliferation 25  0  0  0  0    0
-#>   ECM_Remodeling            0  0 20  0  0    0
-#>   Immune_Interferon         0  0  0 21  0    0
-#>   Luminal_ER_Signaling      0 20  0  0  0    0
-#>   unannotated               0  7  0  0  0    0
-#>   <NA>                      0  0  0  0  0   16
+#> hallmark                    1  2  3  4 <NA>
+#>   Adipose_Normal_Stroma    13  0  0  0    0
+#>   Basal_Myoepithelial       0  0  0  0    5
+#>   Cell_Cycle_Proliferation 25  0  0  0    0
+#>   ECM_Remodeling            0  0 11  0    0
+#>   Immune_Interferon         0  0  0 13    0
+#>   Luminal_ER_Signaling      0 16  0  0    0
+#>   unannotated               5  0  0  0    6
+#>   <NA>                      0  0  0  0   56
 ```
 
 Modules of one program can be anti-correlated: the program holds them
@@ -488,20 +490,20 @@ pairs <- do.call(rbind, lapply(split(names(prog_of), prog_of), function(ms) {
 }))
 rownames(pairs) <- NULL
 pairs
-#>   program                    module_a                 module_b eigengene_cor
-#> 1       1 M1 Cell_Cycle_Proliferation M5 Adipose_Normal_Stroma         -0.39
-#> 2       2     M2 Luminal_ER_Signaling          M16 unannotated          0.51
-#> 3       3           M7 ECM_Remodeling        M8 ECM_Remodeling          0.68
-#> 4       3           M7 ECM_Remodeling        M9 ECM_Remodeling          0.87
-#> 5       3           M8 ECM_Remodeling        M9 ECM_Remodeling          0.73
-#> 6       4       M10 Immune_Interferon    M11 Immune_Interferon          0.81
-#> 7       4       M10 Immune_Interferon    M12 Immune_Interferon          0.51
-#> 8       4       M11 Immune_Interferon    M12 Immune_Interferon          0.44
-#> 9       5     M13 Basal_Myoepithelial  M15 Basal_Myoepithelial          0.79
+#>   program                    module_a                  module_b eigengene_cor
+#> 1       1 M1 Cell_Cycle_Proliferation  M8 Adipose_Normal_Stroma         -0.38
+#> 2       1 M1 Cell_Cycle_Proliferation            M9 unannotated         -0.37
+#> 3       1 M1 Cell_Cycle_Proliferation M10 Adipose_Normal_Stroma         -0.41
+#> 4       1    M8 Adipose_Normal_Stroma            M9 unannotated          0.94
+#> 5       1    M8 Adipose_Normal_Stroma M10 Adipose_Normal_Stroma          0.90
+#> 6       1              M9 unannotated M10 Adipose_Normal_Stroma          0.95
+#> 7       2     M2 Luminal_ER_Signaling   M3 Luminal_ER_Signaling          0.82
+#> 8       3          M14 ECM_Remodeling        M17 ECM_Remodeling          0.69
+#> 9       4       M18 Immune_Interferon     M21 Immune_Interferon          0.41
 ```
 
-In program 1, M1 Cell_Cycle_Proliferation and M5 Adipose_Normal_Stroma
-are anti-correlated (eigengene correlation -0.39): one program, opposite
+In program 1, M1 Cell_Cycle_Proliferation and M10 Adipose_Normal_Stroma
+are anti-correlated (eigengene correlation -0.41): one program, opposite
 responses.
 
 `level = 1` tests the programs instead:
@@ -511,12 +513,11 @@ responses.
 en_prog <- enrich_modules(fm_brca, gene_sets = brca$gene_sets, level = 1)
 en_prog$table[en_prog$table$padj <= 0.05, c("module", "term", "overlap", "module_size", "padj")]
 #>   module                     term overlap module_size         padj
-#> 1     M4        Immune_Interferon      20          21 1.734862e-22
-#> 2     M3           ECM_Remodeling      19          20 1.074375e-20
-#> 3     M1 Cell_Cycle_Proliferation      25          47 7.581993e-15
-#> 4     M5      Basal_Myoepithelial      14          19 1.524942e-10
-#> 5     M2     Luminal_ER_Signaling      16          27 1.998473e-10
-#> 6     M1    Adipose_Normal_Stroma      18          47 3.404613e-08
+#> 1     M1 Cell_Cycle_Proliferation      25          43 7.462758e-16
+#> 2     M4        Immune_Interferon      13          13 5.082413e-13
+#> 3     M3           ECM_Remodeling      11          11 9.026931e-11
+#> 4     M2     Luminal_ER_Signaling      12          16 6.388653e-09
+#> 5     M1    Adipose_Normal_Stroma      14          43 2.104502e-04
 ```
 
 `plot(type = "correlation")` draws the correlations of the residuals
@@ -560,30 +561,36 @@ lfm
 #> Functional modules across 2 conditions (normal: 99 df, tumor: 99 df)
 #> Functional modules (nested block-factor model): 150 genes, 198 residual df, 4 chains
 #>   genes sharing a driver: 100.0%
-#>   level 1: 8 modules holding 93% of genes; 7 robust across chains, holding 79%
-#>   level 2: 3 programs holding 93% of genes; 3 robust across chains (too few for a stable share)
-#>   level 3: 1 groups holding 93% of genes; 1 robust across chains (too few for a stable share)
+#>   level 1: 10 modules holding 78% of genes; 8 robust across chains, holding 59%
+#>   level 2: 4 programs holding 65% of genes; 1 robust across chains (too few for a stable share)
+#>   level 3: 1 groups holding 65% of genes; 0 robust across chains (too few for a stable share)
+#>   chains: log posterior spread 127 between chains, 18 within; agreement with the reported modules 0.91
+#>   -> the chains were still improving over the kept sweeps: more sweeps would change the modules
 #>   -> report the robust modules; chain agreement does not prove modules are discrete
-#>   modularity of the shared modules: normal 0.166, tumor 0.381
+#>   modularity of the shared modules: normal 0.109, tumor 0.275
 #>   shared modules by condition (coherence: mean squared loading on the module's factor; modularity: contribution to Q):
 #>  module size robustness coherence_normal modularity_normal coherence_tumor
 #>       1   25       1.00             0.79             0.054            0.78
-#>       2   24       0.87             0.56             0.018            0.45
-#>       4   24       0.97             0.86             0.040            0.71
-#>       3   21       0.79             0.68             0.022            0.37
-#>       5   20       0.85             0.43             0.018            0.66
-#>       7    9       0.96             0.64             0.005            0.83
-#>       8    8       0.92             0.56             0.004            0.66
-#>      10    8       0.83             0.57             0.003            0.28
+#>      10   20       0.69             0.35             0.018            0.52
+#>       2   19       0.87             0.52             0.012            0.44
+#>       7   12       1.00             0.87             0.011            0.79
+#>      19    8       0.78             0.64             0.002            0.40
+#>       8    7       1.00             0.84             0.002            0.60
+#>      14    7       1.00             0.62             0.004            0.73
+#>      17    7       0.83             0.72             0.003            0.40
+#>      12    6       0.88             0.77             0.003            0.90
+#>      20    6       0.88             0.62             0.002            0.29
 #>  modularity_tumor
 #>             0.107
-#>             0.045
-#>             0.094
-#>             0.026
 #>             0.074
-#>             0.020
-#>             0.011
+#>             0.032
+#>             0.029
+#>             0.005
+#>             0.005
+#>             0.010
 #>             0.003
+#>             0.010
+#>             0.001
 ```
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) shows the
@@ -642,8 +649,8 @@ article works through this on the same data.
 ## 9. Limits and cost
 
 - **Time.** A sweep costs about genes x modules x residual df. On 1000
-  genes with several hundred residual df, 8 chains of 1000 sweeps take
-  5-7 minutes with the chains in parallel. Data with little shared
+  genes with 100 to 200 residual df, 8 chains of 1000 sweeps take about
+  10 minutes with the chains in parallel. Data with little shared
   structure are slower, because nearly every gene is its own group: 1000
   noise genes took about an hour. Large unfiltered gene sets are not yet
   practical; filter first, for example with
@@ -653,13 +660,22 @@ article works through this on the same data.
   rank-transforms each gene before projection.
 - **Robustness is between chains.** Use at least 4 chains, and 8 or more
   for stable shares of robust genes.
-- **Runs differ.** On six TCGA cohorts of 1000 genes, two runs of
+- **Runs differ, robust modules much less.** On three TCGA cohorts of
+  1000 genes (paired tumour and normal), two runs of
   [`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md)
-  with 4 chains of 500 sweeps and different seeds agreed with an
-  adjusted Rand index of 0.55 to 0.9 over all reported modules, and fits
-  to two halves of the donors with 0.2 to 0.6. Report the robust
-  modules, and check that the modules you interpret come back with
-  another seed.
+  at the defaults with different seeds agreed with an adjusted Rand
+  index of 0.75 to 0.89 over all reported modules, and 0.98 to 1.00 over
+  the robust ones. About 40% of genes were in robust modules. Report the
+  robust modules.
+- **Chains do not mix.** Each chain settles near its own partition, and
+  the chains’ log posteriors differ by more than one chain’s moves. The
+  reported modules are a consensus over the chains, not an average over
+  the posterior. At the default 1000 sweeps the chains were still
+  improving in all three cohorts; with 3000 sweeps, agreement between
+  runs was 0.87 to 0.88 and one cohort’s chains levelled off.
+- **Different donors.** With an earlier version, fits to two halves of
+  the donors agreed with an adjusted Rand index of 0.2 to 0.6. That has
+  not been measured again.
 - **Programs need degrees of freedom.** On a 1000-gene liver cohort with
   193 residual df, modules were robust but programs mostly were not.
 
