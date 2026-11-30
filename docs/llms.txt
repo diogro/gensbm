@@ -37,7 +37,8 @@ remotes::install_github("diogro/gensbm")
 
 Optional packages:
 
-- `ggplot2`, for the plots.
+- `ggplot2`, for the `ggplot2` versions of the plots. Without it every
+  plot is drawn with base graphics (`engine = "base"` forces that).
 - `SummarizedExperiment` and `edgeR`, for those containers.
 - `DESeq2` (VST) and `rrcov` (robust outlier detection), for
   normalization and QC.
@@ -179,6 +180,9 @@ started](https://diogro.github.io/gensbm/articles/gensbm.html) article.
   : Functional modules across conditions
 - [`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)
   : Test whether modularity differs between two conditions
+- [`plot_functional_modules()`](https://diogro.github.io/gensbm/reference/plot_functional_modules.md)
+  [`plot(`*`<gensbm_functional_modules>`*`)`](https://diogro.github.io/gensbm/reference/plot_functional_modules.md)
+  : Plot functional modules
 
 ## Differential co-expression
 
@@ -249,7 +253,7 @@ started](https://diogro.github.io/gensbm/articles/gensbm.html) article.
 - [`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md)
   : Assortativity of each block of a partition
 - [`as_data_frame()`](https://diogro.github.io/gensbm/reference/as_data_frame.md)
-  : Tables of genes, edges or modules from a fitted network
+  : Tables of genes, edges or modules from a fit
 - [`export_cytoscape()`](https://diogro.github.io/gensbm/reference/export_cytoscape.md)
   : Export a co-expression network to Cytoscape (TSV or GraphML)
 

@@ -17,7 +17,7 @@ built and nothing is thresholded."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,7 +84,8 @@ built and nothing is thresholded.</p>
 <span>  min_module_size <span class="op">=</span> <span class="fl">5L</span>,</span>
 <span>  min_robustness <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>  null_check <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  keep_posterior <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  keep_posterior <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  keep_residuals <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -163,6 +164,12 @@ forms pairs of genes; <code>TRUE</code> or <code>FALSE</code> forces it.</p></dd
 <dt id="arg-keep-posterior">keep_posterior<a class="anchor" aria-label="anchor" href="#arg-keep-posterior"></a></dt>
 <dd><p>Keep the <code>block_factor_posterior</code> in the result.</p></dd>
 
+
+<dt id="arg-keep-residuals">keep_residuals<a class="anchor" aria-label="anchor" href="#arg-keep-residuals"></a></dt>
+<dd><p>If <code>TRUE</code> (default), keep the residuals (<code>residuals</code>,
+genes x samples), which <code>plot(type = "correlation")</code> needs. Set <code>FALSE</code>
+to save memory.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -201,6 +208,10 @@ share of genes in robust groups (<code>NA</code> with fewer than five groups).</
 
 <dt><code>eigengenes</code></dt>
 <dd><p><code><a href="module_eigengenes.html">module_eigengenes()</a></code> of the reported modules.</p></dd>
+
+<dt><code>residuals</code></dt>
+<dd><p>The scaled residuals the model was fitted to (genes x
+samples), with <code>keep_residuals = TRUE</code>.</p></dd>
 
 <dt><code>shared</code></dt>
 <dd><p>Share of genes that share a driver, averaged over the

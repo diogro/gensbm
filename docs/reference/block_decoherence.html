@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -110,16 +110,16 @@ block and edge CILP from raw expression.</p></dd>
 
 
 <dt id="arg-padj-threshold">padj_threshold<a class="anchor" aria-label="anchor" href="#arg-padj-threshold"></a></dt>
-<dd><p>BH FDR cutoff (default <code>0.05</code>).</p></dd>
+<dd><p>Cutoff on the adjusted p-value (default <code>0.05</code>).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments forwarded to <code><a href="fit_cilp.html">fit_cilp()</a></code>.</p></dd>
+<dd><p>Further arguments passed to <code><a href="fit_cilp.html">fit_cilp()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_decoherence"</code> containing <code>modules</code>
+    <p>An object of class <code>"gensbm_decoherence"</code> containing <code>modules</code>
 (per-block decoherence + assortativity summary), <code>cilp_blocks</code>, <code>cilp_edges</code>,
 and <code>global</code>.</p>
     </div>

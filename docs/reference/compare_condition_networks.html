@@ -19,7 +19,7 @@ rgraphtool::compare_layered_models()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -127,12 +127,12 @@ models in <code><a href="https://diogro.github.io/rgraphtool/reference/compare_l
 
 
 <dt id="arg-nested">nested<a class="anchor" aria-label="anchor" href="#arg-nested"></a></dt>
-<dd><p>Logical; whether layered SBMs should be hierarchical
+<dd><p>Whether layered SBMs should be hierarchical
 (<code>TRUE</code>, default) or flat (<code>FALSE</code>).</p></dd>
 
 
 <dt id="arg-weighted">weighted<a class="anchor" aria-label="anchor" href="#arg-weighted"></a></dt>
-<dd><p>Logical; whether to include <code>"z_pcor"</code> edge weights
+<dd><p>Whether to include <code>"z_pcor"</code> edge weights
 (default <code>TRUE</code>).</p></dd>
 
 
@@ -167,13 +167,13 @@ parallel (see <code><a href="fit_expression_network.html">fit_expression_network
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments forwarded to <code><a href="build_layered_expression_graph.html">build_layered_expression_graph()</a></code>
+<dd><p>Further arguments passed to <code><a href="build_layered_expression_graph.html">build_layered_expression_graph()</a></code>
 when <code>network</code> is raw expression data.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_condition_comparison"</code>, including
+    <p>An object of class <code>"gensbm_condition_comparison"</code>, including
 <code>shared_genes</code>, the genes the models were fitted on.</p>
     </div>
     <div class="section level2">

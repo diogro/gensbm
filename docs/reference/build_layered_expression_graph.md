@@ -82,8 +82,8 @@ build_layered_expression_graph(
 
 - fallback:
 
-  Logical; whether `"auto"` falls back on 0-edge collapse (default
-  `TRUE`).
+  Whether `"auto"` tries the next estimator when a network has no edges
+  (default `TRUE`).
 
 - xdelta, xl1, refresh_every, merge_split, niter:
 
@@ -91,7 +91,8 @@ build_layered_expression_graph(
 
 - nthreads:
 
-  Optional number of OpenMP/C++ threads.
+  Number of `rgraphtool` threads (`NULL` leaves the current setting
+  unchanged).
 
 - shrinkage:
 
@@ -110,7 +111,7 @@ build_layered_expression_graph(
 
 ## Value
 
-An S3 object of class `"gensbm_layered_graph"`.
+An object of class `"gensbm_layered_graph"`.
 
 ## Details
 

@@ -43,7 +43,8 @@ differential_edges(
 
 - padj_threshold:
 
-  BH FDR cutoff for calling an edge changed (default `0.05`).
+  Cutoff on the adjusted p-value for calling an edge changed (default
+  `0.05`).
 
 - n_perm:
 
@@ -58,7 +59,7 @@ differential_edges(
 
 - pairs:
 
-  Which pairs to test: `"pooled"` (default) or `"union"` (see Details).
+  Which pairs to test: `"union"` (default) or `"pooled"` (see Details).
 
 ## Value
 

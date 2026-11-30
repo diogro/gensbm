@@ -212,6 +212,18 @@ head(fm$genes)
   quantity WGCNA calls module membership. The two usually agree;
   `loading` is the model’s own number, and `kme` needs no model.
 
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) shows the
+loadings by module:
+
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(fm, type = "loadings")
+}
+```
+
+![](functional-modules_files/figure-html/loadings-plot-1.png)
+
 `fm$levels` has one table per level, one row per group:
 
 ``` r
@@ -224,9 +236,11 @@ fm$levels$level2
 ```
 
 `children` is the number of groups of the level below. `fm$summary`
-holds the per-level counts behind the printout, and `fm$modules` is a
-named label vector for every gene, singletons included, that other
-functions accept as `blocks`. `fm$eigengenes` holds
+holds the per-level counts behind the printout.
+`as_data_frame(fm, "genes")` and `as_data_frame(fm, "modules")` return
+the same tables, as for a network fit. `fm$modules` is a named label
+vector for every gene, singletons included, that other functions accept
+as `blocks`. `fm$eigengenes` holds
 [`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md)
 for the reported modules.
 
@@ -505,35 +519,21 @@ en_prog$table[en_prog$table$padj <= 0.05, c("module", "term", "overlap", "module
 #> 6     M1    Adipose_Normal_Stroma      18          47 3.404613e-08
 ```
 
-The correlation matrix of the residuals, with genes ordered by program
-and then module, shows the structure the model found. Red is positive
-and blue negative correlation; black lines separate programs. Modules
-are dense blocks, and modules of one program are joined by weaker
-blocks, positive or negative.
+`plot(type = "correlation")` draws the correlations of the residuals
+with genes ordered by program and then module, which shows the structure
+the model found. Blue is positive and red negative correlation. White
+lines separate modules and black lines programs. Modules are dense
+blocks, and modules of one program are joined by weaker blocks, positive
+or negative.
 
 ``` r
 
-proj <- project_fixed_effects(brca$expr, design = ~ sample_type, col_data = brca$col_data)
-R <- cor(t(proj$residuals))
-assigned <- which(!is.na(fm_brca$genes$module))
-ord <- assigned[order(fm_brca$genes$level2[assigned], fm_brca$genes$module[assigned],
-                      na.last = TRUE)]
-n <- length(ord)
-cols <- grDevices::hcl.colors(51, "Blue-Red 3")
-op <- par(mar = c(1, 1, 3, 1))
-image(seq_len(n), seq_len(n), R[ord, ord][, n:1], col = cols, zlim = c(-1, 1),
-      axes = FALSE, xlab = "", ylab = "",
-      main = "Residual correlations, ordered by program and module")
-cuts <- cumsum(rle(as.character(fm_brca$genes$level2[ord]))$lengths) + 0.5
-abline(v = cuts[-length(cuts)], h = n + 1 - cuts[-length(cuts)], lwd = 1.5)
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(fm_brca, type = "correlation")
+}
 ```
 
 ![](functional-modules_files/figure-html/brca-heatmap-1.png)
-
-``` r
-
-par(op)
-```
 
 Genes whose module stands alone at the program level come last.
 
@@ -585,6 +585,40 @@ lfm
 #>             0.011
 #>             0.003
 ```
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) shows the
+coherence of each module in each condition, and `type = "loadings"` each
+gene’s loading in one condition against the other:
+
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(lfm)
+}
+```
+
+![](functional-modules_files/figure-html/layered-coherence-1.png)
+
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(lfm, type = "loadings")
+}
+```
+
+![](functional-modules_files/figure-html/layered-loadings-1.png)
+
+`type = "correlation"` draws the residual correlations of each condition
+with the same gene order:
+
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(lfm, type = "correlation")
+}
+```
+
+![](functional-modules_files/figure-html/layered-heatmap-1.png)
 
 The modules are then a common reference for the conditions, and the
 differences are read on them:

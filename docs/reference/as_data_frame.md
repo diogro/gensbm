@@ -1,7 +1,11 @@
-# Tables of genes, edges or modules from a fitted network
+# Tables of genes, edges or modules from a fit
 
-Returns a data frame of genes, edges or modules from a
-`"gensbm_network"` or `"gensbm_layered_network"` object.
+Returns a data frame of genes, edges or modules from a network fit
+(`"gensbm_network"`, `"gensbm_layered_network"`) or a functional modules
+fit (`"gensbm_functional_modules"`). Functional modules have no edges;
+for them `level = 0L` gives the modules, with their coherence and
+modularity per condition in a layered fit, and `level = 1L` the
+programs.
 
 ## Usage
 
@@ -13,17 +17,21 @@ as_data_frame(x, what = c("genes", "edges", "modules"), level = 0L, ...)
 
 # S3 method for class 'gensbm_layered_network'
 as_data_frame(x, what = c("genes", "edges", "modules"), level = 0L, ...)
+
+# S3 method for class 'gensbm_functional_modules'
+as_data_frame(x, what = c("genes", "edges", "modules"), level = 0L, ...)
 ```
 
 ## Arguments
 
 - x:
 
-  A `"gensbm_network"` or `"gensbm_layered_network"` object.
+  A `"gensbm_network"`, `"gensbm_layered_network"` or
+  `"gensbm_functional_modules"` object.
 
 - what:
 
-  Table granularity: `"genes"` (default), `"edges"`, or `"modules"`.
+  Which table: `"genes"` (default), `"edges"`, or `"modules"`.
 
 - level:
 
@@ -31,7 +39,7 @@ as_data_frame(x, what = c("genes", "edges", "modules"), level = 0L, ...)
 
 - ...:
 
-  Additional arguments passed to methods.
+  Further arguments passed to methods.
 
 ## Value
 

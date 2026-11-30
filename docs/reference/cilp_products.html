@@ -35,7 +35,7 @@ correlation. scope chooses which products are returned:
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -104,7 +104,7 @@ correlation. <code>scope</code> chooses which products are returned:</p><ul><li>
 <span>  strata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  transform <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rank_int"</span>, <span class="st">"zscore"</span>, <span class="st">"nonparanormal"</span><span class="op">)</span>,</span>
 <span>  sign_align <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  min_block_size <span class="op">=</span> <span class="fl">2L</span>,</span>
+<span>  min_module_size <span class="op">=</span> <span class="fl">2L</span>,</span>
 <span>  assay <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -132,7 +132,7 @@ are each left alone, so they are not tested as blocks.</p></dd>
 
 
 <dt id="arg-scope">scope<a class="anchor" aria-label="anchor" href="#arg-scope"></a></dt>
-<dd><p>Output granularity: <code>"blocks"</code> (default), <code>"block_pairs"</code>,
+<dd><p>Which products: <code>"blocks"</code> (default), <code>"block_pairs"</code>,
 <code>"edges"</code>, or <code>"within_blocks"</code>.</p></dd>
 
 
@@ -143,7 +143,7 @@ or <code>"all"</code> gene pairs via the fast \(O(NM)\) block sum identity.</p><
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
-<dd><p>SBM hierarchy level (<code>0L</code> = finest).</p></dd>
+<dd><p>Hierarchy level (<code>0L</code> = finest).</p></dd>
 
 
 <dt id="arg-col-data">col_data<a class="anchor" aria-label="anchor" href="#arg-col-data"></a></dt>
@@ -152,15 +152,16 @@ a formula or <code>strata</code> is a column name.</p></dd>
 
 
 <dt id="arg-nuisance">nuisance<a class="anchor" aria-label="anchor" href="#arg-nuisance"></a></dt>
-<dd><p>Optional nuisance design formula or matrix regressed out of
-marginal gene expression prior to standardization/rank-INT.</p></dd>
+<dd><p>Optional nuisance formula or design matrix, regressed out
+of each gene before the genes are standardized.</p></dd>
 
 
 <dt id="arg-strata">strata<a class="anchor" aria-label="anchor" href="#arg-strata"></a></dt>
-<dd><p>Optional stratification factor or column name in <code>col_data</code>.
-When provided, standardization / rank-INT is applied <strong>within each
-stratum</strong>, eliminating spurious CILP hits caused by shifts in marginal
-mean or variance between conditions.</p></dd>
+<dd><p>Optional grouping of the samples: a factor, or the name of a
+column of <code>col_data</code>. When given, each gene is standardized within each
+group, so that a difference in mean or variance between conditions is
+not read as a change in correlation. A group of fewer than 3 samples is
+an error.</p></dd>
 
 
 <dt id="arg-transform">transform<a class="anchor" aria-label="anchor" href="#arg-transform"></a></dt>
@@ -169,22 +170,22 @@ default), <code>"zscore"</code>, or <code>"nonparanormal"</code>.</p></dd>
 
 
 <dt id="arg-sign-align">sign_align<a class="anchor" aria-label="anchor" href="#arg-sign-align"></a></dt>
-<dd><p>Logical; if <code>TRUE</code>, flips gene signs toward each block's
+<dd><p>If <code>TRUE</code>, flips gene signs toward each block's
 first singular vector (or edge sign when <code>pair_source = "edges"</code>) before
 averaging block products (default <code>FALSE</code>).</p></dd>
 
 
-<dt id="arg-min-block-size">min_block_size<a class="anchor" aria-label="anchor" href="#arg-min-block-size"></a></dt>
+<dt id="arg-min-module-size">min_module_size<a class="anchor" aria-label="anchor" href="#arg-min-module-size"></a></dt>
 <dd><p>Minimum number of genes per block (default <code>2L</code>).</p></dd>
 
 
 <dt id="arg-assay">assay<a class="anchor" aria-label="anchor" href="#arg-assay"></a></dt>
-<dd><p>Optional assay selector for <code>SummarizedExperiment</code> inputs.</p></dd>
+<dd><p>Optional assay name or index for <code>SummarizedExperiment</code> inputs.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_cilp_products"</code> containing <code>products</code>
+    <p>An object of class <code>"gensbm_cilp_products"</code> containing <code>products</code>
 (<code>P x M</code> matrix), <code>meta</code> (<code>data.frame</code> describing each row), <code>Z</code>
 (<code>N x M</code> standardized matrix), <code>scope</code>, <code>pair_source</code>, <code>transform</code>,
 <code>blocks</code>, and <code>strata_used</code>.</p>

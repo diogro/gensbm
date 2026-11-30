@@ -34,6 +34,9 @@
   : Functional modules across conditions
 - [`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)
   : Test whether modularity differs between two conditions
+- [`plot_functional_modules()`](https://diogro.github.io/gensbm/reference/plot_functional_modules.md)
+  [`plot(`*`<gensbm_functional_modules>`*`)`](https://diogro.github.io/gensbm/reference/plot_functional_modules.md)
+  : Plot functional modules
 
 ## Differential co-expression
 
@@ -104,7 +107,7 @@
 - [`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md)
   : Assortativity of each block of a partition
 - [`as_data_frame()`](https://diogro.github.io/gensbm/reference/as_data_frame.md)
-  : Tables of genes, edges or modules from a fitted network
+  : Tables of genes, edges or modules from a fit
 - [`export_cytoscape()`](https://diogro.github.io/gensbm/reference/export_cytoscape.md)
   : Export a co-expression network to Cytoscape (TSV or GraphML)
 

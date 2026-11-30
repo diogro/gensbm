@@ -25,7 +25,7 @@ direct_vs_propagated_de(
   cross_fit = TRUE,
   folds = 2L,
   edge_factor = 2,
-  seed = 1L
+  seed = 17L
 )
 ```
 
@@ -67,16 +67,16 @@ direct_vs_propagated_de(
 
 - level:
 
-  SBM hierarchy level (`0L` = finest) for module attribution.
+  Hierarchy level (`0L` = finest) for module attribution.
 
 - assay:
 
-  Optional assay selector for `SummarizedExperiment` inputs.
+  Optional assay name or index for `SummarizedExperiment` inputs.
 
 - max_neighbors:
 
-  Maximum Markov blanket neighbors conditioned on per gene (defaults to
-  `max(1L, floor(df_resid / 3L))`, prioritized by `|weight|`).
+  Maximum number of network neighbours conditioned on per gene (defaults
+  to `max(1L, floor(df_resid / 3L))`, prioritized by `|weight|`).
 
 - ridge:
 
@@ -86,14 +86,14 @@ direct_vs_propagated_de(
 
 - padj_threshold:
 
-  BH FDR significance threshold used to classify genes into `"driver"`,
+  Cutoff on the adjusted p-value used to classify genes into `"driver"`,
   `"propagated"`, `"masked"`, `"unchanged"`, or `"unconditioned"`
   (significant marginally, but no neighbours to condition on) (default
   `0.05`).
 
 - padj_method:
 
-  Multiple-testing method passed to
+  Multiple-testing adjustment passed to
   [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) (default
   `"BH"`).
 
@@ -123,12 +123,13 @@ direct_vs_propagated_de(
 
 - seed:
 
-  Integer seed for the folds (default `1L`); `NULL` uses the current
-  random state.
+  Integer seed for the folds (default `17L`), so that the same call
+  gives the same classes. The random state of the session is left as it
+  was. `NULL` uses the current random state.
 
 ## Value
 
-An S3 object of class `c("gensbm_direct_de", "gensbm_de")` containing
+An object of class `c("gensbm_direct_de", "gensbm_de")` containing
 `genes` (gene-level marginal, direct, and propagated statistics),
 `block_summary` (counts by block), `contrast`, `df_resid`,
 `padj_threshold`, `network`, and `level`.
@@ -169,16 +170,16 @@ dde <- direct_vs_propagated_de(
 )
 dde
 #> <gensbm_direct_de: 150 genes (3 blocks, contrast = sample_typetumor, df = 193)>
-#>   Classes (padj <= 0.05): 48 driver, 91 propagated, 4 masked, 7 unchanged, 0 unconditioned
-#>     gene module nbrs marg_eff dir_eff marg_padj dir_padj de_class
-#>      DCN     M2    6   -1.797  -2.355  1.66e-23 2.36e-46   driver
-#>     AQP7     M2    2   -4.020  -1.029  2.81e-40 6.22e-12   driver
-#>   COL1A1     M2    5    2.601   0.768  3.03e-26 6.42e-11   driver
-#>     OXTR     M3   12   -4.368  -2.871  1.31e-40 4.10e-10   driver
-#>     CD3E     M2    5    0.066  -0.204  6.87e-01 1.76e-09   masked
-#>   COL1A2     M2    7    1.797  -0.398  2.26e-18 6.47e-08   driver
-#>    IFIT3     M2    6    0.568  -0.437  4.79e-04 5.51e-07   driver
-#>     RBP4     M2    3   -4.153  -0.530  3.00e-32 1.70e-06   driver
-#>      BGN     M1   12    2.353   1.318  5.37e-39 5.72e-06   driver
-#>  COL10A1     M2   11    5.876   1.249  1.01e-79 1.30e-05   driver
+#>   Classes (padj <= 0.05): 39 driver, 100 propagated, 4 masked, 7 unchanged, 0 unconditioned
+#>    gene module nbrs marg_eff dir_eff marg_padj dir_padj de_class
+#>     DCN     M2    9   -1.797  -1.992  1.66e-23 2.07e-18   driver
+#>    BUB1     M2    5    2.696   1.105  8.09e-47 8.36e-15   driver
+#>    AQP7     M2    2   -4.020  -1.037  2.81e-40 1.65e-14   driver
+#>  COL1A1     M2    3    2.601   0.529  3.03e-26 5.82e-11   driver
+#>    CAV1     M2    5   -2.947  -0.754  6.86e-50 1.69e-08   driver
+#>  CXCL10     M2    9    2.496   1.011  1.50e-24 4.33e-08   driver
+#>    CD3E     M2    5    0.066  -0.190  6.87e-01 8.11e-08   masked
+#>   IFIT3     M2    8    0.568  -0.461  4.79e-04 8.11e-08   driver
+#>  COL1A2     M2    5    1.797  -0.377  2.26e-18 8.19e-08   driver
+#>  COL3A1     M2    5    1.811  -0.435  2.55e-17 1.18e-07   driver
 ```

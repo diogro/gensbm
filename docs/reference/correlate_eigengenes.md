@@ -29,7 +29,7 @@ correlate_eigengenes(eigengenes, traits, method = c("pearson", "spearman"))
 
 ## Value
 
-An S3 object of class `"gensbm_eigengene_traits"` containing `cor`,
+An object of class `"gensbm_eigengene_traits"` containing `cor`,
 `pvalue`, `padj` (BH-adjusted across all pairs), `n_obs`, `table` (tidy
 data.frame), and `method`.
 

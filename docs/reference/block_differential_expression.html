@@ -23,7 +23,7 @@ within the significant blocks (Benjamini-Bogomolov)."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,9 +85,9 @@ within the significant blocks (Benjamini-Bogomolov).</p>
 <span>  contrast <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  assay <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  min_size <span class="op">=</span> <span class="fl">2L</span>,</span>
+<span>  min_module_size <span class="op">=</span> <span class="fl">2L</span>,</span>
 <span>  n_rot <span class="op">=</span> <span class="fl">999L</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">42L</span>,</span>
+<span>  seed <span class="op">=</span> <span class="fl">17L</span>,</span>
 <span>  padj_method <span class="op">=</span> <span class="st">"BH"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -127,35 +127,36 @@ term), column name in the design matrix, length-3 vector
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
-<dd><p>SBM hierarchy level (<code>0L</code> = finest) for module attribution.</p></dd>
+<dd><p>Hierarchy level (<code>0L</code> = finest) for module attribution.</p></dd>
 
 
 <dt id="arg-assay">assay<a class="anchor" aria-label="anchor" href="#arg-assay"></a></dt>
-<dd><p>Optional assay selector for <code>SummarizedExperiment</code> inputs.</p></dd>
+<dd><p>Optional assay name or index for <code>SummarizedExperiment</code> inputs.</p></dd>
 
 
-<dt id="arg-min-size">min_size<a class="anchor" aria-label="anchor" href="#arg-min-size"></a></dt>
+<dt id="arg-min-module-size">min_module_size<a class="anchor" aria-label="anchor" href="#arg-min-module-size"></a></dt>
 <dd><p>Minimum block size tested (default <code>2L</code>).</p></dd>
 
 
 <dt id="arg-n-rot">n_rot<a class="anchor" aria-label="anchor" href="#arg-n-rot"></a></dt>
-<dd><p>Number of null-subspace orthogonal rotations for multivariate
-block p-values (default <code>999L</code>).</p></dd>
+<dd><p>Number of random rotations used for the p-values of the
+multivariate test (default <code>999L</code>).</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Random seed controlling rotation vectors while preserving
-<code>.Random.seed</code> (default <code>42L</code>).</p></dd>
+<dd><p>Integer seed for the rotations (default <code>17L</code>), so that the
+same call gives the same p-values. The random state of the session is
+left as it was. <code>NULL</code> uses the current random state.</p></dd>
 
 
 <dt id="arg-padj-method">padj_method<a class="anchor" aria-label="anchor" href="#arg-padj-method"></a></dt>
-<dd><p>Multiple-testing method passed to <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code>
+<dd><p>Multiple-testing adjustment passed to <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code>
 (default <code>"BH"</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_block_de"</code> containing <code>modules</code>
+    <p>An object of class <code>"gensbm_block_de"</code> containing <code>modules</code>
 (block-level test table), <code>genes</code> (gene-level effects with hierarchical
 <code>hier_padj</code>), <code>contrast</code>, <code>df_resid</code>, <code>n_rot</code>, <code>network</code>, and <code>level</code>.</p>
     </div>

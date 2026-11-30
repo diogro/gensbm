@@ -11,7 +11,8 @@ plot_module_traits(
   assoc,
   sig_levels = c(0.001, 0.01, 0.05),
   show_values = TRUE,
-  title = "Module-Trait Associations"
+  title = "Module-trait correlations",
+  engine = c("auto", "ggplot", "base")
 )
 
 # S3 method for class 'gensbm_eigengene_traits'
@@ -32,12 +33,18 @@ plot(x, ...)
 
 - show_values:
 
-  Logical; whether to print correlation values and stars inside each
-  cell (default `TRUE`).
+  Whether to print correlation values and stars inside each cell
+  (default `TRUE`).
 
 - title:
 
   Optional plot title.
+
+- engine:
+
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
 
 - x:
 
@@ -45,11 +52,11 @@ plot(x, ...)
 
 - ...:
 
-  Additional arguments passed to `plot_module_traits()`.
+  Further arguments passed to `plot_module_traits()`.
 
 ## Value
 
-A `ggplot2` object.
+A `ggplot2` object, or, with base graphics, the plotted data invisibly.
 
 ## Examples
 

@@ -46,8 +46,7 @@ polish_network(
 
 - method:
 
-  Polishing strategy: `"equilibrate"` (default, Markov-chain
-  equilibration via
+  Method: `"equilibrate"` (default, Markov-chain equilibration via
   [`rgraphtool::mcmc_equilibrate()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html)),
   `"anneal"` (simulated annealing cooling over `beta_range` via
   [`rgraphtool::mcmc_anneal()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html)),
@@ -88,13 +87,12 @@ polish_network(
 
 - multiflip:
 
-  Logical; whether to use merge-split multiflip MCMC proposals (default
-  `TRUE`).
+  Whether to use merge-split multiflip MCMC proposals (default `TRUE`).
 
 - quench:
 
-  Logical; whether to finish each pass with a zero-temperature greedy
-  quench (`beta = Inf`, default `TRUE`).
+  Whether to finish each pass with a zero-temperature greedy quench
+  (`beta = Inf`, default `TRUE`).
 
 - quench_niter:
 
@@ -102,8 +100,8 @@ polish_network(
 
 - keep_best:
 
-  Logical; keep the lower description-length partition between
-  pre-polish and post-polish states (default `TRUE`).
+  Keep the lower description-length partition between pre-polish and
+  post-polish states (default `TRUE`).
 
 - nruns:
 
@@ -116,15 +114,15 @@ polish_network(
 
 - joint:
 
-  Logical; for `"mdl_cov"` / `"shrink_cov"` dynamics states, whether to
-  re-run coupled network+block reconstruction via
+  For `"mdl_cov"` / `"shrink_cov"` dynamics states, whether to re-run
+  coupled network+block reconstruction via
   [`rgraphtool::reconstruct_dynamics()`](https://diogro.github.io/rgraphtool/reference/dynamics_block_state.html)
   (`TRUE`) or polish blocks on the extracted weighted graph (`FALSE`,
   default).
 
 - history:
 
-  Logical; whether to record per-sweep entropy/temperature traces for
+  Whether to record per-sweep entropy/temperature traces for
   [`plot_polish_history()`](https://diogro.github.io/gensbm/reference/plot_polish_history.md)
   (default `FALSE`).
 
@@ -146,11 +144,12 @@ polish_network(
 
 - nthreads:
 
-  Optional number of OpenMP/C++ threads.
+  Number of `rgraphtool` threads (`NULL` leaves the current setting
+  unchanged).
 
 - verbose:
 
-  Logical; print C++ equilibration/annealing progress.
+  Print progress.
 
 ## Value
 

@@ -5,7 +5,7 @@ Module eigengenes (first principal component, sign-aligned)
 ## Usage
 
 ``` r
-module_eigengenes(expr, blocks, level = 0L, min_size = 2L, assay = NULL)
+module_eigengenes(expr, blocks, level = 0L, min_module_size = 2L, assay = NULL)
 ```
 
 ## Arguments
@@ -25,7 +25,7 @@ module_eigengenes(expr, blocks, level = 0L, min_size = 2L, assay = NULL)
   Hierarchy level (`0L` = finest) for hierarchical states or
   `gensbm_network` objects.
 
-- min_size:
+- min_module_size:
 
   Minimum number of genes required to compute a module eigengene.
 

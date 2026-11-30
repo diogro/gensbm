@@ -23,7 +23,7 @@ then pairs within the significant blocks."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,7 +93,7 @@ then pairs within the significant blocks.</p>
 <span>  sign_align <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  robust <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  min_block_size <span class="op">=</span> <span class="fl">2L</span>,</span>
+<span>  min_module_size <span class="op">=</span> <span class="fl">2L</span>,</span>
 <span>  padj_method <span class="op">=</span> <span class="st">"BH"</span>,</span>
 <span>  assay <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -138,7 +138,7 @@ are each left alone, so they are not tested as blocks.</p></dd>
 
 
 <dt id="arg-scope">scope<a class="anchor" aria-label="anchor" href="#arg-scope"></a></dt>
-<dd><p>Output granularity: <code>"blocks"</code> (default), <code>"block_pairs"</code>,
+<dd><p>Which products: <code>"blocks"</code> (default), <code>"block_pairs"</code>,
 <code>"edges"</code>, or <code>"within_blocks"</code>.</p></dd>
 
 
@@ -149,20 +149,21 @@ or <code>"all"</code> gene pairs via the fast \(O(NM)\) block sum identity.</p><
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
-<dd><p>SBM hierarchy level (<code>0L</code> = finest).</p></dd>
+<dd><p>Hierarchy level (<code>0L</code> = finest).</p></dd>
 
 
 <dt id="arg-strata">strata<a class="anchor" aria-label="anchor" href="#arg-strata"></a></dt>
-<dd><p>Optional stratification factor or column name in <code>col_data</code>.
-When provided, standardization / rank-INT is applied <strong>within each
-stratum</strong>, eliminating spurious CILP hits caused by shifts in marginal
-mean or variance between conditions.</p></dd>
+<dd><p>Optional grouping of the samples: a factor, or the name of a
+column of <code>col_data</code>. When given, each gene is standardized within each
+group, so that a difference in mean or variance between conditions is
+not read as a change in correlation. A group of fewer than 3 samples is
+an error.</p></dd>
 
 
 <dt id="arg-adjust-marginal">adjust_marginal<a class="anchor" aria-label="anchor" href="#arg-adjust-marginal"></a></dt>
-<dd><p>Logical; when <code>strata = NULL</code>, regresses <code>formula</code> out
-of marginal gene expression before computing CILP products so marginal mean
-shifts do not induce spurious co-expression shifts (default <code>TRUE</code>).</p></dd>
+<dd><p>When <code>strata = NULL</code>, whether to regress <code>formula</code>
+out of each gene before computing the products, so that a change in mean
+is not read as a change in correlation (default <code>TRUE</code>).</p></dd>
 
 
 <dt id="arg-transform">transform<a class="anchor" aria-label="anchor" href="#arg-transform"></a></dt>
@@ -171,14 +172,14 @@ default), <code>"zscore"</code>, or <code>"nonparanormal"</code>.</p></dd>
 
 
 <dt id="arg-sign-align">sign_align<a class="anchor" aria-label="anchor" href="#arg-sign-align"></a></dt>
-<dd><p>Logical; if <code>TRUE</code>, flips gene signs toward each block's
+<dd><p>If <code>TRUE</code>, flips gene signs toward each block's
 first singular vector (or edge sign when <code>pair_source = "edges"</code>) before
 averaging block products (default <code>FALSE</code>).</p></dd>
 
 
 <dt id="arg-robust">robust<a class="anchor" aria-label="anchor" href="#arg-robust"></a></dt>
-<dd><p>Logical; use White <code>HC3</code> heteroscedasticity-robust standard
-errors (default <code>TRUE</code>) vs. classical OLS standard errors (<code>FALSE</code>).</p></dd>
+<dd><p>Whether to use heteroscedasticity-robust (<code>HC3</code>) standard
+errors (default <code>TRUE</code>) or the classical ones (<code>FALSE</code>).</p></dd>
 
 
 <dt id="arg-cluster">cluster<a class="anchor" aria-label="anchor" href="#arg-cluster"></a></dt>
@@ -196,22 +197,22 @@ the test is somewhat conservative (2.4% with 20 donors x 2 samples).
 Needs at least 3 clusters.</p></dd>
 
 
-<dt id="arg-min-block-size">min_block_size<a class="anchor" aria-label="anchor" href="#arg-min-block-size"></a></dt>
+<dt id="arg-min-module-size">min_module_size<a class="anchor" aria-label="anchor" href="#arg-min-module-size"></a></dt>
 <dd><p>Minimum number of genes per block (default <code>2L</code>).</p></dd>
 
 
 <dt id="arg-padj-method">padj_method<a class="anchor" aria-label="anchor" href="#arg-padj-method"></a></dt>
-<dd><p>Multiple-testing method passed to <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code>
+<dd><p>Multiple-testing adjustment passed to <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code>
 (default <code>"BH"</code>).</p></dd>
 
 
 <dt id="arg-assay">assay<a class="anchor" aria-label="anchor" href="#arg-assay"></a></dt>
-<dd><p>Optional assay selector for <code>SummarizedExperiment</code> inputs.</p></dd>
+<dd><p>Optional assay name or index for <code>SummarizedExperiment</code> inputs.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_cilp"</code> containing <code>results</code> (sorted by
+    <p>An object of class <code>"gensbm_cilp"</code> containing <code>results</code> (sorted by
 <code>pvalue</code>), <code>scope</code>, <code>contrast</code>, <code>df_resid</code>, <code>robust</code>, <code>transform</code>, <code>strata</code>,
 <code>products</code> (retained for block-level trajectory plots), <code>predictor_values</code>,
 <code>estimate_matrix</code> and <code>padj_matrix</code> (when <code>scope = "block_pairs"</code>),

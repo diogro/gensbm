@@ -68,9 +68,9 @@ aggregate_pseudobulk(
 
 ## Value
 
-An S3 object of class `"gensbm_pseudobulk"` containing `expr`,
-`col_data`, `by_cell_type` (when `cell_type` is supplied), `n_cells`,
-and `normalize`.
+An object of class `"gensbm_pseudobulk"` containing `expr`, `col_data`,
+`by_cell_type` (when `cell_type` is supplied), `n_cells`, and
+`normalize`.
 
 ## Examples
 

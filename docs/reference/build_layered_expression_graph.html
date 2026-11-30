@@ -21,7 +21,7 @@ networks in one undirected rgraphtool graph as layers, with &quot;layer&quot; an
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -147,8 +147,8 @@ variance (averaged over the layers measuring each gene).</p></dd>
 
 
 <dt id="arg-fallback">fallback<a class="anchor" aria-label="anchor" href="#arg-fallback"></a></dt>
-<dd><p>Logical; whether <code>"auto"</code> falls back on 0-edge collapse
-(default <code>TRUE</code>).</p></dd>
+<dd><p>Whether <code>"auto"</code> tries the next estimator when a network
+has no edges (default <code>TRUE</code>).</p></dd>
 
 
 <dt id="arg-xdelta-xl-refresh-every-merge-split-niter">xdelta, xl1, refresh_every, merge_split, niter<a class="anchor" aria-label="anchor" href="#arg-xdelta-xl-refresh-every-merge-split-niter"></a></dt>
@@ -157,7 +157,7 @@ using <code>"mdl_cov"</code> or <code>"shrink_cov"</code>.</p></dd>
 
 
 <dt id="arg-nthreads">nthreads<a class="anchor" aria-label="anchor" href="#arg-nthreads"></a></dt>
-<dd><p>Optional number of OpenMP/C++ threads.</p></dd>
+<dd><p>Number of <code>rgraphtool</code> threads (<code>NULL</code> leaves the current setting unchanged).</p></dd>
 
 
 <dt id="arg-shrinkage">shrinkage<a class="anchor" aria-label="anchor" href="#arg-shrinkage"></a></dt>
@@ -177,7 +177,7 @@ measured in any condition (see Details).</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_layered_graph"</code>.</p>
+    <p>An object of class <code>"gensbm_layered_graph"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

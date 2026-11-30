@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -378,6 +378,25 @@ tumour is module 3 (Basal Myoepithelial): 0.78 against 0.42.</li>
 of that condition’s own fit. No module is found in one condition’s own
 fit and missing from the other’s.</li>
 </ul>
+<p>The residual correlations of each condition, with genes in the same
+order, show the modules and where they differ:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">lfm_brca</span>, type <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="differential-coexpression_files/figure-html/brca-heatmap-1.png" class="r-plt" alt="" width="816"></p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">lfm_brca</span>, type <span class="op">=</span> <span class="st">"coherence"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="differential-coexpression_files/figure-html/brca-coherence-plot-1.png" class="r-plt" alt="" width="624"></p>
+<p>The correlations between module eigengenes show how the modules
+relate to each other in each condition:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">lfm_brca</span>, type <span class="op">=</span> <span class="st">"eigengenes"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="differential-coexpression_files/figure-html/brca-eigengene-plot-1.png" class="r-plt" alt="" width="624"></p>
 <p>Is one condition more modular than the other? Take the genes as a
 weighted graph whose edge weights are the squared correlations within a
 condition. Each module contributes <span class="math inline">\(q_r =
@@ -386,7 +405,7 @@ share of the weight that lies inside the module, minus the share
 expected from the total weight on its genes. This is the per-module
 assortativity of Zhang and Peixoto (2020), up to a constant factor, and
 the contributions sum to the modularity <span class="math inline">\(Q\)</span>.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lfm_brca</span><span class="op">$</span><span class="va">condition_summary</span></span>
 <span><span class="co">#&gt;   condition df modularity variance_explained variance_explained_in_modules</span></span>
 <span><span class="co">#&gt; 1    normal 94  0.1735929          0.6076259                     0.6801782</span></span>
@@ -411,7 +430,7 @@ condition whose modules are each tight but also correlated with one
 another has a high variance explained and a low modularity.</p>
 <p><code><a href="../reference/differential_modularity.html">differential_modularity()</a></code> tests these differences by
 permuting the condition labels:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dm_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/differential_modularity.html">differential_modularity</a></span><span class="op">(</span><span class="va">lfm_brca</span>, n_perm <span class="op">=</span> <span class="fl">500L</span>, seed <span class="op">=</span> <span class="fl">1L</span>, split <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">dm_brca</span></span>
 <span><span class="co">#&gt; Differential modularity, tumor against normal (500 permutations of the condition labels)</span></span>
@@ -477,9 +496,9 @@ partition of the genes as <code>blocks</code>.
 <code>lfm_brca$modules</code> has a label for every gene, including
 genes in no reported module, so we keep the rows of modules with at
 least five genes.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">modules</span> <span class="op">&lt;-</span> <span class="va">lfm_brca</span><span class="op">$</span><span class="va">modules</span><span class="op">[</span><span class="va">lg_brca</span><span class="op">$</span><span class="va">genes</span><span class="op">]</span></span></code></pre></div>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rew_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/module_rewiring.html">module_rewiring</a></span><span class="op">(</span><span class="va">lg_brca</span>, blocks <span class="op">=</span> <span class="va">modules</span>, n_perm <span class="op">=</span> <span class="fl">200L</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span><span class="va">rew_brca</span> <span class="op">&lt;-</span> <span class="va">rew_brca</span><span class="op">[</span><span class="va">rew_brca</span><span class="op">$</span><span class="va">size</span> <span class="op">&gt;=</span> <span class="fl">5L</span>, <span class="op">]</span></span>
 <span><span class="va">rew_brca</span><span class="op">$</span><span class="va">set</span> <span class="op">&lt;-</span> <span class="va">set_of</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"M"</span>, <span class="va">rew_brca</span><span class="op">$</span><span class="va">block</span><span class="op">)</span><span class="op">]</span></span>
@@ -511,7 +530,7 @@ Cell Cycle Proliferation. The genes of these modules still co-vary in
 both tissues, but which pairs stay linked given the rest differs.</p>
 <p>Single edges are harder to detect with 100 samples per condition.
 Hubs sum over a gene’s edges:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">de_brca</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/differential_edges.html">differential_edges</a></span><span class="op">(</span><span class="va">lg_brca</span>, n_perm <span class="op">=</span> <span class="fl">200L</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">de_brca</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -546,7 +565,7 @@ their expression rise and fall together across tumours.</p>
 and cell type. Its <code>by_cell_type</code> element goes straight into
 <code><a href="../reference/build_layered_expression_graph.html">build_layered_expression_graph()</a></code>, giving one layer per cell
 type:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123L</span><span class="op">)</span></span>
 <span><span class="va">sc_counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">30L</span> <span class="op">*</span> <span class="fl">180L</span>, lambda <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">30L</span>, ncol <span class="op">=</span> <span class="fl">180L</span>,</span>
 <span>                    dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"G"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">30</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Cell"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">180</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>

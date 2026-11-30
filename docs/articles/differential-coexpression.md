@@ -314,6 +314,39 @@ cm[, c("module", "set", "size", "coherence_normal", "coherence_tumor",
   condition’s own fit. No module is found in one condition’s own fit and
   missing from the other’s.
 
+The residual correlations of each condition, with genes in the same
+order, show the modules and where they differ:
+
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(lfm_brca, type = "correlation")
+}
+```
+
+![](differential-coexpression_files/figure-html/brca-heatmap-1.png)
+
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(lfm_brca, type = "coherence")
+}
+```
+
+![](differential-coexpression_files/figure-html/brca-coherence-plot-1.png)
+
+The correlations between module eigengenes show how the modules relate
+to each other in each condition:
+
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(lfm_brca, type = "eigengenes")
+}
+```
+
+![](differential-coexpression_files/figure-html/brca-eigengene-plot-1.png)
+
 Is one condition more modular than the other? Take the genes as a
 weighted graph whose edge weights are the squared correlations within a
 condition. Each module contributes \\q_r = e\_{rr}/2E - (e_r/2E)^2\\ to

@@ -71,14 +71,14 @@ enrich_modules(
 
 - padj_method:
 
-  Multiple-testing adjustment method passed to
+  Multiple-testing adjustment passed to
   [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) (default
   `"BH"`).
 
 ## Value
 
-An S3 object of class `"gensbm_enrichment"` containing `table` (sorted
-by `padj`, `pvalue`, and descending `fold_enrichment`), `universe_size`,
+An object of class `"gensbm_enrichment"` containing `table` (sorted by
+`padj`, `pvalue`, and descending `fold_enrichment`), `universe_size`,
 `n_modules`, `n_sets`, `n_tests`, and `padj_method`. `padj` adjusts over
 every (module, gene set) pair that passes the set-size filters,
 including pairs with no overlap; `padj_module` adjusts within each

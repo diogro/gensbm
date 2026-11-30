@@ -21,7 +21,7 @@ opposite change arriving through its neighbours (masked)."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -89,7 +89,7 @@ opposite change arriving through its neighbours (masked).</p>
 <span>  cross_fit <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  folds <span class="op">=</span> <span class="fl">2L</span>,</span>
 <span>  edge_factor <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">1L</span></span>
+<span>  seed <span class="op">=</span> <span class="fl">17L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -128,15 +128,15 @@ term), column name in the design matrix, length-3 vector
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
-<dd><p>SBM hierarchy level (<code>0L</code> = finest) for module attribution.</p></dd>
+<dd><p>Hierarchy level (<code>0L</code> = finest) for module attribution.</p></dd>
 
 
 <dt id="arg-assay">assay<a class="anchor" aria-label="anchor" href="#arg-assay"></a></dt>
-<dd><p>Optional assay selector for <code>SummarizedExperiment</code> inputs.</p></dd>
+<dd><p>Optional assay name or index for <code>SummarizedExperiment</code> inputs.</p></dd>
 
 
 <dt id="arg-max-neighbors">max_neighbors<a class="anchor" aria-label="anchor" href="#arg-max-neighbors"></a></dt>
-<dd><p>Maximum Markov blanket neighbors conditioned on per gene
+<dd><p>Maximum number of network neighbours conditioned on per gene
 (defaults to <code>max(1L, floor(df_resid / 3L))</code>, prioritized by <code>|weight|</code>).</p></dd>
 
 
@@ -147,14 +147,14 @@ standard error accounts for the remaining neighbours.</p></dd>
 
 
 <dt id="arg-padj-threshold">padj_threshold<a class="anchor" aria-label="anchor" href="#arg-padj-threshold"></a></dt>
-<dd><p>BH FDR significance threshold used to classify genes
+<dd><p>Cutoff on the adjusted p-value used to classify genes
 into <code>"driver"</code>, <code>"propagated"</code>, <code>"masked"</code>, <code>"unchanged"</code>, or
 <code>"unconditioned"</code> (significant marginally, but no neighbours to condition
 on) (default <code>0.05</code>).</p></dd>
 
 
 <dt id="arg-padj-method">padj_method<a class="anchor" aria-label="anchor" href="#arg-padj-method"></a></dt>
-<dd><p>Multiple-testing method passed to <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code>
+<dd><p>Multiple-testing adjustment passed to <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code>
 (default <code>"BH"</code>).</p></dd>
 
 
@@ -182,13 +182,14 @@ at a cost in residual degrees of freedom.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Integer seed for the folds (default <code>1L</code>); <code>NULL</code> uses the
-current random state.</p></dd>
+<dd><p>Integer seed for the folds (default <code>17L</code>), so that the same
+call gives the same classes. The random state of the session is left as
+it was. <code>NULL</code> uses the current random state.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>c("gensbm_direct_de", "gensbm_de")</code> containing
+    <p>An object of class <code>c("gensbm_direct_de", "gensbm_de")</code> containing
 <code>genes</code> (gene-level marginal, direct, and propagated statistics),
 <code>block_summary</code> (counts by block), <code>contrast</code>, <code>df_resid</code>,
 <code>padj_threshold</code>, <code>network</code>, and <code>level</code>.</p>
@@ -228,18 +229,18 @@ neighbours found".</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">dde</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;gensbm_direct_de: 150 genes (3 blocks, contrast = sample_typetumor, df = 193)&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Classes (padj &lt;= 0.05): 48 driver, 91 propagated, 4 masked, 7 unchanged, 0 unconditioned</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     gene module nbrs marg_eff dir_eff marg_padj dir_padj de_class</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      DCN     M2    6   -1.797  -2.355  1.66e-23 2.36e-46   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     AQP7     M2    2   -4.020  -1.029  2.81e-40 6.22e-12   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   COL1A1     M2    5    2.601   0.768  3.03e-26 6.42e-11   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     OXTR     M3   12   -4.368  -2.871  1.31e-40 4.10e-10   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     CD3E     M2    5    0.066  -0.204  6.87e-01 1.76e-09   masked</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   COL1A2     M2    7    1.797  -0.398  2.26e-18 6.47e-08   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    IFIT3     M2    6    0.568  -0.437  4.79e-04 5.51e-07   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     RBP4     M2    3   -4.153  -0.530  3.00e-32 1.70e-06   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      BGN     M1   12    2.353   1.318  5.37e-39 5.72e-06   driver</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  COL10A1     M2   11    5.876   1.249  1.01e-79 1.30e-05   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Classes (padj &lt;= 0.05): 39 driver, 100 propagated, 4 masked, 7 unchanged, 0 unconditioned</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    gene module nbrs marg_eff dir_eff marg_padj dir_padj de_class</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     DCN     M2    9   -1.797  -1.992  1.66e-23 2.07e-18   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    BUB1     M2    5    2.696   1.105  8.09e-47 8.36e-15   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    AQP7     M2    2   -4.020  -1.037  2.81e-40 1.65e-14   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  COL1A1     M2    3    2.601   0.529  3.03e-26 5.82e-11   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    CAV1     M2    5   -2.947  -0.754  6.86e-50 1.69e-08   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  CXCL10     M2    9    2.496   1.011  1.50e-24 4.33e-08   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    CD3E     M2    5    0.066  -0.190  6.87e-01 8.11e-08   masked</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   IFIT3     M2    8    0.568  -0.461  4.79e-04 8.11e-08   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  COL1A2     M2    5    1.797  -0.377  2.26e-18 8.19e-08   driver</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  COL3A1     M2    5    1.811  -0.435  2.55e-17 1.18e-07   driver</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

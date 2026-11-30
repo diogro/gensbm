@@ -21,7 +21,7 @@ core of a module or between modules."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,16 +117,16 @@ marginal probabilities and consensus modules.</p></dd>
 
 <dt id="arg-certainty-threshold">certainty_threshold<a class="anchor" aria-label="anchor" href="#arg-certainty-threshold"></a></dt>
 <dd><p>Minimum posterior probability <code>max_prob</code> for a
-gene to be labeled <code>"core"</code> rather than <code>"bridge"</code> (default <code>0.8</code>).</p></dd>
+gene to be labelled <code>"core"</code> rather than <code>"bridge"</code> (default <code>0.8</code>).</p></dd>
 
 
 <dt id="arg-multiflip">multiflip<a class="anchor" aria-label="anchor" href="#arg-multiflip"></a></dt>
-<dd><p>Logical; whether to use merge-split / multiflip MCMC moves
+<dd><p>Whether to use merge-split / multiflip MCMC moves
 when calling <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::sample_posterior()</a></code> (default <code>TRUE</code>).</p></dd>
 
 
 <dt id="arg-nthreads">nthreads<a class="anchor" aria-label="anchor" href="#arg-nthreads"></a></dt>
-<dd><p>Optional number of OpenMP/C++ threads.</p></dd>
+<dd><p>Number of <code>rgraphtool</code> threads (<code>NULL</code> leaves the current setting unchanged).</p></dd>
 
 
 <dt id="arg-chains">chains<a class="anchor" aria-label="anchor" href="#arg-chains"></a></dt>
@@ -145,7 +145,7 @@ moved between. Planted-partition, dynamics and layered fits use 1 chain.</p></dd
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_posterior"</code> containing <code>consensus</code>,
+    <p>An object of class <code>"gensbm_posterior"</code> containing <code>consensus</code>,
 <code>marginals</code>, <code>gene_certainty</code>, <code>modes</code>, <code>primary_mode</code>, <code>mode_summary</code>,
 <code>mode_table</code>, <code>mode_agreement</code>, <code>module_robustness</code>, <code>chain_modes</code>,
 <code>chains</code>, <code>chains_mix</code>, <code>n_modes</code>, <code>mode_weights</code>, <code>is_multimodal</code>,

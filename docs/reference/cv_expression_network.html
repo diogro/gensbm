@@ -25,7 +25,7 @@ each gene gets a co-clustering stability. Use it to choose density (for
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -118,21 +118,21 @@ out inside each training fold without test leakage.</p></dd>
 
 
 <dt id="arg-assay">assay<a class="anchor" aria-label="anchor" href="#arg-assay"></a></dt>
-<dd><p>Optional assay name or index for <code>SummarizedExperiment</code>.</p></dd>
+<dd><p>Optional assay name or index for <code>SummarizedExperiment</code> inputs.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>Inference backend (<code>"auto"</code>, <code>"mdl_cov"</code>, <code>"shrink_cov"</code>, or
+<dd><p>Network estimator (<code>"auto"</code>, <code>"mdl_cov"</code>, <code>"shrink_cov"</code>, or
 <code>"pcor_shrink"</code>).</p></dd>
 
 
 <dt id="arg-blocks">blocks<a class="anchor" aria-label="anchor" href="#arg-blocks"></a></dt>
-<dd><p>Community block structure (<code>"auto"</code>, <code>"general"</code>, or
+<dd><p>Block model (<code>"auto"</code>, <code>"general"</code>, or
 <code>"modular"</code>).</p></dd>
 
 
 <dt id="arg-nested">nested<a class="anchor" aria-label="anchor" href="#arg-nested"></a></dt>
-<dd><p>Logical; whether <code>"general"</code> SBMs are hierarchical.</p></dd>
+<dd><p>Whether <code>"general"</code> SBMs are hierarchical.</p></dd>
 
 
 <dt id="arg-k">k<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
@@ -168,16 +168,16 @@ marginal distribution.</p></dd>
 
 
 <dt id="arg-nthreads">nthreads<a class="anchor" aria-label="anchor" href="#arg-nthreads"></a></dt>
-<dd><p>Optional number of OpenMP/C++ threads.</p></dd>
+<dd><p>Number of <code>rgraphtool</code> threads (<code>NULL</code> leaves the current setting unchanged).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments forwarded to <code><a href="fit_expression_network.html">fit_expression_network()</a></code>.</p></dd>
+<dd><p>Further arguments passed to <code><a href="fit_expression_network.html">fit_expression_network()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_cv"</code> containing <code>summary</code>,
+    <p>An object of class <code>"gensbm_cv"</code> containing <code>summary</code>,
 <code>fold_results</code>, <code>best_params</code>, <code>gene_stability</code>, <code>folds</code>, <code>k</code>, <code>method</code>,
 <code>blocks</code>, and <code>param_name</code>.</p>
     </div>

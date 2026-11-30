@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -286,20 +286,28 @@ eigengene, the quantity WGCNA calls module membership. The two usually
 agree; <code>loading</code> is the model’s own number, and
 <code>kme</code> needs no model.</li>
 </ul>
+<p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> shows the loadings by module:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fm</span>, type <span class="op">=</span> <span class="st">"loadings"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="functional-modules_files/figure-html/loadings-plot-1.png" class="r-plt" alt="" width="624"></p>
 <p><code>fm$levels</code> has one table per level, one row per
 group:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fm</span><span class="op">$</span><span class="va">levels</span><span class="op">$</span><span class="va">level2</span></span>
 <span><span class="co">#&gt;   group size children robustness robust</span></span>
 <span><span class="co">#&gt; 1     1   60        3          1   TRUE</span></span>
 <span><span class="co">#&gt; 2     2   60        3          1   TRUE</span></span>
 <span><span class="co">#&gt; 3     3   60        3          1   TRUE</span></span></code></pre></div>
 <p><code>children</code> is the number of groups of the level below.
-<code>fm$summary</code> holds the per-level counts behind the printout,
-and <code>fm$modules</code> is a named label vector for every gene,
-singletons included, that other functions accept as <code>blocks</code>.
-<code>fm$eigengenes</code> holds <code><a href="../reference/module_eigengenes.html">module_eigengenes()</a></code> for
-the reported modules.</p>
+<code>fm$summary</code> holds the per-level counts behind the printout.
+<code>as_data_frame(fm, "genes")</code> and
+<code>as_data_frame(fm, "modules")</code> return the same tables, as for
+a network fit. <code>fm$modules</code> is a named label vector for every
+gene, singletons included, that other functions accept as
+<code>blocks</code>. <code>fm$eigengenes</code> holds
+<code><a href="../reference/module_eigengenes.html">module_eigengenes()</a></code> for the reported modules.</p>
 <div class="section level3">
 <h3 id="using-the-modules-in-other-analyses">Using the modules in other analyses<a class="anchor" aria-label="anchor" href="#using-the-modules-in-other-analyses"></a>
 </h3>
@@ -337,7 +345,7 @@ of the genes.</p>
 <h2 id="what-no-structure-looks-like">5. What no structure looks like<a class="anchor" aria-label="anchor" href="#what-no-structure-looks-like"></a>
 </h2>
 <p>On pure noise every gene stays unassigned:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
 <span><span class="va">noise</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span> <span class="op">*</span> <span class="fl">15</span><span class="op">)</span>, <span class="fl">200</span>, <span class="fl">15</span>, dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"g%03d"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">200</span><span class="op">)</span>, <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fm_noise</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_functional_modules.html">fit_functional_modules</a></span><span class="op">(</span><span class="va">noise</span>, chains <span class="op">=</span> <span class="fl">4</span>, sweeps <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
@@ -365,7 +373,7 @@ directions can share one module. With <code>positive = TRUE</code>,
 every gene loads positively on its module’s driver: anti-correlated
 genes then fall in separate modules, and the two modules are joined by a
 program with loadings of opposite sign.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span>
 <span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">100</span><span class="op">)</span></span>
 <span><span class="va">pair</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">replicate</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">0.8</span> <span class="op">*</span> <span class="va">f</span> <span class="op">+</span> <span class="fl">0.6</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">100</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -400,7 +408,7 @@ and 100 normal breast samples, with six hallmark gene sets. We project
 out the tumour versus normal difference, so the modules describe
 co-variation within sample types rather than the difference between
 them.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">tcga_brca_example</span><span class="op">)</span></span>
 <span><span class="va">brca</span> <span class="op">&lt;-</span> <span class="va">tcga_brca_example</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">6</span><span class="op">)</span></span>
@@ -416,7 +424,7 @@ them.</p>
 <p><code><a href="../reference/enrich_modules.html">enrich_modules()</a></code> takes the fit directly. It tests only
 genes in a reported module, against every fitted gene as the background,
 and keeps the module ids:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">en</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrich_modules.html">enrich_modules</a></span><span class="op">(</span><span class="va">fm_brca</span>, gene_sets <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">gene_sets</span><span class="op">)</span></span>
 <span><span class="va">sig</span> <span class="op">&lt;-</span> <span class="va">en</span><span class="op">$</span><span class="va">table</span><span class="op">[</span><span class="va">en</span><span class="op">$</span><span class="va">table</span><span class="op">$</span><span class="va">padj</span> <span class="op">&lt;=</span> <span class="fl">0.05</span>, <span class="op">]</span></span>
 <span><span class="va">sig</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"module"</span>, <span class="st">"term"</span>, <span class="st">"overlap"</span>, <span class="st">"module_size"</span>, <span class="st">"padj"</span><span class="op">)</span><span class="op">]</span></span>
@@ -442,7 +450,7 @@ sets it is given. <code><a href="../reference/go_gene_sets.html">go_gene_sets()<
 from a Bioconductor annotation package, here <code>org.Hs.eg.db</code>
 for human. For another species, pass its package, such as
 <code>"org.Mm.eg.db"</code> or <code>"org.Dm.eg.db"</code>.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">go</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/go_gene_sets.html">go_gene_sets</a></span><span class="op">(</span><span class="va">fm_brca</span>, <span class="st">"org.Hs.eg.db"</span>, ontology <span class="op">=</span> <span class="st">"BP"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; go_gene_sets: using keytype "SYMBOL" (99% of genes match)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">go</span><span class="op">)</span></span>
@@ -488,7 +496,7 @@ each.</p>
 <p>The programs group modules whose drivers co-vary. Here are the
 hallmark sets of the modules in each program (each module named by its
 most enriched set):</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">best</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">sig</span><span class="op">$</span><span class="va">term</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^M"</span>, <span class="st">""</span>, <span class="va">sig</span><span class="op">$</span><span class="va">module</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="va">v</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">best</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">fm_brca</span><span class="op">$</span><span class="va">levels</span><span class="op">$</span><span class="va">level1</span><span class="op">$</span><span class="va">group</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">best</span><span class="op">)</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="st">"unannotated"</span></span>
 <span><span class="va">hallmark</span> <span class="op">&lt;-</span> <span class="va">best</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">fm_brca</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">module</span><span class="op">)</span><span class="op">]</span></span>
@@ -507,7 +515,7 @@ most enriched set):</p>
 because their drivers co-vary, in either direction. The correlation of
 the module eigengenes gives the sign for each pair of modules in a
 program:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">me</span> <span class="op">&lt;-</span> <span class="va">fm_brca</span><span class="op">$</span><span class="va">eigengenes</span><span class="op">$</span><span class="va">eigengenes</span></span>
 <span><span class="va">prog_of</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">fm_brca</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">level2</span>, <span class="va">fm_brca</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">module</span>, <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="va">v</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">pairs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">prog_of</span><span class="op">)</span>, <span class="va">prog_of</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">ms</span><span class="op">)</span> <span class="op">{</span></span>
@@ -536,7 +544,7 @@ program:</p>
 Adipose_Normal_Stroma are anti-correlated (eigengene correlation -0.39):
 one program, opposite responses.</p>
 <p><code>level = 1</code> tests the programs instead:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">en_prog</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/enrich_modules.html">enrich_modules</a></span><span class="op">(</span><span class="va">fm_brca</span>, gene_sets <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">gene_sets</span>, level <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">en_prog</span><span class="op">$</span><span class="va">table</span><span class="op">[</span><span class="va">en_prog</span><span class="op">$</span><span class="va">table</span><span class="op">$</span><span class="va">padj</span> <span class="op">&lt;=</span> <span class="fl">0.05</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"module"</span>, <span class="st">"term"</span>, <span class="st">"overlap"</span>, <span class="st">"module_size"</span>, <span class="st">"padj"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   module                     term overlap module_size         padj</span></span>
@@ -546,28 +554,17 @@ one program, opposite responses.</p>
 <span><span class="co">#&gt; 4     M5      Basal_Myoepithelial      14          19 1.524942e-10</span></span>
 <span><span class="co">#&gt; 5     M2     Luminal_ER_Signaling      16          27 1.998473e-10</span></span>
 <span><span class="co">#&gt; 6     M1    Adipose_Normal_Stroma      18          47 3.404613e-08</span></span></code></pre></div>
-<p>The correlation matrix of the residuals, with genes ordered by
-program and then module, shows the structure the model found. Red is
-positive and blue negative correlation; black lines separate programs.
+<p><code>plot(type = "correlation")</code> draws the correlations of the
+residuals with genes ordered by program and then module, which shows the
+structure the model found. Blue is positive and red negative
+correlation. White lines separate modules and black lines programs.
 Modules are dense blocks, and modules of one program are joined by
 weaker blocks, positive or negative.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">proj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/project_fixed_effects.html">project_fixed_effects</a></span><span class="op">(</span><span class="va">brca</span><span class="op">$</span><span class="va">expr</span>, design <span class="op">=</span> <span class="op">~</span> <span class="va">sample_type</span>, col_data <span class="op">=</span> <span class="va">brca</span><span class="op">$</span><span class="va">col_data</span><span class="op">)</span></span>
-<span><span class="va">R</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">proj</span><span class="op">$</span><span class="va">residuals</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">assigned</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">fm_brca</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">module</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="va">assigned</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">fm_brca</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">level2</span><span class="op">[</span><span class="va">assigned</span><span class="op">]</span>, <span class="va">fm_brca</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">module</span><span class="op">[</span><span class="va">assigned</span><span class="op">]</span>,</span>
-<span>                      na.last <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ord</span><span class="op">)</span></span>
-<span><span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu">grDevices</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">hcl.colors</a></span><span class="op">(</span><span class="fl">51</span>, <span class="st">"Blue-Red 3"</span><span class="op">)</span></span>
-<span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/image.html" class="external-link">image</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, <span class="va">R</span><span class="op">[</span><span class="va">ord</span>, <span class="va">ord</span><span class="op">]</span><span class="op">[</span>, <span class="va">n</span><span class="op">:</span><span class="fl">1</span><span class="op">]</span>, col <span class="op">=</span> <span class="va">cols</span>, zlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>,</span>
-<span>      axes <span class="op">=</span> <span class="cn">FALSE</span>, xlab <span class="op">=</span> <span class="st">""</span>, ylab <span class="op">=</span> <span class="st">""</span>,</span>
-<span>      main <span class="op">=</span> <span class="st">"Residual correlations, ordered by program and module"</span><span class="op">)</span></span>
-<span><span class="va">cuts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rle.html" class="external-link">rle</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">fm_brca</span><span class="op">$</span><span class="va">genes</span><span class="op">$</span><span class="va">level2</span><span class="op">[</span><span class="va">ord</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">lengths</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.5</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v <span class="op">=</span> <span class="va">cuts</span><span class="op">[</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">cuts</span><span class="op">)</span><span class="op">]</span>, h <span class="op">=</span> <span class="va">n</span> <span class="op">+</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">cuts</span><span class="op">[</span><span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">cuts</span><span class="op">)</span><span class="op">]</span>, lwd <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span></span></code></pre></div>
-<p><img src="functional-modules_files/figure-html/brca-heatmap-1.png" class="r-plt" alt="" width="624"></p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fm_brca</span>, type <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="functional-modules_files/figure-html/brca-heatmap-1.png" class="r-plt" alt="" width="624"></p>
 <p>Genes whose module stands alone at the program level come last.</p>
 </div>
 </div>
@@ -617,6 +614,26 @@ other.</p>
 <span><span class="co">#&gt;             0.020</span></span>
 <span><span class="co">#&gt;             0.011</span></span>
 <span><span class="co">#&gt;             0.003</span></span></code></pre></div>
+<p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> shows the coherence of each module in each
+condition, and <code>type = "loadings"</code> each gene’s loading in one
+condition against the other:</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">lfm</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="functional-modules_files/figure-html/layered-coherence-1.png" class="r-plt" alt="" width="624"></p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">lfm</span>, type <span class="op">=</span> <span class="st">"loadings"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="functional-modules_files/figure-html/layered-loadings-1.png" class="r-plt" alt="" width="624"></p>
+<p><code>type = "correlation"</code> draws the residual correlations of
+each condition with the same gene order:</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">lfm</span>, type <span class="op">=</span> <span class="st">"correlation"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><img src="functional-modules_files/figure-html/layered-heatmap-1.png" class="r-plt" alt="" width="816"></p>
 <p>The modules are then a common reference for the conditions, and the
 differences are read on them:</p>
 <ul>

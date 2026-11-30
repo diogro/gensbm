@@ -23,7 +23,8 @@ fit_functional_modules(
   min_module_size = 5L,
   min_robustness = 0.8,
   null_check = NULL,
-  keep_posterior = TRUE
+  keep_posterior = TRUE,
+  keep_residuals = TRUE
 )
 ```
 
@@ -101,6 +102,12 @@ fit_functional_modules(
 
   Keep the `block_factor_posterior` in the result.
 
+- keep_residuals:
+
+  If `TRUE` (default), keep the residuals (`residuals`, genes x
+  samples), which `plot(type = "correlation")` needs. Set `FALSE` to
+  save memory.
+
 ## Value
 
 An object of class `gensbm_functional_modules`:
@@ -146,6 +153,11 @@ An object of class `gensbm_functional_modules`:
 
   [`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md)
   of the reported modules.
+
+- `residuals`:
+
+  The scaled residuals the model was fitted to (genes x samples), with
+  `keep_residuals = TRUE`.
 
 - `shared`:
 

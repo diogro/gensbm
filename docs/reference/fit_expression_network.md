@@ -68,23 +68,22 @@ fit_expression_network(
 
 - method:
 
-  Inference backend: `"auto"` (default, chooses via
-  [`select_network_method()`](https://diogro.github.io/gensbm/reference/select_network_method.md)
-  with automatic collapse guardrail if `fallback` is `TRUE`),
-  `"mdl_cov"`, `"shrink_cov"`, or `"pcor_shrink"`. Both `"mdl_cov"` and
-  `"shrink_cov"` reconstruct a PseudoNormal network from the exact
-  residual second moments. `"mdl_cov"` puts quantized MDL priors on the
-  edge weights and halves the pseudo-likelihood, the composite-
-  likelihood correction for counting each edge's evidence in both
-  endpoint conditionals. `"shrink_cov"` puts continuous Laplace (L1)
-  priors on the weights at full pseudo-likelihood weight, which gives
-  fewer edges at higher precision. `"pcor_shrink"` thresholds shrinkage
-  partial correlations at `density`.
+  Network estimator: `"auto"` (default, chosen by
+  [`select_network_method()`](https://diogro.github.io/gensbm/reference/select_network_method.md);
+  see `fallback`), `"mdl_cov"`, `"shrink_cov"`, or `"pcor_shrink"`. Both
+  `"mdl_cov"` and `"shrink_cov"` reconstruct a PseudoNormal network from
+  the exact residual second moments. `"mdl_cov"` puts quantized MDL
+  priors on the edge weights and halves the pseudo-likelihood, the
+  composite- likelihood correction for counting each edge's evidence in
+  both endpoint conditionals. `"shrink_cov"` puts continuous Laplace
+  (L1) priors on the weights at full pseudo-likelihood weight, which
+  gives fewer edges at higher precision. `"pcor_shrink"` thresholds
+  shrinkage partial correlations at `density`.
 
 - blocks:
 
-  Community block structure: `"auto"` (default, compares general SBMs,
-  assortative planted-partition modules, and the `B = 1` null model when
+  Block model: `"auto"` (default, compares general SBMs, assortative
+  planted-partition modules, and the `B = 1` null model when
   `method = "pcor_shrink"`, or uses the coupled nested SBM for
   covariance-based `PseudoNormal`), `"general"` (full block-affinity
   SBM, hierarchical when `nested = TRUE`), or `"modular"` (strictly
@@ -93,19 +92,18 @@ fit_expression_network(
 
 - nested:
 
-  Logical; whether `"general"` SBMs should be hierarchical (`TRUE`,
-  default) or flat (`FALSE`).
+  Whether `"general"` SBMs should be hierarchical (`TRUE`, default) or
+  flat (`FALSE`).
 
 - fallback:
 
-  Logical; when `method = "auto"`, automatically fall back from
-  `"mdl_cov"` to `"shrink_cov"` to `"pcor_shrink"` if reconstruction
-  collapses to `0` edges (default `TRUE`).
+  When `method = "auto"`, whether to go on from `"mdl_cov"` to
+  `"shrink_cov"` to `"pcor_shrink"` if an estimator returns a network
+  with no edges (default `TRUE`).
 
 - degree_corrected:
 
-  Logical; whether to use degree-corrected block models (default
-  `TRUE`).
+  Whether to use degree-corrected block models (default `TRUE`).
 
 - degree_prior:
 
@@ -182,8 +180,8 @@ fit_expression_network(
 
 - merge_split:
 
-  Whether to enable `DynBlockPrior::merge_split_sweep()` during dynamics
-  reconstruction (default `TRUE`).
+  Whether to use merge-split moves while reconstructing the network
+  (default `TRUE`).
 
 - niter:
 
@@ -195,8 +193,8 @@ fit_expression_network(
 
 - nthreads:
 
-  Optional number of OpenMP/C++ threads (`NULL` leaves the current
-  `rgraphtool` setting unchanged).
+  Number of `rgraphtool` threads (`NULL` leaves the current `rgraphtool`
+  setting unchanged).
 
 - min_module_size:
 
@@ -261,7 +259,7 @@ fit_expression_network(
 
 ## Value
 
-An S3 object of class `"gensbm_network"` containing `method`,
+An object of class `"gensbm_network"` containing `method`,
 `block_structure`, `model`, `df_resid`, `n_genes`, `genes`, `edges`,
 `blocks`, `blocks_l1`, `graph`, `state`, `entropy`, `is_modular`,
 `model_comparison`, `fallback_from`, `weight_attr`, `weight_type`,

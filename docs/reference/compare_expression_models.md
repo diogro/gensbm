@@ -69,11 +69,11 @@ compare_expression_models(
 
 - weighted:
 
-  Logical; whether to include edge weights (default `TRUE`).
+  Whether to include edge weights (default `TRUE`).
 
 - degree_corrected:
 
-  Logical; whether to use degree-corrected SBMs (default `TRUE`).
+  Whether to use degree-corrected SBMs (default `TRUE`).
 
 - degree_prior:
 
@@ -123,16 +123,16 @@ compare_expression_models(
 
 - refine:
 
-  Logical; whether to run local merge-split refinement.
+  Whether to run local merge-split refinement.
 
 - nthreads:
 
-  Optional number of OpenMP/C++ threads (`NULL` leaves the current
-  `rgraphtool` setting unchanged).
+  Number of `rgraphtool` threads (`NULL` leaves the current `rgraphtool`
+  setting unchanged).
 
 ## Value
 
-An S3 object of class `"gensbm_model_comparison"` containing `summary`,
+An object of class `"gensbm_model_comparison"` containing `summary`,
 `best_model`, `best_state`, `states`, `log_bayes_factors`, `is_modular`,
 `log_bf_vs_null`, `weighted`, `types`, `degree_corrected`,
 `degree_prior`, `method`, and `evidence_method`.

@@ -37,7 +37,7 @@ summarize_de_by_block(
 
 - level:
 
-  SBM hierarchy level (`0L` = finest).
+  Hierarchy level (`0L` = finest).
 
 - gene_col, lfc_col, stat_col, padj_col:
 

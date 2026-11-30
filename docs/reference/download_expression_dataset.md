@@ -25,7 +25,7 @@ download_expression_dataset(
 
 - source:
 
-  Repository backend: `"auto"` (looks up `id` in
+  Source: `"auto"` (looks up `id` in
   [`expression_dataset_catalog()`](https://diogro.github.io/gensbm/reference/expression_dataset_catalog.md),
   defaulting to `"EA"` for `E-*` IDs and `"recount3"` otherwise),
   `"recount3"`, or `"EA"`.
@@ -37,7 +37,7 @@ download_expression_dataset(
 
 - force:
 
-  Logical; if `TRUE`, re-downloads even if cached in `raw/`.
+  If `TRUE`, re-downloads even if cached in `raw/`.
 
 - catalog_path:
 

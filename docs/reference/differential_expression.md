@@ -74,16 +74,16 @@ differential_expression(
 
 - level:
 
-  SBM hierarchy level (`0L` = finest) for module attribution.
+  Hierarchy level (`0L` = finest) for module attribution.
 
 - assay:
 
-  Optional assay selector for `SummarizedExperiment` inputs.
+  Optional assay name or index for `SummarizedExperiment` inputs.
 
 - max_neighbors:
 
-  Maximum Markov blanket neighbors conditioned on per gene (defaults to
-  `max(1L, floor(df_resid / 3L))`, prioritized by `|weight|`).
+  Maximum number of network neighbours conditioned on per gene (defaults
+  to `max(1L, floor(df_resid / 3L))`, prioritized by `|weight|`).
 
 - ridge:
 
@@ -93,13 +93,13 @@ differential_expression(
 
 - padj_method:
 
-  Multiple-testing method passed to
+  Multiple-testing adjustment passed to
   [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) (default
   `"BH"`).
 
 ## Value
 
-An S3 object of class `"gensbm_de"` (or
+An object of class `"gensbm_de"` (or
 `c("gensbm_direct_de", "gensbm_de")` when `method = "gmrf_direct"`).
 
 ## Examples

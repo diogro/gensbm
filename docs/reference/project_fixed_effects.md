@@ -55,7 +55,7 @@ project_fixed_effects(
 
 ## Value
 
-An S3 object of class `"gensbm_projection"` containing `residuals`,
+An object of class `"gensbm_projection"` containing `residuals`,
 `raw_residuals`, `beta`, `resid_var`, `r2_fixed`, `df_resid`, `rank`,
 `Q`, `design_matrix`, and `transform`.
 

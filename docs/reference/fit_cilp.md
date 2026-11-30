@@ -26,7 +26,7 @@ fit_cilp(
   sign_align = FALSE,
   robust = TRUE,
   cluster = NULL,
-  min_block_size = 2L,
+  min_module_size = 2L,
   padj_method = "BH",
   assay = NULL
 )
@@ -71,8 +71,8 @@ fit_cilp(
 
 - scope:
 
-  Output granularity: `"blocks"` (default), `"block_pairs"`, `"edges"`,
-  or `"within_blocks"`.
+  Which products: `"blocks"` (default), `"block_pairs"`, `"edges"`, or
+  `"within_blocks"`.
 
 - pair_source:
 
@@ -82,20 +82,21 @@ fit_cilp(
 
 - level:
 
-  SBM hierarchy level (`0L` = finest).
+  Hierarchy level (`0L` = finest).
 
 - strata:
 
-  Optional stratification factor or column name in `col_data`. When
-  provided, standardization / rank-INT is applied **within each
-  stratum**, eliminating spurious CILP hits caused by shifts in marginal
-  mean or variance between conditions.
+  Optional grouping of the samples: a factor, or the name of a column of
+  `col_data`. When given, each gene is standardized within each group,
+  so that a difference in mean or variance between conditions is not
+  read as a change in correlation. A group of fewer than 3 samples is an
+  error.
 
 - adjust_marginal:
 
-  Logical; when `strata = NULL`, regresses `formula` out of marginal
-  gene expression before computing CILP products so marginal mean shifts
-  do not induce spurious co-expression shifts (default `TRUE`).
+  When `strata = NULL`, whether to regress `formula` out of each gene
+  before computing the products, so that a change in mean is not read as
+  a change in correlation (default `TRUE`).
 
 - transform:
 
@@ -104,14 +105,14 @@ fit_cilp(
 
 - sign_align:
 
-  Logical; if `TRUE`, flips gene signs toward each block's first
-  singular vector (or edge sign when `pair_source = "edges"`) before
-  averaging block products (default `FALSE`).
+  If `TRUE`, flips gene signs toward each block's first singular vector
+  (or edge sign when `pair_source = "edges"`) before averaging block
+  products (default `FALSE`).
 
 - robust:
 
-  Logical; use White `HC3` heteroscedasticity-robust standard errors
-  (default `TRUE`) vs. classical OLS standard errors (`FALSE`).
+  Whether to use heteroscedasticity-robust (`HC3`) standard errors
+  (default `TRUE`) or the classical ones (`FALSE`).
 
 - cluster:
 
@@ -128,23 +129,23 @@ fit_cilp(
   small and the test is somewhat conservative (2.4% with 20 donors x 2
   samples). Needs at least 3 clusters.
 
-- min_block_size:
+- min_module_size:
 
   Minimum number of genes per block (default `2L`).
 
 - padj_method:
 
-  Multiple-testing method passed to
+  Multiple-testing adjustment passed to
   [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) (default
   `"BH"`).
 
 - assay:
 
-  Optional assay selector for `SummarizedExperiment` inputs.
+  Optional assay name or index for `SummarizedExperiment` inputs.
 
 ## Value
 
-An S3 object of class `"gensbm_cilp"` containing `results` (sorted by
+An object of class `"gensbm_cilp"` containing `results` (sorted by
 `pvalue`), `scope`, `contrast`, `df_resid`, `robust`, `transform`,
 `strata`, `products` (retained for block-level trajectory plots),
 `predictor_values`, `estimate_matrix` and `padj_matrix` (when

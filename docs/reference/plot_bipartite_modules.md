@@ -20,6 +20,7 @@ plot_bipartite_modules(
   width = 7,
   height = 5,
   dpi = 150,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 ```
@@ -43,7 +44,7 @@ plot_bipartite_modules(
 
 - fit_sbm:
 
-  Logical; if `TRUE`, fits a joint bipartite SBM via
+  If `TRUE`, fits a joint bipartite SBM via
   [`rgraphtool::minimize_bipartite_blockmodel_dl()`](https://diogro.github.io/rgraphtool/reference/bipartite_block_state.html);
   if `FALSE` (default), orders genes by their inferred co-expression
   modules.
@@ -71,15 +72,22 @@ plot_bipartite_modules(
   Output device dimensions passed to
   [`rgraphtool::save_graph_plot()`](https://diogro.github.io/rgraphtool/reference/plotting_integration.html).
 
+- engine:
+
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
+
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`rgraphtool::plot_bipartite()`](https://diogro.github.io/rgraphtool/reference/plot_bipartite.html).
 
 ## Value
 
-A list with `state` (the bipartite state) and `incidence` (the filtered
-gene x pathway matrix) invisibly.
+A `ggplot2` object, or, with base graphics, a list with `state` (the
+bipartite state) and `incidence` (the filtered gene x pathway matrix)
+invisibly.
 
 ## Examples
 

@@ -48,17 +48,16 @@ build_expression_cache(
 
 - keep_raw:
 
-  Logical; keep raw downloaded counts in `<cache_dir>/raw/` (default
-  `TRUE`).
+  Keep raw downloaded counts in `<cache_dir>/raw/` (default `TRUE`).
 
 - force:
 
-  Logical; re-download raw data even if present (default `FALSE`).
+  Re-download raw data even if present (default `FALSE`).
 
 - reprocess:
 
-  Logical; re-run preprocessing/residualization from raw cache even if
-  processed `.rds` already exists (default `FALSE`).
+  Re-run preprocessing/residualization from raw cache even if processed
+  `.rds` already exists (default `FALSE`).
 
 - control_only, remove_outliers, outlier_method, ...:
 

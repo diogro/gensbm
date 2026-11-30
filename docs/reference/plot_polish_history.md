@@ -8,7 +8,11 @@ was recorded (for example with `method = "anneal"`).
 ## Usage
 
 ``` r
-plot_polish_history(network, title = NULL)
+plot_polish_history(
+  network,
+  title = NULL,
+  engine = c("auto", "ggplot", "base")
+)
 ```
 
 ## Arguments
@@ -22,9 +26,15 @@ plot_polish_history(network, title = NULL)
 
   Optional plot title.
 
+- engine:
+
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
+
 ## Value
 
-A `ggplot2` object.
+A `ggplot2` object, or, with base graphics, the plotted data invisibly.
 
 ## Examples
 

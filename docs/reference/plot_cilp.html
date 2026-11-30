@@ -43,7 +43,7 @@ tree_col is given).
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -111,6 +111,7 @@ visible; pass <code>show_tree = TRUE</code> to draw it (in light grey unless
 <span>  top_n <span class="op">=</span> <span class="fl">12L</span>,</span>
 <span>  padj_threshold <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  title <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  engine <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"ggplot"</span>, <span class="st">"base"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -144,23 +145,29 @@ visible; pass <code>show_tree = TRUE</code> to draw it (in light grey unless
 
 
 <dt id="arg-padj-threshold">padj_threshold<a class="anchor" aria-label="anchor" href="#arg-padj-threshold"></a></dt>
-<dd><p>BH FDR cutoff (default <code>0.05</code>).</p></dd>
+<dd><p>Cutoff on the adjusted p-value (default <code>0.05</code>).</p></dd>
 
 
 <dt id="arg-title">title<a class="anchor" aria-label="anchor" href="#arg-title"></a></dt>
 <dd><p>Optional plot title.</p></dd>
 
 
+<dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>
+<dd><p>Plotting engine. <code>"auto"</code> (default) uses <code>ggplot2</code> when it is
+installed and base graphics otherwise; <code>"ggplot"</code> and <code>"base"</code> force one.
+Both draw the same figure.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments forwarded to <code><a href="plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code>
+<dd><p>Further arguments passed to <code><a href="plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code>
 when <code>type = "hierarchy"</code> (e.g. <code>label_top</code>, <code>arc_level</code>, or
 <code>show_tree = TRUE</code>, which defaults to <code>FALSE</code> here).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>ggplot2</code> object, or the hierarchy layout invisibly for
-<code>type = "hierarchy"</code>.</p>
+    <p>A <code>ggplot2</code> object, or, with base graphics, the plotted data
+invisibly. For <code>type = "hierarchy"</code>, the hierarchy layout invisibly.</p>
     </div>
 
     <div class="section level2">

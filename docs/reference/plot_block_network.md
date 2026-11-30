@@ -15,9 +15,9 @@ plot_block_network(
   network,
   level = 0L,
   node_color = NULL,
-  min_size = 1L,
+  min_module_size = 1L,
   palette = "RdBu",
-  engine = c("ggplot", "base"),
+  engine = c("auto", "ggplot", "base"),
   show_labels = TRUE,
   main = NULL,
   output = NULL,
@@ -41,10 +41,10 @@ plot_block_network(
 - node_color:
 
   Optional numeric or discrete vector (length equal to the number of
-  kept modules, or named e.g. `"ME1"`, `"M1"`, or `"1"`) coloring module
-  nodes.
+  kept modules, or named e.g. `"ME1"`, `"M1"`, or `"1"`) colouring
+  module nodes.
 
-- min_size:
+- min_module_size:
 
   Minimum number of genes required to include a module (default `1L`).
 
@@ -54,11 +54,13 @@ plot_block_network(
 
 - engine:
 
-  Rendering backend: `"ggplot"` (default) or `"base"`.
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
 
 - show_labels:
 
-  Logical; whether to label modules (`M<block> (n=<size>)`).
+  Whether to label modules (`M<block> (n=<size>)`).
 
 - main:
 
@@ -76,7 +78,7 @@ plot_block_network(
 
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`rgraphtool::plot_graph()`](https://diogro.github.io/rgraphtool/reference/plot_graph.html)
   when `engine = "base"`.
 

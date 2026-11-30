@@ -32,7 +32,7 @@ cilp_products(
   strata = NULL,
   transform = c("rank_int", "zscore", "nonparanormal"),
   sign_align = FALSE,
-  min_block_size = 2L,
+  min_module_size = 2L,
   assay = NULL
 )
 ```
@@ -60,8 +60,8 @@ cilp_products(
 
 - scope:
 
-  Output granularity: `"blocks"` (default), `"block_pairs"`, `"edges"`,
-  or `"within_blocks"`.
+  Which products: `"blocks"` (default), `"block_pairs"`, `"edges"`, or
+  `"within_blocks"`.
 
 - pair_source:
 
@@ -71,7 +71,7 @@ cilp_products(
 
 - level:
 
-  SBM hierarchy level (`0L` = finest).
+  Hierarchy level (`0L` = finest).
 
 - col_data:
 
@@ -80,15 +80,16 @@ cilp_products(
 
 - nuisance:
 
-  Optional nuisance design formula or matrix regressed out of marginal
-  gene expression prior to standardization/rank-INT.
+  Optional nuisance formula or design matrix, regressed out of each gene
+  before the genes are standardized.
 
 - strata:
 
-  Optional stratification factor or column name in `col_data`. When
-  provided, standardization / rank-INT is applied **within each
-  stratum**, eliminating spurious CILP hits caused by shifts in marginal
-  mean or variance between conditions.
+  Optional grouping of the samples: a factor, or the name of a column of
+  `col_data`. When given, each gene is standardized within each group,
+  so that a difference in mean or variance between conditions is not
+  read as a change in correlation. A group of fewer than 3 samples is an
+  error.
 
 - transform:
 
@@ -97,21 +98,21 @@ cilp_products(
 
 - sign_align:
 
-  Logical; if `TRUE`, flips gene signs toward each block's first
-  singular vector (or edge sign when `pair_source = "edges"`) before
-  averaging block products (default `FALSE`).
+  If `TRUE`, flips gene signs toward each block's first singular vector
+  (or edge sign when `pair_source = "edges"`) before averaging block
+  products (default `FALSE`).
 
-- min_block_size:
+- min_module_size:
 
   Minimum number of genes per block (default `2L`).
 
 - assay:
 
-  Optional assay selector for `SummarizedExperiment` inputs.
+  Optional assay name or index for `SummarizedExperiment` inputs.
 
 ## Value
 
-An S3 object of class `"gensbm_cilp_products"` containing `products`
+An object of class `"gensbm_cilp_products"` containing `products`
 (`P x M` matrix), `meta` (`data.frame` describing each row), `Z`
 (`N x M` standardized matrix), `scope`, `pair_source`, `transform`,
 `blocks`, and `strata_used`.

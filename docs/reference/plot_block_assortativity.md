@@ -21,6 +21,7 @@ plot_block_assortativity(
   show_global = TRUE,
   sig_levels = c(0.001, 0.01, 0.05),
   title = NULL,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 
@@ -37,7 +38,7 @@ plot(x, ...)
 
 - type:
 
-  Visualization type: `"profile"` (default), `"mixing"`, or `"scatter"`.
+  Plot type: `"profile"` (default), `"mixing"`, or `"scatter"`.
 
 - metric:
 
@@ -57,13 +58,13 @@ plot(x, ...)
 
 - show_values:
 
-  Logical; whether to annotate numeric values on lollipops or heatmap
-  tiles (default `TRUE`).
+  Whether to annotate numeric values on lollipops or heatmap tiles
+  (default `TRUE`).
 
 - show_global:
 
-  Logical; whether to draw a vertical dotted reference line for global
-  Newman \\r\\ (or global internal stub fraction) in `type = "profile"`
+  Whether to draw a vertical dotted reference line for global Newman
+  \\r\\ (or global internal stub fraction) in `type = "profile"`
   (default `TRUE`).
 
 - sig_levels:
@@ -75,15 +76,21 @@ plot(x, ...)
 
   Optional plot title.
 
+- engine:
+
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
+
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md)
   when `x` is not already a `"gensbm_block_assortativity"` object.
 
 ## Value
 
-A `ggplot2` object.
+A `ggplot2` object, or, with base graphics, the plotted data invisibly.
 
 ## Examples
 

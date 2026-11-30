@@ -36,13 +36,14 @@ explore_network(
 
 - max_dist:
 
-  Maximum BFS hop distance highlighted (default `2L`).
+  Largest number of steps from the gene that is highlighted (default
+  `2L`).
 
 - mode:
 
   Output mode passed to
   [`rgraphtool::interactive_bfs()`](https://diogro.github.io/rgraphtool/reference/interactive_bfs.html):
-  `"html"` (default, self-contained interactive HTML5 Canvas),
+  `"html"` (default, a self-contained interactive HTML file),
   `"snapshot"`, or `"locator"`.
 
 - output:
@@ -55,8 +56,8 @@ explore_network(
 
 - open:
 
-  Logical; whether to open HTML output in a browser when interactive
-  (default `FALSE`).
+  Whether to open HTML output in a browser when interactive (default
+  `FALSE`).
 
 - mu:
 
@@ -69,7 +70,7 @@ explore_network(
 
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`rgraphtool::interactive_bfs()`](https://diogro.github.io/rgraphtool/reference/interactive_bfs.html).
 
 ## Value

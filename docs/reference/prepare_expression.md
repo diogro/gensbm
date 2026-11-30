@@ -72,7 +72,7 @@ prepare_expression(
 
 ## Value
 
-An S3 object of class `"gensbm_prepared"` containing `expr`, `col_data`,
+An object of class `"gensbm_prepared"` containing `expr`, `col_data`,
 `kept_genes`, `n_input`, `n_kept`, `n_removed`, `normalize`, and
 `design_check`.
 

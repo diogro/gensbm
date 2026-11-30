@@ -12,7 +12,8 @@ or
 plot_model_comparison(
   comparison,
   metric = c("posterior_weight", "delta", "log_bf_vs_null"),
-  title = NULL
+  title = NULL,
+  engine = c("auto", "ggplot", "base")
 )
 
 # S3 method for class 'gensbm_model_comparison'
@@ -38,17 +39,23 @@ plot(x, ...)
 
   Optional plot title.
 
+- engine:
+
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
+
 - x:
 
   A `"gensbm_condition_comparison"` object.
 
 - ...:
 
-  Additional arguments passed to `plot_model_comparison()`.
+  Further arguments passed to `plot_model_comparison()`.
 
 ## Value
 
-A `ggplot2` object.
+A `ggplot2` object, or, with base graphics, the plotted data invisibly.
 
 ## Examples
 

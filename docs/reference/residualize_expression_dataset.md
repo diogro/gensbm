@@ -68,13 +68,13 @@ residualize_expression_dataset(
 
 - control_only:
 
-  Logical; whether to filter to control/normal-tissue samples using
-  known clinical metadata columns (default `TRUE`).
+  Whether to filter to control/normal-tissue samples using known
+  clinical metadata columns (default `TRUE`).
 
 - remove_outliers:
 
-  Logical; whether to remove sample outliers detected on first-pass
-  residuals before final VST + QR projection (default `TRUE`).
+  Whether to remove sample outliers detected on first-pass residuals
+  before final VST + QR projection (default `TRUE`).
 
 - outlier_method:
 
@@ -91,7 +91,8 @@ residualize_expression_dataset(
 
 - min_max_cpm:
 
-  Minimum max-sample CPM required to retain a gene (default `1`).
+  A gene is kept when its largest CPM over samples is at least this
+  (default `1`).
 
 - min_mean_cpm:
 
@@ -100,13 +101,12 @@ residualize_expression_dataset(
 
 - drop_mt:
 
-  Logical; whether to exclude human mitochondrial genes (default
-  `TRUE`).
+  Whether to exclude human mitochondrial genes (default `TRUE`).
 
 - annotate_genes:
 
-  Logical; whether to map Ensembl IDs to HGNC symbols via `org.Hs.eg.db`
-  when available (default `TRUE`). Or a function taking the gene IDs and
+  Whether to map Ensembl IDs to HGNC symbols via `org.Hs.eg.db` when
+  available (default `TRUE`). Or a function taking the gene IDs and
   returning `list(ensembl_id, ensembl_id_raw, symbol)`, for other
   organisms.
 
@@ -139,7 +139,7 @@ residualize_expression_dataset(
 
 ## Value
 
-An S3 object of class `"gensbm_dataset"` containing `projected`
+An object of class `"gensbm_dataset"` containing `projected`
 (`N x df_resid`), `vst`, `residuals`, `counts`, `design`, `metadata`,
 `genes`, `df_resid`, `n_genes`, `n_samples`, `n_outliers_removed`,
 `pca`, and `qc`. `qc` records the methods actually used

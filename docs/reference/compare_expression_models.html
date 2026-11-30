@@ -19,7 +19,7 @@ length (method = "map") or by marginal likelihood (method = "posterior").'></hea
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -129,11 +129,11 @@ When <code>NULL</code> (default), inferred from the selected weight attribute
 
 
 <dt id="arg-weighted">weighted<a class="anchor" aria-label="anchor" href="#arg-weighted"></a></dt>
-<dd><p>Logical; whether to include edge weights (default <code>TRUE</code>).</p></dd>
+<dd><p>Whether to include edge weights (default <code>TRUE</code>).</p></dd>
 
 
 <dt id="arg-degree-corrected">degree_corrected<a class="anchor" aria-label="anchor" href="#arg-degree-corrected"></a></dt>
-<dd><p>Logical; whether to use degree-corrected SBMs
+<dd><p>Whether to use degree-corrected SBMs
 (default <code>TRUE</code>).</p></dd>
 
 
@@ -183,17 +183,17 @@ parallel (see <code><a href="fit_expression_network.html">fit_expression_network
 
 
 <dt id="arg-refine">refine<a class="anchor" aria-label="anchor" href="#arg-refine"></a></dt>
-<dd><p>Logical; whether to run local merge-split refinement.</p></dd>
+<dd><p>Whether to run local merge-split refinement.</p></dd>
 
 
 <dt id="arg-nthreads">nthreads<a class="anchor" aria-label="anchor" href="#arg-nthreads"></a></dt>
-<dd><p>Optional number of OpenMP/C++ threads (<code>NULL</code> leaves the
+<dd><p>Number of <code>rgraphtool</code> threads (<code>NULL</code> leaves the
 current <code>rgraphtool</code> setting unchanged).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_model_comparison"</code> containing <code>summary</code>,
+    <p>An object of class <code>"gensbm_model_comparison"</code> containing <code>summary</code>,
 <code>best_model</code>, <code>best_state</code>, <code>states</code>, <code>log_bayes_factors</code>, <code>is_modular</code>,
 <code>log_bf_vs_null</code>, <code>weighted</code>, <code>types</code>, <code>degree_corrected</code>, <code>degree_prior</code>,
 <code>method</code>, and <code>evidence_method</code>.</p>

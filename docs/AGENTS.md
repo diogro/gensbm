@@ -94,8 +94,9 @@ vignettes and the roxygen docs, not here.
     [`plot_cilp()`](https://diogro.github.io/gensbm/reference/plot_cilp.md)
 - `enrichment.R`, `preservation.R`, `export.R`, `datasets-cache.R`:
   enrichment, preservation, export, and the public dataset cache.
-- `plot-network.R`, `plot-diagnostics.R`, `data.R`: S3 plot methods and
-  the bundled datasets.
+- `plot-network.R`, `plot-diagnostics.R`, `plot-base.R`, `data.R`: S3
+  plot methods, the base-graphics versions of the figures with the
+  helpers both engines share, and the bundled datasets.
 
 ## 3. Statistical invariants
 
@@ -207,20 +208,35 @@ vignettes and the roxygen docs, not here.
 
 ## 4. Plot and vignette conventions
 
+- Every figure has a `ggplot2` and a base R version, chosen by `engine`
+  (`.plot_engine()`; `"auto"` prefers `ggplot2` when installed). Prepare
+  the data once and hand the same numbers to both. Base versions restore
+  [`par()`](https://rdrr.io/r/graphics/par.html) on exit and return the
+  plotted data invisibly.
+
+- Diverging colour scales are negative red, positive blue, everywhere
+  (`.diverging_cols()`, `.gg_fill_diverging()`,
+  `.gg_colour_diverging()`).
+
 - Inside `if (requireNamespace("ggplot2", ...)) { ... }` only the last
   expression auto-prints. Put each plot in its own chunk or wrap it in
   [`print()`](https://rdrr.io/r/base/print.html).
+
 - Set every column symbol used in `aes()` to `NULL` just before
   `ggplot()` (e.g. `x <- y <- grp <- NULL`) so `R CMD check` finds no
   undefined globals.
+
 - Titles and legends:
+
   - Use `plot.title.position = "plot"` with compact subtitles
     (`size = 9.5`).
   - Use `drop = TRUE` on discrete status scales.
   - Use plain-string legend titles instead of
     [`expression()`](https://rdrr.io/r/base/expression.html).
+
 - Replace `-Inf` in finite-log metrics with a display floor before
   plotting.
+
 - SBM block IDs can permute across platforms and runs. Set
   [`set.seed()`](https://rdrr.io/r/base/Random.html) before fits in
   vignettes, and describe results with computed summaries or biological

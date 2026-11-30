@@ -18,7 +18,7 @@ select_network_method(n_genes, df_resid)
 
 - df_resid:
 
-  Effective sample size / residual degrees of freedom (`M_eff`).
+  Residual degrees of freedom.
 
 ## Value
 

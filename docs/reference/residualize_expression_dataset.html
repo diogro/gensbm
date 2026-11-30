@@ -23,7 +23,7 @@ project_fixed_effects(), and map Ensembl ids to gene symbols (optional)."></head
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -132,12 +132,12 @@ nuisance adjustment.</p></dd>
 
 
 <dt id="arg-control-only">control_only<a class="anchor" aria-label="anchor" href="#arg-control-only"></a></dt>
-<dd><p>Logical; whether to filter to control/normal-tissue
+<dd><p>Whether to filter to control/normal-tissue
 samples using known clinical metadata columns (default <code>TRUE</code>).</p></dd>
 
 
 <dt id="arg-remove-outliers">remove_outliers<a class="anchor" aria-label="anchor" href="#arg-remove-outliers"></a></dt>
-<dd><p>Logical; whether to remove sample outliers detected on
+<dd><p>Whether to remove sample outliers detected on
 first-pass residuals before final VST + QR projection (default <code>TRUE</code>).</p></dd>
 
 
@@ -152,8 +152,8 @@ thin-SVD scores when installed) or <code>"mad"</code> (<code><a href="detect_sam
 
 
 <dt id="arg-min-max-cpm">min_max_cpm<a class="anchor" aria-label="anchor" href="#arg-min-max-cpm"></a></dt>
-<dd><p>Minimum max-sample CPM required to retain a gene (default
-<code>1</code>).</p></dd>
+<dd><p>A gene is kept when its largest CPM over samples is at
+least this (default <code>1</code>).</p></dd>
 
 
 <dt id="arg-min-mean-cpm">min_mean_cpm<a class="anchor" aria-label="anchor" href="#arg-min-mean-cpm"></a></dt>
@@ -162,12 +162,12 @@ thin-SVD scores when installed) or <code>"mad"</code> (<code><a href="detect_sam
 
 
 <dt id="arg-drop-mt">drop_mt<a class="anchor" aria-label="anchor" href="#arg-drop-mt"></a></dt>
-<dd><p>Logical; whether to exclude human mitochondrial genes (default
+<dd><p>Whether to exclude human mitochondrial genes (default
 <code>TRUE</code>).</p></dd>
 
 
 <dt id="arg-annotate-genes">annotate_genes<a class="anchor" aria-label="anchor" href="#arg-annotate-genes"></a></dt>
-<dd><p>Logical; whether to map Ensembl IDs to HGNC symbols via
+<dd><p>Whether to map Ensembl IDs to HGNC symbols via
 <code>org.Hs.eg.db</code> when available (default <code>TRUE</code>). Or a function taking the
 gene IDs and returning <code>list(ensembl_id, ensembl_id_raw, symbol)</code>, for
 other organisms.</p></dd>
@@ -203,7 +203,7 @@ genes of another organism.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_dataset"</code> containing <code>projected</code>
+    <p>An object of class <code>"gensbm_dataset"</code> containing <code>projected</code>
 (<code>N x df_resid</code>), <code>vst</code>, <code>residuals</code>, <code>counts</code>, <code>design</code>, <code>metadata</code>,
 <code>genes</code>, <code>df_resid</code>, <code>n_genes</code>, <code>n_samples</code>, <code>n_outliers_removed</code>, <code>pca</code>,
 and <code>qc</code>. <code>qc</code> records the methods actually used (<code>normalization</code>, <code>cpm</code>,

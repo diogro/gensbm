@@ -17,7 +17,7 @@ plot_gene_network(
   highlight_hubs = 5L,
   palette = "Viridis",
   mu = 0.35,
-  engine = c("ggplot", "base"),
+  engine = c("auto", "ggplot", "base"),
   show_labels = TRUE,
   main = NULL,
   output = NULL,
@@ -45,7 +45,8 @@ plot_gene_network(
 
 - vertex_attr:
 
-  Optional vector of length `N` (or named by gene) coloring vertices via
+  Optional vector of length `N` (or named by gene) colouring vertices
+  via
   [`rgraphtool::map_colors()`](https://diogro.github.io/rgraphtool/reference/plotting_integration.html)
   / `ggplot2`.
 
@@ -66,12 +67,14 @@ plot_gene_network(
 
 - engine:
 
-  Rendering backend: `"ggplot"` (default) or `"base"`.
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
 
 - show_labels:
 
-  Logical; whether to label vertices (hubs only when `n > 35`, all
-  vertices when smaller).
+  Whether to label vertices (hubs only when `n > 35`, all vertices when
+  smaller).
 
 - main:
 
@@ -89,7 +92,7 @@ plot_gene_network(
 
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`rgraphtool::plot_graph()`](https://diogro.github.io/rgraphtool/reference/plot_graph.html)
   when `engine = "base"`.
 

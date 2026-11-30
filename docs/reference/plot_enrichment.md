@@ -9,7 +9,8 @@ plot_enrichment(
   enrichment,
   top_n = 12L,
   max_padj = 0.25,
-  title = "Module Gene-Set Enrichment"
+  title = "Gene-set enrichment of modules",
+  engine = c("auto", "ggplot", "base")
 )
 
 # S3 method for class 'gensbm_enrichment'
@@ -37,17 +38,23 @@ plot(x, ...)
 
   Plot title.
 
+- engine:
+
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
+
 - x:
 
   A `"gensbm_enrichment"` object.
 
 - ...:
 
-  Additional arguments forwarded to `plot_enrichment()`.
+  Further arguments passed to `plot_enrichment()`.
 
 ## Value
 
-A `ggplot2` object.
+A `ggplot2` object, or, with base graphics, the plotted data invisibly.
 
 ## Examples
 

@@ -23,7 +23,7 @@ block_assortativity(
   layer = NULL,
   weighted = FALSE,
   weights = NULL,
-  min_size = 1L,
+  min_module_size = 1L,
   padj_method = "BH"
 )
 ```
@@ -56,8 +56,8 @@ block_assortativity(
 
 - weighted:
 
-  Logical; if `TRUE`, weights edges by `abs(weight)` (or `abs(z_pcor)`
-  for layered graphs when `"weight"` is absent).
+  If `TRUE`, weights edges by `abs(weight)` (or `abs(z_pcor)` for
+  layered graphs when `"weight"` is absent).
 
 - weights:
 
@@ -65,7 +65,7 @@ block_assortativity(
   a single character string naming an edge attribute/column. Overrides
   `weighted = FALSE` when non-`NULL`.
 
-- min_size:
+- min_module_size:
 
   Minimum block size to retain in the `modules` summary table (default
   `1L`). `global` summaries and `B x B` matrices always reflect the full
@@ -73,13 +73,13 @@ block_assortativity(
 
 - padj_method:
 
-  Multiple-testing correction passed to
+  Multiple-testing adjustment passed to
   [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) for
   per-block configuration-model p-values (default `"BH"`).
 
 ## Value
 
-An S3 object of class `"gensbm_block_assortativity"` containing:
+An object of class `"gensbm_block_assortativity"` containing:
 
 - modules:
 

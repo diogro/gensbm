@@ -19,7 +19,7 @@ module_preservation(
   assay = NULL,
   net_test = NULL,
   level = 0L,
-  min_size = 3L,
+  min_module_size = 3L,
   ridge_lambda = 0.01,
   n_perm = 100L,
   seed = NULL,
@@ -54,15 +54,15 @@ module_preservation(
 
   Hierarchy level (`0L` = finest) used for module comparison.
 
-- min_size:
+- min_module_size:
 
   Minimum number of shared genes per module required to test
   preservation (default `3L`).
 
 - ridge_lambda:
 
-  Ridge penalty passed to cross-validated test-cohort predictive
-  evaluation (default `1e-2`).
+  Ridge penalty for predicting held-out expression in the test data
+  (default `1e-2`).
 
 - n_perm:
 
@@ -75,13 +75,13 @@ module_preservation(
 
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md)
   when `net_test = NULL`.
 
 ## Value
 
-An S3 object of class `"gensbm_preservation"` containing `modules`
+An object of class `"gensbm_preservation"` containing `modules`
 (per-module metrics, the uncalibrated `preservation_score`,
 null-calibrated `z_*` statistics, `z_summary` and `tier`), `global`
 (list of `nmi`, `ari`, `vi`, `edge_jaccard`, `edge_weight_cor`,

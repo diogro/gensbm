@@ -32,6 +32,7 @@ plot_cilp(
   top_n = 12L,
   padj_threshold = 0.05,
   title = NULL,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 
@@ -64,23 +65,29 @@ plot(x, ...)
 
 - padj_threshold:
 
-  BH FDR cutoff (default `0.05`).
+  Cutoff on the adjusted p-value (default `0.05`).
 
 - title:
 
   Optional plot title.
 
+- engine:
+
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
+
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`plot_expression_hierarchy()`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md)
   when `type = "hierarchy"` (e.g. `label_top`, `arc_level`, or
   `show_tree = TRUE`, which defaults to `FALSE` here).
 
 ## Value
 
-A `ggplot2` object, or the hierarchy layout invisibly for
-`type = "hierarchy"`.
+A `ggplot2` object, or, with base graphics, the plotted data invisibly.
+For `type = "hierarchy"`, the hierarchy layout invisibly.
 
 ## Examples
 

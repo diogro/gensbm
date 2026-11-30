@@ -21,6 +21,7 @@ plot_rewiring(
   edge_status = NULL,
   separate = FALSE,
   ncol = NULL,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 
@@ -37,7 +38,7 @@ plot(x, type = c("rewiring", "hierarchy", "blocks", "assortativity"), ...)
 
 - type:
 
-  Visualization view: `"rewiring"`, `"hierarchy"`, `"blocks"`, or
+  Plot type: `"rewiring"`, `"hierarchy"`, `"blocks"`, or
   `"assortativity"`.
 
 - layers:
@@ -53,7 +54,7 @@ plot(x, type = c("rewiring", "hierarchy", "blocks", "assortativity"), ...)
 
 - padj_threshold:
 
-  BH FDR cutoff passed to
+  Cutoff on the adjusted p-value passed to
   [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md)
   (default `0.05`).
 
@@ -75,8 +76,8 @@ plot(x, type = c("rewiring", "hierarchy", "blocks", "assortativity"), ...)
 
 - separate:
 
-  Logical; if `TRUE` and `type` is `"hierarchy"` or `"edges"`, plot each
-  edge rewiring status separately in its own panel (on a shared radial
+  If `TRUE` and `type` is `"hierarchy"` or `"edges"`, plot each edge
+  rewiring status separately in its own panel (on a shared radial
   hierarchy layout for `"hierarchy"`, or faceted panels for `"edges"`).
   If `FALSE` (default), selected statuses are overlaid in a single plot.
 
@@ -84,9 +85,15 @@ plot(x, type = c("rewiring", "hierarchy", "blocks", "assortativity"), ...)
 
   Optional positive integer number of columns when `separate = TRUE`.
 
+- engine:
+
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
+
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`plot_expression_hierarchy()`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md)
   when `type = "hierarchy"`.
 
@@ -96,10 +103,11 @@ plot(x, type = c("rewiring", "hierarchy", "blocks", "assortativity"), ...)
 
 ## Value
 
-A `ggplot2` object for `"modules"`, `"hubs"`, and `"edges"`, the radial
-hierarchy layout invisibly for `type = "hierarchy"` with
-`separate = FALSE`, or a named list of hierarchy layouts invisibly for
-`type = "hierarchy"` with `separate = TRUE`.
+A `ggplot2` object for `"modules"`, `"hubs"`, and `"edges"` (or, with
+base graphics, the plotted data invisibly), the radial hierarchy layout
+invisibly for `type = "hierarchy"` with `separate = FALSE`, or a named
+list of hierarchy layouts invisibly for `type = "hierarchy"` with
+`separate = TRUE`.
 
 ## Examples
 

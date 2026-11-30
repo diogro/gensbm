@@ -24,6 +24,7 @@ plot_network_de(
   top_n = 12L,
   padj_threshold = 0.05,
   title = NULL,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 
@@ -45,8 +46,8 @@ plot(x, ...)
 
 - type:
 
-  Visualization type: `"direct_vs_marginal"`, `"volcano"`, `"blocks"`,
-  or `"hierarchy"` (default chosen sensibly from `class(x)`).
+  Plot type: `"direct_vs_marginal"`, `"volcano"`, `"blocks"`, or
+  `"hierarchy"` (by default chosen from the class of `x`).
 
 - top_n:
 
@@ -54,22 +55,28 @@ plot(x, ...)
 
 - padj_threshold:
 
-  BH FDR cutoff line (default `0.05`).
+  Cutoff on the adjusted p-value line (default `0.05`).
 
 - title:
 
   Optional plot title.
 
+- engine:
+
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
+
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`plot_expression_hierarchy()`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md)
   when `type = "hierarchy"`.
 
 ## Value
 
-A `ggplot2` object, or the radial hierarchy layout invisibly for
-`type = "hierarchy"`.
+A `ggplot2` object, or, with base graphics, the plotted data invisibly.
+For `type = "hierarchy"`, the hierarchy layout invisibly.
 
 ## Examples
 

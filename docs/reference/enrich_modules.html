@@ -17,7 +17,7 @@ background is the set of genes in the network, not the genome."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -131,13 +131,13 @@ multiple-testing adjustment, so it does not shrink the family.</p></dd>
 
 
 <dt id="arg-padj-method">padj_method<a class="anchor" aria-label="anchor" href="#arg-padj-method"></a></dt>
-<dd><p>Multiple-testing adjustment method passed to
+<dd><p>Multiple-testing adjustment passed to
 <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code> (default <code>"BH"</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_enrichment"</code> containing <code>table</code> (sorted
+    <p>An object of class <code>"gensbm_enrichment"</code> containing <code>table</code> (sorted
 by <code>padj</code>, <code>pvalue</code>, and descending <code>fold_enrichment</code>), <code>universe_size</code>,
 <code>n_modules</code>, <code>n_sets</code>, <code>n_tests</code>, and <code>padj_method</code>. <code>padj</code> adjusts over
 every (module, gene set) pair that passes the set-size filters, including

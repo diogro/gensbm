@@ -52,22 +52,22 @@ fit_layered_expression_network(
 
 - blocks:
 
-  Community block structure: `"auto"` (default, compares general and
-  modular layered models), `"general"` (layered weighted SBM), or
-  `"modular"` (layered weighted planted-partition).
+  Block model: `"auto"` (default, compares general and modular layered
+  models), `"general"` (layered weighted SBM), or `"modular"` (layered
+  weighted planted-partition).
 
 - layers_mode:
 
-  Layer coupling mode: `"auto"` (default, tests conserved vs. rewired
-  via
+  How the layers are coupled: `"auto"` (default, tests conserved vs.
+  rewired via
   [`compare_condition_networks()`](https://diogro.github.io/gensbm/reference/compare_condition_networks.md)),
   `"conserved"` (`independent = FALSE`), or `"independent"`
   (`independent = TRUE`).
 
 - nested:
 
-  Logical; whether general layered SBMs are hierarchical (`TRUE`,
-  default) or flat (`FALSE`).
+  Whether general layered SBMs are hierarchical (`TRUE`, default) or
+  flat (`FALSE`).
 
 - comparison_method:
 
@@ -80,7 +80,8 @@ fit_layered_expression_network(
 
 - nthreads:
 
-  Optional number of OpenMP/C++ threads.
+  Number of `rgraphtool` threads (`NULL` leaves the current setting
+  unchanged).
 
 - min_module_size:
 
@@ -112,14 +113,14 @@ fit_layered_expression_network(
 
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md)
   or
   [`compare_condition_networks()`](https://diogro.github.io/gensbm/reference/compare_condition_networks.md).
 
 ## Value
 
-An S3 object of class `"gensbm_layered_network"`.
+An object of class `"gensbm_layered_network"`.
 
 ## Examples
 

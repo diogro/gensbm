@@ -67,12 +67,12 @@ compare_condition_networks(
 
 - nested:
 
-  Logical; whether layered SBMs should be hierarchical (`TRUE`, default)
-  or flat (`FALSE`).
+  Whether layered SBMs should be hierarchical (`TRUE`, default) or flat
+  (`FALSE`).
 
 - weighted:
 
-  Logical; whether to include `"z_pcor"` edge weights (default `TRUE`).
+  Whether to include `"z_pcor"` edge weights (default `TRUE`).
 
 - types, params:
 
@@ -106,13 +106,13 @@ compare_condition_networks(
 
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md)
   when `network` is raw expression data.
 
 ## Value
 
-An S3 object of class `"gensbm_condition_comparison"`, including
+An object of class `"gensbm_condition_comparison"`, including
 `shared_genes`, the genes the models were fitted on.
 
 ## Details

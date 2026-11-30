@@ -18,9 +18,9 @@ block_differential_expression(
   contrast = NULL,
   level = 0L,
   assay = NULL,
-  min_size = 2L,
+  min_module_size = 2L,
   n_rot = 999L,
-  seed = 42L,
+  seed = 17L,
   padj_method = "BH"
 )
 ```
@@ -63,37 +63,38 @@ block_differential_expression(
 
 - level:
 
-  SBM hierarchy level (`0L` = finest) for module attribution.
+  Hierarchy level (`0L` = finest) for module attribution.
 
 - assay:
 
-  Optional assay selector for `SummarizedExperiment` inputs.
+  Optional assay name or index for `SummarizedExperiment` inputs.
 
-- min_size:
+- min_module_size:
 
   Minimum block size tested (default `2L`).
 
 - n_rot:
 
-  Number of null-subspace orthogonal rotations for multivariate block
-  p-values (default `999L`).
+  Number of random rotations used for the p-values of the multivariate
+  test (default `999L`).
 
 - seed:
 
-  Random seed controlling rotation vectors while preserving
-  `.Random.seed` (default `42L`).
+  Integer seed for the rotations (default `17L`), so that the same call
+  gives the same p-values. The random state of the session is left as it
+  was. `NULL` uses the current random state.
 
 - padj_method:
 
-  Multiple-testing method passed to
+  Multiple-testing adjustment passed to
   [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) (default
   `"BH"`).
 
 ## Value
 
-An S3 object of class `"gensbm_block_de"` containing `modules`
-(block-level test table), `genes` (gene-level effects with hierarchical
-`hier_padj`), `contrast`, `df_resid`, `n_rot`, `network`, and `level`.
+An object of class `"gensbm_block_de"` containing `modules` (block-level
+test table), `genes` (gene-level effects with hierarchical `hier_padj`),
+`contrast`, `df_resid`, `n_rot`, `network`, and `level`.
 
 ## Examples
 

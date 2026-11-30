@@ -39,6 +39,7 @@ plot_expression_hierarchy(
   width = 7,
   height = 7,
   dpi = 150,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 ```
@@ -51,12 +52,12 @@ plot_expression_hierarchy(
 
 - type:
 
-  Visualization view: `"hierarchy"`, `"blocks"`, `"network"`, or
+  Plot type: `"hierarchy"`, `"blocks"`, `"network"`, or
   `"assortativity"`.
 
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`rgraphtool::plot_hierarchy()`](https://diogro.github.io/rgraphtool/reference/plot_hierarchy.html)
   (e.g. `tree_lwd`, `size_scale`, `mar`).
 
@@ -67,9 +68,9 @@ plot_expression_hierarchy(
 - vertex_attr:
 
   Optional vector of length `N` (numeric or discrete, or named by gene)
-  coloring genes via
+  colouring genes via
   [`rgraphtool::map_colors()`](https://diogro.github.io/rgraphtool/reference/plotting_integration.html).
-  When `NULL`, genes are colored by module.
+  When `NULL`, genes are coloured by module.
 
 - palette:
 
@@ -84,8 +85,8 @@ plot_expression_hierarchy(
 
 - edge_col:
 
-  Optional explicit edge color vector or scalar overriding sign-based
-  coloring.
+  Optional explicit edge colour vector or scalar overriding sign-based
+  colouring.
 
 - edge_palette:
 
@@ -112,7 +113,7 @@ plot_expression_hierarchy(
 
 - show_tree:
 
-  Logical; whether to draw the overlaid SBM dendrogram tree.
+  Whether to draw the overlaid SBM dendrogram tree.
 
 - tree_col:
 
@@ -121,10 +122,10 @@ plot_expression_hierarchy(
 
 - tree_leaves:
 
-  Logical; whether the tree also links each gene to its finest module.
-  `FALSE` (default) starts the tree at the finest modules, as
-  graph-tool's `draw_hierarchy()` does, so it does not cover the edges
-  near the circle.
+  Whether the tree also links each gene to its finest module. `FALSE`
+  (default) starts the tree at the finest modules, as graph-tool's
+  `draw_hierarchy()` does, so it does not cover the edges near the
+  circle.
 
 - label_top:
 
@@ -158,7 +159,8 @@ plot_expression_hierarchy(
 
   Optional function of the hierarchy layout, called after drawing and
   before the plot's margins are restored, to add legends or labels in
-  the plot's coordinates (the circle has radius 1).
+  the plot's coordinates (the circle has radius 1). Base graphics only;
+  with `ggplot2`, add layers to the returned plot.
 
 - output:
 
@@ -170,9 +172,16 @@ plot_expression_hierarchy(
   Output device dimensions passed to
   [`rgraphtool::save_graph_plot()`](https://diogro.github.io/rgraphtool/reference/plotting_integration.html).
 
+- engine:
+
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
+
 ## Value
 
-The hierarchy layout coordinates invisibly.
+A `ggplot2` object, to which layers can be added with `+`. With base
+graphics, the hierarchy layout invisibly.
 
 ## Details
 

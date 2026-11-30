@@ -23,7 +23,7 @@ reference network predicts held-out expression there (ridge \(R^2\))."></head><b
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,7 +85,7 @@ reference network predicts held-out expression there (ridge \(R^2\)).</p>
 <span>  assay <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  net_test <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0L</span>,</span>
-<span>  min_size <span class="op">=</span> <span class="fl">3L</span>,</span>
+<span>  min_module_size <span class="op">=</span> <span class="fl">3L</span>,</span>
 <span>  ridge_lambda <span class="op">=</span> <span class="fl">0.01</span>,</span>
 <span>  n_perm <span class="op">=</span> <span class="fl">100L</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -121,14 +121,14 @@ assay selector applied to <code>expr_test</code>.</p></dd>
 <dd><p>Hierarchy level (<code>0L</code> = finest) used for module comparison.</p></dd>
 
 
-<dt id="arg-min-size">min_size<a class="anchor" aria-label="anchor" href="#arg-min-size"></a></dt>
+<dt id="arg-min-module-size">min_module_size<a class="anchor" aria-label="anchor" href="#arg-min-module-size"></a></dt>
 <dd><p>Minimum number of shared genes per module required to test
 preservation (default <code>3L</code>).</p></dd>
 
 
 <dt id="arg-ridge-lambda">ridge_lambda<a class="anchor" aria-label="anchor" href="#arg-ridge-lambda"></a></dt>
-<dd><p>Ridge penalty passed to cross-validated test-cohort
-predictive evaluation (default <code>1e-2</code>).</p></dd>
+<dd><p>Ridge penalty for predicting held-out expression in
+the test data (default <code>1e-2</code>).</p></dd>
 
 
 <dt id="arg-n-perm">n_perm<a class="anchor" aria-label="anchor" href="#arg-n-perm"></a></dt>
@@ -141,13 +141,13 @@ preservation statistics (default <code>100L</code>; <code>0L</code> skips calibr
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments forwarded to <code><a href="fit_expression_network.html">fit_expression_network()</a></code> when
+<dd><p>Further arguments passed to <code><a href="fit_expression_network.html">fit_expression_network()</a></code> when
 <code>net_test = NULL</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_preservation"</code> containing <code>modules</code>
+    <p>An object of class <code>"gensbm_preservation"</code> containing <code>modules</code>
 (per-module metrics, the uncalibrated <code>preservation_score</code>, null-calibrated
 <code>z_*</code> statistics, <code>z_summary</code> and <code>tier</code>), <code>global</code>
 (list of <code>nmi</code>, <code>ari</code>, <code>vi</code>, <code>edge_jaccard</code>, <code>edge_weight_cor</code>,

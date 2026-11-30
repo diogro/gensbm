@@ -23,7 +23,7 @@ partition with the shortest description length when keep_best = TRUE."></head><b
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -111,7 +111,7 @@ partition with the shortest description length when <code>keep_best = TRUE</code
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>Polishing strategy: <code>"equilibrate"</code> (default, Markov-chain
+<dd><p>Method: <code>"equilibrate"</code> (default, Markov-chain
 equilibration via <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_equilibrate()</a></code>), <code>"anneal"</code> (simulated
 annealing cooling over <code>beta_range</code> via <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_anneal()</a></code>),
 <code>"mcmc"</code> (fixed-temperature multiflip sweeps via <code><a href="https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html" class="external-link">rgraphtool::mcmc_sweep()</a></code>),
@@ -149,12 +149,12 @@ coupled <code>reconstruct_dynamics()</code> iterations when <code>joint = TRUE</
 
 
 <dt id="arg-multiflip">multiflip<a class="anchor" aria-label="anchor" href="#arg-multiflip"></a></dt>
-<dd><p>Logical; whether to use merge-split multiflip MCMC proposals
+<dd><p>Whether to use merge-split multiflip MCMC proposals
 (default <code>TRUE</code>).</p></dd>
 
 
 <dt id="arg-quench">quench<a class="anchor" aria-label="anchor" href="#arg-quench"></a></dt>
-<dd><p>Logical; whether to finish each pass with a zero-temperature
+<dd><p>Whether to finish each pass with a zero-temperature
 greedy quench (<code>beta = Inf</code>, default <code>TRUE</code>).</p></dd>
 
 
@@ -164,7 +164,7 @@ greedy quench (<code>beta = Inf</code>, default <code>TRUE</code>).</p></dd>
 
 
 <dt id="arg-keep-best">keep_best<a class="anchor" aria-label="anchor" href="#arg-keep-best"></a></dt>
-<dd><p>Logical; keep the lower description-length partition between
+<dd><p>Keep the lower description-length partition between
 pre-polish and post-polish states (default <code>TRUE</code>).</p></dd>
 
 
@@ -179,14 +179,14 @@ parallel (see <code><a href="fit_expression_network.html">fit_expression_network
 
 
 <dt id="arg-joint">joint<a class="anchor" aria-label="anchor" href="#arg-joint"></a></dt>
-<dd><p>Logical; for <code>"mdl_cov"</code> / <code>"shrink_cov"</code> dynamics states,
+<dd><p>For <code>"mdl_cov"</code> / <code>"shrink_cov"</code> dynamics states,
 whether to re-run coupled network+block reconstruction via
 <code><a href="https://diogro.github.io/rgraphtool/reference/dynamics_block_state.html" class="external-link">rgraphtool::reconstruct_dynamics()</a></code> (<code>TRUE</code>) or polish blocks on the
 extracted weighted graph (<code>FALSE</code>, default).</p></dd>
 
 
 <dt id="arg-history">history<a class="anchor" aria-label="anchor" href="#arg-history"></a></dt>
-<dd><p>Logical; whether to record per-sweep entropy/temperature traces
+<dd><p>Whether to record per-sweep entropy/temperature traces
 for <code><a href="plot_polish_history.html">plot_polish_history()</a></code> (default <code>FALSE</code>).</p></dd>
 
 
@@ -206,11 +206,11 @@ when refreshing eigengenes (default <code>2L</code>).</p></dd>
 
 
 <dt id="arg-nthreads">nthreads<a class="anchor" aria-label="anchor" href="#arg-nthreads"></a></dt>
-<dd><p>Optional number of OpenMP/C++ threads.</p></dd>
+<dd><p>Number of <code>rgraphtool</code> threads (<code>NULL</code> leaves the current setting unchanged).</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
-<dd><p>Logical; print C++ equilibration/annealing progress.</p></dd>
+<dd><p>Print progress.</p></dd>
 
 </dl></div>
     <div class="section level2">

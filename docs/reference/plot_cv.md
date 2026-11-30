@@ -7,7 +7,12 @@ Plots held-out \\R^2\\ and the agreement of the blocks between folds
 ## Usage
 
 ``` r
-plot_cv(cv, show_stability = TRUE, title = NULL)
+plot_cv(
+  cv,
+  show_stability = TRUE,
+  title = NULL,
+  engine = c("auto", "ggplot", "base")
+)
 
 # S3 method for class 'gensbm_cv'
 plot(x, ...)
@@ -22,12 +27,18 @@ plot(x, ...)
 
 - show_stability:
 
-  Logical; whether to show cross-fold NMI stability in a second facet
-  (default `TRUE`).
+  Whether to show cross-fold NMI stability in a second facet (default
+  `TRUE`).
 
 - title:
 
   Optional plot title.
+
+- engine:
+
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
 
 - x:
 
@@ -35,11 +46,11 @@ plot(x, ...)
 
 - ...:
 
-  Additional arguments passed to `plot_cv()`.
+  Further arguments passed to `plot_cv()`.
 
 ## Value
 
-A `ggplot2` object.
+A `ggplot2` object, or, with base graphics, the plotted data invisibly.
 
 ## Examples
 

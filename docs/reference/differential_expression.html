@@ -31,7 +31,7 @@ gene's block.
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -141,15 +141,15 @@ term), column name in the design matrix, length-3 vector
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>
-<dd><p>SBM hierarchy level (<code>0L</code> = finest) for module attribution.</p></dd>
+<dd><p>Hierarchy level (<code>0L</code> = finest) for module attribution.</p></dd>
 
 
 <dt id="arg-assay">assay<a class="anchor" aria-label="anchor" href="#arg-assay"></a></dt>
-<dd><p>Optional assay selector for <code>SummarizedExperiment</code> inputs.</p></dd>
+<dd><p>Optional assay name or index for <code>SummarizedExperiment</code> inputs.</p></dd>
 
 
 <dt id="arg-max-neighbors">max_neighbors<a class="anchor" aria-label="anchor" href="#arg-max-neighbors"></a></dt>
-<dd><p>Maximum Markov blanket neighbors conditioned on per gene
+<dd><p>Maximum number of network neighbours conditioned on per gene
 (defaults to <code>max(1L, floor(df_resid / 3L))</code>, prioritized by <code>|weight|</code>).</p></dd>
 
 
@@ -160,13 +160,13 @@ standard error accounts for the remaining neighbours.</p></dd>
 
 
 <dt id="arg-padj-method">padj_method<a class="anchor" aria-label="anchor" href="#arg-padj-method"></a></dt>
-<dd><p>Multiple-testing method passed to <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code>
+<dd><p>Multiple-testing adjustment passed to <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code>
 (default <code>"BH"</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_de"</code> (or <code>c("gensbm_direct_de", "gensbm_de")</code> when <code>method = "gmrf_direct"</code>).</p>
+    <p>An object of class <code>"gensbm_de"</code> (or <code>c("gensbm_direct_de", "gensbm_de")</code> when <code>method = "gmrf_direct"</code>).</p>
     </div>
 
     <div class="section level2">

@@ -51,16 +51,16 @@ block_decoherence(
 
 - padj_threshold:
 
-  BH FDR cutoff (default `0.05`).
+  Cutoff on the adjusted p-value (default `0.05`).
 
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md).
 
 ## Value
 
-An S3 object of class `"gensbm_decoherence"` containing `modules`
+An object of class `"gensbm_decoherence"` containing `modules`
 (per-block decoherence + assortativity summary), `cilp_blocks`,
 `cilp_edges`, and `global`.
 

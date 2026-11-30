@@ -27,6 +27,7 @@ plot_module_marginals(
   width = 7,
   height = 6,
   dpi = 150,
+  engine = c("auto", "ggplot", "base"),
   ...
 )
 ```
@@ -39,7 +40,7 @@ plot_module_marginals(
 
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`rgraphtool::plot_marginals()`](https://diogro.github.io/rgraphtool/reference/plot_marginals.html).
 
 - posterior:
@@ -68,7 +69,7 @@ plot_module_marginals(
 
 - palette:
 
-  Optional module color vector passed to
+  Optional module colour vector passed to
   [`rgraphtool::plot_marginals()`](https://diogro.github.io/rgraphtool/reference/plot_marginals.html).
 
 - mu:
@@ -78,8 +79,8 @@ plot_module_marginals(
 
 - label_bridges:
 
-  Logical; whether to label bridge genes (or all genes when `<= 30`
-  genes are shown).
+  Whether to label bridge genes (or all genes when `<= 30` genes are
+  shown).
 
 - label_cex:
 
@@ -99,9 +100,15 @@ plot_module_marginals(
   Output device dimensions passed to
   [`rgraphtool::save_graph_plot()`](https://diogro.github.io/rgraphtool/reference/plotting_integration.html).
 
+- engine:
+
+  Plotting engine. `"auto"` (default) uses `ggplot2` when it is
+  installed and base graphics otherwise; `"ggplot"` and `"base"` force
+  one. Both draw the same figure.
+
 ## Value
 
-The list returned by
+A `ggplot2` object, or, with base graphics, the list returned by
 [`rgraphtool::plot_marginals()`](https://diogro.github.io/rgraphtool/reference/plot_marginals.html)
 invisibly.
 

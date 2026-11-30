@@ -46,12 +46,11 @@ compare_expression_weights(
 
 - nested:
 
-  Logical; whether to compare nested (`TRUE`, default) or flat weighted
-  SBMs.
+  Whether to compare nested (`TRUE`, default) or flat weighted SBMs.
 
 - degree_corrected:
 
-  Logical; whether to use degree-corrected SBMs.
+  Whether to use degree-corrected SBMs.
 
 - degree_prior:
 
@@ -84,7 +83,7 @@ compare_expression_weights(
 
 - refine:
 
-  Logical; whether to run local merge-split refinement.
+  Whether to run local merge-split refinement.
 
 ## Value
 

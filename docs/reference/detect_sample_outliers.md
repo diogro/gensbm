@@ -38,7 +38,7 @@ detect_sample_outliers(
 
 ## Value
 
-An S3 object of class `"gensbm_outliers"` containing `table`, `outliers`
+An object of class `"gensbm_outliers"` containing `table`, `outliers`
 (character vector of flagged sample IDs), `scores` (PC coordinates), and
 `z_threshold`.
 

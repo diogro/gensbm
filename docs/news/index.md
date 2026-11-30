@@ -1,5 +1,100 @@
 # Changelog
 
+## gensbm 0.12.0
+
+### One name for the smallest group: `min_module_size`
+
+`min_size` and `min_block_size` are now `min_module_size` everywhere, as
+in the fitting functions. This renames an argument of
+[`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md),
+[`block_assortativity()`](https://diogro.github.io/gensbm/reference/block_assortativity.md),
+[`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md),
+[`plot_block_network()`](https://diogro.github.io/gensbm/reference/plot_block_network.md),
+[`module_preservation()`](https://diogro.github.io/gensbm/reference/module_preservation.md),
+[`cilp_products()`](https://diogro.github.io/gensbm/reference/cilp_products.md)
+and
+[`fit_cilp()`](https://diogro.github.io/gensbm/reference/fit_cilp.md).
+Calls that used the old names by name stop with an unused-argument
+error.
+
+### Default seeds
+
+[`block_differential_expression()`](https://diogro.github.io/gensbm/reference/block_differential_expression.md)
+(rotations) and
+[`direct_vs_propagated_de()`](https://diogro.github.io/gensbm/reference/direct_vs_propagated_de.md)
+(cross-fitting folds) keep a default seed, so that the same call gives
+the same result, and it is now `17L` in both (it was `42L` and `1L`).
+Results of calls that relied on the default change slightly.
+`seed = NULL` uses the current random state. The permutation tests still
+default to `seed = NULL`.
+
+### Plots and tables for functional modules
+
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) for
+  [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+  and
+  [`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md)
+  fits
+  ([`plot_functional_modules()`](https://diogro.github.io/gensbm/reference/plot_functional_modules.md)):
+  the correlations between genes ordered by program and module
+  (`type = "correlation"`, one panel per condition for a layered fit);
+  gene loadings by module, or in one condition against another;
+  correlations between module eigengenes; and, for a layered fit, the
+  coherence of each module in each condition.
+  [`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md)
+  keeps its residuals for the heatmap (`keep_residuals = TRUE`).
+- [`as_data_frame()`](https://diogro.github.io/gensbm/reference/as_data_frame.md)
+  takes these fits: `"genes"` and `"modules"` (`level = 1L` for
+  programs). A layered fit’s module table carries coherence and
+  modularity per condition.
+
+### Figures: two engines, one colour scale
+
+- Every figure has a `ggplot2` version and a base R version, chosen by a
+  new `engine` argument. This includes the hierarchy plots
+  ([`plot_expression_hierarchy()`](https://diogro.github.io/gensbm/reference/plot_expression_hierarchy.md)
+  and the hierarchy views of
+  [`plot_rewiring()`](https://diogro.github.io/gensbm/reference/plot_rewiring.md),
+  [`plot_cilp()`](https://diogro.github.io/gensbm/reference/plot_cilp.md)
+  and
+  [`plot_network_de()`](https://diogro.github.io/gensbm/reference/plot_network_de.md)),
+  [`plot_module_marginals()`](https://diogro.github.io/gensbm/reference/plot_module_marginals.md)
+  and
+  [`plot_bipartite_modules()`](https://diogro.github.io/gensbm/reference/plot_bipartite_modules.md),
+  which were base R only; their `ggplot2` versions come from rgraphtool
+  0.6.7, now required.
+  [`explore_network()`](https://diogro.github.io/gensbm/reference/explore_network.md)
+  stays an interactive HTML view. `"auto"` (default) uses `ggplot2` when
+  it is installed and base graphics otherwise, so the plots no longer
+  stop without `ggplot2`.
+  [`plot_block_network()`](https://diogro.github.io/gensbm/reference/plot_block_network.md)
+  and
+  [`plot_gene_network()`](https://diogro.github.io/gensbm/reference/plot_gene_network.md)
+  also default to `"auto"`. Both engines draw the same numbers; the base
+  versions return the plotted data invisibly.
+- With `ggplot2` installed, the hierarchy plots now return a `ggplot`
+  object where they returned the layout. Legends and labels are added
+  with `+`; `annotate` applies to base graphics only. Pass
+  `engine = "base"` for the previous behaviour.
+- Positive is blue and negative is red in every diverging scale:
+  module-trait correlations, the block-affinity matrix, CILP shifts, the
+  change in hub connectivity, module attributes on the network of
+  modules, and the new correlation heatmaps. Several of these were red
+  for positive before.
+- Plot titles, axis labels and legends are in plain language.
+
+### Documentation
+
+- Help pages rewritten in plain language, with British spelling as in
+  the articles.
+- [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md)
+  documented `pairs = "pooled"` as the default; the default is
+  `"union"`.
+- The differential expression article called
+  [`download_expression_dataset()`](https://diogro.github.io/gensbm/reference/download_expression_dataset.md)
+  with an argument it does not have.
+- README quick start no longer puts the condition in the design.
+
 ## gensbm 0.11.0
 
 ### Loadings on the latent factors

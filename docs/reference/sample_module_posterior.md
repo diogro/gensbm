@@ -50,19 +50,19 @@ sample_module_posterior(
 
 - certainty_threshold:
 
-  Minimum posterior probability `max_prob` for a gene to be labeled
+  Minimum posterior probability `max_prob` for a gene to be labelled
   `"core"` rather than `"bridge"` (default `0.8`).
 
 - multiflip:
 
-  Logical; whether to use merge-split / multiflip MCMC moves when
-  calling
+  Whether to use merge-split / multiflip MCMC moves when calling
   [`rgraphtool::sample_posterior()`](https://diogro.github.io/rgraphtool/reference/mcmc_sweep.html)
   (default `TRUE`).
 
 - nthreads:
 
-  Optional number of OpenMP/C++ threads.
+  Number of `rgraphtool` threads (`NULL` leaves the current setting
+  unchanged).
 
 - chains:
 
@@ -80,7 +80,7 @@ sample_module_posterior(
 
 ## Value
 
-An S3 object of class `"gensbm_posterior"` containing `consensus`,
+An object of class `"gensbm_posterior"` containing `consensus`,
 `marginals`, `gene_certainty`, `modes`, `primary_mode`, `mode_summary`,
 `mode_table`, `mode_agreement`, `module_robustness`, `chain_modes`,
 `chains`, `chains_mix`, `n_modes`, `mode_weights`, `is_multimodal`,

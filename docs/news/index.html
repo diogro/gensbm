@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,6 +55,40 @@
       <small>Source: <a href="https://github.com/diogro/gensbm/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.12.0" id="gensbm-0120">gensbm 0.12.0<a class="anchor" aria-label="anchor" href="#gensbm-0120"></a></h2>
+<div class="section level3">
+<h3 id="one-name-for-the-smallest-group-min_module_size-0-12-0">One name for the smallest group: <code>min_module_size</code>
+<a class="anchor" aria-label="anchor" href="#one-name-for-the-smallest-group-min_module_size-0-12-0"></a></h3>
+<p><code>min_size</code> and <code>min_block_size</code> are now <code>min_module_size</code> everywhere, as in the fitting functions. This renames an argument of <code><a href="../reference/block_differential_expression.html">block_differential_expression()</a></code>, <code><a href="../reference/block_assortativity.html">block_assortativity()</a></code>, <code><a href="../reference/module_eigengenes.html">module_eigengenes()</a></code>, <code><a href="../reference/plot_block_network.html">plot_block_network()</a></code>, <code><a href="../reference/module_preservation.html">module_preservation()</a></code>, <code><a href="../reference/cilp_products.html">cilp_products()</a></code> and <code><a href="../reference/fit_cilp.html">fit_cilp()</a></code>. Calls that used the old names by name stop with an unused-argument error.</p>
+</div>
+<div class="section level3">
+<h3 id="default-seeds-0-12-0">Default seeds<a class="anchor" aria-label="anchor" href="#default-seeds-0-12-0"></a></h3>
+<p><code><a href="../reference/block_differential_expression.html">block_differential_expression()</a></code> (rotations) and <code><a href="../reference/direct_vs_propagated_de.html">direct_vs_propagated_de()</a></code> (cross-fitting folds) keep a default seed, so that the same call gives the same result, and it is now <code>17L</code> in both (it was <code>42L</code> and <code>1L</code>). Results of calls that relied on the default change slightly. <code>seed = NULL</code> uses the current random state. The permutation tests still default to <code>seed = NULL</code>.</p>
+</div>
+<div class="section level3">
+<h3 id="plots-and-tables-for-functional-modules-0-12-0">Plots and tables for functional modules<a class="anchor" aria-label="anchor" href="#plots-and-tables-for-functional-modules-0-12-0"></a></h3>
+<ul><li>
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> for <code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> and <code><a href="../reference/fit_layered_functional_modules.html">fit_layered_functional_modules()</a></code> fits (<code><a href="../reference/plot_functional_modules.html">plot_functional_modules()</a></code>): the correlations between genes ordered by program and module (<code>type = "correlation"</code>, one panel per condition for a layered fit); gene loadings by module, or in one condition against another; correlations between module eigengenes; and, for a layered fit, the coherence of each module in each condition. <code><a href="../reference/fit_functional_modules.html">fit_functional_modules()</a></code> keeps its residuals for the heatmap (<code>keep_residuals = TRUE</code>).</li>
+<li>
+<code><a href="../reference/as_data_frame.html">as_data_frame()</a></code> takes these fits: <code>"genes"</code> and <code>"modules"</code> (<code>level = 1L</code> for programs). A layered fit’s module table carries coherence and modularity per condition.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="figures-two-engines-one-colour-scale-0-12-0">Figures: two engines, one colour scale<a class="anchor" aria-label="anchor" href="#figures-two-engines-one-colour-scale-0-12-0"></a></h3>
+<ul><li>Every figure has a <code>ggplot2</code> version and a base R version, chosen by a new <code>engine</code> argument. This includes the hierarchy plots (<code><a href="../reference/plot_expression_hierarchy.html">plot_expression_hierarchy()</a></code> and the hierarchy views of <code><a href="../reference/plot_rewiring.html">plot_rewiring()</a></code>, <code><a href="../reference/plot_cilp.html">plot_cilp()</a></code> and <code><a href="../reference/plot_network_de.html">plot_network_de()</a></code>), <code><a href="../reference/plot_module_marginals.html">plot_module_marginals()</a></code> and <code><a href="../reference/plot_bipartite_modules.html">plot_bipartite_modules()</a></code>, which were base R only; their <code>ggplot2</code> versions come from rgraphtool 0.6.7, now required. <code><a href="../reference/explore_network.html">explore_network()</a></code> stays an interactive HTML view. <code>"auto"</code> (default) uses <code>ggplot2</code> when it is installed and base graphics otherwise, so the plots no longer stop without <code>ggplot2</code>. <code><a href="../reference/plot_block_network.html">plot_block_network()</a></code> and <code><a href="../reference/plot_gene_network.html">plot_gene_network()</a></code> also default to <code>"auto"</code>. Both engines draw the same numbers; the base versions return the plotted data invisibly.</li>
+<li>With <code>ggplot2</code> installed, the hierarchy plots now return a <code>ggplot</code> object where they returned the layout. Legends and labels are added with <code>+</code>; <code>annotate</code> applies to base graphics only. Pass <code>engine = "base"</code> for the previous behaviour.</li>
+<li>Positive is blue and negative is red in every diverging scale: module-trait correlations, the block-affinity matrix, CILP shifts, the change in hub connectivity, module attributes on the network of modules, and the new correlation heatmaps. Several of these were red for positive before.</li>
+<li>Plot titles, axis labels and legends are in plain language.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-12-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-12-0"></a></h3>
+<ul><li>Help pages rewritten in plain language, with British spelling as in the articles.</li>
+<li>
+<code><a href="../reference/differential_edges.html">differential_edges()</a></code> documented <code>pairs = "pooled"</code> as the default; the default is <code>"union"</code>.</li>
+<li>The differential expression article called <code><a href="../reference/download_expression_dataset.html">download_expression_dataset()</a></code> with an argument it does not have.</li>
+<li>README quick start no longer puts the condition in the design.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.11.0" id="gensbm-0110">gensbm 0.11.0<a class="anchor" aria-label="anchor" href="#gensbm-0110"></a></h2>
 <div class="section level3">

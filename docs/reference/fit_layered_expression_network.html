@@ -19,7 +19,7 @@ compare_condition_networks().'></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -114,19 +114,19 @@ to <code><a href="build_layered_expression_graph.html">build_layered_expression_
 
 
 <dt id="arg-blocks">blocks<a class="anchor" aria-label="anchor" href="#arg-blocks"></a></dt>
-<dd><p>Community block structure: <code>"auto"</code> (default, compares general
+<dd><p>Block model: <code>"auto"</code> (default, compares general
 and modular layered models), <code>"general"</code> (layered weighted SBM), or
 <code>"modular"</code> (layered weighted planted-partition).</p></dd>
 
 
 <dt id="arg-layers-mode">layers_mode<a class="anchor" aria-label="anchor" href="#arg-layers-mode"></a></dt>
-<dd><p>Layer coupling mode: <code>"auto"</code> (default, tests conserved vs.
+<dd><p>How the layers are coupled: <code>"auto"</code> (default, tests conserved vs.
 rewired via <code><a href="compare_condition_networks.html">compare_condition_networks()</a></code>), <code>"conserved"</code>
 (<code>independent = FALSE</code>), or <code>"independent"</code> (<code>independent = TRUE</code>).</p></dd>
 
 
 <dt id="arg-nested">nested<a class="anchor" aria-label="anchor" href="#arg-nested"></a></dt>
-<dd><p>Logical; whether general layered SBMs are hierarchical
+<dd><p>Whether general layered SBMs are hierarchical
 (<code>TRUE</code>, default) or flat (<code>FALSE</code>).</p></dd>
 
 
@@ -141,7 +141,7 @@ or <code>layers_mode</code> is <code>"auto"</code>.</p></dd>
 
 
 <dt id="arg-nthreads">nthreads<a class="anchor" aria-label="anchor" href="#arg-nthreads"></a></dt>
-<dd><p>Optional number of OpenMP/C++ threads.</p></dd>
+<dd><p>Number of <code>rgraphtool</code> threads (<code>NULL</code> leaves the current setting unchanged).</p></dd>
 
 
 <dt id="arg-min-module-size">min_module_size<a class="anchor" aria-label="anchor" href="#arg-min-module-size"></a></dt>
@@ -170,13 +170,13 @@ parallel (see <code><a href="fit_expression_network.html">fit_expression_network
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments forwarded to <code><a href="build_layered_expression_graph.html">build_layered_expression_graph()</a></code>
+<dd><p>Further arguments passed to <code><a href="build_layered_expression_graph.html">build_layered_expression_graph()</a></code>
 or <code><a href="compare_condition_networks.html">compare_condition_networks()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An S3 object of class <code>"gensbm_layered_network"</code>.</p>
+    <p>An object of class <code>"gensbm_layered_network"</code>.</p>
     </div>
 
     <div class="section level2">

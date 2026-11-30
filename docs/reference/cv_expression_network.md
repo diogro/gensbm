@@ -50,20 +50,20 @@ cv_expression_network(
 
 - assay:
 
-  Optional assay name or index for `SummarizedExperiment`.
+  Optional assay name or index for `SummarizedExperiment` inputs.
 
 - method:
 
-  Inference backend (`"auto"`, `"mdl_cov"`, `"shrink_cov"`, or
+  Network estimator (`"auto"`, `"mdl_cov"`, `"shrink_cov"`, or
   `"pcor_shrink"`).
 
 - blocks:
 
-  Community block structure (`"auto"`, `"general"`, or `"modular"`).
+  Block model (`"auto"`, `"general"`, or `"modular"`).
 
 - nested:
 
-  Logical; whether `"general"` SBMs are hierarchical.
+  Whether `"general"` SBMs are hierarchical.
 
 - k:
 
@@ -100,18 +100,19 @@ cv_expression_network(
 
 - nthreads:
 
-  Optional number of OpenMP/C++ threads.
+  Number of `rgraphtool` threads (`NULL` leaves the current setting
+  unchanged).
 
 - ...:
 
-  Additional arguments forwarded to
+  Further arguments passed to
   [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md).
 
 ## Value
 
-An S3 object of class `"gensbm_cv"` containing `summary`,
-`fold_results`, `best_params`, `gene_stability`, `folds`, `k`, `method`,
-`blocks`, and `param_name`.
+An object of class `"gensbm_cv"` containing `summary`, `fold_results`,
+`best_params`, `gene_stability`, `folds`, `k`, `method`, `blocks`, and
+`param_name`.
 
 ## Examples
 

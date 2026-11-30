@@ -23,7 +23,7 @@ by module or by a gene attribute, and the top hub genes can be labelled.'></head
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.11.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.12.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -104,6 +104,7 @@ by module or by a gene attribute, and the top hub genes can be labelled.</p>
 <span>  width <span class="op">=</span> <span class="fl">7</span>,</span>
 <span>  height <span class="op">=</span> <span class="fl">7</span>,</span>
 <span>  dpi <span class="op">=</span> <span class="fl">150</span>,</span>
+<span>  engine <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"ggplot"</span>, <span class="st">"base"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -117,12 +118,12 @@ by module or by a gene attribute, and the top hub genes can be labelled.</p>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p>Visualization view: <code>"hierarchy"</code>, <code>"blocks"</code>, <code>"network"</code>, or
+<dd><p>Plot type: <code>"hierarchy"</code>, <code>"blocks"</code>, <code>"network"</code>, or
 <code>"assortativity"</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments forwarded to <code><a href="https://diogro.github.io/rgraphtool/reference/plot_hierarchy.html" class="external-link">rgraphtool::plot_hierarchy()</a></code>
+<dd><p>Further arguments passed to <code><a href="https://diogro.github.io/rgraphtool/reference/plot_hierarchy.html" class="external-link">rgraphtool::plot_hierarchy()</a></code>
 (e.g. <code>tree_lwd</code>, <code>size_scale</code>, <code>mar</code>).</p></dd>
 
 
@@ -132,8 +133,8 @@ by module or by a gene attribute, and the top hub genes can be labelled.</p>
 
 <dt id="arg-vertex-attr">vertex_attr<a class="anchor" aria-label="anchor" href="#arg-vertex-attr"></a></dt>
 <dd><p>Optional vector of length <code>N</code> (numeric or discrete, or
-named by gene) coloring genes via <code><a href="https://diogro.github.io/rgraphtool/reference/plotting_integration.html" class="external-link">rgraphtool::map_colors()</a></code>. When <code>NULL</code>,
-genes are colored by module.</p></dd>
+named by gene) colouring genes via <code><a href="https://diogro.github.io/rgraphtool/reference/plotting_integration.html" class="external-link">rgraphtool::map_colors()</a></code>. When <code>NULL</code>,
+genes are coloured by module.</p></dd>
 
 
 <dt id="arg-palette">palette<a class="anchor" aria-label="anchor" href="#arg-palette"></a></dt>
@@ -147,8 +148,8 @@ genes are colored by module.</p></dd>
 
 
 <dt id="arg-edge-col">edge_col<a class="anchor" aria-label="anchor" href="#arg-edge-col"></a></dt>
-<dd><p>Optional explicit edge color vector or scalar overriding
-sign-based coloring.</p></dd>
+<dd><p>Optional explicit edge colour vector or scalar overriding
+sign-based colouring.</p></dd>
 
 
 <dt id="arg-edge-palette">edge_palette<a class="anchor" aria-label="anchor" href="#arg-edge-palette"></a></dt>
@@ -173,7 +174,7 @@ vector over the edges sets them.</p></dd>
 
 
 <dt id="arg-show-tree">show_tree<a class="anchor" aria-label="anchor" href="#arg-show-tree"></a></dt>
-<dd><p>Logical; whether to draw the overlaid SBM dendrogram tree.</p></dd>
+<dd><p>Whether to draw the overlaid SBM dendrogram tree.</p></dd>
 
 
 <dt id="arg-tree-col">tree_col<a class="anchor" aria-label="anchor" href="#arg-tree-col"></a></dt>
@@ -182,7 +183,7 @@ light blue graph-tool uses).</p></dd>
 
 
 <dt id="arg-tree-leaves">tree_leaves<a class="anchor" aria-label="anchor" href="#arg-tree-leaves"></a></dt>
-<dd><p>Logical; whether the tree also links each gene to its
+<dd><p>Whether the tree also links each gene to its
 finest module. <code>FALSE</code> (default) starts the tree at the finest modules,
 as graph-tool's <code>draw_hierarchy()</code> does, so it does not cover the edges
 near the circle.</p></dd>
@@ -217,7 +218,8 @@ vector with one value per gene labels each arc with its genes' value.</p></dd>
 <dt id="arg-annotate">annotate<a class="anchor" aria-label="anchor" href="#arg-annotate"></a></dt>
 <dd><p>Optional function of the hierarchy layout, called after
 drawing and before the plot's margins are restored, to add legends or
-labels in the plot's coordinates (the circle has radius 1).</p></dd>
+labels in the plot's coordinates (the circle has radius 1). Base graphics only;
+with <code>ggplot2</code>, add layers to the returned plot.</p></dd>
 
 
 <dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
@@ -228,10 +230,17 @@ labels in the plot's coordinates (the circle has radius 1).</p></dd>
 <dd><p>Output device dimensions passed to
 <code><a href="https://diogro.github.io/rgraphtool/reference/plotting_integration.html" class="external-link">rgraphtool::save_graph_plot()</a></code>.</p></dd>
 
+
+<dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>
+<dd><p>Plotting engine. <code>"auto"</code> (default) uses <code>ggplot2</code> when it is
+installed and base graphics otherwise; <code>"ggplot"</code> and <code>"base"</code> force one.
+Both draw the same figure.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The hierarchy layout coordinates invisibly.</p>
+    <p>A <code>ggplot2</code> object, to which layers can be added with <code>+</code>. With base
+graphics, the hierarchy layout invisibly.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

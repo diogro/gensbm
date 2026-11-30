@@ -25,6 +25,8 @@ fits the network to the same data.
 | `mergeCloseModules()` | programs: the `level2` column |
 | `moduleEigengenes()` | `fm$eigengenes`, [`module_eigengenes()`](https://diogro.github.io/gensbm/reference/module_eigengenes.md) |
 | Module membership (kME) | the `kme` column; `loading` is the model’s own estimate |
+| Heatmap of the modules | `plot(fm, type = "correlation")` |
+| Plots of modules | `plot(fm)`, `plot(fm, type = "eigengenes")` |
 | Module-trait correlations | [`correlate_eigengenes()`](https://diogro.github.io/gensbm/reference/correlate_eigengenes.md) |
 | Enrichment of modules | [`enrich_modules()`](https://diogro.github.io/gensbm/reference/enrich_modules.md) |
 | `adjacency()`, `TOMsimilarity()` | [`fit_expression_network()`](https://diogro.github.io/gensbm/reference/fit_expression_network.md), a different kind of network |
@@ -90,6 +92,18 @@ The fit has 11 modules. 12 of the 150 genes are in no module of at least
 five genes (`module = NA`), which is what WGCNA puts in the grey module.
 The function runs several independent chains, and a module is **robust**
 when all of them find it.
+
+The correlations between genes, ordered by module, show what the model
+found:
+
+``` r
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(fm, type = "correlation")
+}
+```
+
+![](replacing-wgcna_files/figure-html/functional-heatmap-1.png)
 
 `fm$genes` has one row per gene. `kme` is the gene’s correlation with
 its module eigengene, which WGCNA calls module membership or kME.
@@ -309,14 +323,14 @@ article follows the network analysis further.
 
 ## 7. Tables and export
 
-The gene table of the functional modules is a data frame, ready to write
-to a file.
+The gene and module tables of the functional modules are data frames,
+ready to write to a file.
 [`export_cytoscape()`](https://diogro.github.io/gensbm/reference/export_cytoscape.md)
 writes the network:
 
 ``` r
 
-head(fm$levels$level1)
+head(as_data_frame(fm, "modules"))
 #>   group size children robustness robust
 #> 1     1   28       28  0.9880952   TRUE
 #> 2     5   25       25  0.9871795   TRUE
