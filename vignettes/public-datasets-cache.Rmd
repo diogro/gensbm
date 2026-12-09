@@ -60,6 +60,11 @@ To run the two steps separately, `download_expression_dataset()` returns the
 raw counts and sample metadata, and `residualize_expression_dataset()`
 processes them.
 
+The counts are read counts at the real sequencing depth. `recount3` stores
+base-pair coverage, and gensbm divides it by each sample's average mapped
+read length to recover them. It does not use `recount3::transform_counts()`,
+which rescales every sample to 40 million reads.
+
 ## 3. What the processing does
 
 `residualize_expression_dataset()` applies these steps in order:

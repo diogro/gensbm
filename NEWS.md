@@ -1,3 +1,20 @@
+# gensbm 0.13.1
+
+* **`recount3` studies are now cached as read counts.**
+  `download_expression_dataset()` stored `recount3::transform_counts()`,
+  which rescales every sample to 40 million reads. Library sizes were then
+  nearly equal whatever the real sequencing depth, and the counting noise of
+  a gene could not be worked out from its count. The counts are now recovered
+  from the base-pair coverage and each sample's average mapped read length,
+  so they are fragment counts at the real depth. Expression Atlas studies
+  already held read counts and do not change.
+  - Raw files and datasets carry `count_type` (`"read_counts"`).
+  - A raw file cached by an earlier version gives a warning. Download it
+    again with `force = TRUE`, or rebuild with
+    `build_expression_cache(force = TRUE)`.
+  - Processed datasets change after a rebuild: the gene filters use counts
+    and CPM, and the normalization sees the real library sizes.
+
 # gensbm 0.13.0
 
 Functional modules change with this version: refit before comparing with

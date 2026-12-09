@@ -29,12 +29,21 @@ or \code{"E-GEUV-1"}).}
 }
 \value{
 A list containing \code{id}, \code{source}, \code{file_source}, \code{counts}, \code{metadata},
-and \code{rse}.
+\code{rse} and \code{count_type} (\code{"read_counts"}). \code{recount3} studies also have
+\code{avg_mapped_length}, the per-sample divisor used to recover the counts.
 }
 \description{
 Downloads the raw counts and sample metadata of any GTEx v8, TCGA or SRA
 project in \code{recount3}, or any RNA-seq study in \code{ExpressionAtlas}, and stores
 them under \verb{<cache_dir>/raw/<id>.rds}.
+}
+\details{
+The counts are read (fragment) counts. For \code{recount3} studies they are
+recovered from the base-pair coverage and each sample's average mapped
+read length, so library sizes are the real sequencing depths. Versions
+before 0.13.1 stored \code{recount3::transform_counts()}, which rescales every
+sample to 40 million reads; such a cached file gives a warning and should
+be downloaded again with \code{force = TRUE}.
 }
 \examples{
 \dontrun{

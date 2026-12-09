@@ -253,6 +253,43 @@ expression_dataset_catalog <- function(preset = NULL,
   mat
 }
 
+# recount3 stores, per gene, the summed base-pair coverage of its exons.
+# Dividing by the sample's average mapped length (for paired-end data STAR
+# reports the sum over both mates) gives the number of sequenced fragments,
+# the unit in which counting noise is Poisson.
+# recount3::transform_counts() instead rescales every sample to 40 million
+# reads, which hides the real depth: a sample sequenced to 5 million reads
+# and one sequenced to 80 million get the same library size but very
+# different noise.
+.coverage_to_read_counts <- function(coverage, avg_mapped_length) {
+  len <- as.numeric(avg_mapped_length)
+  if (length(len) != ncol(coverage)) {
+    stop("avg_mapped_length must have one value per sample", call. = FALSE)
+  }
+  bad <- !is.finite(len) | len <= 0
+  if (any(bad)) {
+    stop(sprintf(
+      "%d sample(s) have no average mapped read length (e.g. '%s'), so read counts cannot be recovered from coverage",
+      sum(bad), colnames(coverage)[which(bad)[1L]]
+    ), call. = FALSE)
+  }
+  .as_integer_counts_matrix(sweep(as.matrix(coverage), 2L, len, "/"))
+}
+
+.RECOUNT3_MAPPED_LENGTH_COL <- "recount_qc.star.average_mapped_length"
+
+# Raw files written before 0.13.1 hold recount3 counts rescaled to 40 million
+# reads per sample.
+.warn_if_rescaled_counts <- function(raw_obj, id) {
+  if (identical(raw_obj$source, "recount3") && is.null(raw_obj$count_type)) {
+    warning(sprintf(
+      "Cached raw counts for '%s' are recount3 counts rescaled to 40 million reads per sample, not read counts. Download again with force = TRUE (or build_expression_cache(force = TRUE)) to store read counts.",
+      id
+    ), call. = FALSE)
+  }
+  invisible(raw_obj)
+}
+
 .get_recount3_projects <- function(bfc_dir) {
   if (!requireNamespace("recount3", quietly = TRUE)) {
     stop("Package 'recount3' is required to download GTEx/TCGA/SRA studies.",
@@ -294,8 +331,13 @@ expression_dataset_catalog <- function(preset = NULL,
   bfc <- recount3::recount3_cache(cache_dir = bfc_dir)
   rse <- recount3::create_rse(proj_info, bfc = bfc)
 
-  counts <- .as_integer_counts_matrix(recount3::transform_counts(rse))
   cd <- SummarizedExperiment::colData(rse)
+  if (!.RECOUNT3_MAPPED_LENGTH_COL %in% colnames(cd)) {
+    stop(sprintf("recount3 project '%s' has no '%s' column, so read counts cannot be recovered from coverage",
+                 id, .RECOUNT3_MAPPED_LENGTH_COL), call. = FALSE)
+  }
+  avg_len <- stats::setNames(as.numeric(cd[[.RECOUNT3_MAPPED_LENGTH_COL]]), colnames(rse))
+  counts <- .coverage_to_read_counts(SummarizedExperiment::assay(rse, "raw_counts"), avg_len)
   sample_names <- colnames(counts)
 
   if (proj_info$file_source == "gtex") {
@@ -322,7 +364,9 @@ expression_dataset_catalog <- function(preset = NULL,
     file_source = proj_info$file_source[[1L]],
     rse = rse,
     counts = counts,
-    metadata = meta_df
+    metadata = meta_df,
+    count_type = "read_counts",
+    avg_mapped_length = avg_len
   )
 }
 
@@ -351,7 +395,8 @@ expression_dataset_catalog <- function(preset = NULL,
     file_source = "expression_atlas",
     rse = rse,
     counts = counts,
-    metadata = meta_df
+    metadata = meta_df,
+    count_type = "read_counts"
   )
 }
 
@@ -360,6 +405,13 @@ expression_dataset_catalog <- function(preset = NULL,
 #' Downloads the raw counts and sample metadata of any GTEx v8, TCGA or SRA
 #' project in `recount3`, or any RNA-seq study in `ExpressionAtlas`, and stores
 #' them under `<cache_dir>/raw/<id>.rds`.
+#'
+#' The counts are read (fragment) counts. For `recount3` studies they are
+#' recovered from the base-pair coverage and each sample's average mapped
+#' read length, so library sizes are the real sequencing depths. Versions
+#' before 0.13.1 stored `recount3::transform_counts()`, which rescales every
+#' sample to 40 million reads; such a cached file gives a warning and should
+#' be downloaded again with `force = TRUE`.
 #'
 #' @param id Study identifier (e.g. `"SALIVARY_GLAND"`, `"BRCA"`, `"SRP035988"`,
 #'   or `"E-GEUV-1"`).
@@ -371,7 +423,8 @@ expression_dataset_catalog <- function(preset = NULL,
 #' @param force If `TRUE`, re-downloads even if cached in `raw/`.
 #' @param catalog_path Optional custom catalog CSV path used when `source = "auto"`.
 #' @return A list containing `id`, `source`, `file_source`, `counts`, `metadata`,
-#'   and `rse`.
+#'   `rse` and `count_type` (`"read_counts"`). `recount3` studies also have
+#'   `avg_mapped_length`, the per-sample divisor used to recover the counts.
 #' @export
 #' @examples
 #' \dontrun{
@@ -396,7 +449,7 @@ download_expression_dataset <- function(id,
 
   raw_path <- file.path(raw_dir, paste0(id, ".rds"))
   if (!isTRUE(force) && file.exists(raw_path)) {
-    return(readRDS(raw_path))
+    return(.warn_if_rescaled_counts(readRDS(raw_path), id))
   }
 
   if (source == "auto") {
@@ -919,6 +972,7 @@ download_expression_dataset <- function(id,
     return(list(
       id = if (is.null(id)) (raw_obj$id %||% "STUDY") else id,
       source = raw_obj$source %||% "custom",
+      count_type = raw_obj$count_type,
       counts = as.matrix(counts),
       metadata = as.data.frame(meta, stringsAsFactors = FALSE)
     ))
@@ -1227,6 +1281,8 @@ residualize_expression_dataset <- function(raw_obj,
       source = raw$source,
       group = group,
       tissue = tissue,
+      count_type = raw$count_type %||%
+        (if (identical(raw$source, "recount3")) "rescaled_40M" else "unknown"),
       counts = cnt_clean,
       vst = vst_clean,
       residuals = residuals_clean,

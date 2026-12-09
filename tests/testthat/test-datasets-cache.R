@@ -213,3 +213,24 @@ test_that("repeated individuals are not summed and NA is not a control label", {
   expect_warning(f2 <- .filter_control_samples(cnt3[, rownames(few)], few), "not restricting")
   expect_equal(ncol(f2$counts), 13L)
 })
+
+test_that("recount3 coverage is turned into read counts, and old rescaled caches warn", {
+  cov <- matrix(c(1000, 0, 250, 3000, 150, 75), nrow = 3L,
+                dimnames = list(paste0("g", 1:3), c("s1", "s2")))
+  rc <- .coverage_to_read_counts(cov, c(s1 = 100, s2 = 150))
+  expect_identical(storage.mode(rc), "integer")
+  expect_equal(unname(rc[, "s1"]), c(10L, 0L, 2L))   # 2.5 rounds to even
+  expect_equal(unname(rc[, "s2"]), c(20L, 1L, 0L))
+  expect_identical(dimnames(rc), dimnames(cov))
+  expect_error(.coverage_to_read_counts(cov, c(100, NA)), "average mapped read length")
+  expect_error(.coverage_to_read_counts(cov, 100), "one value per sample")
+
+  tmp_dir <- tempfile("gensbm_cache_")
+  on.exit(unlink(tmp_dir, recursive = TRUE), add = TRUE)
+  dir.create(file.path(tmp_dir, "raw"), recursive = TRUE)
+  old <- list(id = "OLD", source = "recount3", counts = rc, metadata = data.frame(row.names = colnames(rc)))
+  saveRDS(old, file.path(tmp_dir, "raw", "OLD.rds"))
+  expect_warning(download_expression_dataset("OLD", cache_dir = tmp_dir), "rescaled to 40 million")
+  saveRDS(c(old, list(count_type = "read_counts")), file.path(tmp_dir, "raw", "NEW.rds"))
+  expect_no_warning(download_expression_dataset("NEW", cache_dir = tmp_dir))
+})
