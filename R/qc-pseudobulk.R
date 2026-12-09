@@ -41,11 +41,21 @@
 
 #' Filter genes, normalize, and check the design
 #'
-#' Drops low-expression and low-variance genes, optionally normalizes
-#' (`"none"`, `"log1p_cpm"`, `"log2p1"`, or `"vst"` via `DESeq2`), and
+#' Drops low-expression and low-variance genes, optionally normalizes, and
 #' optionally checks that the nuisance and signal terms of the design are not
 #' collinear. Run it before [project_fixed_effects()] or
 #' [fit_expression_network()].
+#'
+#' For counts, use `normalize = "deviance"`. Counting noise is larger in
+#' shallow samples and in low-count genes. A log transform leaves that
+#' unequal noise in the data, and when depths differ between samples the
+#' network and module models read it as shared structure: on simulated
+#' low-count data (median count 8, depths varying several-fold) the log
+#' transforms gave modules on pure noise, and deviance residuals did not.
+#' Deviance residuals divide every observation by its own standard deviation
+#' under a negative binomial model with one dispersion for all genes, and at
+#' high counts they behave like a log. Size factors come from every gene in
+#' `expr`, before filtering (see [estimate_size_factors()]).
 #'
 #' @param expr Expression matrix (`genes x samples`), sparse `Matrix`,
 #'   `SummarizedExperiment` (including `SingleCellExperiment` /
@@ -58,15 +68,22 @@
 #'   keep a gene (default `3L`).
 #' @param min_prop Optional proportion of samples (`(0, 1]`) overriding
 #'   `min_samples` when `ceiling(min_prop * M) > min_samples`.
-#' @param normalize Normalization applied after filtering: `"none"` (default),
-#'   `"log1p_cpm"`, `"log2p1"`, or `"vst"` (requires `DESeq2`).
+#' @param normalize Normalization applied after filtering:
+#'   - `"none"` (default).
+#'   - `"deviance"`: negative binomial deviance residuals, for counts.
+#'   - `"log1p_cpm"`: `log2(1 + CPM)`, library size from the total counts.
+#'   - `"log2p1"`: `log2(1 + x)`, no depth correction.
+#'   - `"vst"`: the `DESeq2` variance-stabilizing transform.
+#' @param size_factors Optional size factors for `normalize = "deviance"`,
+#'   one per sample. Estimated from all genes of `expr` by default.
 #' @param check_design Optional nuisance formula or design matrix checked for
 #'   rank deficiency and condition number (`kappa`).
 #' @param signal Optional biological signal formula or matrix checked for
 #'   collinearity with `check_design`.
 #' @return An object of class `"gensbm_prepared"` containing `expr`, `col_data`,
 #'   `kept_genes`, `n_input`, `n_kept`, `n_removed`, `normalize`, and
-#'   `design_check`.
+#'   `design_check`. With `normalize = "deviance"` also `size_factors` and
+#'   `dispersion`.
 #' @export
 #' @examples
 #' data(example_expression)
@@ -83,15 +100,29 @@ prepare_expression <- function(expr,
                                min_expr = 0,
                                min_samples = 3L,
                                min_prop = NULL,
-                               normalize = c("none", "log1p_cpm", "log2p1", "vst"),
+                               normalize = c("none", "deviance", "log1p_cpm", "log2p1", "vst"),
                                check_design = NULL,
-                               signal = NULL) {
+                               signal = NULL,
+                               size_factors = NULL) {
   normalize <- match.arg(normalize)
   raw <- .extract_raw_matrix_or_sparse(expr, col_data = col_data, assay = assay)
   mat <- raw$mat
   col_data <- raw$col_data
   N_in <- nrow(mat)
   M <- ncol(mat)
+
+  # Size factors come from all genes, before low-expression filtering.
+  dispersion <- NULL
+  if (normalize == "deviance") {
+    if (is.null(size_factors)) {
+      size_factors <- estimate_size_factors(mat)
+    } else if (!is.numeric(size_factors) || length(size_factors) != M ||
+               any(!is.finite(size_factors) | size_factors <= 0)) {
+      stop("size_factors must be positive numbers, one per sample", call. = FALSE)
+    }
+  } else if (!is.null(size_factors)) {
+    stop("size_factors is only used with normalize = 'deviance'", call. = FALSE)
+  }
 
   thresh <- max(1L, min(M, as.integer(min_samples)))
   if (!is.null(min_prop)) {
@@ -134,7 +165,11 @@ prepare_expression <- function(expr,
     colnames(mat_sub) <- paste0("S", seq_len(M))
   }
 
-  if (normalize == "log1p_cpm") {
+  if (normalize == "deviance") {
+    dev <- .deviance_transform(mat_sub, size_factors)
+    mat_sub <- dev$expr
+    dispersion <- dev$dispersion
+  } else if (normalize == "log1p_cpm") {
     lib <- lib_all
     lib[lib <= 0] <- 1
     cpm <- sweep(pmax(mat_sub, 0), 2L, lib / 1e6, "/")
@@ -206,6 +241,8 @@ prepare_expression <- function(expr,
       n_kept = nrow(mat_sub),
       n_removed = N_in - nrow(mat_sub),
       normalize = normalize,
+      size_factors = size_factors,
+      dispersion = dispersion,
       design_check = design_check
     ),
     class = "gensbm_prepared"
@@ -355,10 +392,16 @@ print.gensbm_outliers <- function(x, ...) {
 #' @param min_total_counts Minimum library count sum required to retain a
 #'   pseudobulk profile (default `0`).
 #' @param normalize Normalization applied to aggregated pseudobulk counts:
-#'   `"none"` (default) or `"log1p_cpm"`.
+#'   `"none"` (default), `"deviance"` or `"log1p_cpm"`. Pseudobulk counts are
+#'   often low and their depths differ a lot, which is where `"deviance"`
+#'   matters most (see [prepare_expression()]). With `"deviance"`, size
+#'   factors are estimated once from all pseudobulk profiles, and each matrix
+#'   of `by_cell_type` holds residuals around that cell type's own gene
+#'   means, so the mean differences between cell types are not in them.
 #' @return An object of class `"gensbm_pseudobulk"` containing `expr`,
 #'   `col_data`, `by_cell_type` (when `cell_type` is supplied), `n_cells`, and
-#'   `normalize`.
+#'   `normalize`. With `normalize = "deviance"` also `size_factors` and
+#'   `dispersion` (for `expr`).
 #' @export
 #' @examples
 #' set.seed(1)
@@ -381,7 +424,7 @@ aggregate_pseudobulk <- function(counts,
                                  assay = "counts",
                                  min_cells = 10L,
                                  min_total_counts = 0,
-                                 normalize = c("none", "log1p_cpm")) {
+                                 normalize = c("none", "deviance", "log1p_cpm")) {
   normalize <- match.arg(normalize)
   raw <- .extract_raw_matrix_or_sparse(counts, col_data = col_data, assay = assay)
   mat <- raw$mat
@@ -457,10 +500,18 @@ aggregate_pseudobulk <- function(counts,
   cell_counts <- cell_counts[keep]
   names(cell_counts) <- u_kept
 
+  pb_counts <- pb_mat
+  size_factors <- NULL
+  dispersion <- NULL
   if (normalize == "log1p_cpm") {
     lib <- colSums(pb_mat)
     lib[lib <= 0] <- 1
     pb_mat <- log2(1 + sweep(pmax(pb_mat, 0), 2L, lib / 1e6, "/"))
+  } else if (normalize == "deviance") {
+    size_factors <- estimate_size_factors(pb_counts)
+    dev <- .deviance_transform(pb_counts, size_factors)
+    pb_mat <- dev$expr
+    dispersion <- dev$dispersion
   }
 
   first_idx <- first_cell[keep]
@@ -501,7 +552,12 @@ aggregate_pseudobulk <- function(counts,
     by_ct <- lapply(stats::setNames(ct_levels, ct_levels), function(ctl) {
       idx_ct <- which(pb_cd$cell_type == ctl)
       idx_ct <- idx_ct[order(as.character(pb_cd$sample_id[idx_ct]))]
-      sub_m <- pb_mat[, idx_ct, drop = FALSE]
+      sub_m <- if (normalize == "deviance") {
+        # residuals around this cell type's own gene means
+        .deviance_transform(pb_counts[, idx_ct, drop = FALSE], size_factors[idx_ct])$expr
+      } else {
+        pb_mat[, idx_ct, drop = FALSE]
+      }
       colnames(sub_m) <- pb_cd$sample_id[idx_ct]
       sub_m
     })
@@ -513,7 +569,9 @@ aggregate_pseudobulk <- function(counts,
       col_data = pb_cd,
       by_cell_type = by_ct,
       n_cells = cell_counts,
-      normalize = normalize
+      normalize = normalize,
+      size_factors = size_factors,
+      dispersion = dispersion
     ),
     class = "gensbm_pseudobulk"
   )

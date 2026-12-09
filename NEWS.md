@@ -1,5 +1,32 @@
 # gensbm 0.13.1
 
+* **Deviance residuals for counts: `normalize = "deviance"`** in
+  `prepare_expression()` and `aggregate_pseudobulk()`. Counting noise is
+  larger in shallow samples and low-count genes. Log transforms leave that
+  in the data, and the models read it as shared structure. Deviance
+  residuals of a negative binomial model with one dispersion scale every
+  count by its own noise, and behave like a log at high counts. On
+  simulated counts with four planted modules
+  (`tools/calibration/calib-count-transform.R`, 300 genes, functional
+  modules):
+  - low counts (median 8, depths varying several-fold): pure noise was
+    called modular in every fit after a log transform and in none after
+    deviance residuals. Agreement with the planted modules (NMI) was 0.89
+    against 0.59, with 4 modules found against 16.
+  - bulk counts (median 300): the two agree (NMI 0.88 to 1.00), and both
+    are better than Pearson residuals, which split modules when genes
+    differ in variability (0.67 to 0.72 where the others reach 0.88 to
+    0.94).
+  - `log1p_cpm`, `log2p1` and the `DESeq2` transform stay available. They
+    gave the same correlations, edges and modules as each other.
+* New `estimate_size_factors()`: median-of-ratios size factors without
+  `DESeq2` (equal to `DESeq2::estimateSizeFactorsForMatrix()`), for dense and
+  sparse counts. `prepare_expression()` estimates them from all genes,
+  before filtering.
+* In `aggregate_pseudobulk(normalize = "deviance")`, each `by_cell_type`
+  matrix holds residuals around that cell type's own gene means.
+* The warning for count-like input now points to
+  `prepare_expression(normalize = "deviance")`.
 * **`recount3` studies are now cached as read counts.**
   `download_expression_dataset()` stored `recount3::transform_counts()`,
   which rescales every sample to 40 million reads. Library sizes were then

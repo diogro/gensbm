@@ -42,6 +42,8 @@ not here.
 - `preprocess.R`, `qc-pseudobulk.R`: `project_fixed_effects()`,
   `filter_expression_genes()`, `prepare_expression()`,
   `detect_sample_outliers()`, `aggregate_pseudobulk()`.
+- `counts.R`: `estimate_size_factors()` and the negative binomial deviance
+  residuals behind `normalize = "deviance"`.
 - `network.R`, `compare.R`, `weight-models.R`: `select_network_method()`,
   `fit_expression_network()`, `compare_expression_models()`,
   `compare_expression_weights()`, and the edge-weight models of the SBM.
@@ -167,6 +169,20 @@ not here.
     selected edges must cross-fit (select on some samples, test on the
     others) or replay the selection in its null, and be checked with a
     script in `tools/calibration/`.
+
+16. **Counts.** Counting noise is larger in shallow samples and low-count
+    genes, and only that noise is noise: biological dispersion is signal.
+    - Standardize every observation by its own variance
+      (`normalize = "deviance"`). Log transforms of low counts with unequal
+      depths gave modules on pure noise, and regressing out log depth did
+      not remove them.
+    - Estimate size factors from every counted gene, before choosing genes.
+      Size factors from the genes of a few modules absorb their signal.
+    - Counts must be read counts at the real depth, never counts rescaled to
+      a common library size.
+    - Check any change to count normalization with
+      `tools/calibration/calib-count-transform.R`, in the bulk and the
+      pseudobulk profile and on the noise scenarios.
 
 ## 4. Plot and vignette conventions
 

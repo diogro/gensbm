@@ -118,7 +118,7 @@
   rng <- range(mat)
   if (rng[1L] >= 0 && rng[2L] > 50 && all(mat == round(mat))) {
     warning(sprintf(
-      "%s(): expr looks like raw counts (non-negative integers up to %g). Gaussian models expect normalized log-scale expression; consider prepare_expression() or a VST / log-CPM transform first.",
+      "%s(): expr looks like raw counts (non-negative integers up to %g). Gaussian models expect normalized log-scale expression; use prepare_expression(normalize = \"deviance\") first.",
       fn, rng[2L]
     ), call. = FALSE)
     return(invisible(TRUE))

@@ -28,6 +28,7 @@ reference:
 - title: Preprocessing & filtering
   contents:
   - prepare_expression
+  - estimate_size_factors
   - detect_sample_outliers
   - project_fixed_effects
   - filter_expression_genes

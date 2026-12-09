@@ -370,6 +370,11 @@ sc_meta <- data.frame(
 )
 pb <- aggregate_pseudobulk(sc_counts, sample_id = "donor",
                            cell_type = "cell_type", col_data = sc_meta,
-                           min_cells = 10L, normalize = "log1p_cpm")
+                           min_cells = 10L, normalize = "deviance")
 pb
 ```
+
+Pseudobulk counts are often low, and their depths differ with the number of
+cells in each profile. `normalize = "deviance"` scales every count by its own
+counting noise, which a log transform does not do, and each cell type's
+matrix holds residuals around that cell type's own gene means.

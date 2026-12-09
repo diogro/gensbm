@@ -12,7 +12,7 @@ aggregate_pseudobulk(
   assay = "counts",
   min_cells = 10L,
   min_total_counts = 0,
-  normalize = c("none", "log1p_cpm")
+  normalize = c("none", "deviance", "log1p_cpm")
 )
 }
 \arguments{
@@ -40,12 +40,18 @@ sample/cell-type profile (default \code{10L}).}
 pseudobulk profile (default \code{0}).}
 
 \item{normalize}{Normalization applied to aggregated pseudobulk counts:
-\code{"none"} (default) or \code{"log1p_cpm"}.}
+\code{"none"} (default), \code{"deviance"} or \code{"log1p_cpm"}. Pseudobulk counts are
+often low and their depths differ a lot, which is where \code{"deviance"}
+matters most (see \code{\link[=prepare_expression]{prepare_expression()}}). With \code{"deviance"}, size
+factors are estimated once from all pseudobulk profiles, and each matrix
+of \code{by_cell_type} holds residuals around that cell type's own gene
+means, so the mean differences between cell types are not in them.}
 }
 \value{
 An object of class \code{"gensbm_pseudobulk"} containing \code{expr},
 \code{col_data}, \code{by_cell_type} (when \code{cell_type} is supplied), \code{n_cells}, and
-\code{normalize}.
+\code{normalize}. With \code{normalize = "deviance"} also \code{size_factors} and
+\code{dispersion} (for \code{expr}).
 }
 \description{
 Sums cell-level counts (matrices, sparse \code{Matrix} objects,

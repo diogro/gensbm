@@ -11,9 +11,10 @@ prepare_expression(
   min_expr = 0,
   min_samples = 3L,
   min_prop = NULL,
-  normalize = c("none", "log1p_cpm", "log2p1", "vst"),
+  normalize = c("none", "deviance", "log1p_cpm", "log2p1", "vst"),
   check_design = NULL,
-  signal = NULL
+  signal = NULL,
+  size_factors = NULL
 )
 }
 \arguments{
@@ -34,26 +35,47 @@ keep a gene (default \code{3L}).}
 \item{min_prop}{Optional proportion of samples (\verb{(0, 1]}) overriding
 \code{min_samples} when \code{ceiling(min_prop * M) > min_samples}.}
 
-\item{normalize}{Normalization applied after filtering: \code{"none"} (default),
-\code{"log1p_cpm"}, \code{"log2p1"}, or \code{"vst"} (requires \code{DESeq2}).}
+\item{normalize}{Normalization applied after filtering:
+\itemize{
+\item \code{"none"} (default).
+\item \code{"deviance"}: negative binomial deviance residuals, for counts.
+\item \code{"log1p_cpm"}: \code{log2(1 + CPM)}, library size from the total counts.
+\item \code{"log2p1"}: \code{log2(1 + x)}, no depth correction.
+\item \code{"vst"}: the \code{DESeq2} variance-stabilizing transform.
+}}
 
 \item{check_design}{Optional nuisance formula or design matrix checked for
 rank deficiency and condition number (\code{kappa}).}
 
 \item{signal}{Optional biological signal formula or matrix checked for
 collinearity with \code{check_design}.}
+
+\item{size_factors}{Optional size factors for \code{normalize = "deviance"},
+one per sample. Estimated from all genes of \code{expr} by default.}
 }
 \value{
 An object of class \code{"gensbm_prepared"} containing \code{expr}, \code{col_data},
 \code{kept_genes}, \code{n_input}, \code{n_kept}, \code{n_removed}, \code{normalize}, and
-\code{design_check}.
+\code{design_check}. With \code{normalize = "deviance"} also \code{size_factors} and
+\code{dispersion}.
 }
 \description{
-Drops low-expression and low-variance genes, optionally normalizes
-(\code{"none"}, \code{"log1p_cpm"}, \code{"log2p1"}, or \code{"vst"} via \code{DESeq2}), and
+Drops low-expression and low-variance genes, optionally normalizes, and
 optionally checks that the nuisance and signal terms of the design are not
 collinear. Run it before \code{\link[=project_fixed_effects]{project_fixed_effects()}} or
 \code{\link[=fit_expression_network]{fit_expression_network()}}.
+}
+\details{
+For counts, use \code{normalize = "deviance"}. Counting noise is larger in
+shallow samples and in low-count genes. A log transform leaves that
+unequal noise in the data, and when depths differ between samples the
+network and module models read it as shared structure: on simulated
+low-count data (median count 8, depths varying several-fold) the log
+transforms gave modules on pure noise, and deviance residuals did not.
+Deviance residuals divide every observation by its own standard deviation
+under a negative binomial model with one dispersion for all genes, and at
+high counts they behave like a log. Size factors come from every gene in
+\code{expr}, before filtering (see \code{\link[=estimate_size_factors]{estimate_size_factors()}}).
 }
 \examples{
 data(example_expression)

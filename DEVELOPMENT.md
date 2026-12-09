@@ -115,6 +115,10 @@ After a rebuild:
 
   Add one whenever you add or change a p-value, FDR, lfsr or posterior
   probability. Record its summary in the NEWS entry.
+- `tools/calibration/calib-count-transform.R` scores transforms of count
+  data: simulated counts with planted modules and edges (`--mode=sim`), or
+  real counts thinned to lower depth (`--mode=thin`). Run it before changing
+  how counts are normalized.
 - `tools/benchmark/bench-scale.R N [M] [stages]` reports time and peak R
   memory per pipeline stage. `GENSBM_BENCH_THREADS` sets rgraphtool's thread
   count. Run it at several N before and after any change on a hot path.
