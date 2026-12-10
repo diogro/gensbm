@@ -93,6 +93,15 @@ A module's contribution is a share of the total weight, so the
 contributions are not independent: when one module loses its coherence in
 a condition, the contributions of the others shift a little too. For a
 test of one module by itself, use \code{\link[=fit_cilp]{fit_cilp()}}.
+
+With counts, the conditions must have the same sequencing depth. A
+shallower condition has more counting noise, so weaker correlations and
+lower modularity with no change in biology, and permuting the condition
+labels does not replay that. In simulated counts with the same
+co-expression in both conditions and one of them at a quarter of the
+depth, the global test rejected at 0.05 in 85\% of datasets. Thinning the
+deeper condition's counts to the depth of the other before normalizing
+brought it back to 5\% (\code{tools/calibration/calib-count-layered.R}).
 }
 \examples{
 set.seed(1)

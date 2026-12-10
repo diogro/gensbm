@@ -4,7 +4,7 @@
 \alias{gene_reliability}
 \title{How much of each gene's variation is not counting noise}
 \usage{
-gene_reliability(counts, size_factors = NULL, dispersion = NULL)
+gene_reliability(counts, size_factors = NULL, dispersion = NULL, group = NULL)
 }
 \arguments{
 \item{counts}{Count matrix (\verb{genes x samples}) or sparse \code{Matrix} of read
@@ -16,6 +16,12 @@ should then hold every counted gene.}
 
 \item{dispersion}{Optional dispersion of the deviance residuals. By
 default it is estimated from \code{counts}.}
+
+\item{group}{Optional condition of each sample. The test is then run
+within each condition, around that condition's own gene levels, and the
+table has one row per gene and condition, with a \code{group} column. Use it
+to see which genes each condition can detect before comparing
+conditions.}
 }
 \value{
 A data frame with one row per gene:

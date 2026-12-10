@@ -447,10 +447,25 @@ print.gensbm_outliers <- function(x, ...) {
 #'   factors are estimated once from all pseudobulk profiles, and each matrix
 #'   of `by_cell_type` holds residuals around that cell type's own gene
 #'   means, so the mean differences between cell types are not in them.
+#' @param max_noise_padj,min_reliability For `normalize = "deviance"`: the
+#'   noise filter of [prepare_expression()] (default: keep genes that vary
+#'   beyond counting noise at a false discovery rate of 0.05; `NULL` keeps
+#'   every gene). With `cell_type`, the test is run within each cell type, so
+#'   each matrix of `by_cell_type` keeps the genes detected in that cell type
+#'   and the matrices can have different genes. A gene missing from a cell
+#'   type could not be told from counting noise there, which says nothing
+#'   about its co-expression: see `genes` in
+#'   [build_layered_expression_graph()]. `expr` then keeps every gene, since
+#'   it mixes the cell types. A message reports the genes kept per cell type,
+#'   a warning when a cell type loses more than half (or all, in which case
+#'   it is left out of `by_cell_type`).
 #' @return An object of class `"gensbm_pseudobulk"` containing `expr`,
 #'   `col_data`, `by_cell_type` (when `cell_type` is supplied), `n_cells`, and
-#'   `normalize`. With `normalize = "deviance"` also `size_factors` and
-#'   `dispersion` (for `expr`).
+#'   `normalize`. With `normalize = "deviance"` also `size_factors`,
+#'   `dispersion` (for `expr`) and `reliability`, the table of
+#'   [gene_reliability()] with a `kept` column (and a `cell_type` column, one
+#'   block of rows per cell type, when `cell_type` is supplied). It includes
+#'   the dropped genes.
 #' @export
 #' @examples
 #' set.seed(1)
@@ -473,8 +488,28 @@ aggregate_pseudobulk <- function(counts,
                                  assay = "counts",
                                  min_cells = 10L,
                                  min_total_counts = 0,
-                                 normalize = c("none", "deviance", "log1p_cpm")) {
+                                 normalize = c("none", "deviance", "log1p_cpm"),
+                                 max_noise_padj = 0.05,
+                                 min_reliability = NULL) {
   normalize <- match.arg(normalize)
+  if (normalize != "deviance") {
+    if ((!missing(max_noise_padj) && !is.null(max_noise_padj)) || !is.null(min_reliability)) {
+      stop("max_noise_padj and min_reliability are only used with normalize = 'deviance'",
+           call. = FALSE)
+    }
+    max_noise_padj <- NULL
+  }
+  if (!is.null(max_noise_padj) &&
+      (!is.numeric(max_noise_padj) || length(max_noise_padj) != 1L ||
+       !is.finite(max_noise_padj) || max_noise_padj <= 0 || max_noise_padj > 1)) {
+    stop("max_noise_padj must be a number in (0, 1]", call. = FALSE)
+  }
+  if (!is.null(min_reliability) &&
+      (!is.numeric(min_reliability) || length(min_reliability) != 1L ||
+       !is.finite(min_reliability) || min_reliability < 0 || min_reliability >= 1)) {
+    stop("min_reliability must be a number in [0, 1)", call. = FALSE)
+  }
+  filter_on <- !is.null(max_noise_padj) || !is.null(min_reliability)
   raw <- .extract_raw_matrix_or_sparse(counts, col_data = col_data, assay = assay)
   mat <- raw$mat
   cd <- raw$col_data
@@ -552,6 +587,7 @@ aggregate_pseudobulk <- function(counts,
   pb_counts <- pb_mat
   size_factors <- NULL
   dispersion <- NULL
+  reliability <- NULL
   if (normalize == "log1p_cpm") {
     lib <- colSums(pb_mat)
     lib[lib <= 0] <- 1
@@ -561,6 +597,16 @@ aggregate_pseudobulk <- function(counts,
     dev <- .deviance_transform(pb_counts, size_factors)
     pb_mat <- dev$expr
     dispersion <- dev$dispersion
+    if (is.null(ct)) {
+      # With cell types the test is run within each one (below): against one
+      # mean per gene, differences between cell types would count as variation.
+      reliability <- data.frame(gene = rownames(pb_counts),
+                                .count_reliability(pb_counts, as.numeric(size_factors), dispersion),
+                                stringsAsFactors = FALSE)
+      rel_ok <- .noise_filter(reliability, max_noise_padj, min_reliability)
+      reliability$kept <- rel_ok
+      pb_mat <- pb_mat[rel_ok, , drop = FALSE]
+    }
   }
 
   first_idx <- first_cell[keep]
@@ -598,18 +644,44 @@ aggregate_pseudobulk <- function(counts,
     # Columns of every per-cell-type matrix are sorted by sample (donor) ID so
     # that the same donor sits in the same column position across cell types
     # (when the donor passed `min_cells` in each of them).
+    rel_ct <- list()
     by_ct <- lapply(stats::setNames(ct_levels, ct_levels), function(ctl) {
       idx_ct <- which(pb_cd$cell_type == ctl)
       idx_ct <- idx_ct[order(as.character(pb_cd$sample_id[idx_ct]))]
-      sub_m <- if (normalize == "deviance") {
-        # residuals around this cell type's own gene means
-        .deviance_transform(pb_counts[, idx_ct, drop = FALSE], size_factors[idx_ct])$expr
+      if (normalize == "deviance") {
+        # residuals around this cell type's own gene means, and the noise
+        # test against them: each cell type keeps the genes it can detect
+        cnt_ct <- pb_counts[, idx_ct, drop = FALSE]
+        dev_ct <- .deviance_transform(cnt_ct, size_factors[idx_ct])
+        sub_m <- dev_ct$expr
+        rel <- data.frame(cell_type = ctl, gene = rownames(cnt_ct),
+                          .count_reliability(cnt_ct, as.numeric(size_factors[idx_ct]),
+                                             dev_ct$dispersion),
+                          stringsAsFactors = FALSE)
+        rel$kept <- if (filter_on) .noise_filter_keep(rel, max_noise_padj, min_reliability) else TRUE
+        rel_ct[[ctl]] <<- rel
+        sub_m <- sub_m[rel$kept, , drop = FALSE]
       } else {
-        pb_mat[, idx_ct, drop = FALSE]
+        sub_m <- pb_mat[, idx_ct, drop = FALSE]
       }
       colnames(sub_m) <- pb_cd$sample_id[idx_ct]
       sub_m
     })
+    if (normalize == "deviance") {
+      reliability <- do.call(rbind, rel_ct)
+      rownames(reliability) <- NULL
+      if (filter_on) {
+        n_kept <- vapply(by_ct, nrow, integer(1))
+        if (all(n_kept == 0L)) {
+          stop("No gene shows variation beyond counting noise in any cell type ",
+               "(max_noise_padj, min_reliability)", call. = FALSE)
+        }
+        .noise_filter_report_groups(
+          stats::setNames(rep(nrow(pb_counts), length(by_ct)), names(by_ct)), n_kept,
+          max_noise_padj, min_reliability)
+        by_ct <- by_ct[n_kept > 0L]
+      }
+    }
   }
 
   structure(
@@ -620,7 +692,8 @@ aggregate_pseudobulk <- function(counts,
       n_cells = cell_counts,
       normalize = normalize,
       size_factors = size_factors,
-      dispersion = dispersion
+      dispersion = dispersion,
+      reliability = reliability
     ),
     class = "gensbm_pseudobulk"
   )

@@ -42,6 +42,34 @@
     dropped.
   - The test takes the size factors as exact, so a high-count gene can pass
     with no biological variation. It errs towards keeping genes.
+* **Noise filter per cell type.** `aggregate_pseudobulk(normalize =
+  "deviance")` runs the same filter within each cell type, so each matrix of
+  `by_cell_type` keeps the genes that cell type can detect, and its result
+  has the `reliability` table of every gene and cell type. One report lists
+  the genes kept per cell type (a warning when a cell type loses more than
+  half, or all, in which case it is left out). `gene_reliability()` gains
+  `group`, to run the test within each condition.
+* **Conditions with different genes are reported.**
+  `build_layered_expression_graph()` with `genes = "intersect"` and
+  `fit_layered_functional_modules()` now say how many genes are dropped for
+  not being in every condition, and which condition limits the set (class
+  `gensbm_gene_sets`: a message, or a warning when more than half are
+  dropped). A gene absent from a condition is not evidence of lost
+  co-expression.
+* **Comparing conditions on counts needs equal depth.** New
+  `tools/calibration/calib-count-layered.R` (100 simulated datasets per
+  setting, same co-expression in both conditions, rejection rate at 0.05):
+  - Equal depth, noise filter per condition: `differential_modularity()`
+    0.03 (modules 0.07), `differential_edges()` 0.05. Selecting genes with
+    the filter does not disturb either test.
+  - One condition at a quarter of the depth: `differential_modularity()`
+    0.85 (modules 0.34), with or without the filter. The shallower
+    condition has weaker correlations with no change in biology.
+    `differential_edges()` stays at 0.05.
+  - Thinning the deeper condition to the other's depth before normalizing:
+    0.05 for both tests, with fewer genes kept (47 against 64 shared).
+  - A module lost in one condition is found in 95% of datasets at equal
+    depth.
 * New vignette "Count data: normalization and counting noise".
 * New `estimate_size_factors()`: median-of-ratios size factors without
   `DESeq2` (equal to `DESeq2::estimateSizeFactorsForMatrix()`), for dense and

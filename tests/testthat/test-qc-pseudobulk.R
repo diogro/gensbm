@@ -166,8 +166,17 @@ test_that("aggregate_pseudobulk deviance residuals are centred within each cell 
   cnt <- matrix(rpois(n_gene * nrow(meta), outer(mu, shift)), n_gene, nrow(meta),
                 dimnames = list(paste0("G", seq_len(n_gene)), NULL))
   pb <- aggregate_pseudobulk(cnt, sample_id = meta$donor, cell_type = meta$cell_type,
-                             min_cells = 5L, normalize = "deviance")
+                             min_cells = 5L, normalize = "deviance", max_noise_padj = NULL)
   expect_identical(pb$normalize, "deviance")
+  expect_identical(nrow(pb$reliability), 2L * n_gene)
+  expect_true(all(pb$reliability$kept))
+  # these counts are pure counting noise: the default filter keeps next to nothing
+  pb_f <- suppressWarnings(aggregate_pseudobulk(cnt, sample_id = meta$donor,
+                                                cell_type = meta$cell_type,
+                                                min_cells = 5L, normalize = "deviance"))
+  expect_lt(sum(pb_f$reliability$kept), 8L)
+  expect_error(aggregate_pseudobulk(cnt, sample_id = meta$donor, min_cells = 5L,
+                                    max_noise_padj = 0.05), "only used with")
   expect_length(pb$size_factors, 20L)
   expect_identical(colnames(pb$by_cell_type$A), sort(donors))
   for (ct in cts) {
@@ -175,6 +184,76 @@ test_that("aggregate_pseudobulk deviance residuals are centred within each cell 
   }
   expect_true(all(is.finite(pb$expr)))
   expect_null(aggregate_pseudobulk(cnt, sample_id = meta$donor, min_cells = 5L)$size_factors)
+})
+
+test_that("aggregate_pseudobulk filters counting noise within each cell type", {
+  set.seed(21L)
+  n_gene <- 120L; donors <- paste0("D", 1:24); cts <- c("A", "B", "C")
+  meta <- expand.grid(cell = 1:20, donor = donors, cell_type = cts, stringsAsFactors = FALSE)
+  grp <- paste(meta$donor, meta$cell_type)
+  mu <- exp(rnorm(n_gene, 0.5, 0.5))
+  # genes 1-60 vary between donors in A and B, genes 1-20 in C; the rest is noise
+  bio <- matrix(0, n_gene, length(unique(grp)), dimnames = list(NULL, unique(grp)))
+  is_c <- grepl(" C$", colnames(bio))
+  bio[1:60, !is_c] <- rnorm(60 * sum(!is_c), 0, 0.6)
+  bio[1:20, is_c] <- rnorm(20 * sum(is_c), 0, 0.6)
+  cnt <- matrix(rpois(n_gene * nrow(meta), mu * exp(bio[, grp])), n_gene, nrow(meta),
+                dimnames = list(paste0("G", seq_len(n_gene)), NULL))
+  expect_warning(
+    pb <- aggregate_pseudobulk(cnt, sample_id = meta$donor, cell_type = meta$cell_type,
+                               min_cells = 5L, normalize = "deviance"),
+    "More than half were dropped in: C", class = "gensbm_noise_filter")
+  n_kept <- vapply(pb$by_cell_type, nrow, integer(1))
+  expect_true(all(n_kept[c("A", "B")] >= 55L & n_kept[c("A", "B")] <= 66L))
+  expect_true(n_kept[["C"]] >= 18L && n_kept[["C"]] <= 24L)
+  expect_true(mean(rownames(pb$by_cell_type$C) %in% paste0("G", 1:20)) > 0.9)
+  # the table keeps every gene of every cell type; expr keeps every gene
+  expect_identical(nrow(pb$reliability), 3L * n_gene)
+  expect_identical(sum(pb$reliability$kept), sum(n_kept))
+  expect_identical(nrow(pb$expr), n_gene)
+  rel_c <- pb$reliability[pb$reliability$cell_type == "C", ]
+  expect_identical(rel_c$gene[rel_c$kept], rownames(pb$by_cell_type$C))
+
+  # gene_reliability(group = ) runs the same test within each group
+  pbc <- aggregate_pseudobulk(cnt, sample_id = meta$donor, cell_type = meta$cell_type,
+                              min_cells = 5L)
+  rg <- gene_reliability(pbc$expr, size_factors = pb$size_factors, group = pbc$col_data$cell_type)
+  expect_identical(nrow(rg), 3L * n_gene)
+  rg_c <- rg[rg$group == "C", ]
+  expect_equal(rg_c$padj, rel_c$padj[match(rg_c$gene, rel_c$gene)])
+  expect_error(gene_reliability(pbc$expr, group = "A"), "one value per sample")
+
+  # the layered builders report conditions with different genes
+  expect_warning(
+    lg <- build_layered_expression_graph(pb$by_cell_type[c("A", "C")], density = 0.1),
+    "'C' limits the set most", class = "gensbm_gene_sets")
+  expect_identical(lg$n_genes, length(intersect(rownames(pb$by_cell_type$A),
+                                                rownames(pb$by_cell_type$C))))
+  expect_message(
+    build_layered_expression_graph(pb$by_cell_type[c("A", "B")], density = 0.1),
+    "present in every condition", class = "gensbm_gene_sets")
+  expect_no_message(
+    build_layered_expression_graph(pb$by_cell_type[c("A", "C")], density = 0.1, genes = "union"),
+    class = "gensbm_gene_sets")
+
+  # routine drops are a message; without cell types expr itself is filtered
+  expect_message(
+    pb1 <- aggregate_pseudobulk(cnt[, meta$cell_type == "A"],
+                                sample_id = meta$donor[meta$cell_type == "A"],
+                                min_cells = 5L, normalize = "deviance"),
+    "genes dropped", class = "gensbm_noise_filter")
+  expect_identical(nrow(pb1$expr), sum(pb1$reliability$kept))
+  expect_identical(rownames(pb1$expr), rownames(pb$by_cell_type$A))
+
+  # a cell type with no detected gene is left out, with a warning
+  cnt2 <- cnt
+  sel_c <- meta$cell_type == "C"
+  cnt2[, sel_c] <- rpois(n_gene * sum(sel_c), mu)
+  expect_warning(
+    pb2 <- aggregate_pseudobulk(cnt2, sample_id = meta$donor, cell_type = meta$cell_type,
+                                min_cells = 5L, normalize = "deviance"),
+    "No gene passed in: C", class = "gensbm_noise_filter")
+  expect_identical(names(pb2$by_cell_type), c("A", "B"))
 })
 
 test_that("gene_reliability separates biological variation from counting noise", {

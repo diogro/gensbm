@@ -123,6 +123,11 @@ After a rebuild:
   (level of the test on genes with counting noise only, estimated against
   true reliability) and what filtering on it does to module recovery. Run
   it before changing the test or the default of the noise filter.
+- `tools/calibration/calib-count-layered.R` checks the between-condition
+  tests (`differential_modularity()`, `differential_edges()`) on counts
+  normalized per condition, with the noise filter and with unequal depth
+  between the conditions. Run it before changing either test, the filter,
+  or how layered inputs are normalized.
 - `tools/benchmark/bench-scale.R N [M] [stages]` reports time and peak R
   memory per pipeline stage. `GENSBM_BENCH_THREADS` sets rgraphtool's thread
   count. Run it at several N before and after any change on a hot path.

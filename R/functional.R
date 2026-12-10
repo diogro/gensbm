@@ -564,6 +564,7 @@ fit_layered_functional_modules <- function(expr, condition = NULL, col_data = NU
   genes <- Reduce(intersect, rn_list)
   N <- length(genes)
   if (N < 4L) stop("At least 4 genes measured in all conditions are required", call. = FALSE)
+  .report_gene_sets(rn_list, layer_names, union_hint = FALSE)
   design_list <- if (is.list(design) && !inherits(design, "formula") && length(design) == C) {
     design
   } else {
@@ -777,6 +778,15 @@ print.gensbm_layered_functional_modules <- function(x, n = 12L, ...) {
 #' contributions are not independent: when one module loses its coherence in
 #' a condition, the contributions of the others shift a little too. For a
 #' test of one module by itself, use [fit_cilp()].
+#'
+#' With counts, the conditions must have the same sequencing depth. A
+#' shallower condition has more counting noise, so weaker correlations and
+#' lower modularity with no change in biology, and permuting the condition
+#' labels does not replay that. In simulated counts with the same
+#' co-expression in both conditions and one of them at a quarter of the
+#' depth, the global test rejected at 0.05 in 85% of datasets. Thinning the
+#' deeper condition's counts to the depth of the other before normalizing
+#' brought it back to 5% (`tools/calibration/calib-count-layered.R`).
 #'
 #' @param fit A `"gensbm_layered_functional_modules"` fit, made with
 #'   `keep_residuals = TRUE`.

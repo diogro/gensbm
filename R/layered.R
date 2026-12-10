@@ -80,6 +80,35 @@
   out
 }
 
+# Report conditions that measure different genes when only the shared genes
+# are used: a message, or a warning when more than half of the genes go. Both
+# carry class "gensbm_gene_sets". `union_hint`: the caller offers
+# genes = "union".
+.report_gene_sets <- function(rn_list, layer_names, union_hint = TRUE) {
+  all_g <- unique(unlist(rn_list, use.names = FALSE))
+  shared <- Reduce(intersect, rn_list)
+  n_drop <- length(all_g) - length(shared)
+  if (n_drop == 0L) return(invisible(NULL))
+  n_missing <- vapply(rn_list, function(g) length(all_g) - length(g), numeric(1))
+  lim <- which.max(n_missing)
+  txt <- sprintf(paste0(
+    "Conditions have different genes (%s). Only the %d genes present in every condition are ",
+    "used; %d present in some are dropped. '%s' limits the set most (it lacks %d). A gene ",
+    "absent from a condition was not measured or not told from noise there, which is not ",
+    "evidence that its co-expression is lost.%s"),
+    paste(sprintf("%s %d", layer_names, lengths(rn_list)), collapse = ", "),
+    length(shared), n_drop, layer_names[lim], as.integer(n_missing[lim]),
+    if (union_hint) " Use genes = 'union' to keep every gene." else "")
+  if (n_drop > length(all_g) / 2) {
+    warning(structure(class = c("gensbm_gene_sets", "warning", "condition"),
+                      list(message = txt, call = NULL)))
+  } else {
+    message(structure(class = c("gensbm_gene_sets", "message", "condition"),
+                      list(message = paste0(txt, "\n"), call = NULL)))
+  }
+  invisible(NULL)
+}
+
 # Residualize one layer (see .residualize()); returns Z, R, E and df.
 .project_layer_nuisance <- function(mat, design, col_data, transform) {
   if (is.null(design)) {
@@ -162,7 +191,11 @@
 #'   in every layer.
 #' @param genes Which genes enter the graph: `"intersect"` (default) keeps
 #'   the genes measured in every condition; `"union"` keeps every gene
-#'   measured in any condition (see Details).
+#'   measured in any condition (see Details). When the conditions have
+#'   different genes, `"intersect"` reports how many are dropped and which
+#'   condition limits the set (a warning when more than half are dropped).
+#'   This is the usual case after the per-cell-type noise filter of
+#'   [aggregate_pseudobulk()].
 #' @details With `method = "auto"`, one estimator is chosen for all layers from
 #'   the smallest layer's residual df, so every layer is estimated the same
 #'   way.
@@ -248,6 +281,7 @@ build_layered_expression_graph <- function(expr, condition = NULL, col_data = NU
     }
     all_genes <- if (genes_mode == "union") unique(unlist(rn_list, use.names = FALSE)) else
       Reduce(intersect, rn_list)
+    if (genes_mode == "intersect") .report_gene_sets(rn_list, layer_names)
   }
   n_shared <- length(Reduce(intersect, rn_list))
   if (n_shared < 4L) {

@@ -433,10 +433,32 @@ the data are shallow, and nothing has to be decided case by case.
   are too shallow or too few for co-expression of most genes, and the
   modules of the kept genes are what the data support.
 - For single-cell data, sum counts by donor and cell type with
-  `aggregate_pseudobulk(normalize = "deviance")`, and check each cell type
-  with `gene_reliability()` on its counts.
+  `aggregate_pseudobulk(normalize = "deviance")`. The noise filter runs
+  within each cell type, so each cell type keeps the genes it can detect.
 - `log1p_cpm`, `log2p1` and `vst` stay available. In deep bulk data they
   give the same modules.
+
+### Comparing conditions
+
+Each condition detects its own genes. With pseudobulk data,
+`aggregate_pseudobulk()` filters within each cell type, and with separate
+matrices you can run `prepare_expression()` on each. The layered functions
+then report how many genes are not in every condition. A gene absent from a
+condition could not be told from counting noise there, which is not
+evidence that it lost its co-expression. `gene_reliability(group = )` shows
+what each condition detects before you fit anything.
+
+Depth matters more than the filter here. A shallower condition has more
+counting noise, so its correlations are weaker and its modularity is lower
+with no change in biology. In simulated counts with the same co-expression
+in two conditions, `differential_modularity()` rejected at 0.05 in 3% of
+datasets at equal depth, and in 85% when one condition had a quarter of the
+depth. Thinning the deeper condition's counts to the depth of the other
+before normalizing brought it back to 5%. `differential_edges()` kept its
+level in both cases. So before comparing the modularity of two conditions
+from counts, check that their depths match, and thin the deeper one when
+they do not: keep each read with probability equal to the depth ratio
+(`rbinom(length(y), y, ratio)`).
 
 ## References
 

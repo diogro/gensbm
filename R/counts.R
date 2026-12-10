@@ -187,6 +187,11 @@ estimate_size_factors <- function(counts, method = c("auto", "ratio", "poscounts
 #'   should then hold every counted gene.
 #' @param dispersion Optional dispersion of the deviance residuals. By
 #'   default it is estimated from `counts`.
+#' @param group Optional condition of each sample. The test is then run
+#'   within each condition, around that condition's own gene levels, and the
+#'   table has one row per gene and condition, with a `group` column. Use it
+#'   to see which genes each condition can detect before comparing
+#'   conditions.
 #' @return A data frame with one row per gene:
 #'   - `gene`
 #'   - `mean`: mean count at size factor 1
@@ -206,7 +211,7 @@ estimate_size_factors <- function(counts, method = c("auto", "ratio", "poscounts
 #' counts <- matrix(rpois(100 * 60, outer(level, depth) * exp(bio)), 100, 60)
 #' rel <- gene_reliability(counts)
 #' tapply(rel$reliability, level, median)
-gene_reliability <- function(counts, size_factors = NULL, dispersion = NULL) {
+gene_reliability <- function(counts, size_factors = NULL, dispersion = NULL, group = NULL) {
   is_sp <- inherits(counts, "Matrix")
   if (is_sp) {
     if (!requireNamespace("Matrix", quietly = TRUE)) {
@@ -224,12 +229,29 @@ gene_reliability <- function(counts, size_factors = NULL, dispersion = NULL) {
     stop("size_factors must be positive numbers, one per sample", call. = FALSE)
   }
   s <- as.numeric(size_factors)
-  if (is.null(dispersion)) {
-    dispersion <- .nb_global_dispersion(if (is_sp) as.matrix(counts) else counts, s)
-  }
-  out <- .count_reliability(counts, s, dispersion)
   gene <- if (!is.null(rownames(counts))) rownames(counts) else paste0("G", seq_len(nrow(counts)))
-  data.frame(gene = gene, out, stringsAsFactors = FALSE)
+  one <- function(cnt, s) {
+    alpha <- if (is.null(dispersion)) {
+      .nb_global_dispersion(if (is_sp) as.matrix(cnt) else cnt, s)
+    } else {
+      dispersion
+    }
+    data.frame(gene = gene, .count_reliability(cnt, s, alpha), stringsAsFactors = FALSE)
+  }
+  if (is.null(group)) return(one(counts, s))
+  if (length(group) != M || anyNA(group)) {
+    stop("group must have one value per sample, with none missing", call. = FALSE)
+  }
+  group <- as.character(group)
+  out <- lapply(unique(group), function(g) {
+    j <- which(group == g)
+    if (length(j) < 3L) {
+      stop(sprintf("group '%s' has %d samples; at least 3 are required", g, length(j)),
+           call. = FALSE)
+    }
+    data.frame(group = g, one(counts[, j, drop = FALSE], s[j]), stringsAsFactors = FALSE)
+  })
+  do.call(rbind, out)
 }
 
 # Per-gene moments against the Poisson null with fitted means mu_gj =
@@ -271,16 +293,42 @@ gene_reliability <- function(counts, size_factors = NULL, dispersion = NULL) {
              z = z, pvalue = pvalue, padj = stats::p.adjust(pvalue, method = "BH"))
 }
 
-# Which genes of a .count_reliability() table pass the noise filter, with the
-# report of what was dropped and why: a message, or a warning when more than
-# half of the genes go. Both carry class "gensbm_noise_filter". `what` names
-# the data in the report (e.g. a cell type).
-.noise_filter <- function(reliability, max_noise_padj = NULL, min_reliability = NULL, what = NULL) {
-  n <- nrow(reliability)
-  ok <- rep(TRUE, n)
-  if (is.null(max_noise_padj) && is.null(min_reliability)) return(ok)
+# The noise filter. .noise_filter_keep() says which genes of a
+# .count_reliability() table pass. .noise_filter() adds the report of what
+# was dropped and why: a message, or a warning when more than half of the
+# genes go. Both carry class "gensbm_noise_filter". `what` names the data in
+# the report.
+.noise_filter_keep <- function(reliability, max_noise_padj = NULL, min_reliability = NULL) {
+  ok <- rep(TRUE, nrow(reliability))
   if (!is.null(max_noise_padj)) ok <- ok & !is.na(reliability$padj) & reliability$padj <= max_noise_padj
   if (!is.null(min_reliability)) ok <- ok & reliability$reliability >= min_reliability
+  ok
+}
+
+.noise_filter_rule <- function(max_noise_padj, min_reliability) {
+  list(rule = paste(c(if (!is.null(max_noise_padj)) sprintf("FDR %g", max_noise_padj),
+                      if (!is.null(min_reliability)) sprintf("reliability below %g", min_reliability)),
+                    collapse = ", "),
+       off = paste(c(if (!is.null(max_noise_padj)) "max_noise_padj = NULL",
+                     if (!is.null(min_reliability)) "min_reliability = NULL"),
+                   collapse = " and "))
+}
+
+# Signal a noise-filter report: a warning when `loud`, a message otherwise.
+.noise_filter_signal <- function(txt, loud) {
+  if (loud) {
+    warning(structure(class = c("gensbm_noise_filter", "warning", "condition"),
+                      list(message = txt, call = NULL)))
+  } else {
+    message(structure(class = c("gensbm_noise_filter", "message", "condition"),
+                      list(message = paste0(txt, "\n"), call = NULL)))
+  }
+}
+
+.noise_filter <- function(reliability, max_noise_padj = NULL, min_reliability = NULL, what = NULL) {
+  n <- nrow(reliability)
+  if (is.null(max_noise_padj) && is.null(min_reliability)) return(rep(TRUE, n))
+  ok <- .noise_filter_keep(reliability, max_noise_padj, min_reliability)
   where <- if (is.null(what)) "" else sprintf(" in %s", what)
   if (!any(ok)) {
     stop(sprintf("No gene%s shows variation beyond counting noise (max_noise_padj, min_reliability)",
@@ -288,22 +336,39 @@ gene_reliability <- function(counts, size_factors = NULL, dispersion = NULL) {
   }
   n_drop <- sum(!ok)
   if (n_drop == 0L) return(ok)
-  rule <- c(if (!is.null(max_noise_padj)) sprintf("FDR %g", max_noise_padj),
-            if (!is.null(min_reliability)) sprintf("reliability below %g", min_reliability))
-  off <- c(if (!is.null(max_noise_padj)) "max_noise_padj = NULL",
-           if (!is.null(min_reliability)) "min_reliability = NULL")
+  r <- .noise_filter_rule(max_noise_padj, min_reliability)
   txt <- sprintf(paste0(
     "%d of %d genes dropped%s: their variation between samples is no more than counting noise ",
     "explains (%s), so they carry no recoverable co-expression. Dropped genes have a median of ",
     "%.2g counts per sample, kept genes %.2g. Set %s to keep them."),
-    n_drop, n, where, paste(rule, collapse = ", "), stats::median(reliability$mean[!ok]),
-    stats::median(reliability$mean[ok]), paste(off, collapse = " and "))
-  if (n_drop > n / 2) {
-    warning(structure(class = c("gensbm_noise_filter", "warning", "condition"),
-                      list(message = txt, call = NULL)))
-  } else {
-    message(structure(class = c("gensbm_noise_filter", "message", "condition"),
-                      list(message = paste0(txt, "\n"), call = NULL)))
-  }
+    n_drop, n, where, r$rule, stats::median(reliability$mean[!ok]),
+    stats::median(reliability$mean[ok]), r$off)
+  .noise_filter_signal(txt, n_drop > n / 2)
   ok
+}
+
+# Report of a noise filter applied separately to several groups (cell types).
+# `n_in`, `n_kept`: named integer vectors, one entry per group. Groups left
+# with no gene are named as removed.
+.noise_filter_report_groups <- function(n_in, n_kept, max_noise_padj, min_reliability,
+                                        unit = "cell type") {
+  if (all(n_kept == n_in)) return(invisible(NULL))
+  r <- .noise_filter_rule(max_noise_padj, min_reliability)
+  half <- n_kept > 0L & (n_in - n_kept) > n_in / 2
+  none <- n_kept == 0L
+  txt <- sprintf(paste0(
+    "Genes whose variation between samples is no more than counting noise explains (%s) were ",
+    "dropped within each %s: they carry no recoverable co-expression there. Genes kept: %s."),
+    r$rule, unit,
+    paste(sprintf("%s %d of %d", names(n_in), n_kept, n_in)[!none], collapse = ", "))
+  if (any(half)) {
+    txt <- paste0(txt, sprintf(" More than half were dropped in: %s.",
+                               paste(names(n_in)[half], collapse = ", ")))
+  }
+  if (any(none)) {
+    txt <- paste0(txt, sprintf(" No gene passed in: %s; removed from the per-%s matrices.",
+                               paste(names(n_in)[none], collapse = ", "), unit))
+  }
+  txt <- paste0(txt, sprintf(" Set %s to keep every gene.", r$off))
+  .noise_filter_signal(txt, any(half) || any(none))
 }

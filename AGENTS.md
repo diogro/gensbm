@@ -199,6 +199,19 @@ not here.
       0.38 for pure noise. And compare any agreement between sample halves
       against matched noise: artefacts tied to a gene's expression level
       reproduce in any set of samples.
+    - Conditions compared on counts must have the same depth. A shallower
+      condition has weaker correlations with no change in biology, and
+      permuting condition labels does not replay it: with one condition at
+      a quarter of the depth, `differential_modularity()` rejected a true
+      null in 85% of datasets, with or without the noise filter.
+      `differential_edges()` kept its level. Thinning the deeper condition
+      to the other's depth restores the level. The noise filter applied
+      per condition did not change the level of either test at equal
+      depth. Check with `tools/calibration/calib-count-layered.R`.
+    - A gene dropped by the noise filter in one condition could not be told
+      from noise there. Never read that as lost co-expression: report it
+      (`.report_gene_sets()`), and compare on the genes kept in every
+      compared condition.
 
 ## 4. Plot and vignette conventions
 

@@ -71,7 +71,11 @@ in every layer.}
 
 \item{genes}{Which genes enter the graph: \code{"intersect"} (default) keeps
 the genes measured in every condition; \code{"union"} keeps every gene
-measured in any condition (see Details).}
+measured in any condition (see Details). When the conditions have
+different genes, \code{"intersect"} reports how many are dropped and which
+condition limits the set (a warning when more than half are dropped).
+This is the usual case after the per-cell-type noise filter of
+\code{\link[=aggregate_pseudobulk]{aggregate_pseudobulk()}}.}
 }
 \value{
 An object of class \code{"gensbm_layered_graph"}.

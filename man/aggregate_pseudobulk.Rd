@@ -12,7 +12,9 @@ aggregate_pseudobulk(
   assay = "counts",
   min_cells = 10L,
   min_total_counts = 0,
-  normalize = c("none", "deviance", "log1p_cpm")
+  normalize = c("none", "deviance", "log1p_cpm"),
+  max_noise_padj = 0.05,
+  min_reliability = NULL
 )
 }
 \arguments{
@@ -46,12 +48,28 @@ matters most (see \code{\link[=prepare_expression]{prepare_expression()}}). With
 factors are estimated once from all pseudobulk profiles, and each matrix
 of \code{by_cell_type} holds residuals around that cell type's own gene
 means, so the mean differences between cell types are not in them.}
+
+\item{max_noise_padj, min_reliability}{For \code{normalize = "deviance"}: the
+noise filter of \code{\link[=prepare_expression]{prepare_expression()}} (default: keep genes that vary
+beyond counting noise at a false discovery rate of 0.05; \code{NULL} keeps
+every gene). With \code{cell_type}, the test is run within each cell type, so
+each matrix of \code{by_cell_type} keeps the genes detected in that cell type
+and the matrices can have different genes. A gene missing from a cell
+type could not be told from counting noise there, which says nothing
+about its co-expression: see \code{genes} in
+\code{\link[=build_layered_expression_graph]{build_layered_expression_graph()}}. \code{expr} then keeps every gene, since
+it mixes the cell types. A message reports the genes kept per cell type,
+a warning when a cell type loses more than half (or all, in which case
+it is left out of \code{by_cell_type}).}
 }
 \value{
 An object of class \code{"gensbm_pseudobulk"} containing \code{expr},
 \code{col_data}, \code{by_cell_type} (when \code{cell_type} is supplied), \code{n_cells}, and
-\code{normalize}. With \code{normalize = "deviance"} also \code{size_factors} and
-\code{dispersion} (for \code{expr}).
+\code{normalize}. With \code{normalize = "deviance"} also \code{size_factors},
+\code{dispersion} (for \code{expr}) and \code{reliability}, the table of
+\code{\link[=gene_reliability]{gene_reliability()}} with a \code{kept} column (and a \code{cell_type} column, one
+block of rows per cell type, when \code{cell_type} is supplied). It includes
+the dropped genes.
 }
 \description{
 Sums cell-level counts (matrices, sparse \code{Matrix} objects,
