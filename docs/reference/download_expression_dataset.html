@@ -17,7 +17,7 @@ them under &amp;lt;cache_dir&amp;gt;/raw/&amp;lt;id&amp;gt;.rds."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,8 @@ them under &amp;lt;cache_dir&amp;gt;/raw/&amp;lt;id&amp;gt;.rds."></head><body>
     <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
     <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
     <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/count-data.html">Count data: normalization and counting noise</a></li>
+    <li><a class="dropdown-item" href="../articles/single-cell.html">Single-cell data: from cells to modules per cell type</a></li>
     <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -108,7 +110,17 @@ or <code>"E-GEUV-1"</code>).</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list containing <code>id</code>, <code>source</code>, <code>file_source</code>, <code>counts</code>, <code>metadata</code>,
-and <code>rse</code>.</p>
+<code>rse</code> and <code>count_type</code> (<code>"read_counts"</code>). <code>recount3</code> studies also have
+<code>avg_mapped_length</code>, the per-sample divisor used to recover the counts.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The counts are read (fragment) counts. For <code>recount3</code> studies they are
+recovered from the base-pair coverage and each sample's average mapped
+read length, so library sizes are the real sequencing depths. Versions
+before 0.13.1 stored <code><a href="https://rdrr.io/pkg/recount3/man/transform_counts.html" class="external-link">recount3::transform_counts()</a></code>, which rescales every
+sample to 40 million reads; such a cached file gives a warning and should
+be downloaded again with <code>force = TRUE</code>.</p>
     </div>
 
     <div class="section level2">

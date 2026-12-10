@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,6 +31,8 @@
     <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
     <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
     <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/count-data.html">Count data: normalization and counting noise</a></li>
+    <li><a class="dropdown-item" href="../articles/single-cell.html">Single-cell data: from cells to modules per cell type</a></li>
     <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -55,6 +57,49 @@
       <small>Source: <a href="https://github.com/diogro/gensbm/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.13.1" id="gensbm-0131">gensbm 0.13.1<a class="anchor" aria-label="anchor" href="#gensbm-0131"></a></h2>
+<ul><li>
+<strong>Deviance residuals for counts: <code>normalize = "deviance"</code></strong> in <code><a href="../reference/prepare_expression.html">prepare_expression()</a></code> and <code><a href="../reference/aggregate_pseudobulk.html">aggregate_pseudobulk()</a></code>. Counting noise is larger in shallow samples and low-count genes. Log transforms leave that in the data, and the models read it as shared structure. Deviance residuals of a negative binomial model with one dispersion scale every count by its own noise, and behave like a log at high counts. On simulated counts with four planted modules (<code>tools/calibration/calib-count-transform.R</code>, 300 genes, functional modules):
+<ul><li>low counts (median 8, depths varying several-fold): pure noise was called modular in every fit after a log transform and in none after deviance residuals. Agreement with the planted modules (NMI) was 0.89 against 0.59, with 4 modules found against 16.</li>
+<li>bulk counts (median 300): the two agree (NMI 0.88 to 1.00), and both are better than Pearson residuals, which split modules when genes differ in variability (0.67 to 0.72 where the others reach 0.88 to 0.94).</li>
+<li>
+<code>log1p_cpm</code>, <code>log2p1</code> and the <code>DESeq2</code> transform stay available. They gave the same correlations, edges and modules as each other.</li>
+</ul></li>
+<li>
+<strong>Noise filter for counts.</strong> New <code><a href="../reference/gene_reliability.html">gene_reliability()</a></code> estimates, per gene, the share of its variation between samples that is biological and not counting noise, and tests whether there is any (score test for overdispersion). With <code>normalize = "deviance"</code>, <code><a href="../reference/prepare_expression.html">prepare_expression()</a></code> now keeps only the genes detected at FDR 0.05 (<code>max_noise_padj</code>, <code>NULL</code> to keep all). Dropped genes are reported in a message, or in a warning when more than half are dropped (class <code>gensbm_noise_filter</code>), and the result has the reliability table of every gene with a <code>kept</code> column. <code>min_reliability</code> sets a fixed threshold instead or as well.
+<ul><li>Simulated counts (<code>tools/calibration/calib-count-reliability.R</code>): agreement with the planted modules rose from 0.63 to 0.82 in the low-count profile at 200 samples and from 0.81 to 0.91 in the bulk profile at 50 samples. The test adapts to the number of samples, and was at or near the best of the criteria tried in every setting.</li>
+<li>Single-cell pseudobulk (OneK1K, six cell types): 22% to 89% of genes are kept. Left in, the dropped genes are placed in modules, and that placement does not reproduce between halves of the donors (adjusted Rand index at most 0.06). The gain for the kept genes is not consistent across cell types.</li>
+<li>Bulk (three datasets, 2 to 28 million reads per sample): no gene is dropped.</li>
+<li>The test takes the size factors as exact, so a high-count gene can pass with no biological variation. It errs towards keeping genes.</li>
+</ul></li>
+<li>
+<strong>Noise filter per cell type.</strong> <code>aggregate_pseudobulk(normalize = "deviance")</code> runs the same filter within each cell type, so each matrix of <code>by_cell_type</code> keeps the genes that cell type can detect, and its result has the <code>reliability</code> table of every gene and cell type. One report lists the genes kept per cell type (a warning when a cell type loses more than half, or all, in which case it is left out). <code><a href="../reference/gene_reliability.html">gene_reliability()</a></code> gains <code>group</code>, to run the test within each condition.</li>
+<li>
+<strong>Conditions with different genes are reported.</strong> <code><a href="../reference/build_layered_expression_graph.html">build_layered_expression_graph()</a></code> with <code>genes = "intersect"</code> and <code><a href="../reference/fit_layered_functional_modules.html">fit_layered_functional_modules()</a></code> now say how many genes are dropped for not being in every condition, and which condition limits the set (class <code>gensbm_gene_sets</code>: a message, or a warning when more than half are dropped). A gene absent from a condition is not evidence of lost co-expression.</li>
+<li>
+<strong><code><a href="../reference/match_depth.html">match_depth()</a></code></strong> thins read counts so that every condition has the same distribution of depths: within each condition samples are ranked by size factor, and each is thinned to the smallest depth at its rank among the conditions. <code>aggregate_pseudobulk(match_depth = TRUE)</code> does it between cell types before normalizing. Without it, <code><a href="../reference/aggregate_pseudobulk.html">aggregate_pseudobulk()</a></code> now returns the relative <code>depth</code> of each cell type and gives a message when they differ by more than 20%.</li>
+<li>
+<strong>New vignette <code>single-cell</code></strong>: the workflow from cells to modules per cell type on simulated data with a known answer (pseudobulk, depth of each cell type, noise filter, modules of one cell type, and the comparison of cell types with and without matched depth).</li>
+<li>
+<strong>Comparing conditions on counts needs equal depth.</strong> New <code>tools/calibration/calib-count-layered.R</code> (100 simulated datasets per setting, same co-expression in both conditions, rejection rate at 0.05):
+<ul><li>Equal depth, noise filter per condition: <code><a href="../reference/differential_modularity.html">differential_modularity()</a></code> 0.03 (modules 0.07), <code><a href="../reference/differential_edges.html">differential_edges()</a></code> 0.05. Selecting genes with the filter does not disturb either test.</li>
+<li>One condition at a quarter of the depth: <code><a href="../reference/differential_modularity.html">differential_modularity()</a></code> 0.85 (modules 0.34), with or without the filter. The shallower condition has weaker correlations with no change in biology. <code><a href="../reference/differential_edges.html">differential_edges()</a></code> stays at 0.05.</li>
+<li>At half the depth <code><a href="../reference/differential_modularity.html">differential_modularity()</a></code> rejects at 0.37, at 0.8 of the depth at 0.07.</li>
+<li>After <code><a href="../reference/match_depth.html">match_depth()</a></code>: 0.01 for <code><a href="../reference/differential_modularity.html">differential_modularity()</a></code> and 0.05 for <code><a href="../reference/differential_edges.html">differential_edges()</a></code>, with fewer genes kept (47 against 64 shared).</li>
+<li>A module lost in one condition is found in 95% of datasets at equal depth.</li>
+</ul></li>
+<li>New vignette “Count data: normalization and counting noise”.</li>
+<li>New <code><a href="../reference/estimate_size_factors.html">estimate_size_factors()</a></code>: median-of-ratios size factors without <code>DESeq2</code> (equal to <code><a href="https://rdrr.io/pkg/DESeq2/man/estimateSizeFactorsForMatrix.html" class="external-link">DESeq2::estimateSizeFactorsForMatrix()</a></code>), for dense and sparse counts. <code><a href="../reference/prepare_expression.html">prepare_expression()</a></code> estimates them from all genes, before filtering.</li>
+<li>In <code>aggregate_pseudobulk(normalize = "deviance")</code>, each <code>by_cell_type</code> matrix holds residuals around that cell type’s own gene means.</li>
+<li>The warning for count-like input now points to <code>prepare_expression(normalize = "deviance")</code>.</li>
+<li>
+<strong><code>recount3</code> studies are now cached as read counts.</strong> <code><a href="../reference/download_expression_dataset.html">download_expression_dataset()</a></code> stored <code><a href="https://rdrr.io/pkg/recount3/man/transform_counts.html" class="external-link">recount3::transform_counts()</a></code>, which rescales every sample to 40 million reads. Library sizes were then nearly equal whatever the real sequencing depth, and the counting noise of a gene could not be worked out from its count. The counts are now recovered from the base-pair coverage and each sample’s average mapped read length, so they are fragment counts at the real depth. Expression Atlas studies already held read counts and do not change.
+<ul><li>Raw files and datasets carry <code>count_type</code> (<code>"read_counts"</code>).</li>
+<li>A raw file cached by an earlier version gives a warning. Download it again with <code>force = TRUE</code>, or rebuild with <code>build_expression_cache(force = TRUE)</code>.</li>
+<li>Processed datasets change after a rebuild: the gene filters use counts and CPM, and the normalization sees the real library sizes.</li>
+</ul></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.13.0" id="gensbm-0130">gensbm 0.13.0<a class="anchor" aria-label="anchor" href="#gensbm-0130"></a></h2>
 <p>Functional modules change with this version: refit before comparing with earlier results.</p>

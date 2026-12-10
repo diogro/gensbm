@@ -1,5 +1,139 @@
 # Changelog
 
+## gensbm 0.13.1
+
+- **Deviance residuals for counts: `normalize = "deviance"`** in
+  [`prepare_expression()`](https://diogro.github.io/gensbm/reference/prepare_expression.md)
+  and
+  [`aggregate_pseudobulk()`](https://diogro.github.io/gensbm/reference/aggregate_pseudobulk.md).
+  Counting noise is larger in shallow samples and low-count genes. Log
+  transforms leave that in the data, and the models read it as shared
+  structure. Deviance residuals of a negative binomial model with one
+  dispersion scale every count by its own noise, and behave like a log
+  at high counts. On simulated counts with four planted modules
+  (`tools/calibration/calib-count-transform.R`, 300 genes, functional
+  modules):
+  - low counts (median 8, depths varying several-fold): pure noise was
+    called modular in every fit after a log transform and in none after
+    deviance residuals. Agreement with the planted modules (NMI) was
+    0.89 against 0.59, with 4 modules found against 16.
+  - bulk counts (median 300): the two agree (NMI 0.88 to 1.00), and both
+    are better than Pearson residuals, which split modules when genes
+    differ in variability (0.67 to 0.72 where the others reach 0.88 to
+    0.94).
+  - `log1p_cpm`, `log2p1` and the `DESeq2` transform stay available.
+    They gave the same correlations, edges and modules as each other.
+- **Noise filter for counts.** New
+  [`gene_reliability()`](https://diogro.github.io/gensbm/reference/gene_reliability.md)
+  estimates, per gene, the share of its variation between samples that
+  is biological and not counting noise, and tests whether there is any
+  (score test for overdispersion). With `normalize = "deviance"`,
+  [`prepare_expression()`](https://diogro.github.io/gensbm/reference/prepare_expression.md)
+  now keeps only the genes detected at FDR 0.05 (`max_noise_padj`,
+  `NULL` to keep all). Dropped genes are reported in a message, or in a
+  warning when more than half are dropped (class `gensbm_noise_filter`),
+  and the result has the reliability table of every gene with a `kept`
+  column. `min_reliability` sets a fixed threshold instead or as well.
+  - Simulated counts (`tools/calibration/calib-count-reliability.R`):
+    agreement with the planted modules rose from 0.63 to 0.82 in the
+    low-count profile at 200 samples and from 0.81 to 0.91 in the bulk
+    profile at 50 samples. The test adapts to the number of samples, and
+    was at or near the best of the criteria tried in every setting.
+  - Single-cell pseudobulk (OneK1K, six cell types): 22% to 89% of genes
+    are kept. Left in, the dropped genes are placed in modules, and that
+    placement does not reproduce between halves of the donors (adjusted
+    Rand index at most 0.06). The gain for the kept genes is not
+    consistent across cell types.
+  - Bulk (three datasets, 2 to 28 million reads per sample): no gene is
+    dropped.
+  - The test takes the size factors as exact, so a high-count gene can
+    pass with no biological variation. It errs towards keeping genes.
+- **Noise filter per cell type.**
+  `aggregate_pseudobulk(normalize = "deviance")` runs the same filter
+  within each cell type, so each matrix of `by_cell_type` keeps the
+  genes that cell type can detect, and its result has the `reliability`
+  table of every gene and cell type. One report lists the genes kept per
+  cell type (a warning when a cell type loses more than half, or all, in
+  which case it is left out).
+  [`gene_reliability()`](https://diogro.github.io/gensbm/reference/gene_reliability.md)
+  gains `group`, to run the test within each condition.
+- **Conditions with different genes are reported.**
+  [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md)
+  with `genes = "intersect"` and
+  [`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md)
+  now say how many genes are dropped for not being in every condition,
+  and which condition limits the set (class `gensbm_gene_sets`: a
+  message, or a warning when more than half are dropped). A gene absent
+  from a condition is not evidence of lost co-expression.
+- **[`match_depth()`](https://diogro.github.io/gensbm/reference/match_depth.md)**
+  thins read counts so that every condition has the same distribution of
+  depths: within each condition samples are ranked by size factor, and
+  each is thinned to the smallest depth at its rank among the
+  conditions. `aggregate_pseudobulk(match_depth = TRUE)` does it between
+  cell types before normalizing. Without it,
+  [`aggregate_pseudobulk()`](https://diogro.github.io/gensbm/reference/aggregate_pseudobulk.md)
+  now returns the relative `depth` of each cell type and gives a message
+  when they differ by more than 20%.
+- **New vignette `single-cell`**: the workflow from cells to modules per
+  cell type on simulated data with a known answer (pseudobulk, depth of
+  each cell type, noise filter, modules of one cell type, and the
+  comparison of cell types with and without matched depth).
+- **Comparing conditions on counts needs equal depth.** New
+  `tools/calibration/calib-count-layered.R` (100 simulated datasets per
+  setting, same co-expression in both conditions, rejection rate at
+  0.05):
+  - Equal depth, noise filter per condition:
+    [`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)
+    0.03 (modules 0.07),
+    [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md)
+    0.05. Selecting genes with the filter does not disturb either test.
+  - One condition at a quarter of the depth:
+    [`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)
+    0.85 (modules 0.34), with or without the filter. The shallower
+    condition has weaker correlations with no change in biology.
+    [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md)
+    stays at 0.05.
+  - At half the depth
+    [`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)
+    rejects at 0.37, at 0.8 of the depth at 0.07.
+  - After
+    [`match_depth()`](https://diogro.github.io/gensbm/reference/match_depth.md):
+    0.01 for
+    [`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md)
+    and 0.05 for
+    [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md),
+    with fewer genes kept (47 against 64 shared).
+  - A module lost in one condition is found in 95% of datasets at equal
+    depth.
+- New vignette “Count data: normalization and counting noise”.
+- New
+  [`estimate_size_factors()`](https://diogro.github.io/gensbm/reference/estimate_size_factors.md):
+  median-of-ratios size factors without `DESeq2` (equal to
+  [`DESeq2::estimateSizeFactorsForMatrix()`](https://rdrr.io/pkg/DESeq2/man/estimateSizeFactorsForMatrix.html)),
+  for dense and sparse counts.
+  [`prepare_expression()`](https://diogro.github.io/gensbm/reference/prepare_expression.md)
+  estimates them from all genes, before filtering.
+- In `aggregate_pseudobulk(normalize = "deviance")`, each `by_cell_type`
+  matrix holds residuals around that cell type’s own gene means.
+- The warning for count-like input now points to
+  `prepare_expression(normalize = "deviance")`.
+- **`recount3` studies are now cached as read counts.**
+  [`download_expression_dataset()`](https://diogro.github.io/gensbm/reference/download_expression_dataset.md)
+  stored
+  [`recount3::transform_counts()`](https://rdrr.io/pkg/recount3/man/transform_counts.html),
+  which rescales every sample to 40 million reads. Library sizes were
+  then nearly equal whatever the real sequencing depth, and the counting
+  noise of a gene could not be worked out from its count. The counts are
+  now recovered from the base-pair coverage and each sample’s average
+  mapped read length, so they are fragment counts at the real depth.
+  Expression Atlas studies already held read counts and do not change.
+  - Raw files and datasets carry `count_type` (`"read_counts"`).
+  - A raw file cached by an earlier version gives a warning. Download it
+    again with `force = TRUE`, or rebuild with
+    `build_expression_cache(force = TRUE)`.
+  - Processed datasets change after a rebuild: the gene filters use
+    counts and CPM, and the normalization sees the real library sizes.
+
 ## gensbm 0.13.0
 
 Functional modules change with this version: refit before comparing with

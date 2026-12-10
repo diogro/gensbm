@@ -21,7 +21,7 @@ networks in one undirected rgraphtool graph as layers, with &quot;layer&quot; an
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,6 +39,8 @@ networks in one undirected rgraphtool graph as layers, with &quot;layer&quot; an
     <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
     <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
     <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/count-data.html">Count data: normalization and counting noise</a></li>
+    <li><a class="dropdown-item" href="../articles/single-cell.html">Single-cell data: from cells to modules per cell type</a></li>
     <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -172,7 +174,11 @@ in every layer.</p></dd>
 <dt id="arg-genes">genes<a class="anchor" aria-label="anchor" href="#arg-genes"></a></dt>
 <dd><p>Which genes enter the graph: <code>"intersect"</code> (default) keeps
 the genes measured in every condition; <code>"union"</code> keeps every gene
-measured in any condition (see Details).</p></dd>
+measured in any condition (see Details). When the conditions have
+different genes, <code>"intersect"</code> reports how many are dropped and which
+condition limits the set (a warning when more than half are dropped).
+This is the usual case after the per-cell-type noise filter of
+<code><a href="aggregate_pseudobulk.html">aggregate_pseudobulk()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

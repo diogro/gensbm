@@ -46,7 +46,18 @@ download_expression_dataset(
 ## Value
 
 A list containing `id`, `source`, `file_source`, `counts`, `metadata`,
-and `rse`.
+`rse` and `count_type` (`"read_counts"`). `recount3` studies also have
+`avg_mapped_length`, the per-sample divisor used to recover the counts.
+
+## Details
+
+The counts are read (fragment) counts. For `recount3` studies they are
+recovered from the base-pair coverage and each sample's average mapped
+read length, so library sizes are the real sequencing depths. Versions
+before 0.13.1 stored
+[`recount3::transform_counts()`](https://rdrr.io/pkg/recount3/man/transform_counts.html),
+which rescales every sample to 40 million reads; such a cached file
+gives a warning and should be downloaded again with `force = TRUE`.
 
 ## Examples
 

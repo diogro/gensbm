@@ -17,7 +17,7 @@ module's contribution to it, differ between two conditions."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,8 @@ module's contribution to it, differ between two conditions."></head><body>
     <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
     <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
     <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/count-data.html">Count data: normalization and counting noise</a></li>
+    <li><a class="dropdown-item" href="../articles/single-cell.html">Single-cell data: from cells to modules per cell type</a></li>
     <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -172,6 +174,16 @@ again within every half, so the halves share no fitted coefficients.</p>
 contributions are not independent: when one module loses its coherence in
 a condition, the contributions of the others shift a little too. For a
 test of one module by itself, use <code><a href="fit_cilp.html">fit_cilp()</a></code>.</p>
+<p>With counts, the conditions must have the same sequencing depth. A
+shallower condition has more counting noise, so weaker correlations and
+lower modularity with no change in biology, and permuting the condition
+labels does not replay that. In simulated counts with the same
+co-expression in both conditions and one of them at a quarter of the
+depth, the global test rejected at 0.05 in 85% of datasets (37% at half
+the depth, 7% at 0.8). Thin the deeper condition's counts first with
+<code><a href="match_depth.html">match_depth()</a></code>, or <code>aggregate_pseudobulk(match_depth = TRUE)</code> for cell
+types: the rate was then 1%
+(<code>tools/calibration/calib-count-layered.R</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -21,7 +21,7 @@ fit_expression_network() or fit_layered_expression_network()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,6 +39,8 @@ fit_expression_network() or fit_layered_expression_network()."></head><body>
     <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
     <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
     <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/count-data.html">Count data: normalization and counting noise</a></li>
+    <li><a class="dropdown-item" href="../articles/single-cell.html">Single-cell data: from cells to modules per cell type</a></li>
     <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -82,7 +84,11 @@ and optionally per cell type, dropping groups with too few cells. The
 <span>  assay <span class="op">=</span> <span class="st">"counts"</span>,</span>
 <span>  min_cells <span class="op">=</span> <span class="fl">10L</span>,</span>
 <span>  min_total_counts <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  normalize <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"log1p_cpm"</span><span class="op">)</span></span>
+<span>  normalize <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"deviance"</span>, <span class="st">"log1p_cpm"</span><span class="op">)</span>,</span>
+<span>  max_noise_padj <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>  min_reliability <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  match_depth <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -129,14 +135,54 @@ pseudobulk profile (default <code>0</code>).</p></dd>
 
 <dt id="arg-normalize">normalize<a class="anchor" aria-label="anchor" href="#arg-normalize"></a></dt>
 <dd><p>Normalization applied to aggregated pseudobulk counts:
-<code>"none"</code> (default) or <code>"log1p_cpm"</code>.</p></dd>
+<code>"none"</code> (default), <code>"deviance"</code> or <code>"log1p_cpm"</code>. Pseudobulk counts are
+often low and their depths differ a lot, which is where <code>"deviance"</code>
+matters most (see <code><a href="prepare_expression.html">prepare_expression()</a></code>). With <code>"deviance"</code>, size
+factors are estimated once from all pseudobulk profiles, and each matrix
+of <code>by_cell_type</code> holds residuals around that cell type's own gene
+means, so the mean differences between cell types are not in them.</p></dd>
+
+
+<dt id="arg-max-noise-padj-min-reliability">max_noise_padj, min_reliability<a class="anchor" aria-label="anchor" href="#arg-max-noise-padj-min-reliability"></a></dt>
+<dd><p>For <code>normalize = "deviance"</code>: the
+noise filter of <code><a href="prepare_expression.html">prepare_expression()</a></code> (default: keep genes that vary
+beyond counting noise at a false discovery rate of 0.05; <code>NULL</code> keeps
+every gene). With <code>cell_type</code>, the test is run within each cell type, so
+each matrix of <code>by_cell_type</code> keeps the genes detected in that cell type
+and the matrices can have different genes. A gene missing from a cell
+type could not be told from counting noise there, which says nothing
+about its co-expression: see <code>genes</code> in
+<code><a href="build_layered_expression_graph.html">build_layered_expression_graph()</a></code>. <code>expr</code> then keeps every gene, since
+it mixes the cell types. A message reports the genes kept per cell type,
+a warning when a cell type loses more than half (or all, in which case
+it is left out of <code>by_cell_type</code>).</p></dd>
+
+
+<dt id="arg-match-depth">match_depth<a class="anchor" aria-label="anchor" href="#arg-match-depth"></a></dt>
+<dd><p>If <code>TRUE</code>, thin the pseudobulk counts so that every
+cell type has the same distribution of depths, before normalizing (see
+<code><a href="match_depth.html">match_depth()</a></code>). Use it when the co-expression of cell types will be
+compared: cell types differ in cells per donor and reads per cell, and
+the shallower ones have weaker correlations for that reason alone.
+Default <code>FALSE</code>, with a message when the median depths of the cell
+types differ by more than 20%.</p></dd>
+
+
+<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
+<dd><p>Optional integer seed for the thinning of <code>match_depth</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"gensbm_pseudobulk"</code> containing <code>expr</code>,
-<code>col_data</code>, <code>by_cell_type</code> (when <code>cell_type</code> is supplied), <code>n_cells</code>, and
-<code>normalize</code>.</p>
+<code>col_data</code>, <code>by_cell_type</code> (when <code>cell_type</code> is supplied), <code>depth</code> (the
+median depth of each cell type relative to the deepest), <code>depth_match</code>
+(the sample table of <code><a href="match_depth.html">match_depth()</a></code>, when used), <code>n_cells</code>, and
+<code>normalize</code>. With <code>normalize = "deviance"</code> also <code>size_factors</code>,
+<code>dispersion</code> (for <code>expr</code>) and <code>reliability</code>, the table of
+<code><a href="gene_reliability.html">gene_reliability()</a></code> with a <code>kept</code> column (and a <code>cell_type</code> column, one
+block of rows per cell type, when <code>cell_type</code> is supplied). It includes
+the dropped genes.</p>
     </div>
 
     <div class="section level2">

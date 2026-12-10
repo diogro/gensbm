@@ -4,6 +4,12 @@
 
 - [`prepare_expression()`](https://diogro.github.io/gensbm/reference/prepare_expression.md)
   : Filter genes, normalize, and check the design
+- [`estimate_size_factors()`](https://diogro.github.io/gensbm/reference/estimate_size_factors.md)
+  : Size factors of a count matrix
+- [`gene_reliability()`](https://diogro.github.io/gensbm/reference/gene_reliability.md)
+  : How much of each gene's variation is not counting noise
+- [`match_depth()`](https://diogro.github.io/gensbm/reference/match_depth.md)
+  : Thin counts to the same depth in every condition
 - [`detect_sample_outliers()`](https://diogro.github.io/gensbm/reference/detect_sample_outliers.md)
   : Detect outlier samples
 - [`project_fixed_effects()`](https://diogro.github.io/gensbm/reference/project_fixed_effects.md)

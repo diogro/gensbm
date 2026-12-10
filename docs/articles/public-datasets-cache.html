@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,6 +46,8 @@
     <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
     <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
     <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/count-data.html">Count data: normalization and counting noise</a></li>
+    <li><a class="dropdown-item" href="../articles/single-cell.html">Single-cell data: from cells to modules per cell type</a></li>
     <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul>
 </li>
@@ -142,6 +144,11 @@ id, and stores them under
 <code><a href="../reference/download_expression_dataset.html">download_expression_dataset()</a></code> returns the raw counts and
 sample metadata, and <code><a href="../reference/residualize_expression_dataset.html">residualize_expression_dataset()</a></code>
 processes them.</p>
+<p>The counts are read counts at the real sequencing depth.
+<code>recount3</code> stores base-pair coverage, and gensbm divides it
+by each sample’s average mapped read length to recover them. It does not
+use <code><a href="https://rdrr.io/pkg/recount3/man/transform_counts.html" class="external-link">recount3::transform_counts()</a></code>, which rescales every
+sample to 40 million reads.</p>
 </div>
 <div class="section level2">
 <h2 id="what-the-processing-does">3. What the processing does<a class="anchor" aria-label="anchor" href="#what-the-processing-does"></a>

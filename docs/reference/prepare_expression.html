@@ -5,15 +5,13 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Filter genes, normalize, and check the design — prepare_expression"><meta name="description" content='Drops low-expression and low-variance genes, optionally normalizes
-("none", "log1p_cpm", "log2p1", or "vst" via DESeq2), and
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Filter genes, normalize, and check the design — prepare_expression"><meta name="description" content="Drops low-expression and low-variance genes, optionally normalizes, and
 optionally checks that the nuisance and signal terms of the design are not
 collinear. Run it before project_fixed_effects() or
-fit_expression_network().'><meta property="og:description" content='Drops low-expression and low-variance genes, optionally normalizes
-("none", "log1p_cpm", "log2p1", or "vst" via DESeq2), and
+fit_expression_network()."><meta property="og:description" content="Drops low-expression and low-variance genes, optionally normalizes, and
 optionally checks that the nuisance and signal terms of the design are not
 collinear. Run it before project_fixed_effects() or
-fit_expression_network().'></head><body>
+fit_expression_network()."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -21,7 +19,7 @@ fit_expression_network().'></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,6 +37,8 @@ fit_expression_network().'></head><body>
     <li><a class="dropdown-item" href="../articles/network-differential-expression.html">Differential expression with the network</a></li>
     <li><a class="dropdown-item" href="../articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
     <li><a class="dropdown-item" href="../articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="../articles/count-data.html">Count data: normalization and counting noise</a></li>
+    <li><a class="dropdown-item" href="../articles/single-cell.html">Single-cell data: from cells to modules per cell type</a></li>
     <li><a class="dropdown-item" href="../articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -65,8 +65,7 @@ fit_expression_network().'></head><body>
     </div>
 
     <div class="ref-description section level2">
-    <p>Drops low-expression and low-variance genes, optionally normalizes
-(<code>"none"</code>, <code>"log1p_cpm"</code>, <code>"log2p1"</code>, or <code>"vst"</code> via <code>DESeq2</code>), and
+    <p>Drops low-expression and low-variance genes, optionally normalizes, and
 optionally checks that the nuisance and signal terms of the design are not
 collinear. Run it before <code><a href="project_fixed_effects.html">project_fixed_effects()</a></code> or
 <code><a href="fit_expression_network.html">fit_expression_network()</a></code>.</p>
@@ -81,9 +80,12 @@ collinear. Run it before <code><a href="project_fixed_effects.html">project_fixe
 <span>  min_expr <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  min_samples <span class="op">=</span> <span class="fl">3L</span>,</span>
 <span>  min_prop <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  normalize <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"log1p_cpm"</span>, <span class="st">"log2p1"</span>, <span class="st">"vst"</span><span class="op">)</span>,</span>
+<span>  normalize <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"deviance"</span>, <span class="st">"log1p_cpm"</span>, <span class="st">"log2p1"</span>, <span class="st">"vst"</span><span class="op">)</span>,</span>
 <span>  check_design <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  signal <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  signal <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  size_factors <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  max_noise_padj <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>  min_reliability <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -121,8 +123,12 @@ keep a gene (default <code>3L</code>).</p></dd>
 
 
 <dt id="arg-normalize">normalize<a class="anchor" aria-label="anchor" href="#arg-normalize"></a></dt>
-<dd><p>Normalization applied after filtering: <code>"none"</code> (default),
-<code>"log1p_cpm"</code>, <code>"log2p1"</code>, or <code>"vst"</code> (requires <code>DESeq2</code>).</p></dd>
+<dd><p>Normalization applied after filtering:</p><ul><li><p><code>"none"</code> (default).</p></li>
+<li><p><code>"deviance"</code>: negative binomial deviance residuals, for counts.</p></li>
+<li><p><code>"log1p_cpm"</code>: <code>log2(1 + CPM)</code>, library size from the total counts.</p></li>
+<li><p><code>"log2p1"</code>: <code>log2(1 + x)</code>, no depth correction.</p></li>
+<li><p><code>"vst"</code>: the <code>DESeq2</code> variance-stabilizing transform.</p></li>
+</ul></dd>
 
 
 <dt id="arg-check-design">check_design<a class="anchor" aria-label="anchor" href="#arg-check-design"></a></dt>
@@ -134,12 +140,51 @@ rank deficiency and condition number (<code>kappa</code>).</p></dd>
 <dd><p>Optional biological signal formula or matrix checked for
 collinearity with <code>check_design</code>.</p></dd>
 
+
+<dt id="arg-size-factors">size_factors<a class="anchor" aria-label="anchor" href="#arg-size-factors"></a></dt>
+<dd><p>Optional size factors for <code>normalize = "deviance"</code>,
+one per sample. Estimated from all genes of <code>expr</code> by default.</p></dd>
+
+
+<dt id="arg-max-noise-padj">max_noise_padj<a class="anchor" aria-label="anchor" href="#arg-max-noise-padj"></a></dt>
+<dd><p>For <code>normalize = "deviance"</code>: keep only the genes
+whose biological variation is detected at this false discovery rate
+(<code>padj</code> of <code><a href="gene_reliability.html">gene_reliability()</a></code>, default <code>0.05</code>). The other genes vary
+between samples by no more than counting noise explains. They carry no
+recoverable co-expression, and leaving them in worsens the modules of
+the other genes. The test gains power with the number of samples, so
+more low-count genes are kept in larger datasets. Dropped genes are
+reported in a message, or in a warning when more than half are dropped.
+<code>NULL</code> keeps every gene.</p></dd>
+
+
+<dt id="arg-min-reliability">min_reliability<a class="anchor" aria-label="anchor" href="#arg-min-reliability"></a></dt>
+<dd><p>Optional, for <code>normalize = "deviance"</code>: drop the
+genes whose <code>reliability</code> in <code><a href="gene_reliability.html">gene_reliability()</a></code> is below this value
+(between 0 and 1), whatever the number of samples.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"gensbm_prepared"</code> containing <code>expr</code>, <code>col_data</code>,
 <code>kept_genes</code>, <code>n_input</code>, <code>n_kept</code>, <code>n_removed</code>, <code>normalize</code>, and
-<code>design_check</code>.</p>
+<code>design_check</code>. With <code>normalize = "deviance"</code> also <code>size_factors</code>,
+<code>dispersion</code> and <code>reliability</code>: the <code><a href="gene_reliability.html">gene_reliability()</a></code> table of every
+gene that passed the expression filter, with a <code>kept</code> column. Use its
+genes, not only the kept ones, as the background of an enrichment test.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>For counts, use <code>normalize = "deviance"</code>. Counting noise is larger in
+shallow samples and in low-count genes. A log transform leaves that
+unequal noise in the data, and when depths differ between samples the
+network and module models read it as shared structure: on simulated
+low-count data (median count 8, depths varying several-fold) the log
+transforms gave modules on pure noise, and deviance residuals did not.
+Deviance residuals divide every observation by its own standard deviation
+under a negative binomial model with one dispersion for all genes, and at
+high counts they behave like a log. Size factors come from every gene in
+<code>expr</code>, before filtering (see <code><a href="estimate_size_factors.html">estimate_size_factors()</a></code>).</p>
     </div>
 
     <div class="section level2">

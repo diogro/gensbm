@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,6 +31,8 @@
     <li><a class="dropdown-item" href="articles/network-differential-expression.html">Differential expression with the network</a></li>
     <li><a class="dropdown-item" href="articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
     <li><a class="dropdown-item" href="articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="articles/count-data.html">Count data: normalization and counting noise</a></li>
+    <li><a class="dropdown-item" href="articles/single-cell.html">Single-cell data: from cells to modules per cell type</a></li>
     <li><a class="dropdown-item" href="articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -85,6 +87,8 @@ If a helper does not depend on genes or samples, consider putting it upstream.</
 <li>
 <code>preprocess.R</code>, <code>qc-pseudobulk.R</code>: <code><a href="reference/project_fixed_effects.html">project_fixed_effects()</a></code>, <code><a href="reference/filter_expression_genes.html">filter_expression_genes()</a></code>, <code><a href="reference/prepare_expression.html">prepare_expression()</a></code>, <code><a href="reference/detect_sample_outliers.html">detect_sample_outliers()</a></code>, <code><a href="reference/aggregate_pseudobulk.html">aggregate_pseudobulk()</a></code>.</li>
 <li>
+<code>counts.R</code>: <code><a href="reference/estimate_size_factors.html">estimate_size_factors()</a></code>, the negative binomial deviance residuals behind <code>normalize = "deviance"</code>, and <code><a href="reference/gene_reliability.html">gene_reliability()</a></code> with the noise filter.</li>
+<li>
 <code>network.R</code>, <code>compare.R</code>, <code>weight-models.R</code>: <code><a href="reference/select_network_method.html">select_network_method()</a></code>, <code><a href="reference/fit_expression_network.html">fit_expression_network()</a></code>, <code><a href="reference/compare_expression_models.html">compare_expression_models()</a></code>, <code><a href="reference/compare_expression_weights.html">compare_expression_weights()</a></code>, and the edge-weight models of the SBM.</li>
 <li>
 <code>layered.R</code>:
@@ -116,68 +120,72 @@ If a helper does not depend on genes or samples, consider putting it upstream.</
 <div class="section level2">
 <h2 id="id_3-statistical-invariants">3. Statistical invariants<a class="anchor" aria-label="anchor" href="#id_3-statistical-invariants"></a></h2>
 <ol style="list-style-type: decimal"><li>
-<strong>One residual representation.</strong> Use <code>.residualize()</code>, which returns three forms:
+<p><strong>One residual representation.</strong> Use <code>.residualize()</code>, which returns three forms:</p>
 <ul><li>
 <code>Z</code> (<code>N x df</code>, orthonormal basis): for exact likelihoods and Gram statistics.</li>
 <li>
 <code>R</code> (<code>N x M</code>, scaled, sample space): for shrinkage and partial correlations.</li>
 <li>
 <code>E</code> (<code>N x M</code>, unscaled): for eigengenes and variance ranking.</li>
-</ul>
-Never centre, rank or z-score the columns of <code>Z</code>. They are rotated coordinates, and doing so makes results depend on the arbitrary basis <code>Q</code>. Apply rank transforms before projecting. Without a design, an intercept is projected out (<code>df_resid = M - 1</code>).</li>
+</ul><p>Never centre, rank or z-score the columns of <code>Z</code>. They are rotated coordinates, and doing so makes results depend on the arbitrary basis <code>Q</code>. Apply rank transforms before projecting. Without a design, an intercept is projected out (<code>df_resid = M - 1</code>).</p>
+</li>
+<li><p><strong>No <code>N x N</code> matrices in R.</strong> Use <code><a href="https://diogro.github.io/rgraphtool/reference/shrink_pcor.html" class="external-link">rgraphtool::shrink_pcor()</a></code> with <code>top_k</code> or <code>pairs</code>, and use <code>matrix = TRUE</code> only for small <code>N</code>. One dense double matrix at 20k genes is 3.2 GB.</p></li>
 <li>
-<strong>No <code>N x N</code> matrices in R.</strong> Use <code><a href="https://diogro.github.io/rgraphtool/reference/shrink_pcor.html" class="external-link">rgraphtool::shrink_pcor()</a></code> with <code>top_k</code> or <code>pairs</code>, and use <code>matrix = TRUE</code> only for small <code>N</code>. One dense double matrix at 20k genes is 3.2 GB.</li>
-<li>
-<strong>Graph edge order.</strong> <code><a href="https://diogro.github.io/rgraphtool/reference/graph.html" class="external-link">rgraphtool::graph_add_edges()</a></code> stores edges in source-major order (insertion order within a source, orientation as given) and permutes edge properties to match.
+<p><strong>Graph edge order.</strong> <code><a href="https://diogro.github.io/rgraphtool/reference/graph.html" class="external-link">rgraphtool::graph_add_edges()</a></code> stores edges in source-major order (insertion order within a source, orientation as given) and permutes edge properties to match.</p>
 <ul><li>Positions change after every <code>graph_add_edges()</code> call.</li>
 <li>Never pair a graph with a weight vector built in another order, or before the last add.</li>
 <li>Attach values as edge properties and read them back with <code>graph_edge_property()</code>, or realign with <code>.align_edge_weights_to_graph()</code>.</li>
 <li>
 <code>network$edges</code> is <em>not</em> in graph order.</li>
 </ul></li>
+<li><p><strong>Vertex index vs block index.</strong> <code>.resolve_partition_labels()</code> returns <code>index</code> (length <code>N</code>, values in <code>1..B</code>) and <code>block</code> / <code>module</code> (length <code>B</code>). Index block tables with <code>part$block[part$index[u]]</code>, never with <code>part$block[u]</code>.</p></li>
 <li>
-<strong>Vertex index vs block index.</strong> <code>.resolve_partition_labels()</code> returns <code>index</code> (length <code>N</code>, values in <code>1..B</code>) and <code>block</code> / <code>module</code> (length <code>B</code>). Index block tables with <code>part$block[part$index[u]]</code>, never with <code>part$block[u]</code>.</li>
-<li>
-<strong>Contrasts.</strong> Resolve contrasts only through <code>.resolve_contrast_vector()</code>.
+<p><strong>Contrasts.</strong> Resolve contrasts only through <code>.resolve_contrast_vector()</code>.</p>
 <ul><li>Map a variable name to its columns via the <code>model.matrix</code> <code>assign</code> attribute, never by prefix matching (a prefix match lets <code>"sample"</code> capture <code>"sample_typetumor"</code>).</li>
 <li>Evaluate level contrasts on the full <code>col_data</code>, not on a two-row copy.</li>
 </ul></li>
+<li><p><strong>Sample alignment.</strong> Align every per-sample table (<code>col_data</code>, metadata, traits) to <code>colnames(expr)</code> with <code>.align_metadata_to_samples()</code>. Never overwrite row names to make them match.</p></li>
 <li>
-<strong>Sample alignment.</strong> Align every per-sample table (<code>col_data</code>, metadata, traits) to <code>colnames(expr)</code> with <code>.align_metadata_to_samples()</code>. Never overwrite row names to make them match.</li>
-<li>
-<strong>Permutation nulls must replay selection.</strong> Edges compared between conditions were selected for being large in one layer, and a null that ignores this is badly anti-conservative (about 45% of null edges reached p &lt; 0.05). Inside every permutation:
+<p><strong>Permutation nulls must replay selection.</strong> Edges compared between conditions were selected for being large in one layer, and a null that ignores this is badly anti-conservative (about 45% of null edges reached p &lt; 0.05). Inside every permutation:</p>
 <ul><li>permute condition labels over the pooled per-layer residuals</li>
 <li>use one shared shrinkage intensity</li>
 <li>rerun the same thresholding</li>
-</ul>
-Before relying on any new test, check it with a script in <code>tools/calibration/</code>.</li>
+</ul><p>Before relying on any new test, check it with a script in <code>tools/calibration/</code>.</p>
+</li>
+<li><p><strong>Shrinkage needs every variance term.</strong> Shrinking towards an estimated mean adds that mean’s sampling variance to the posterior. Without it, <code>block_eb</code> lfsr collapsed to about 0 whenever tau^2 = 0.</p></li>
 <li>
-<strong>Shrinkage needs every variance term.</strong> Shrinking towards an estimated mean adds that mean’s sampling variance to the posterior. Without it, <code>block_eb</code> lfsr collapsed to about 0 whenever tau^2 = 0.</li>
-<li>
-<strong>CILP.</strong>
+<p><strong>CILP.</strong></p>
 <ul><li>Use vectorised HC3 standard errors on the products.</li>
 <li>Standardize within strata: a stratum smaller than 3 samples is an error, never zero-filled.</li>
 <li>Classify directions by <code>coherence_shift = estimate * sign(mean_product)</code>, not by the sign of the slope.</li>
 </ul></li>
+<li><p><strong>Multiple testing.</strong> Fix the test family before any result-dependent filtering. For example, enrichment adjusts over every (module, set) pair, then filters on <code>min_overlap</code>.</p></li>
 <li>
-<strong>Multiple testing.</strong> Fix the test family before any result-dependent filtering. For example, enrichment adjusts over every (module, set) pair, then filters on <code>min_overlap</code>.</li>
-<li>
-<strong>Per-condition gene sets.</strong> In a layered graph built with <code>genes = "union"</code>, layer <code>l</code>’s residual rows are the genes <code>.layer_gene_index(lg, l)</code>, not <code>lg$genes</code>. Never index a layer’s residuals by graph vertex.
+<p><strong>Per-condition gene sets.</strong> In a layered graph built with <code>genes = "union"</code>, layer <code>l</code>’s residual rows are the genes <code>.layer_gene_index(lg, l)</code>, not <code>lg$genes</code>. Never index a layer’s residuals by graph vertex.</p>
 <ul><li>Compare conditions only through <code>.shared_view()</code>, which re-estimates the compared layers on their shared genes. Partial correlations condition on the whole gene set, so different sets shift them even without rewiring.</li>
 <li>Edges of genes measured in only one condition are reported, never tested.</li>
 </ul></li>
+<li><p><strong>Compare weight models only on the same data.</strong> Description lengths of different edge-weight models are comparable only when each encodes every weight in full. For example, a magnitude model must also code the signs (<code>.weight_model_offset()</code> in <code>R/weight-models.R</code>).</p></li>
 <li>
-<strong>Compare weight models only on the same data.</strong> Description lengths of different edge-weight models are comparable only when each encodes every weight in full. For example, a magnitude model must also code the signs (<code>.weight_model_offset()</code> in <code>R/weight-models.R</code>).</li>
-<li>
-<strong>Modularity must beat noise, not just one block.</strong> A description-length gain over a single block is not evidence of modules by itself: misfitting weight models and low-dimensional residuals both produce gains on pure noise.
+<p><strong>Modularity must beat noise, not just one block.</strong> A description-length gain over a single block is not evidence of modules by itself: misfitting weight models and low-dimensional residuals both produce gains on pure noise.</p>
 <ul><li>Weight models must fit the weights’ overall distribution (the excess |z| over the threshold is exponential, not normal), so that blocks gain only from differences between block pairs.</li>
 <li>When genes far outnumber residual df, compare against matched noise (<code>null_reps</code>).</li>
 <li>Check any new weight model or estimator on pure noise at several df before relying on it.</li>
 </ul></li>
+<li><p><strong>Synthetic GMRFs in tests.</strong> Build the off-diagonal of <code>Om</code> first, then set <code>diag(Om) &lt;- rowSums(abs(Om)) + margin</code>. Adding to an existing identity diagonal inflates it and weakens partial correlations.</p></li>
+<li><p><strong>Never test on the samples that selected the edges.</strong> An edge kept for its large partial correlation has an inflated coefficient in the same samples. <code><a href="reference/direct_vs_propagated_de.html">direct_vs_propagated_de()</a></code> conditioned on such edges, and genes with no direct effect next to a strongly changed gene reached p &lt; 0.05 about 20% of the time. Any test that conditions on, or regresses on, selected edges must cross-fit (select on some samples, test on the others) or replay the selection in its null, and be checked with a script in <code>tools/calibration/</code>.</p></li>
 <li>
-<strong>Synthetic GMRFs in tests.</strong> Build the off-diagonal of <code>Om</code> first, then set <code>diag(Om) &lt;- rowSums(abs(Om)) + margin</code>. Adding to an existing identity diagonal inflates it and weakens partial correlations.</li>
-<li>
-<strong>Never test on the samples that selected the edges.</strong> An edge kept for its large partial correlation has an inflated coefficient in the same samples. <code><a href="reference/direct_vs_propagated_de.html">direct_vs_propagated_de()</a></code> conditioned on such edges, and genes with no direct effect next to a strongly changed gene reached p &lt; 0.05 about 20% of the time. Any test that conditions on, or regresses on, selected edges must cross-fit (select on some samples, test on the others) or replay the selection in its null, and be checked with a script in <code>tools/calibration/</code>.</li>
+<p><strong>Counts.</strong> Counting noise is larger in shallow samples and low-count genes, and only that noise is noise: biological dispersion is signal.</p>
+<ul><li>Standardize every observation by its own variance (<code>normalize = "deviance"</code>). Log transforms of low counts with unequal depths gave modules on pure noise, and regressing out log depth did not remove them.</li>
+<li>Estimate size factors from every counted gene, before choosing genes. Size factors from the genes of a few modules absorb their signal.</li>
+<li>Counts must be read counts at the real depth, never counts rescaled to a common library size.</li>
+<li>Check any change to count normalization with <code>tools/calibration/calib-count-transform.R</code>, in the bulk and the pseudobulk profile and on the noise scenarios.</li>
+<li>A gene whose variation is no more than counting noise explains has no recoverable co-expression, but a module model still assigns it. The noise filter (<code>max_noise_padj</code>, from <code><a href="reference/gene_reliability.html">gene_reliability()</a></code>) drops such genes, and must always report how many and why (<code>.noise_filter()</code>). The reliability table keeps the dropped genes: they are part of the enrichment background.</li>
+<li>The reliability test takes size factors as exact, so it is liberal for high-count genes. Use it to drop noise, never as evidence that a gene varies. Check changes with <code>tools/calibration/calib-count-reliability.R</code>.</li>
+<li>Score agreement between partitions with a chance-corrected measure (adjusted Rand index). NMI among 170 genes in about 45 groups was 0.38 for pure noise. And compare any agreement between sample halves against matched noise: artefacts tied to a gene’s expression level reproduce in any set of samples.</li>
+<li>Conditions compared on counts must have the same depth. A shallower condition has weaker correlations with no change in biology, and permuting condition labels does not replay it: with one condition at a quarter of the depth, <code><a href="reference/differential_modularity.html">differential_modularity()</a></code> rejected a true null in 85% of datasets, with or without the noise filter. <code><a href="reference/differential_edges.html">differential_edges()</a></code> kept its level. <code><a href="reference/match_depth.html">match_depth()</a></code> thins the deeper condition and restores the level; any new test comparing co-expression between conditions must be checked at unequal depth, with and without it. The noise filter applied per condition did not change the level of either test at equal depth. Check with <code>tools/calibration/calib-count-layered.R</code>.</li>
+<li>A gene dropped by the noise filter in one condition could not be told from noise there. Never read that as lost co-expression: report it (<code>.report_gene_sets()</code>), and compare on the genes kept in every compared condition.</li>
+</ul></li>
 </ol></div>
 <div class="section level2">
 <h2 id="id_4-plot-and-vignette-conventions">4. Plot and vignette conventions<a class="anchor" aria-label="anchor" href="#id_4-plot-and-vignette-conventions"></a></h2>

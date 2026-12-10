@@ -19,7 +19,11 @@ aggregate_pseudobulk(
   assay = "counts",
   min_cells = 10L,
   min_total_counts = 0,
-  normalize = c("none", "log1p_cpm")
+  normalize = c("none", "deviance", "log1p_cpm"),
+  max_noise_padj = 0.05,
+  min_reliability = NULL,
+  match_depth = FALSE,
+  seed = NULL
 )
 ```
 
@@ -64,13 +68,60 @@ aggregate_pseudobulk(
 - normalize:
 
   Normalization applied to aggregated pseudobulk counts: `"none"`
-  (default) or `"log1p_cpm"`.
+  (default), `"deviance"` or `"log1p_cpm"`. Pseudobulk counts are often
+  low and their depths differ a lot, which is where `"deviance"` matters
+  most (see
+  [`prepare_expression()`](https://diogro.github.io/gensbm/reference/prepare_expression.md)).
+  With `"deviance"`, size factors are estimated once from all pseudobulk
+  profiles, and each matrix of `by_cell_type` holds residuals around
+  that cell type's own gene means, so the mean differences between cell
+  types are not in them.
+
+- max_noise_padj, min_reliability:
+
+  For `normalize = "deviance"`: the noise filter of
+  [`prepare_expression()`](https://diogro.github.io/gensbm/reference/prepare_expression.md)
+  (default: keep genes that vary beyond counting noise at a false
+  discovery rate of 0.05; `NULL` keeps every gene). With `cell_type`,
+  the test is run within each cell type, so each matrix of
+  `by_cell_type` keeps the genes detected in that cell type and the
+  matrices can have different genes. A gene missing from a cell type
+  could not be told from counting noise there, which says nothing about
+  its co-expression: see `genes` in
+  [`build_layered_expression_graph()`](https://diogro.github.io/gensbm/reference/build_layered_expression_graph.md).
+  `expr` then keeps every gene, since it mixes the cell types. A message
+  reports the genes kept per cell type, a warning when a cell type loses
+  more than half (or all, in which case it is left out of
+  `by_cell_type`).
+
+- match_depth:
+
+  If `TRUE`, thin the pseudobulk counts so that every cell type has the
+  same distribution of depths, before normalizing (see
+  [`match_depth()`](https://diogro.github.io/gensbm/reference/match_depth.md)).
+  Use it when the co-expression of cell types will be compared: cell
+  types differ in cells per donor and reads per cell, and the shallower
+  ones have weaker correlations for that reason alone. Default `FALSE`,
+  with a message when the median depths of the cell types differ by more
+  than 20%.
+
+- seed:
+
+  Optional integer seed for the thinning of `match_depth`.
 
 ## Value
 
 An object of class `"gensbm_pseudobulk"` containing `expr`, `col_data`,
-`by_cell_type` (when `cell_type` is supplied), `n_cells`, and
-`normalize`.
+`by_cell_type` (when `cell_type` is supplied), `depth` (the median depth
+of each cell type relative to the deepest), `depth_match` (the sample
+table of
+[`match_depth()`](https://diogro.github.io/gensbm/reference/match_depth.md),
+when used), `n_cells`, and `normalize`. With `normalize = "deviance"`
+also `size_factors`, `dispersion` (for `expr`) and `reliability`, the
+table of
+[`gene_reliability()`](https://diogro.github.io/gensbm/reference/gene_reliability.md)
+with a `kept` column (and a `cell_type` column, one block of rows per
+cell type, when `cell_type` is supplied). It includes the dropped genes.
 
 ## Examples
 

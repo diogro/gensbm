@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="index.html">gensbm</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.13.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,6 +31,8 @@
     <li><a class="dropdown-item" href="articles/network-differential-expression.html">Differential expression with the network</a></li>
     <li><a class="dropdown-item" href="articles/differential-coexpression.html">Differential co-expression across conditions</a></li>
     <li><a class="dropdown-item" href="articles/cilp-shifted-coexpression.html">Shifted co-expression with CILP</a></li>
+    <li><a class="dropdown-item" href="articles/count-data.html">Count data: normalization and counting noise</a></li>
+    <li><a class="dropdown-item" href="articles/single-cell.html">Single-cell data: from cells to modules per cell type</a></li>
     <li><a class="dropdown-item" href="articles/public-datasets-cache.html">Public datasets and the local cache</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -123,6 +125,9 @@
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="ex">Rscript</span> tools/calibration/calib-block-eb.R 20</span></code></pre></div>
 <p>Add one whenever you add or change a p-value, FDR, lfsr or posterior probability. Record its summary in the NEWS entry.</p>
 </li>
+<li><p><code>tools/calibration/calib-count-transform.R</code> scores transforms of count data: simulated counts with planted modules and edges (<code>--mode=sim</code>), or real counts thinned to lower depth (<code>--mode=thin</code>). Run it before changing how counts are normalized.</p></li>
+<li><p><code>tools/calibration/calib-count-reliability.R</code> checks <code><a href="reference/gene_reliability.html">gene_reliability()</a></code> (level of the test on genes with counting noise only, estimated against true reliability) and what filtering on it does to module recovery. Run it before changing the test or the default of the noise filter.</p></li>
+<li><p><code>tools/calibration/calib-count-layered.R</code> checks the between-condition tests (<code><a href="reference/differential_modularity.html">differential_modularity()</a></code>, <code><a href="reference/differential_edges.html">differential_edges()</a></code>) on counts normalized per condition, with the noise filter and with unequal depth between the conditions. Run it before changing either test, the filter, or how layered inputs are normalized.</p></li>
 <li><p><code>tools/benchmark/bench-scale.R N [M] [stages]</code> reports time and peak R memory per pipeline stage. <code>GENSBM_BENCH_THREADS</code> sets rgraphtool’s thread count. Run it at several N before and after any change on a hot path.</p></li>
 </ul></div>
 <div class="section level2">

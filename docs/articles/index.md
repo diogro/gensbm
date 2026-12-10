@@ -14,5 +14,9 @@
   conditions](https://diogro.github.io/gensbm/articles/differential-coexpression.md):
 - [Shifted co-expression with
   CILP](https://diogro.github.io/gensbm/articles/cilp-shifted-coexpression.md):
+- [Count data: normalization and counting
+  noise](https://diogro.github.io/gensbm/articles/count-data.md):
+- [Single-cell data: from cells to modules per cell
+  type](https://diogro.github.io/gensbm/articles/single-cell.md):
 - [Public datasets and the local
   cache](https://diogro.github.io/gensbm/articles/public-datasets-cache.md):

@@ -63,6 +63,12 @@ returns the raw counts and sample metadata, and
 [`residualize_expression_dataset()`](https://diogro.github.io/gensbm/reference/residualize_expression_dataset.md)
 processes them.
 
+The counts are read counts at the real sequencing depth. `recount3`
+stores base-pair coverage, and gensbm divides it by each sample’s
+average mapped read length to recover them. It does not use
+[`recount3::transform_counts()`](https://rdrr.io/pkg/recount3/man/transform_counts.html),
+which rescales every sample to 40 million reads.
+
 ## 3. What the processing does
 
 [`residualize_expression_dataset()`](https://diogro.github.io/gensbm/reference/residualize_expression_dataset.md)

@@ -107,7 +107,11 @@ build_layered_expression_graph(
 
   Which genes enter the graph: `"intersect"` (default) keeps the genes
   measured in every condition; `"union"` keeps every gene measured in
-  any condition (see Details).
+  any condition (see Details). When the conditions have different genes,
+  `"intersect"` reports how many are dropped and which condition limits
+  the set (a warning when more than half are dropped). This is the usual
+  case after the per-cell-type noise filter of
+  [`aggregate_pseudobulk()`](https://diogro.github.io/gensbm/reference/aggregate_pseudobulk.md).
 
 ## Value
 

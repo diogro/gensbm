@@ -43,16 +43,16 @@ ccmp <- compare_condition_networks(lg, blocks = "auto")
 ccmp
 #> <gensbm_condition_comparison (nested, 2 layers [control, treated], MAP, weighted)>
 #>                  model independent  B description_length   delta
-#>  pp_independent_layers        TRUE  5           1986.603   0.000
-#>     pp_edge_covariates       FALSE  5           1991.769   5.166
-#>     independent_layers        TRUE 28           2111.942 125.339
-#>        edge_covariates       FALSE  9           2121.669 135.066
+#>     pp_edge_covariates       FALSE  5           1991.769   0.000
+#>  pp_independent_layers        TRUE  5           1995.781   4.011
+#>     independent_layers        TRUE 28           2121.119 129.350
+#>        edge_covariates       FALSE  9           2121.669 129.899
 #>  posterior_weight
-#>          9.94e-01
-#>          5.67e-03
-#>          3.66e-55
-#>          2.18e-59
-#> Verdict: condition-specific rewiring supported (best = pp_independent_layers, logBF_rewired = 5.166)
+#>          9.82e-01
+#>          1.78e-02
+#>          6.55e-57
+#>          3.78e-57
+#> Verdict: conserved co-expression supported (best = pp_edge_covariates, logBF_rewired = -4.011)
 
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   plot(ccmp)
@@ -61,8 +61,8 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
 ![](differential-coexpression_files/figure-html/layered-cmp-1.png)
 
-The shortest description is `pp_independent_layers`, a model with
-separate layers, so the data support a difference between the
+The shortest description is `pp_edge_covariates`, a model without
+separate layers, so the data do not support a difference between the
 conditions.
 
 ## 2. Which modules, hubs and edges differ?
@@ -89,41 +89,41 @@ lnet <- fit_layered_expression_network(
   polish_args = list(wait = 10L, nbreaks = 1L, max_niter = 30L)
 )
 lnet
-#> <gensbm_layered_network (pp_independent_layers, rewired): 120 genes, 2 layers [control, treated], B0 = 5, DL = 1986.60 [polished: equilibrate, dS = 0.00]>
+#> <gensbm_layered_network (pp_edge_covariates, conserved): 120 genes, 2 layers [control, treated], B0 = 5, DL = 1991.77 [polished: equilibrate, dS = 0.00]>
 
 module_rewiring(lnet)
 #>   block size mean_jaccard mean_z_cor max_delta_density max_delta_z
-#> 1     5   23    0.2500000  0.6260228       0.011857708 0.010985763
-#> 2     4   26    0.5571429  0.8918551       0.003076923 0.004726813
-#> 3     3   24    0.6615385  0.9013163       0.007246377 0.011569646
-#> 4     1   25    0.6323529  0.9120342       0.003333333 0.009617322
-#> 5     2   22    0.5714286 -0.7617137       0.021645022 0.014389203
+#> 1     3   22    0.2567568  0.6288975       0.004329004 0.008583790
+#> 2     2   25    0.5735294  0.9064712       0.003333333 0.006430548
+#> 3     5   24    0.6615385  0.9013163       0.007246377 0.011569646
+#> 4     1   26    0.6142857  0.9027959       0.003076923 0.011629220
+#> 5     4   23    0.5555556 -0.7586399       0.015810277 0.009035275
 #>   edges_control density_control mean_z_control in_frac_control edges_treated
-#> 1            46       0.1818182   -0.004420869       0.6969697            49
-#> 2            55       0.1692308    0.002200464       0.7746479            54
+#> 1            46       0.1991342   -0.003763655       0.7076923            47
+#> 2            53       0.1766667    0.002221394       0.7910448            54
 #> 3            55       0.1992754   -0.006065391       0.7333333            53
-#> 4            55       0.1833333    0.005452007       0.7746479            56
-#> 5            30       0.1298701   -0.010363220       0.6250000            25
+#> 4            57       0.1753846    0.005663948       0.7600000            56
+#> 5            30       0.1185771   -0.009529672       0.6122449            26
 #>   density_treated mean_z_treated in_frac_treated null_mean_jaccard  z_jaccard
-#> 1       0.1936759   -0.015406632       0.6363636         0.4423221 -3.4897316
-#> 2       0.1661538    0.006927277       0.7941176         0.6109274 -1.1088648
-#> 3       0.1920290    0.005504255       0.6973684         0.6795516 -0.4104848
-#> 4       0.1866667   -0.004165315       0.7777778         0.6199360  0.2476950
-#> 5       0.1082251    0.004025982       0.5952381         0.4836635  1.6605297
+#> 1       0.2034632  -0.0123474457       0.6266667         0.4525985 -3.4040571
+#> 2       0.1800000   0.0086519418       0.7941176         0.6215539 -0.9726564
+#> 3       0.1920290   0.0055042554       0.6973684         0.6797197 -0.4156043
+#> 4       0.1723077  -0.0059652721       0.7777778         0.6070792  0.1451731
+#> 5       0.1027668  -0.0004943966       0.5777778         0.4703057  1.6235061
 #>   pvalue_rewired padj_rewired
-#> 1    0.000241753  0.001208765
-#> 2    0.133744261  0.334360651
-#> 3    0.340725184  0.567875306
-#> 4    0.597814808  0.747268510
-#> 5    0.951596029  0.951596029
+#> 1   0.0003319644  0.001659822
+#> 2   0.1653620506  0.413405127
+#> 3   0.3388497983  0.564749664
+#> 4   0.5577129100  0.697141138
+#> 5   0.9477593665  0.947759366
 head(differential_hubs(lnet, top_n = 10L))
 #>     gene block    k_in_a    k_in_b delta_k_in k_total_a k_total_b delta_k_total
-#> 1 STAT1A     5 0.8997377 0.2702933 -0.6294444 1.0241229 0.2702933    -0.7538297
-#> 2   ISG6     5 0.9251147 0.4053434 -0.5197712 0.9251147 0.6636819    -0.2614327
+#> 1 STAT1A     3 0.8997377 0.2702933 -0.6294444 1.0241229 0.2702933    -0.7538297
+#> 2   ISG6     3 0.9251147 0.4053434 -0.5197712 0.9251147 0.6636819    -0.2614327
 #> 3   RPL9     1 0.6358660 1.0417719  0.4059058 0.8839939 1.0417719     0.1577779
-#> 4   CDK4     3 1.0160325 0.6615432 -0.3544892 1.1557879 0.6615432    -0.4942446
-#> 5 RAD51G     3 0.5577859 0.9772609  0.4194749 0.6999458 1.3725538     0.6726080
-#> 6 ATP5A6     4 0.5283036 0.9071691  0.3788656 0.5283036 1.0363554     0.5080518
+#> 4   CDK4     5 1.0160325 0.6615432 -0.3544892 1.1557879 0.6615432    -0.4942446
+#> 5 RAD51G     5 0.5577859 0.9772609  0.4194749 0.6999458 1.3725538     0.6726080
+#> 6 ATP5A6     2 0.5283036 0.9071691  0.3788656 0.5283036 1.0363554     0.5080518
 #>   deg_in_a deg_in_b deg_total_a deg_total_b measured layer_a layer_b
 #> 1        5        1           6           1     both control treated
 #> 2        5        3           5           5     both control treated
@@ -132,19 +132,19 @@ head(differential_hubs(lnet, top_n = 10L))
 #> 5        4        5           5           8     both control treated
 #> 6        3        6           3           7     both control treated
 #>   null_mean_k_in    z_k_in pvalue_k_in padj_k_in null_mean_k_total  z_k_total
-#> 1    0.011517654 -2.392750  0.01672264 0.9697145       0.034008225 -2.6972035
-#> 2    0.024058635 -2.184249  0.02894398 0.9697145       0.015568449 -0.9982684
-#> 3   -0.004842824  1.996130  0.04591977 0.9697145       0.009247377  0.6523954
-#> 4   -0.002587809 -1.936209  0.05284214 0.9697145       0.009576084 -2.1867129
-#> 5   -0.016833084  1.872829  0.06109205 0.9697145      -0.010064459  2.8906339
-#> 6    0.013484184  1.840432  0.06570483 0.9697145       0.025761816  2.1157395
+#> 1    0.011735612 -2.403627  0.01623333 0.9817823       0.031439131 -2.6883086
+#> 2    0.023076200 -2.161250  0.03067605 0.9817823       0.013378672 -0.9817287
+#> 3   -0.003870658  1.994418  0.04610644 0.9817823       0.009193702  0.6516324
+#> 4   -0.001464068 -1.945528  0.05171148 0.9817823       0.009467492 -2.2054307
+#> 5   -0.015263278  1.864675  0.06222697 0.9817823      -0.007761450  2.8761830
+#> 6    0.013435161  1.839347  0.06586420 0.9817823       0.024937965  2.1209606
 #>   pvalue_k_total padj_k_total
-#> 1    0.006992453    0.2796981
-#> 2    0.318149238    0.9540594
-#> 3    0.514146160    0.9540594
-#> 4    0.028763486    0.7026865
-#> 5    0.003844658    0.2768017
-#> 6    0.034366966    0.7026865
+#> 1    0.007181499    0.2872600
+#> 2    0.326233515    0.9461609
+#> 3    0.514638327    0.9461609
+#> 4    0.027423883    0.7081302
+#> 5    0.004025163    0.2597285
+#> 6    0.033925120    0.7081302
 table(differential_edges(lnet)$status)
 #> 
 #>    conserved         lost sign_flipped 
@@ -158,19 +158,19 @@ head(differential_edges(lnet))
 #> 5  102 103     HSF1A   HSF1B      TRUE      TRUE -0.2373264  0.3005522
 #> 6  111 112    SREBF3  SREBF4      TRUE      TRUE -0.3021641  0.2293423
 #>          z_a        z_b    delta_z    null_sd    z_stat       pvalue
-#> 1 -0.3160430  0.3189289  0.6349719 0.05095573  12.46125 2.919793e-05
-#> 2  0.1915809 -0.3816175 -0.5731984 0.05095573 -11.24895 2.919793e-05
-#> 3 -0.2650180  0.2981324  0.5631505 0.05095573  11.05176 2.919793e-05
-#> 4 -0.2811709  0.2772796  0.5584505 0.05095573  10.95952 2.919793e-05
-#> 5 -0.2419390  0.3101266  0.5520656 0.05095573  10.83422 2.919793e-05
-#> 6 -0.3118994  0.2334951  0.5453946 0.05095573  10.70330 2.919793e-05
+#> 1 -0.3160430  0.3189289  0.6349719 0.05094795  12.46315 2.918515e-05
+#> 2  0.1915809 -0.3816175 -0.5731984 0.05094795 -11.25067 2.918515e-05
+#> 3 -0.2650180  0.2981324  0.5631505 0.05094795  11.05345 2.918515e-05
+#> 4 -0.2811709  0.2772796  0.5584505 0.05094795  10.96120 2.918515e-05
+#> 5 -0.2419390  0.3101266  0.5520656 0.05094795  10.83587 2.918515e-05
+#> 6 -0.3118994  0.2334951  0.5453946 0.05094795  10.70494 2.918515e-05
 #>           padj       status measured same_block layer_a layer_b
-#> 1 0.0005941779 sign_flipped     both       TRUE control treated
-#> 2 0.0005941779 sign_flipped     both       TRUE control treated
-#> 3 0.0005941779 sign_flipped     both       TRUE control treated
-#> 4 0.0005941779 sign_flipped     both       TRUE control treated
-#> 5 0.0005941779 sign_flipped     both       TRUE control treated
-#> 6 0.0005941779 sign_flipped     both       TRUE control treated
+#> 1 0.0005939178 sign_flipped     both       TRUE control treated
+#> 2 0.0005939178 sign_flipped     both       TRUE control treated
+#> 3 0.0005939178 sign_flipped     both       TRUE control treated
+#> 4 0.0005939178 sign_flipped     both       TRUE control treated
+#> 5 0.0005939178 sign_flipped     both       TRUE control treated
+#> 6 0.0005939178 sign_flipped     both       TRUE control treated
 ```
 
 In the
@@ -549,16 +549,35 @@ giving one layer per cell type:
 ``` r
 
 set.seed(123L)
-sc_counts <- matrix(rpois(30L * 180L, lambda = 4), nrow = 30L, ncol = 180L,
-                    dimnames = list(paste0("G", 1:30), paste0("Cell", 1:180)))
 sc_meta <- data.frame(
   donor = rep(paste0("D", 1:6), each = 30L),
   cell_type = rep(c("CD4", "CD8"), times = 90L),
   stringsAsFactors = FALSE
 )
+# each gene's level differs between donors, within each cell type
+profile <- paste(sc_meta$donor, sc_meta$cell_type)
+level <- matrix(4 * exp(rnorm(30L * 12L, sd = 0.5)), nrow = 30L,
+                dimnames = list(NULL, unique(profile)))
+sc_counts <- matrix(rpois(30L * 180L, lambda = level[, profile]), nrow = 30L,
+                    dimnames = list(paste0("G", 1:30), paste0("Cell", 1:180)))
 pb <- aggregate_pseudobulk(sc_counts, sample_id = "donor",
                            cell_type = "cell_type", col_data = sc_meta,
-                           min_cells = 10L, normalize = "log1p_cpm")
+                           min_cells = 10L, normalize = "deviance")
+#> Genes whose variation between samples is no more than counting noise explains (FDR 0.05) were dropped within each cell type: they carry no recoverable co-expression there. Genes kept: CD4 30 of 30, CD8 29 of 30. Set max_noise_padj = NULL to keep every gene.
 pb
-#> <gensbm_pseudobulk: 30 genes x 12 pseudobulk profiles across 2 cell types (CD4, CD8) (median 15 cells/profile, normalize = 'log1p_cpm')>
+#> <gensbm_pseudobulk: 30 genes x 12 pseudobulk profiles across 2 cell types (CD4, CD8) (median 15 cells/profile, normalize = 'deviance')>
 ```
+
+Pseudobulk counts are often low, and their depths differ with the number
+of cells in each profile. `normalize = "deviance"` scales every count by
+its own counting noise, which a log transform does not do, and each cell
+type’s matrix holds residuals around that cell type’s own gene means.
+
+Within each cell type, genes whose variation between donors is no more
+than counting noise explains are dropped, with a report of how many (see
+[`vignette("count-data")`](https://diogro.github.io/gensbm/articles/count-data.md)).
+The matrices of two cell types can therefore hold different genes.
+`pb$reliability` has the test for every gene and cell type.
+[`vignette("single-cell")`](https://diogro.github.io/gensbm/articles/single-cell.md)
+goes through the whole workflow, including the depth of each cell type,
+which must be matched before cell types are compared.

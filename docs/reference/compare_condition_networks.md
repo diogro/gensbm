@@ -143,9 +143,9 @@ cmp <- compare_condition_networks(list(ctrl = e1, treat = e2), density = 0.25)
 cmp
 #> <gensbm_condition_comparison (nested, 2 layers [ctrl, treat], MAP, weighted)>
 #>                  model independent B description_length delta posterior_weight
-#>        edge_covariates       FALSE 1            156.233 0.000          0.48500
-#>     pp_edge_covariates       FALSE 1            156.233 0.000          0.48500
-#>     independent_layers        TRUE 1            159.436 3.203          0.01970
-#>  pp_independent_layers        TRUE 1            160.129 3.896          0.00986
-#> Verdict: conserved co-expression supported (best = edge_covariates, logBF_rewired = -3.203)
+#>        edge_covariates       FALSE 1            156.233 0.000          0.49800
+#>     pp_edge_covariates       FALSE 1            156.233 0.000          0.49800
+#>     independent_layers        TRUE 1            161.382 5.149          0.00289
+#>  pp_independent_layers        TRUE 1            162.075 5.842          0.00145
+#> Verdict: conserved co-expression supported (best = edge_covariates, logBF_rewired = -5.149)
 ```

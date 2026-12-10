@@ -120,6 +120,26 @@ changed.
   Add one whenever you add or change a p-value, FDR, lfsr or posterior
   probability. Record its summary in the NEWS entry.
 
+- `tools/calibration/calib-count-transform.R` scores transforms of count
+  data: simulated counts with planted modules and edges (`--mode=sim`),
+  or real counts thinned to lower depth (`--mode=thin`). Run it before
+  changing how counts are normalized.
+
+- `tools/calibration/calib-count-reliability.R` checks
+  [`gene_reliability()`](https://diogro.github.io/gensbm/reference/gene_reliability.md)
+  (level of the test on genes with counting noise only, estimated
+  against true reliability) and what filtering on it does to module
+  recovery. Run it before changing the test or the default of the noise
+  filter.
+
+- `tools/calibration/calib-count-layered.R` checks the between-condition
+  tests
+  ([`differential_modularity()`](https://diogro.github.io/gensbm/reference/differential_modularity.md),
+  [`differential_edges()`](https://diogro.github.io/gensbm/reference/differential_edges.md))
+  on counts normalized per condition, with the noise filter and with
+  unequal depth between the conditions. Run it before changing either
+  test, the filter, or how layered inputs are normalized.
+
 - `tools/benchmark/bench-scale.R N [M] [stages]` reports time and peak R
   memory per pipeline stage. `GENSBM_BENCH_THREADS` sets rgraphtool’s
   thread count. Run it at several N before and after any change on a hot

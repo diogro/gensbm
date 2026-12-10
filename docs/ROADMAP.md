@@ -21,6 +21,126 @@ WGCNA built on [`rgraphtool`](https://github.com/diogro/rgraphtool).
 
 ------------------------------------------------------------------------
 
+## Current state (2026-11-30)
+
+Read this first when returning to the project. The milestones below are
+the history and the longer plan.
+
+**Released:** `gensbm` 0.13.0 (tag `v0.13.0`) on `rgraphtool` 0.7.0 (tag
+`v0.7.0`). Both pass `R CMD check --no-manual` with `Status: OK`, and
+both sites are rebuilt. This is the version meant for collaborators.
+
+**What the last work was about.** Functional modules
+([`fit_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_functional_modules.md),
+[`fit_layered_functional_modules()`](https://diogro.github.io/gensbm/reference/fit_layered_functional_modules.md))
+differed between seeds on 1000-gene TCGA cohorts. The cause was the
+sampler, not the run length:
+
+- Chains of the old sampler sat at log posteriors hundreds of nats apart
+  and kept climbing. Agreement between chains was flat from 500 to 8000
+  sweeps. A merge was proposed only with a module outside any program
+  (fewer than 1 module in 70 once programs form), and a split always
+  left the program.
+- `rgraphtool` 0.7.0 adds a split whose new part may join any program, a
+  merge across programs, a reshuffle of the genes of two modules, and a
+  second anchor gene drawn among the first one’s most correlated genes.
+  It matches the enumerated posterior and adds a log-probability trace.
+- `gensbm` 0.13.0 reports the consensus pooled over all chains (before:
+  the chain agreeing most with the others), scores robustness against
+  every chain, and adds `chain_diagnostics` and a line on the chains in
+  the printed fit.
+
+**Numbers to remember** (BRCA, KIRC, LUAD; paired tumour and normal;
+1000 most variable genes; 8 chains at the default 1000 sweeps unless
+said):
+
+|                                                | BRCA     | KIRC     | LUAD     |
+|------------------------------------------------|----------|----------|----------|
+| Log posterior gain over the old sampler (nats) | 5300     | 2900     | 1300     |
+| Modules of 5 or more genes                     | 82       | 71       | 74       |
+| Genes in them                                  | 84%      | 82%      | 80%      |
+| Genes in robust modules                        | 44%      | 36%      | 42%      |
+| Two seeds, all modules (ARI)                   | 0.89     | 0.83     | 0.75     |
+| Two seeds, robust modules (ARI)                | 1.00     | 0.99     | 0.98     |
+| Two seeds, all modules, 3000 sweeps (ARI)      | 0.87     | 0.88     | 0.88     |
+| SD of log posterior between chains / within    | 318 / 74 | 230 / 59 | 280 / 82 |
+
+Earlier versions gave 40 to 55 larger modules holding about 93% of
+genes, and two fits agreed at about 0.66 to 0.875. A default fit takes
+about 10 minutes (5 to 7 before).
+
+**What is not solved.**
+
+- Chains do not mix. They settle near different partitions and their log
+  posteriors differ by several times one chain’s spread. At 1000 sweeps
+  they are still climbing in all three cohorts; at 3000 sweeps the
+  chains of LUAD level off (53 between, 42 within), those of BRCA and
+  KIRC do not. The pooled consensus is a reproducible summary of the
+  chains, not an average over the posterior.
+- Programs are rarely robust (0 or 1 per cohort).
+- The default stays at 1000 sweeps (decided 2026-11-30): 3000 sweeps
+  raises agreement over all modules to 0.87-0.88, leaves robust modules
+  unchanged and triples the time.
+
+**Tried, and no help for mixing.** Do not repeat without a new idea.
+
+- Longer runs of the old sampler (flat from 500 to 8000 sweeps).
+- A deeper hierarchy: with six levels, levels 5 and 6 stay empty, level
+  4 holds under one group, and modules and programs do not change.
+- Replicas on fewer coordinates with exchanges (built, exact on small
+  problems, removed before release): no exchange accepted at 1000 genes,
+  even between replicas one coordinate apart. A state fitted with a
+  coordinate predicts it better than one fitted without it by tens of
+  nats. An ordinary temperature ladder would need about 50 replicas per
+  chain, and the partially collapsed sampler cannot run one exactly.
+- The count prior on active sets (kept in `rgraphtool`, not exposed
+  here): no effect on split-half agreement over ten splits.
+
+**Next steps, in suggested order.**
+
+1.  Report posterior modes: cluster the pooled nested partitions with
+    [`rgraphtool::mode_cluster_state()`](https://diogro.github.io/rgraphtool/reference/partition_mode_state.html)
+    in a `block_factor_modes()`, and give in `gensbm` the modules of the
+    leading mode, a table of modes and each module’s robustness across
+    modes, with [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+    and
+    [`as_data_frame()`](https://diogro.github.io/gensbm/reference/as_data_frame.md)
+    methods. Mode weights mean something only where chains mix (so far,
+    LUAD at 3000 sweeps).
+2.  Remeasure agreement between two halves of the donors with the new
+    sampler (it was 0.2 to 0.6 with the old one).
+3.  Check the finer modules against an outside criterion (enrichment per
+    module, old against new).
+4.  Noise genes mixed with structured genes join modules with loadings
+    near zero under both samplers, because a singleton costs more than a
+    weak member. On data that are all noise they stay unassigned. Decide
+    whether to report such genes as unassigned (for example by loading).
+5.  With `positive = TRUE` and two exactly mirrored gene sets, one side
+    can split into two modules (2 of 10 simulated data sets): each
+    side’s driver is almost its program’s driver. Free signs are not
+    affected.
+6.  More sampler work only with a new idea: restricted Gibbs scans
+    before the accept step (planned, not built), or a move that frees
+    modules of two genes inside a program, whose genes single-gene moves
+    must skip (40 to 70 genes per sweep).
+
+**Where things are.**
+
+- Sampler: `rgraphtool/src/block_factor.cpp` (`State::split_merge`,
+  `log_joint`), tests in
+  `rgraphtool/tests/testthat/test-block-factor.R`.
+- Reporting: `.functional_modules_from_residuals()` and
+  `.chain_diagnostics()` in `R/functional.R`.
+- Experiments: `tools/prototypes/functional-convergence.R` runs the
+  chains on one paired TCGA cohort and saves every level’s labels and
+  the log-probability trace; `functional-convergence-summary.R` gives
+  the agreement tables. They were assembled from the scripts of the runs
+  above and have not been rerun in this form.
+- The heading of Milestone 12 below still says `v0.13.0`. That number
+  went to this release; the joint model has no version yet.
+
+------------------------------------------------------------------------
+
 ## Current Foundation (`v0.1.0` — Done)
 
 **Bioconductor-ready container adapters** (`R/containers.R`):
