@@ -35,7 +35,7 @@ Depends: R (>= 4.1.0)
 Imports:
     graphics,
     grDevices,
-    rgraphtool (>= 0.7.0),
+    rgraphtool (>= 0.7.2),
     stats,
     tools,
     utils
@@ -55,7 +55,7 @@ Suggests:
     ggplot2,
     knitr,
     rmarkdown
-Remotes: diogro/rgraphtool@v0.7.0
+Remotes: diogro/rgraphtool
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1
