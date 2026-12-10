@@ -56,6 +56,17 @@
   `gensbm_gene_sets`: a message, or a warning when more than half are
   dropped). A gene absent from a condition is not evidence of lost
   co-expression.
+* **`match_depth()`** thins read counts so that every condition has the
+  same distribution of depths: within each condition samples are ranked by
+  size factor, and each is thinned to the smallest depth at its rank among
+  the conditions. `aggregate_pseudobulk(match_depth = TRUE)` does it
+  between cell types before normalizing. Without it,
+  `aggregate_pseudobulk()` now returns the relative `depth` of each cell
+  type and gives a message when they differ by more than 20%.
+* **New vignette `single-cell`**: the workflow from cells to modules per
+  cell type on simulated data with a known answer (pseudobulk, depth of
+  each cell type, noise filter, modules of one cell type, and the
+  comparison of cell types with and without matched depth).
 * **Comparing conditions on counts needs equal depth.** New
   `tools/calibration/calib-count-layered.R` (100 simulated datasets per
   setting, same co-expression in both conditions, rejection rate at 0.05):
@@ -66,8 +77,11 @@
     0.85 (modules 0.34), with or without the filter. The shallower
     condition has weaker correlations with no change in biology.
     `differential_edges()` stays at 0.05.
-  - Thinning the deeper condition to the other's depth before normalizing:
-    0.05 for both tests, with fewer genes kept (47 against 64 shared).
+  - At half the depth `differential_modularity()` rejects at 0.37, at 0.8
+    of the depth at 0.07.
+  - After `match_depth()`: 0.01 for `differential_modularity()` and 0.05
+    for `differential_edges()`, with fewer genes kept (47 against 64
+    shared).
   - A module lost in one condition is found in 95% of datasets at equal
     depth.
 * New vignette "Count data: normalization and counting noise".

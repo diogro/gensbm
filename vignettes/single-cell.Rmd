@@ -1,0 +1,383 @@
+---
+title: "Single-cell data: from cells to modules per cell type"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Single-cell data: from cells to modules per cell type}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6.5,
+  fig.height = 4.5
+)
+```
+
+This article goes through the analysis of a single-cell RNA-seq dataset
+with several donors: which genes vary together across donors within a cell
+type, and whether that differs between cell types. The steps are:
+
+1. Sum the counts of each donor's cells within each cell type
+   (`aggregate_pseudobulk()`).
+2. Look at the depth of each cell type.
+3. Drop the genes that are only counting noise, within each cell type.
+4. Find modules in one cell type (`fit_functional_modules()`).
+5. Compare cell types (`fit_layered_functional_modules()`,
+   `differential_modularity()`), after matching their depths.
+
+`vignette("count-data")` explains the count model behind steps 1 to 3.
+
+```{r setup}
+library(gensbm)
+```
+
+## 1. A simulated dataset
+
+The data are simulated so that the right answer is known: 60 donors, two
+cell types, and 400 genes.
+
+- 100 genes form four modules of 25. Within a module, the genes' levels
+  rise and fall together across donors.
+- 300 genes have the same level in every donor. Their counts differ between
+  donors only by counting noise.
+- T cells are four times as common as B cells (about 80 and 20 cells per
+  donor).
+- Module 4 holds together in T cells only. In B cells its genes still vary
+  between donors, but each on its own. This is the one real difference
+  between the cell types.
+
+```{r simulate}
+set.seed(1)
+n_donor <- 60L
+donors <- sprintf("D%02d", seq_len(n_donor))
+n_cells <- rbind(T = rpois(n_donor, 80), B = rpois(n_donor, 20))
+
+n_module <- 4L; per_module <- 25L; n_flat <- 300L
+n_gene <- n_module * per_module + n_flat
+genes <- sprintf("g%03d", seq_len(n_gene))
+true_module <- c(rep(seq_len(n_module), each = per_module), rep(NA, n_flat))
+names(true_module) <- genes
+level <- exp(rnorm(n_gene, log(0.3), 0.8))       # mean count per cell
+
+# each gene's level in each donor, relative to its mean
+donor_effect <- function(lost = integer()) {
+  program <- matrix(rnorm(n_module * n_donor), n_module)
+  x <- matrix(0, n_gene, n_donor)
+  for (i in which(!is.na(true_module))) {
+    load <- if (true_module[i] %in% lost) 0 else 0.8
+    x[i, ] <- load * program[true_module[i], ] + sqrt(1 - load^2) * rnorm(n_donor)
+  }
+  exp(0.4 * x)
+}
+effect <- list(T = donor_effect(), B = donor_effect(lost = 4L))
+
+cells <- do.call(rbind, lapply(c("T", "B"), function(ct) {
+  data.frame(donor = rep(donors, n_cells[ct, ]), cell_type = ct)
+}))
+cells$age <- round(runif(n_donor, 20, 80))[match(cells$donor, donors)]
+cell_depth <- exp(rnorm(nrow(cells), 0, 0.4))
+rate <- vapply(seq_len(nrow(cells)), function(k) {
+  level * effect[[cells$cell_type[k]]][, match(cells$donor[k], donors)] * cell_depth[k]
+}, numeric(n_gene))
+sc_counts <- matrix(rpois(length(rate), rate), n_gene,
+                    dimnames = list(genes, sprintf("cell%04d", seq_len(nrow(cells)))))
+rownames(cells) <- colnames(sc_counts)
+dim(sc_counts)
+round(mean(sc_counts == 0), 2)
+```
+
+`sc_counts` is a `genes x cells` matrix of read counts, mostly zeros, and
+`cells` has one row per cell with its donor, cell type and the donor's age.
+Section 2 shows how to start from a `SingleCellExperiment`, a `Seurat`
+object or an AnnData file instead.
+
+## 2. From cells to donors
+
+The cells of one donor are not independent samples. Co-expression across
+cells mixes differences between donors, between cell states and between
+cells' depths, and the number of cells says little about how much
+information there is on any of them. `gensbm` works on the donors: it sums
+the counts of each donor's cells within each cell type (pseudobulk), and
+asks which genes vary together across donors.
+
+```{r aggregate}
+pb <- aggregate_pseudobulk(sc_counts, sample_id = "donor", cell_type = "cell_type",
+                           col_data = cells, min_cells = 10L, normalize = "deviance")
+pb
+```
+
+- `min_cells` drops the donor and cell type pairs with too few cells.
+- `normalize = "deviance"` scales every count by its own counting noise,
+  around each cell type's own gene means. Give it read counts, not
+  normalized values, and every counted gene: the size factors are estimated
+  from all of them.
+- Columns of `cells` that are constant within a donor (here `age`) are
+  carried over to `pb$col_data`.
+
+The call printed two reports. The next two sections go through them.
+
+### Starting from your own object
+
+`aggregate_pseudobulk()` needs two things: read counts with genes in rows
+and cells in columns, and a donor and a cell type for every cell. The
+counts must be raw. Normalized or log-transformed values, or counts
+"corrected" for batch, do not have counting noise that can be modelled.
+
+A **`SingleCellExperiment`** (or `SummarizedExperiment`) goes in directly.
+The counts are read from the assay named `"counts"` and the donor and cell
+type from columns of its `colData`:
+
+```{r sce, eval = FALSE}
+pb <- aggregate_pseudobulk(sce, sample_id = "donor", cell_type = "cell_type",
+                           normalize = "deviance")
+# another assay name: assay = "X"
+```
+
+From a **`Seurat`** object, take the count layer and the cell metadata:
+
+```{r seurat, eval = FALSE}
+counts <- SeuratObject::LayerData(seu, assay = "RNA", layer = "counts")
+# Seurat before version 5: Seurat::GetAssayData(seu, assay = "RNA", slot = "counts")
+pb <- aggregate_pseudobulk(counts, sample_id = "donor", cell_type = "cell_type",
+                           col_data = seu[[]], normalize = "deviance")
+```
+
+An **AnnData** file (`.h5ad`, from scanpy) can be read as a
+`SingleCellExperiment`. Check where the raw counts are: `X` often holds
+normalized values, with the counts in a layer or in `raw`.
+
+```{r anndata, eval = FALSE}
+sce <- zellkonverter::readH5AD("cells.h5ad")
+SummarizedExperiment::assayNames(sce)          # e.g. "X", "counts"
+pb <- aggregate_pseudobulk(sce, sample_id = "donor_id", cell_type = "cell_type",
+                           assay = "counts", normalize = "deviance")
+```
+
+With **no object at all**, a (sparse) count matrix and one vector per cell
+are enough:
+
+```{r vectors, eval = FALSE}
+pb <- aggregate_pseudobulk(counts, sample_id = donor_of_cell,
+                           cell_type = type_of_cell, normalize = "deviance")
+```
+
+The cell types can be annotations that came with the data, or clusters. The
+companion package [`scsbm`](https://github.com/diogro/scsbm) groups cells
+from the same count matrix, and its clusters go in as the cell type:
+
+```{r scsbm, eval = FALSE}
+fit <- scsbm::cluster_cells(counts)            # genes x cells read counts
+pb <- aggregate_pseudobulk(counts, sample_id = donor_of_cell,
+                           cell_type = fit$cluster, normalize = "deviance")
+```
+
+Cells with a missing donor or cell type are left out.
+
+
+`pb$by_cell_type` has one matrix per cell type, with donors in columns:
+
+```{r by-ct}
+sapply(pb$by_cell_type, dim)
+```
+
+## 3. Depth of each cell type
+
+A cell type with fewer cells per donor has fewer reads per pseudobulk
+sample, so more counting noise:
+
+```{r depth}
+round(pb$depth, 2)
+```
+
+`pb$depth` is the median depth of each cell type's samples relative to the
+deepest. B cells have about a quarter of the reads of T cells. This does
+not matter for the modules of one cell type, where all reads should be
+used. It matters a great deal when cell types are compared (section 6).
+
+## 4. Genes that are only counting noise
+
+Within each cell type, `aggregate_pseudobulk()` tests every gene for
+variation between donors beyond what counting noise explains, and drops the
+genes that show none. Such a gene carries no recoverable co-expression in
+that cell type, but a module model would still place it somewhere.
+
+`pb$reliability` has the test for every gene and cell type, including the
+dropped ones:
+
+```{r reliability}
+rel <- pb$reliability
+rel$simulated <- ifelse(is.na(true_module[rel$gene]), "noise only", "in a module")
+table(rel$cell_type, rel$simulated, kept = rel$kept)
+```
+
+```{r reliability-prose, include = FALSE}
+kept_n <- function(ct, sim) sum(rel$kept[rel$cell_type == ct & rel$simulated == sim])
+```
+
+In T cells all `r kept_n("T", "in a module")` module genes are kept, with
+`r kept_n("T", "noise only")` of the 300 noise-only genes. In B cells, with
+a quarter of the reads, `r 100 - kept_n("B", "in a module")` module genes
+can no longer be told from counting noise. The report is a warning here
+because more than half of the genes were dropped, which is by construction:
+three quarters of the simulated genes have no biology. In real data most
+genes of a rare cell type are often dropped too. That is information about
+what the data can support, not an error.
+
+So the two matrices hold different genes. A gene missing from a cell type
+was not told from noise there. That is not evidence that it lost its
+co-expression.
+
+## 5. Modules in one cell type
+
+Each matrix of `pb$by_cell_type` goes into `fit_functional_modules()` like
+any expression matrix. Donor covariates go in `col_data` and `design`, and
+are removed before the fit:
+
+```{r one-ct}
+donors_T <- pb$col_data[pb$col_data$cell_type == "T", ]
+rownames(donors_T) <- donors_T$sample_id
+set.seed(2)
+fm_T <- fit_functional_modules(pb$by_cell_type$T, col_data = donors_T, design = ~ age,
+                               chains = 4, sweeps = 200, keep_posterior = FALSE)
+table(found = fm_T$genes$module, simulated = true_module[fm_T$genes$gene],
+      useNA = "ifany")
+```
+
+The four modules are recovered. The few noise-only genes that passed the
+filter (the `NA` column) were attached to them.
+`vignette("functional-modules")` covers what to do with the modules next:
+eigengenes, enrichment, robustness between chains.
+
+## 6. Comparing cell types
+
+`fit_layered_functional_modules()` finds one set of modules for both cell
+types and describes each module in each of them, and
+`differential_modularity()` tests whether the genes hold together more in
+one cell type than in the other.
+
+### Without matching depth
+
+```{r layered-raw}
+set.seed(3)
+lfm_raw <- fit_layered_functional_modules(pb$by_cell_type, chains = 4, sweeps = 200,
+                                          keep_posterior = FALSE)
+dm_raw <- differential_modularity(lfm_raw, n_perm = 999L, seed = 1L)
+dm_raw
+```
+
+The fit first reports that the cell types have different genes, and that
+only those kept in both are used.
+
+```{r layered-raw-prose, include = FALSE}
+g_raw <- dm_raw$global
+```
+
+The test says that B cells are less modular than T cells (difference
+`r sprintf("%+.2f", g_raw$delta)`, p = `r signif(g_raw$pvalue, 2)`). Part
+of that is module 4, which was simulated. The rest is depth: B cells have a
+quarter of the reads, so more counting noise in every gene and weaker
+correlations in every module. Permuting the cell-type labels cannot
+separate the two, because depth goes with the label. In simulations with
+no difference at all between two conditions, this test rejected in 85% of
+datasets when one condition had a quarter of the depth of the other.
+
+### With matched depth
+
+`match_depth = TRUE` removes reads at random from the deeper cell types,
+before normalizing, until all have the same distribution of depths:
+
+```{r aggregate-matched}
+pb_m <- aggregate_pseudobulk(sc_counts, sample_id = "donor", cell_type = "cell_type",
+                             col_data = cells, min_cells = 10L, normalize = "deviance",
+                             match_depth = TRUE, seed = 1L)
+round(pb_m$depth, 2)
+sapply(pb_m$by_cell_type, nrow)
+```
+
+T cells now keep about as many genes as B cells: reads were discarded, and
+with them the ability to tell some genes from noise. That is the cost of a
+comparison that depth does not drive.
+
+```{r layered-matched}
+set.seed(3)
+lfm <- fit_layered_functional_modules(pb_m$by_cell_type, chains = 4, sweeps = 200,
+                                      keep_posterior = FALSE)
+dm <- differential_modularity(lfm, n_perm = 999L, seed = 1L)
+dm
+```
+
+```{r layered-matched-prose, include = FALSE}
+mods <- dm$modules
+mods$simulated <- vapply(mods$module, function(m) {
+  g <- lfm$genes$gene[which(lfm$genes$module == m)]
+  as.integer(names(which.max(table(true_module[g]))))
+}, integer(1))
+sig <- mods$padj <= 0.05
+```
+
+The overall difference is gone (`r sprintf("%+.2f", dm$global$delta)`,
+p = `r signif(dm$global$pvalue, 2)`): it came mostly from depth. One module
+of four is too small a part of the total to move the overall test here, and
+the real difference shows in the module table, where
+`r sum(sig)` module`r if (sum(sig) == 1L) "" else "s"` differ at
+`padj <= 0.05`. `r if (all(mods$simulated[sig] == 4L) && any(sig)) "All of them are made of genes of the simulated module 4, the one that holds together in T cells only" else "Compare them with the simulated modules below"`:
+
+```{r layered-matched-table}
+table(found = lfm$genes$module, simulated = true_module[lfm$genes$gene],
+      useNA = "ifany")
+```
+
+The fit can split module 4 in two, or leave some of its genes out: the
+modules are shared by both cell types, and in B cells these genes have
+nothing in common.
+
+```{r plot-modularity, fig.height = 3.8}
+contrib <- as.matrix(dm$modules[, grep("^modularity_", names(dm$modules))])
+rownames(contrib) <- paste("module", dm$modules$module)
+colnames(contrib) <- sub("^modularity_", "", colnames(contrib))
+old <- par(mar = c(4, 4, 1, 1))
+barplot(t(contrib), beside = TRUE, las = 1, col = c("grey30", "grey75"),
+        ylab = "contribution to modularity", legend.text = colnames(contrib),
+        args.legend = list(x = "topright", bty = "n"))
+par(old)
+```
+
+### Edges
+
+`build_layered_expression_graph()` and `differential_edges()` compare
+single edges between cell types (`vignette("differential-coexpression")`).
+With `genes = "union"` each cell type keeps every gene it detects, and
+edges of genes detected in only one cell type are reported but not tested.
+`differential_edges()` kept its level under unequal depth in the same
+simulations, but at pseudobulk counts it has little power for single edges.
+A module-level test finds changes that no single edge shows.
+
+## 7. In practice
+
+- **Aggregate by donor and cell type** with `normalize = "deviance"`, from
+  read counts of every gene. Choose `min_cells` so that the profiles left
+  have enough reads. The number of donors, not of cells, is the sample
+  size.
+- **Read both reports.** The depth of each cell type tells you which
+  comparisons need matching. The noise filter tells you how many genes each
+  cell type can support.
+- **For the modules of one cell type, use all its reads**: the unmatched
+  `by_cell_type` matrix.
+- **To compare cell types, match depth first** (`match_depth = TRUE`), and
+  fix the `seed`: the thinning is random. If the conclusion matters, repeat
+  it with another seed.
+- **A gene absent from a cell type is not a finding.** It could not be
+  told from noise there.
+- **Donor covariates** (age, sex, batch) go into `design`, from
+  `pb$col_data`.
+- **Many cell types.** Depth is matched to the shallowest one, so a rare
+  cell type costs all the others their reads. Leave very rare cell types
+  out of the comparison, or compare cell types in groups of similar depth.
+
+The depth matching uses the size factors of the pseudobulk profiles, which
+assume that most genes are expressed alike in the cell types compared. For
+very different cell types, `match_depth()` on the pseudobulk counts accepts
+other measures of depth, such as total counts.

@@ -453,12 +453,19 @@ counting noise, so its correlations are weaker and its modularity is lower
 with no change in biology. In simulated counts with the same co-expression
 in two conditions, `differential_modularity()` rejected at 0.05 in 3% of
 datasets at equal depth, and in 85% when one condition had a quarter of the
-depth. Thinning the deeper condition's counts to the depth of the other
-before normalizing brought it back to 5%. `differential_edges()` kept its
-level in both cases. So before comparing the modularity of two conditions
-from counts, check that their depths match, and thin the deeper one when
-they do not: keep each read with probability equal to the depth ratio
-(`rbinom(length(y), y, ratio)`).
+depth (37% at half the depth, 7% at 0.8). `differential_edges()` kept its
+level throughout.
+
+`match_depth()` removes reads at random from the deeper conditions until
+all have the same distribution of depths, and the rejection rate was then
+1%. Use it on the counts before normalizing each condition, or
+`aggregate_pseudobulk(match_depth = TRUE)` for cell types, whenever
+co-expression will be compared between conditions. It discards reads, so
+fewer genes pass the noise filter afterwards (in the simulation, 47 genes
+shared by the two conditions against 64). For a network or modules of one
+condition, keep all the reads.
+
+`vignette("single-cell")` goes through these steps on a single-cell dataset.
 
 ## References
 

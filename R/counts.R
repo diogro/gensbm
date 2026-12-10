@@ -372,3 +372,120 @@ gene_reliability <- function(counts, size_factors = NULL, dispersion = NULL, gro
   txt <- paste0(txt, sprintf(" Set %s to keep every gene.", r$off))
   .noise_filter_signal(txt, any(half) || any(none))
 }
+
+#' Thin counts to the same depth in every condition
+#'
+#' A shallower condition has more counting noise, so weaker correlations and
+#' lower modularity with no change in biology. Tests that compare the
+#' co-expression of conditions then report differences that are only depth
+#' (see [differential_modularity()]). `match_depth()` removes reads at
+#' random from the deeper conditions until every condition has the same
+#' distribution of depths.
+#'
+#' Depth is the size factor. Within each condition the samples are ranked by
+#' depth, and the sample at each rank is thinned to the smallest depth found
+#' at that rank among the conditions (by quantile, when the conditions have
+#' different numbers of samples). Each read of a thinned sample is kept with
+#' the same probability, which keeps Poisson counts Poisson and leaves
+#' relative expression unchanged. The shallowest samples are not changed.
+#'
+#' Reads are discarded, so fewer genes will be told from counting noise
+#' afterwards. That is the cost of a comparison that depth does not drive.
+#' Thin before normalizing, and normalize each condition from the thinned
+#' counts.
+#'
+#' @param counts Matrix (`genes x samples`) or sparse `Matrix` of integer
+#'   read counts, with every counted gene.
+#' @param group Condition of each sample.
+#' @param size_factors Optional size factors, one per sample, comparable
+#'   between conditions. By default [estimate_size_factors()] on `counts`.
+#'   Conditions with very different composition (distinct cell types) may
+#'   be better served by total counts: `colSums(counts)`.
+#' @param seed Optional integer seed for the thinning. The state of the
+#'   random number generator is restored afterwards.
+#' @return A list with `counts`, the thinned counts, and `samples`, a data
+#'   frame with one row per sample (`sample`, `group`, `size_factor`, and
+#'   `keep`, the probability with which each read was kept). A message of
+#'   class `"gensbm_depth_match"` reports the share of reads kept in each
+#'   condition.
+#' @seealso [aggregate_pseudobulk()], which can do this for cell types
+#'   (`match_depth = TRUE`).
+#' @export
+#' @examples
+#' set.seed(1)
+#' cond <- rep(c("a", "b"), each = 20)
+#' depth <- exp(rnorm(40, 0, 0.3)) * ifelse(cond == "b", 0.25, 1)
+#' counts <- matrix(rpois(200 * 40, outer(rep(20, 200), depth)), 200, 40)
+#' thinned <- match_depth(counts, cond, seed = 1)
+#' tapply(colSums(thinned$counts), cond, median)
+match_depth <- function(counts, group, size_factors = NULL, seed = NULL) {
+  is_sp <- inherits(counts, "Matrix")
+  if (is_sp) {
+    if (!requireNamespace("Matrix", quietly = TRUE)) {
+      stop("Package 'Matrix' is required for sparse Matrix inputs", call. = FALSE)
+    }
+    trip <- Matrix::summary(counts)
+    vals <- trip$x
+  } else {
+    counts <- as.matrix(counts)
+    vals <- counts
+  }
+  .check_count_matrix(counts)
+  if (any(vals != round(vals))) {
+    stop("counts must be integer read counts: thinning removes whole reads", call. = FALSE)
+  }
+  M <- ncol(counts)
+  if (length(group) != M || anyNA(group)) {
+    stop("group must have one value per sample, with none missing", call. = FALSE)
+  }
+  group <- as.character(group)
+  groups <- unique(group)
+  if (length(groups) < 2L) stop("group must have at least 2 conditions", call. = FALSE)
+  if (is.null(size_factors)) {
+    size_factors <- estimate_size_factors(counts)
+  } else if (!is.numeric(size_factors) || length(size_factors) != M ||
+             any(!is.finite(size_factors) | size_factors <= 0)) {
+    stop("size_factors must be positive numbers, one per sample", call. = FALSE)
+  }
+  s <- as.numeric(size_factors)
+
+  # each sample's quantile position within its condition, and the smallest
+  # depth at that position among the conditions
+  q <- numeric(M)
+  for (g in groups) {
+    j <- which(group == g)
+    q[j] <- if (length(j) == 1L) 0.5 else (rank(s[j], ties.method = "first") - 1) / (length(j) - 1)
+  }
+  target <- rep(Inf, M)
+  for (g in groups) {
+    target <- pmin(target, stats::quantile(s[group == g], q, names = FALSE, type = 7))
+  }
+  keep <- pmin(1, target / s)
+
+  if (!is.null(seed)) {
+    old <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
+    on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv()) else
+      assign(".Random.seed", old, envir = globalenv()), add = TRUE)
+    set.seed(seed)
+  }
+  if (is_sp) {
+    x <- as.numeric(stats::rbinom(length(vals), vals, keep[trip$j]))
+    nz <- x > 0
+    counts <- Matrix::sparseMatrix(i = trip$i[nz], j = trip$j[nz], x = x[nz],
+                                   dims = dim(counts), dimnames = dimnames(counts))
+  } else {
+    dn <- dimnames(counts)
+    counts <- matrix(as.numeric(stats::rbinom(length(counts), counts, rep(keep, each = nrow(counts)))),
+                     nrow(counts), M, dimnames = dn)
+  }
+  nm <- if (!is.null(colnames(counts))) colnames(counts) else paste0("S", seq_len(M))
+  info <- data.frame(sample = nm, group = group, size_factor = s, keep = keep,
+                     stringsAsFactors = FALSE)
+  share <- vapply(groups, function(g) sum((s * keep)[group == g]) / sum(s[group == g]), numeric(1))
+  message(structure(class = c("gensbm_depth_match", "message", "condition"), list(
+    message = sprintf(paste0(
+      "Counts thinned to the same depth in every condition, so that depth does not drive ",
+      "differences between them. Reads kept: %s.\n"),
+      paste(sprintf("%s %.0f%%", groups, 100 * share), collapse = ", ")), call = NULL)))
+  list(counts = counts, samples = info)
+}

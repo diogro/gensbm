@@ -459,8 +459,18 @@ print.gensbm_outliers <- function(x, ...) {
 #'   it mixes the cell types. A message reports the genes kept per cell type,
 #'   a warning when a cell type loses more than half (or all, in which case
 #'   it is left out of `by_cell_type`).
+#' @param match_depth If `TRUE`, thin the pseudobulk counts so that every
+#'   cell type has the same distribution of depths, before normalizing (see
+#'   [match_depth()]). Use it when the co-expression of cell types will be
+#'   compared: cell types differ in cells per donor and reads per cell, and
+#'   the shallower ones have weaker correlations for that reason alone.
+#'   Default `FALSE`, with a message when the median depths of the cell
+#'   types differ by more than 20%.
+#' @param seed Optional integer seed for the thinning of `match_depth`.
 #' @return An object of class `"gensbm_pseudobulk"` containing `expr`,
-#'   `col_data`, `by_cell_type` (when `cell_type` is supplied), `n_cells`, and
+#'   `col_data`, `by_cell_type` (when `cell_type` is supplied), `depth` (the
+#'   median depth of each cell type relative to the deepest), `depth_match`
+#'   (the sample table of [match_depth()], when used), `n_cells`, and
 #'   `normalize`. With `normalize = "deviance"` also `size_factors`,
 #'   `dispersion` (for `expr`) and `reliability`, the table of
 #'   [gene_reliability()] with a `kept` column (and a `cell_type` column, one
@@ -490,8 +500,13 @@ aggregate_pseudobulk <- function(counts,
                                  min_total_counts = 0,
                                  normalize = c("none", "deviance", "log1p_cpm"),
                                  max_noise_padj = 0.05,
-                                 min_reliability = NULL) {
+                                 min_reliability = NULL,
+                                 match_depth = FALSE,
+                                 seed = NULL) {
   normalize <- match.arg(normalize)
+  if (isTRUE(match_depth) && is.null(cell_type)) {
+    stop("match_depth = TRUE needs cell_type: depth is matched between cell types", call. = FALSE)
+  }
   if (normalize != "deviance") {
     if ((!missing(max_noise_padj) && !is.null(max_noise_padj)) || !is.null(min_reliability)) {
       stop("max_noise_padj and min_reliability are only used with normalize = 'deviance'",
@@ -584,6 +599,33 @@ aggregate_pseudobulk <- function(counts,
   cell_counts <- cell_counts[keep]
   names(cell_counts) <- u_kept
 
+  first_idx <- first_cell[keep]
+  depth <- depth_match <- NULL
+  if (!is.null(ct)) {
+    ct_kept <- ct[first_idx]
+    if (isTRUE(match_depth)) {
+      if (length(unique(ct_kept)) < 2L) {
+        stop("match_depth = TRUE needs at least 2 cell types", call. = FALSE)
+      }
+      dm <- match_depth(pb_mat, ct_kept, seed = seed)
+      pb_mat <- dm$counts
+      depth_match <- dm$samples
+    }
+    # median depth of each cell type's profiles, relative to the deepest
+    sf_d <- estimate_size_factors(pb_mat)
+    depth <- vapply(split(sf_d, ct_kept)[unique(ct_kept)], stats::median, numeric(1))
+    depth <- depth / max(depth)
+    if (!isTRUE(match_depth) && min(depth) < 0.8) {
+      message(structure(class = c("gensbm_depth", "message", "condition"), list(
+        message = sprintf(paste0(
+          "Cell types differ in depth (median, relative to the deepest: %s). A shallower cell ",
+          "type has weaker correlations with no change in biology, which tests comparing ",
+          "co-expression between cell types (differential_modularity()) report as a difference. ",
+          "Use match_depth = TRUE before such comparisons.\n"),
+          paste(sprintf("%s %.2f", names(depth), depth), collapse = ", ")), call = NULL)))
+    }
+  }
+
   pb_counts <- pb_mat
   size_factors <- NULL
   dispersion <- NULL
@@ -609,7 +651,6 @@ aggregate_pseudobulk <- function(counts,
     }
   }
 
-  first_idx <- first_cell[keep]
   pb_cd <- data.frame(
     sample_id = sid[first_idx],
     n_cells = cell_counts,
@@ -693,7 +734,9 @@ aggregate_pseudobulk <- function(counts,
       normalize = normalize,
       size_factors = size_factors,
       dispersion = dispersion,
-      reliability = reliability
+      reliability = reliability,
+      depth = depth,
+      depth_match = depth_match
     ),
     class = "gensbm_pseudobulk"
   )

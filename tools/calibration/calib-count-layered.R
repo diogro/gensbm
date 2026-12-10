@@ -16,7 +16,8 @@
 #   null, equal depth          same structure, same depth
 #   null, b at 1/4 depth       same structure, condition b four times shallower
 #   null, 1/4 depth, no filter the same without the noise filter
-#   null, 1/4 depth, thinned   a thinned to b's depth before normalizing
+#   null, b at 0.8 / 1/2 depth the same structure, smaller depth differences
+#   null, 1/4 depth, matched   depths matched with match_depth() before normalizing
 #   module lost, equal depth   module 4 holds together in condition a only
 #   module lost, 1/4 depth     the same with b four times shallower
 # Under a null the share of p-values below 0.05 should be 0.05.
@@ -54,17 +55,13 @@ simulate <- function(ratio = 1, lost = FALSE) {
   list(counts = counts, bg = bg, cond = cond)
 }
 
-thin <- function(y, prop) {
-  matrix(rbinom(length(y), y, prop), nrow(y), dimnames = dimnames(y))
-}
-
 one_rep <- function(r, ratio = 1, lost = FALSE, filter = TRUE, thinned = FALSE) {
   set.seed(r)
   d <- simulate(ratio, lost)
   if (thinned) {
-    a <- d$cond == "a"
-    d$counts[, a] <- thin(d$counts[, a, drop = FALSE], ratio)
-    d$bg[, a] <- thin(d$bg[, a, drop = FALSE], ratio)
+    all_counts <- suppressMessages(match_depth(rbind(d$counts, d$bg), d$cond))$counts
+    d$counts <- all_counts[seq_len(N), ]
+    d$bg <- all_counts[-seq_len(N), ]
   }
   prep <- lapply(c(a = "a", b = "b"), function(cn) {
     j <- d$cond == cn
@@ -116,7 +113,9 @@ scen <- list(
   `null, equal depth` = list(),
   `null, b at 1/4 depth` = list(ratio = 0.25),
   `null, 1/4 depth, no filter` = list(ratio = 0.25, filter = FALSE),
-  `null, 1/4 depth, thinned` = list(ratio = 0.25, thinned = TRUE),
+  `null, b at 0.8 depth` = list(ratio = 0.8),
+  `null, b at 1/2 depth` = list(ratio = 0.5),
+  `null, 1/4 depth, matched` = list(ratio = 0.25, thinned = TRUE),
   `module lost, equal depth` = list(lost = TRUE),
   `module lost, 1/4 depth` = list(ratio = 0.25, lost = TRUE)
 )

@@ -14,7 +14,9 @@ aggregate_pseudobulk(
   min_total_counts = 0,
   normalize = c("none", "deviance", "log1p_cpm"),
   max_noise_padj = 0.05,
-  min_reliability = NULL
+  min_reliability = NULL,
+  match_depth = FALSE,
+  seed = NULL
 )
 }
 \arguments{
@@ -61,10 +63,22 @@ about its co-expression: see \code{genes} in
 it mixes the cell types. A message reports the genes kept per cell type,
 a warning when a cell type loses more than half (or all, in which case
 it is left out of \code{by_cell_type}).}
+
+\item{match_depth}{If \code{TRUE}, thin the pseudobulk counts so that every
+cell type has the same distribution of depths, before normalizing (see
+\code{\link[=match_depth]{match_depth()}}). Use it when the co-expression of cell types will be
+compared: cell types differ in cells per donor and reads per cell, and
+the shallower ones have weaker correlations for that reason alone.
+Default \code{FALSE}, with a message when the median depths of the cell
+types differ by more than 20\%.}
+
+\item{seed}{Optional integer seed for the thinning of \code{match_depth}.}
 }
 \value{
 An object of class \code{"gensbm_pseudobulk"} containing \code{expr},
-\code{col_data}, \code{by_cell_type} (when \code{cell_type} is supplied), \code{n_cells}, and
+\code{col_data}, \code{by_cell_type} (when \code{cell_type} is supplied), \code{depth} (the
+median depth of each cell type relative to the deepest), \code{depth_match}
+(the sample table of \code{\link[=match_depth]{match_depth()}}, when used), \code{n_cells}, and
 \code{normalize}. With \code{normalize = "deviance"} also \code{size_factors},
 \code{dispersion} (for \code{expr}) and \code{reliability}, the table of
 \code{\link[=gene_reliability]{gene_reliability()}} with a \code{kept} column (and a \code{cell_type} column, one

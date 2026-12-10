@@ -204,8 +204,10 @@ not here.
       permuting condition labels does not replay it: with one condition at
       a quarter of the depth, `differential_modularity()` rejected a true
       null in 85% of datasets, with or without the noise filter.
-      `differential_edges()` kept its level. Thinning the deeper condition
-      to the other's depth restores the level. The noise filter applied
+      `differential_edges()` kept its level. `match_depth()` thins the
+      deeper condition and restores the level; any new test comparing
+      co-expression between conditions must be checked at unequal depth,
+      with and without it. The noise filter applied
       per condition did not change the level of either test at equal
       depth. Check with `tools/calibration/calib-count-layered.R`.
     - A gene dropped by the noise filter in one condition could not be told

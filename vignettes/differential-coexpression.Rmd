@@ -387,4 +387,6 @@ Within each cell type, genes whose variation between donors is no more than
 counting noise explains are dropped, with a report of how many (see
 `vignette("count-data")`). The matrices of two cell types can therefore
 hold different genes. `pb$reliability` has the test for every gene and cell
-type.
+type. `vignette("single-cell")` goes through the whole workflow, including
+the depth of each cell type, which must be matched before cell types are
+compared.

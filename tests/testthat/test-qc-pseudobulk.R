@@ -326,3 +326,79 @@ test_that("gene_reliability separates biological variation from counting noise",
   expect_error(prepare_expression(cnt, normalize = "deviance", max_noise_padj = 0), "in \\(0, 1\\]")
   expect_error(prepare_expression(cnt, normalize = "deviance", min_reliability = 1), "in \\[0, 1\\)")
 })
+
+test_that("match_depth gives every condition the same depths", {
+  set.seed(31L)
+  n_gene <- 300L
+  cond <- rep(c("a", "b", "c"), c(30L, 30L, 18L))
+  depth <- exp(rnorm(length(cond), 0, 0.4)) * c(a = 1, b = 0.25, c = 0.6)[cond]
+  level <- exp(rnorm(n_gene, 3, 1))
+  counts <- matrix(rpois(n_gene * length(cond), outer(level, depth)), n_gene,
+                   dimnames = list(paste0("G", seq_len(n_gene)), paste0("S", seq_along(cond))))
+  expect_message(md <- match_depth(counts, cond, seed = 1L), "Reads kept",
+                 class = "gensbm_depth_match")
+  expect_identical(dim(md$counts), dim(counts))
+  expect_true(all(md$counts <= counts))
+  expect_true(all(md$samples$keep > 0 & md$samples$keep <= 1))
+  # the shallowest condition is hardly touched, the deepest loses most
+  kept <- tapply(colSums(md$counts), cond, sum) / tapply(colSums(counts), cond, sum)
+  expect_gt(kept[["b"]], 0.9)
+  expect_lt(kept[["a"]], 0.35)
+  # depths now agree between conditions, in median and in spread
+  sf <- estimate_size_factors(md$counts)
+  med <- tapply(sf, cond, median)
+  expect_lt(max(med) / min(med), 1.1)
+  q <- sapply(split(sf, cond), quantile, c(0.1, 0.9))
+  expect_lt(max(q[1, ]) / min(q[1, ]), 1.25)
+  expect_lt(max(q[2, ]) / min(q[2, ]), 1.25)
+  # relative expression is unchanged
+  expect_gt(cor(log1p(rowSums(md$counts[, cond == "a"])), log1p(rowSums(counts[, cond == "a"]))), 0.99)
+
+  # the seed fixes the thinning and leaves the generator alone
+  set.seed(5L); u1 <- runif(1)
+  set.seed(5L); md2 <- suppressMessages(match_depth(counts, cond, seed = 1L)); u2 <- runif(1)
+  expect_identical(md2$counts, md$counts)
+  expect_identical(u1, u2)
+
+  if (requireNamespace("Matrix", quietly = TRUE)) {
+    md_sp <- suppressMessages(match_depth(Matrix::Matrix(counts, sparse = TRUE), cond, seed = 1L))
+    expect_s4_class(md_sp$counts, "sparseMatrix")
+    expect_equal(md_sp$samples$keep, md$samples$keep)
+    expect_true(all(as.matrix(md_sp$counts) <= counts))
+  }
+  expect_error(match_depth(counts + 0.5, cond), "integer read counts")
+  expect_error(match_depth(counts, rep("a", ncol(counts))), "at least 2")
+  expect_error(match_depth(counts, cond[-1]), "one value per sample")
+})
+
+test_that("aggregate_pseudobulk reports and matches depth between cell types", {
+  set.seed(32L)
+  n_gene <- 150L; donors <- paste0("D", 1:20)
+  # cell type B has a quarter of the cells of A
+  meta <- rbind(expand.grid(cell = 1:40, donor = donors, cell_type = "A", stringsAsFactors = FALSE),
+                expand.grid(cell = 1:10, donor = donors, cell_type = "B", stringsAsFactors = FALSE))
+  grp <- paste(meta$donor, meta$cell_type)
+  bio <- matrix(rnorm(n_gene * length(unique(grp)), 0, 0.5), n_gene,
+                dimnames = list(NULL, unique(grp)))
+  cnt <- matrix(rpois(n_gene * nrow(meta), exp(rnorm(n_gene, 0.5, 0.5)) * exp(bio[, grp])),
+                n_gene, dimnames = list(paste0("G", seq_len(n_gene)), NULL))
+  expect_message(
+    pb <- aggregate_pseudobulk(cnt, sample_id = meta$donor, cell_type = meta$cell_type,
+                               min_cells = 5L, normalize = "deviance"),
+    "match_depth = TRUE", class = "gensbm_depth")
+  expect_lt(pb$depth[["B"]], 0.35)
+  expect_null(pb$depth_match)
+  expect_message(
+    pbm <- aggregate_pseudobulk(cnt, sample_id = meta$donor, cell_type = meta$cell_type,
+                                min_cells = 5L, normalize = "deviance", match_depth = TRUE,
+                                seed = 1L),
+    "Reads kept", class = "gensbm_depth_match")
+  expect_gt(min(pbm$depth), 0.9)
+  expect_identical(nrow(pbm$depth_match), 40L)
+  expect_no_message(
+    aggregate_pseudobulk(cnt, sample_id = meta$donor, cell_type = meta$cell_type,
+                         min_cells = 5L, match_depth = TRUE, seed = 1L),
+    class = "gensbm_depth")
+  expect_error(aggregate_pseudobulk(cnt, sample_id = meta$donor, match_depth = TRUE),
+               "needs cell_type")
+})

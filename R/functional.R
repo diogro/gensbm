@@ -784,9 +784,11 @@ print.gensbm_layered_functional_modules <- function(x, n = 12L, ...) {
 #' lower modularity with no change in biology, and permuting the condition
 #' labels does not replay that. In simulated counts with the same
 #' co-expression in both conditions and one of them at a quarter of the
-#' depth, the global test rejected at 0.05 in 85% of datasets. Thinning the
-#' deeper condition's counts to the depth of the other before normalizing
-#' brought it back to 5% (`tools/calibration/calib-count-layered.R`).
+#' depth, the global test rejected at 0.05 in 85% of datasets (37% at half
+#' the depth, 7% at 0.8). Thin the deeper condition's counts first with
+#' [match_depth()], or `aggregate_pseudobulk(match_depth = TRUE)` for cell
+#' types: the rate was then 1%
+#' (`tools/calibration/calib-count-layered.R`).
 #'
 #' @param fit A `"gensbm_layered_functional_modules"` fit, made with
 #'   `keep_residuals = TRUE`.
