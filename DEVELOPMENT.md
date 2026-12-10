@@ -119,6 +119,10 @@ After a rebuild:
   data: simulated counts with planted modules and edges (`--mode=sim`), or
   real counts thinned to lower depth (`--mode=thin`). Run it before changing
   how counts are normalized.
+- `tools/calibration/calib-count-reliability.R` checks `gene_reliability()`
+  (level of the test on genes with counting noise only, estimated against
+  true reliability) and what filtering on it does to module recovery. Run
+  it before changing the test or the default of the noise filter.
 - `tools/benchmark/bench-scale.R N [M] [stages]` reports time and peak R
   memory per pipeline stage. `GENSBM_BENCH_THREADS` sets rgraphtool's thread
   count. Run it at several N before and after any change on a hot path.

@@ -19,6 +19,30 @@
     0.94).
   - `log1p_cpm`, `log2p1` and the `DESeq2` transform stay available. They
     gave the same correlations, edges and modules as each other.
+* **Noise filter for counts.** New `gene_reliability()` estimates, per gene,
+  the share of its variation between samples that is biological and not
+  counting noise, and tests whether there is any (score test for
+  overdispersion). With `normalize = "deviance"`, `prepare_expression()`
+  now keeps only the genes detected at FDR 0.05 (`max_noise_padj`, `NULL`
+  to keep all). Dropped genes are reported in a message, or in a warning
+  when more than half are dropped (class `gensbm_noise_filter`), and the
+  result has the reliability table of every gene with a `kept` column.
+  `min_reliability` sets a fixed threshold instead or as well.
+  - Simulated counts (`tools/calibration/calib-count-reliability.R`):
+    agreement with the planted modules rose from 0.63 to 0.82 in the
+    low-count profile at 200 samples and from 0.81 to 0.91 in the bulk
+    profile at 50 samples. The test adapts to the number of samples, and
+    was at or near the best of the criteria tried in every setting.
+  - Single-cell pseudobulk (OneK1K, six cell types): 22% to 89% of genes
+    are kept. Left in, the dropped genes are placed in modules, and that
+    placement does not reproduce between halves of the donors (adjusted
+    Rand index at most 0.06). The gain for the kept genes is not consistent
+    across cell types.
+  - Bulk (three datasets, 2 to 28 million reads per sample): no gene is
+    dropped.
+  - The test takes the size factors as exact, so a high-count gene can pass
+    with no biological variation. It errs towards keeping genes.
+* New vignette "Count data: normalization and counting noise".
 * New `estimate_size_factors()`: median-of-ratios size factors without
   `DESeq2` (equal to `DESeq2::estimateSizeFactorsForMatrix()`), for dense and
   sparse counts. `prepare_expression()` estimates them from all genes,

@@ -14,7 +14,9 @@ prepare_expression(
   normalize = c("none", "deviance", "log1p_cpm", "log2p1", "vst"),
   check_design = NULL,
   signal = NULL,
-  size_factors = NULL
+  size_factors = NULL,
+  max_noise_padj = 0.05,
+  min_reliability = NULL
 )
 }
 \arguments{
@@ -52,12 +54,28 @@ collinearity with \code{check_design}.}
 
 \item{size_factors}{Optional size factors for \code{normalize = "deviance"},
 one per sample. Estimated from all genes of \code{expr} by default.}
+
+\item{max_noise_padj}{For \code{normalize = "deviance"}: keep only the genes
+whose biological variation is detected at this false discovery rate
+(\code{padj} of \code{\link[=gene_reliability]{gene_reliability()}}, default \code{0.05}). The other genes vary
+between samples by no more than counting noise explains. They carry no
+recoverable co-expression, and leaving them in worsens the modules of
+the other genes. The test gains power with the number of samples, so
+more low-count genes are kept in larger datasets. Dropped genes are
+reported in a message, or in a warning when more than half are dropped.
+\code{NULL} keeps every gene.}
+
+\item{min_reliability}{Optional, for \code{normalize = "deviance"}: drop the
+genes whose \code{reliability} in \code{\link[=gene_reliability]{gene_reliability()}} is below this value
+(between 0 and 1), whatever the number of samples.}
 }
 \value{
 An object of class \code{"gensbm_prepared"} containing \code{expr}, \code{col_data},
 \code{kept_genes}, \code{n_input}, \code{n_kept}, \code{n_removed}, \code{normalize}, and
-\code{design_check}. With \code{normalize = "deviance"} also \code{size_factors} and
-\code{dispersion}.
+\code{design_check}. With \code{normalize = "deviance"} also \code{size_factors},
+\code{dispersion} and \code{reliability}: the \code{\link[=gene_reliability]{gene_reliability()}} table of every
+gene that passed the expression filter, with a \code{kept} column. Use its
+genes, not only the kept ones, as the background of an enrichment test.
 }
 \description{
 Drops low-expression and low-variance genes, optionally normalizes, and

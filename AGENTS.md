@@ -42,8 +42,9 @@ not here.
 - `preprocess.R`, `qc-pseudobulk.R`: `project_fixed_effects()`,
   `filter_expression_genes()`, `prepare_expression()`,
   `detect_sample_outliers()`, `aggregate_pseudobulk()`.
-- `counts.R`: `estimate_size_factors()` and the negative binomial deviance
-  residuals behind `normalize = "deviance"`.
+- `counts.R`: `estimate_size_factors()`, the negative binomial deviance
+  residuals behind `normalize = "deviance"`, and `gene_reliability()` with
+  the noise filter.
 - `network.R`, `compare.R`, `weight-models.R`: `select_network_method()`,
   `fit_expression_network()`, `compare_expression_models()`,
   `compare_expression_weights()`, and the edge-weight models of the SBM.
@@ -183,6 +184,21 @@ not here.
     - Check any change to count normalization with
       `tools/calibration/calib-count-transform.R`, in the bulk and the
       pseudobulk profile and on the noise scenarios.
+    - A gene whose variation is no more than counting noise explains has no
+      recoverable co-expression, but a module model still assigns it. The
+      noise filter (`max_noise_padj`, from `gene_reliability()`) drops such
+      genes, and must always report how many and why
+      (`.noise_filter()`). The reliability table keeps the dropped genes:
+      they are part of the enrichment background.
+    - The reliability test takes size factors as exact, so it is liberal
+      for high-count genes. Use it to drop noise, never as evidence that a
+      gene varies. Check changes with
+      `tools/calibration/calib-count-reliability.R`.
+    - Score agreement between partitions with a chance-corrected measure
+      (adjusted Rand index). NMI among 170 genes in about 45 groups was
+      0.38 for pure noise. And compare any agreement between sample halves
+      against matched noise: artefacts tied to a gene's expression level
+      reproduce in any set of samples.
 
 ## 4. Plot and vignette conventions
 

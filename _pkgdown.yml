@@ -29,6 +29,7 @@ reference:
   contents:
   - prepare_expression
   - estimate_size_factors
+  - gene_reliability
   - detect_sample_outliers
   - project_fixed_effects
   - filter_expression_genes
@@ -120,4 +121,5 @@ articles:
   - network-differential-expression
   - differential-coexpression
   - cilp-shifted-coexpression
+  - count-data
   - public-datasets-cache

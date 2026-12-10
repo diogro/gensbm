@@ -123,7 +123,7 @@ test_that("deviance residuals have unit variance and no depth trend under the mo
   mu <- exp(rnorm(N, log(10), 1.5))   # many low-count genes
   cnt <- matrix(rnbinom(N * M, size = 1 / alpha, mu = outer(mu, depth)), N, M,
                 dimnames = list(paste0("G", seq_len(N)), paste0("S", seq_len(M))))
-  prep <- prepare_expression(cnt, normalize = "deviance", min_samples = 10L)
+  prep <- prepare_expression(cnt, normalize = "deviance", max_noise_padj = NULL, min_samples = 10L)
   expect_identical(prep$normalize, "deviance")
   expect_equal(prep$size_factors, estimate_size_factors(cnt))
   expect_equal(prep$dispersion, alpha, tolerance = 0.3)
@@ -140,7 +140,7 @@ test_that("deviance residuals have unit variance and no depth trend under the mo
   expect_gt(abs(cor(sd_log, log(depth))), 0.7)
 
   # size factors come from all genes, not from the genes that pass the filter
-  keep_few <- prepare_expression(cnt[order(mu)[1:300], ], normalize = "deviance",
+  keep_few <- prepare_expression(cnt[order(mu)[1:300], ], normalize = "deviance", max_noise_padj = NULL,
                                  size_factors = prep$size_factors, min_samples = 10L)
   expect_equal(keep_few$size_factors, prep$size_factors)
   expect_error(prepare_expression(cnt, normalize = "deviance", size_factors = 1), "one per sample")
@@ -148,7 +148,7 @@ test_that("deviance residuals have unit variance and no depth trend under the mo
                "only used")
   expect_error(prepare_expression(cnt - 5, normalize = "deviance"), "non-negative")
   if (requireNamespace("Matrix", quietly = TRUE)) {
-    prep_sp <- prepare_expression(Matrix::Matrix(cnt, sparse = TRUE), normalize = "deviance",
+    prep_sp <- prepare_expression(Matrix::Matrix(cnt, sparse = TRUE), normalize = "deviance", max_noise_padj = NULL,
                                   min_samples = 10L)
     expect_equal(prep_sp$expr, prep$expr)
   }
@@ -175,4 +175,75 @@ test_that("aggregate_pseudobulk deviance residuals are centred within each cell 
   }
   expect_true(all(is.finite(pb$expr)))
   expect_null(aggregate_pseudobulk(cnt, sample_id = meta$donor, min_cells = 5L)$size_factors)
+})
+
+test_that("gene_reliability separates biological variation from counting noise", {
+  set.seed(11)
+  M <- 120L; N <- 900L
+  depth <- exp(rnorm(M, 0, 0.6))
+  level <- exp(rnorm(N, log(20), 1.5))
+  bio_sd <- rep(c(0, 0.3, 0.3), each = N / 3)
+  bio <- matrix(rnorm(N * M), N, M) * bio_sd
+  cnt <- matrix(rpois(N * M, outer(level, depth) * exp(bio)), N, M,
+                dimnames = list(paste0("g", seq_len(N)), paste0("s", seq_len(M))))
+  rel <- gene_reliability(cnt)
+  expect_identical(rel$gene, rownames(cnt))
+  flat <- bio_sd == 0 & rowSums(cnt) > 0
+  # the test holds its level on genes with counting noise only
+  expect_lt(mean(rel$pvalue[flat] < 0.05), 0.12)
+  expect_lt(mean(rel$reliability[flat]), 0.08)
+  # high-count genes with biological variation are detected and reliable
+  high <- bio_sd > 0 & level > 50
+  expect_gt(mean(rel$padj[high] < 0.05), 0.95)
+  expect_gt(median(rel$reliability[high]), 0.6)
+  # reliability rises with the count of a gene, at the same biological variation
+  low <- bio_sd > 0 & level < 2
+  expect_lt(median(rel$reliability[low]), 0.3)
+  expect_true(all(rel$reliability >= 0 & rel$reliability < 1))
+  # a gene with no counts is unreliable, not an error
+  r0 <- gene_reliability(rbind(cnt[1:60, ], zero = 0), estimate_size_factors(cnt), 0.05)
+  expect_identical(r0$reliability[61], 0)
+  expect_true(is.na(r0$pvalue[61]))
+  if (requireNamespace("Matrix", quietly = TRUE)) {
+    sf <- estimate_size_factors(cnt)
+    expect_equal(gene_reliability(Matrix::Matrix(cnt, sparse = TRUE), sf, 0.05),
+                 gene_reliability(cnt, sf, 0.05))
+  }
+  expect_error(gene_reliability(cnt, size_factors = 1), "one per sample")
+
+  prep <- prepare_expression(cnt, normalize = "deviance", min_samples = 10L, max_noise_padj = NULL)
+  expect_identical(prep$reliability$gene, rownames(prep$expr))
+  expect_true(all(prep$reliability$kept))
+  expect_message(
+    filt <- prepare_expression(cnt, normalize = "deviance", min_samples = 10L,
+                               max_noise_padj = NULL, min_reliability = 0.25),
+    "min_reliability = NULL", class = "gensbm_noise_filter")
+  expect_lt(nrow(filt$expr), nrow(prep$expr))
+  expect_identical(filt$reliability$gene, prep$reliability$gene)
+  expect_identical(filt$reliability$gene[filt$reliability$kept], rownames(filt$expr))
+  expect_true(all(filt$reliability$reliability[filt$reliability$kept] >= 0.25))
+  expect_equal(filt$expr, prep$expr[rownames(filt$expr), ])
+  expect_lt(mean(rownames(cnt)[bio_sd == 0] %in% rownames(filt$expr)), 0.05)
+  expect_error(prepare_expression(cnt, normalize = "log1p_cpm", min_reliability = 0.2), "only used with")
+  # the default filter: genes detected at FDR 0.05, reported in a message
+  expect_message(det <- prepare_expression(cnt, normalize = "deviance", min_samples = 10L),
+                 "no more than counting noise", class = "gensbm_noise_filter")
+  expect_true(all(det$reliability$padj[det$reliability$kept] <= 0.05))
+  expect_identical(det$reliability$gene[det$reliability$kept], rownames(det$expr))
+  expect_identical(det$n_kept, nrow(det$expr))
+  expect_lt(mean(rownames(cnt)[bio_sd == 0] %in% rownames(det$expr)), 0.1)
+  expect_gt(mean(rownames(cnt)[high] %in% rownames(det$expr)), 0.95)
+  expect_output(print(det), "noise filter")
+  # more than half dropped: a warning
+  mostly_flat <- cnt[c(which(bio_sd == 0), which(high)[1:40]), ]
+  expect_warning(prepare_expression(mostly_flat, normalize = "deviance", min_samples = 10L,
+                                    size_factors = estimate_size_factors(cnt)),
+                 "genes dropped", class = "gensbm_noise_filter")
+  # nothing detected: an error; other normalizations are not filtered
+  expect_error(prepare_expression(cnt[bio_sd == 0 & level < 5, ], normalize = "deviance", min_samples = 10L,
+                                  size_factors = estimate_size_factors(cnt)), "No gene")
+  expect_silent(prepare_expression(cnt, normalize = "log1p_cpm", min_samples = 10L))
+  expect_error(prepare_expression(cnt, normalize = "vst", max_noise_padj = 0.05), "only used with")
+  expect_error(prepare_expression(cnt, normalize = "deviance", max_noise_padj = 0), "in \\(0, 1\\]")
+  expect_error(prepare_expression(cnt, normalize = "deviance", min_reliability = 1), "in \\[0, 1\\)")
 })

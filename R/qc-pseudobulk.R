@@ -76,14 +76,28 @@
 #'   - `"vst"`: the `DESeq2` variance-stabilizing transform.
 #' @param size_factors Optional size factors for `normalize = "deviance"`,
 #'   one per sample. Estimated from all genes of `expr` by default.
+#' @param max_noise_padj For `normalize = "deviance"`: keep only the genes
+#'   whose biological variation is detected at this false discovery rate
+#'   (`padj` of [gene_reliability()], default `0.05`). The other genes vary
+#'   between samples by no more than counting noise explains. They carry no
+#'   recoverable co-expression, and leaving them in worsens the modules of
+#'   the other genes. The test gains power with the number of samples, so
+#'   more low-count genes are kept in larger datasets. Dropped genes are
+#'   reported in a message, or in a warning when more than half are dropped.
+#'   `NULL` keeps every gene.
+#' @param min_reliability Optional, for `normalize = "deviance"`: drop the
+#'   genes whose `reliability` in [gene_reliability()] is below this value
+#'   (between 0 and 1), whatever the number of samples.
 #' @param check_design Optional nuisance formula or design matrix checked for
 #'   rank deficiency and condition number (`kappa`).
 #' @param signal Optional biological signal formula or matrix checked for
 #'   collinearity with `check_design`.
 #' @return An object of class `"gensbm_prepared"` containing `expr`, `col_data`,
 #'   `kept_genes`, `n_input`, `n_kept`, `n_removed`, `normalize`, and
-#'   `design_check`. With `normalize = "deviance"` also `size_factors` and
-#'   `dispersion`.
+#'   `design_check`. With `normalize = "deviance"` also `size_factors`,
+#'   `dispersion` and `reliability`: the [gene_reliability()] table of every
+#'   gene that passed the expression filter, with a `kept` column. Use its
+#'   genes, not only the kept ones, as the background of an enrichment test.
 #' @export
 #' @examples
 #' data(example_expression)
@@ -103,8 +117,31 @@ prepare_expression <- function(expr,
                                normalize = c("none", "deviance", "log1p_cpm", "log2p1", "vst"),
                                check_design = NULL,
                                signal = NULL,
-                               size_factors = NULL) {
+                               size_factors = NULL,
+                               max_noise_padj = 0.05,
+                               min_reliability = NULL) {
   normalize <- match.arg(normalize)
+  if (normalize != "deviance") {
+    if (!missing(max_noise_padj) && !is.null(max_noise_padj)) {
+      stop("max_noise_padj is only used with normalize = 'deviance'", call. = FALSE)
+    }
+    max_noise_padj <- NULL
+  }
+  if (!is.null(max_noise_padj)) {
+    if (!is.numeric(max_noise_padj) || length(max_noise_padj) != 1L ||
+        !is.finite(max_noise_padj) || max_noise_padj <= 0 || max_noise_padj > 1) {
+      stop("max_noise_padj must be a number in (0, 1]", call. = FALSE)
+    }
+  }
+  if (!is.null(min_reliability)) {
+    if (normalize != "deviance") {
+      stop("min_reliability is only used with normalize = 'deviance'", call. = FALSE)
+    }
+    if (!is.numeric(min_reliability) || length(min_reliability) != 1L ||
+        !is.finite(min_reliability) || min_reliability < 0 || min_reliability >= 1) {
+      stop("min_reliability must be a number in [0, 1)", call. = FALSE)
+    }
+  }
   raw <- .extract_raw_matrix_or_sparse(expr, col_data = col_data, assay = assay)
   mat <- raw$mat
   col_data <- raw$col_data
@@ -113,6 +150,7 @@ prepare_expression <- function(expr,
 
   # Size factors come from all genes, before low-expression filtering.
   dispersion <- NULL
+  reliability <- NULL
   if (normalize == "deviance") {
     if (is.null(size_factors)) {
       size_factors <- estimate_size_factors(mat)
@@ -167,8 +205,13 @@ prepare_expression <- function(expr,
 
   if (normalize == "deviance") {
     dev <- .deviance_transform(mat_sub, size_factors)
-    mat_sub <- dev$expr
     dispersion <- dev$dispersion
+    reliability <- data.frame(gene = rownames(mat_sub),
+                              .count_reliability(mat_sub, as.numeric(size_factors), dispersion),
+                              stringsAsFactors = FALSE)
+    mat_sub <- dev$expr
+    rel_ok <- .noise_filter(reliability, max_noise_padj, min_reliability)
+    mat_sub <- mat_sub[rel_ok, , drop = FALSE]
   } else if (normalize == "log1p_cpm") {
     lib <- lib_all
     lib[lib <= 0] <- 1
@@ -199,6 +242,7 @@ prepare_expression <- function(expr,
   var_post <- rowSums((mat_sub - rowMeans(mat_sub))^2)
   ok_post <- is.finite(var_post) & (var_post > 1e-12)
   mat_sub <- mat_sub[ok_post, , drop = FALSE]
+  if (!is.null(reliability)) reliability$kept <- reliability$gene %in% rownames(mat_sub)
 
   design_check <- NULL
   if (!is.null(check_design)) {
@@ -243,6 +287,7 @@ prepare_expression <- function(expr,
       normalize = normalize,
       size_factors = size_factors,
       dispersion = dispersion,
+      reliability = reliability,
       design_check = design_check
     ),
     class = "gensbm_prepared"
@@ -256,6 +301,10 @@ print.gensbm_prepared <- function(x, ...) {
     "<gensbm_prepared: %d / %d genes kept (%d removed), %d samples, normalize = '%s'>\n",
     x$n_kept, x$n_input, x$n_removed, ncol(x$expr), x$normalize
   ))
+  if (!is.null(x$reliability)) {
+    cat(sprintf("  noise filter: %d genes dropped as counting noise; median reliability of kept genes %.2f\n",
+                sum(!x$reliability$kept), stats::median(x$reliability$reliability[x$reliability$kept])))
+  }
   if (!is.null(x$design_check)) {
     dc <- x$design_check
     cat(sprintf(
