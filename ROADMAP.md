@@ -20,16 +20,61 @@ built on [`rgraphtool`](https://github.com/diogro/rgraphtool).
 
 ---
 
-## Current state (2026-11-30)
+## Current state (2026-12-17)
 
 Read this first when returning to the project. The milestones below are the
 history and the longer plan.
 
-**Released:** `gensbm` 0.13.0 (tag `v0.13.0`) on `rgraphtool` 0.7.0 (tag
-`v0.7.0`). Both pass `R CMD check --no-manual` with `Status: OK`, and both
-sites are rebuilt. This is the version meant for collaborators.
+**Version:** `gensbm` 0.13.1 on `main`, with the site rebuilt on
+2026-12-10. It has no tag: the last tagged release is `v0.13.0`, the
+version sent to collaborators. It requires `rgraphtool (>= 0.7.2)`, and
+`rgraphtool` is now at 0.10.0 (tag `v0.10.0`).
+The test suite passes against `rgraphtool` 0.10.0 (2026-12-17: 1130
+passed, 0 failed, 1 skipped because `DESeq2` is installed). `R CMD check`
+was not rerun that day.
 
-**What the last work was about.** Functional modules
+### Count data (0.13.1, 2026-12-09 and 10)
+
+Counting noise is larger in shallow samples and low-count genes. Log
+transforms leave it in the data and the models read it as shared structure.
+The rules are in AGENTS.md (invariant 16), the numbers in `NEWS.md`.
+
+- `normalize = "deviance"` in `prepare_expression()` and
+  `aggregate_pseudobulk()`: negative binomial deviance residuals with one
+  dispersion. On simulated low counts, pure noise was called modular in
+  every fit after a log transform and in none after deviance residuals. On
+  bulk counts the two agree.
+- `estimate_size_factors()`: median-of-ratios size factors without
+  `DESeq2`, from all genes before filtering.
+- Noise filter: `gene_reliability()` tests each gene for variation beyond
+  counting noise, and `max_noise_padj` drops the genes with none. It runs
+  per cell type in `aggregate_pseudobulk()`. It drops no gene in the three
+  bulk datasets tried, and keeps 22% to 89% of genes in OneK1K pseudobulk.
+- `match_depth()` thins the deeper condition. With one condition at a
+  quarter of the depth, `differential_modularity()` rejected a true null in
+  85% of datasets, and in 1% after matching. `differential_edges()` held
+  its level at 0.05 in both cases.
+- Conditions with different gene sets are reported
+  (`.report_gene_sets()`).
+- `recount3` studies are cached as read counts at the real depth. A raw
+  file cached by an earlier version gives a warning and must be downloaded
+  again.
+- New vignettes `count-data` and `single-cell`. Calibration scripts:
+  `tools/calibration/calib-count-transform.R`,
+  `calib-count-reliability.R` and `calib-count-layered.R`.
+
+Known limits of the count work:
+
+- The reliability test takes the size factors as exact, so it is liberal
+  for high-count genes. It is a filter for noise, not evidence that a gene
+  varies.
+- On OneK1K, the filter's gain for the genes it keeps is not consistent
+  across cell types.
+- `match_depth()` costs genes (47 kept against 64 in the simulation).
+
+### Functional modules (0.13.0, 2026-11-30)
+
+`gensbm` 0.13.0 was released on `rgraphtool` 0.7.0. Functional modules
 (`fit_functional_modules()`, `fit_layered_functional_modules()`) differed
 between seeds on 1000-gene TCGA cohorts. The cause was the sampler, not the
 run length:
@@ -93,7 +138,7 @@ minutes (5 to 7 before).
 - The count prior on active sets (kept in `rgraphtool`, not exposed here):
   no effect on split-half agreement over ten splits.
 
-**Next steps, in suggested order.**
+**Next steps, in suggested order.** None was started by 2026-12-17.
 
 1. Report posterior modes: cluster the pooled nested partitions with
    `rgraphtool::mode_cluster_state()` in a `block_factor_modes()`, and
@@ -128,8 +173,8 @@ minutes (5 to 7 before).
   log-probability trace; `functional-convergence-summary.R` gives the
   agreement tables. They were assembled from the scripts of the runs
   above and have not been rerun in this form.
-- The heading of Milestone 12 below still says `v0.13.0`. That number went
-  to this release; the joint model has no version yet.
+- Milestone 12 below (the joint model) has no version: 0.13.0 went to the
+  sampler release.
 
 ---
 
@@ -882,7 +927,7 @@ factor. Parameters grow with the number of gene-factor edges, chosen by MDL.
   likelihood is non-convex and has no cheap pseudo-likelihood; sparse
   loadings give a sparse marginal network with far fewer parameters.
 
-### Milestone 12 (`v0.13.0`) — Joint model and downstream use
+### Milestone 12 (no version yet) — Joint model and downstream use
 
 #### Phase F — Joining the layers
 
